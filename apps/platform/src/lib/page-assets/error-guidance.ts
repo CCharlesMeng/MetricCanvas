@@ -271,7 +271,7 @@ const ASSET_VIEW_FORMATTERS: Partial<
     return `页面服务暂时异常（${serverStatusLabel(info)}），未能${labels.target}。请稍后${labels.retry}；若持续报错请联系系统管理员检查页面资产服务。`;
   },
   'config-missing': (): string =>
-    '宿主系统未注入完整的运行配置（需提供 pageMetadataBaseUrl、authToken、operatorId、workspaceId），无法访问页面服务。请刷新页面重试，或联系集成开发检查门户 readConfig 配置。',
+    '宿主系统未注入完整的运行配置（需提供 pageMetadataBaseUrl 及鉴权凭据 cftk 或 authToken），无法访问页面服务。请刷新页面重试，或联系集成开发检查门户 readConfig 配置。',
   'network-timeout': (_info, scene): string => {
     const labels = SCENE_ACTION_LABELS[scene];
     return `网络连接异常或请求超时，未能${labels.target}。请检查网络连接后${labels.retry}。`;

@@ -27,13 +27,16 @@ export function createPlatformSession(options: {
     if (!raw || typeof raw !== 'object') {
       return 'null';
     }
-    const operatorId = trimmed(raw.operatorId);
-    const workspaceId = trimmed(raw.workspaceId);
     const pageMetadataBaseUrl = trimmed(raw.pageMetadataBaseUrl);
-    if (!operatorId || !workspaceId || !pageMetadataBaseUrl) {
+    if (!pageMetadataBaseUrl) {
       return 'null';
     }
-    return JSON.stringify([operatorId, workspaceId, pageMetadataBaseUrl, trimmed(raw.dqeEndpoint)]);
+    return JSON.stringify([
+      trimmed(raw.operatorId),
+      trimmed(raw.workspaceId),
+      pageMetadataBaseUrl,
+      trimmed(raw.dqeEndpoint),
+    ]);
   };
   const initial = bindingKey(options.readConfig());
   let active = true;

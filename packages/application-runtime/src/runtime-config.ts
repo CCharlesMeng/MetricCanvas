@@ -9,17 +9,17 @@ export const MISSING_RUNTIME_CONFIG_MESSAGE = '集成应用未注入运行配置
 export interface InjectedRuntimeConfig {
   dqeEndpoint: string;
   pageMetadataBaseUrl: string;
-  /** 页面元数据请求的附加凭据，由集成门户提供；未配置时不发送。 */
+  /** 门户提供的鉴权/防 CSRF 凭据；与 authToken 至少提供一个。 */
   cftk?: string;
-  authToken: string;
-  operatorId: string;
-  workspaceId: string;
+  authToken?: string;
+  operatorId?: string;
+  workspaceId?: string;
   /** 列候选完整读取上限，默认1000；超过默认值须显式配置。 */
   columnCandidatesMaxRows?: number;
   finalizationSource?: import('@metriccanvas/engine').FinalizationSourceDefinition;
 }
 
-const DQE_REQUIRED_FIELDS = ['dqeEndpoint', 'authToken', 'operatorId', 'workspaceId'] as const;
+const DEFAULT_RUNTIME_IDENTITY_SCOPE = 'default';
 
 type SourceHolder = typeof globalThis & {
   [RUNTIME_CONFIG_SOURCE_KEY]?: InjectedRuntimeConfig | null;
@@ -65,7 +65,7 @@ function candidateRuntimeConfig(
   };
 }
 
-/** Page asset reads do not require a DQE endpoint. */
+/** Page asset reads do not require a DQE endpoint, operatorId, or workspaceId. */
 export function readPageAssetsRuntimeConfig(
   source: RuntimeConfigSource = globalConfigSource,
 ): InjectedRuntimeConfig | null {
@@ -75,23 +75,56 @@ export function readPageAssetsRuntimeConfig(
   }
   const pageMetadataBaseUrl = trimmedField(raw, 'pageMetadataBaseUrl');
   const authToken = trimmedField(raw, 'authToken');
+  const cftk = trimmedField(raw, 'cftk');
+  if (!pageMetadataBaseUrl || (!authToken && !cftk)) {
+    return null;
+  }
   const operatorId = trimmedField(raw, 'operatorId');
   const workspaceId = trimmedField(raw, 'workspaceId');
-  if (!pageMetadataBaseUrl || !authToken) {
-    return null;
-  }
-  if (!operatorId || !workspaceId) {
-    return null;
-  }
-  const cftk = trimmedField(raw, 'cftk');
   return {
     pageMetadataBaseUrl,
-    authToken,
-    operatorId,
-    workspaceId,
     dqeEndpoint: trimmedField(raw, 'dqeEndpoint') ?? '',
     ...candidateRuntimeConfig(raw),
+    ...(authToken ? { authToken } : {}),
+    ...(operatorId ? { operatorId } : {}),
+    ...(workspaceId ? { workspaceId } : {}),
     ...(cftk ? { cftk } : {}),
+  };
+}
+
+/** 统一按当前运行配置写入鉴权与可选身份头；未配置的字段不发送。 */
+export function applyRuntimeAuthHeaders(
+  headers: Headers,
+  config: Pick<InjectedRuntimeConfig, 'authToken' | 'operatorId' | 'workspaceId' | 'cftk'>,
+  options: { includeWorkspace?: boolean } = {},
+): void {
+  if (config.authToken) {
+    headers.set('X-Auth-Token', config.authToken);
+  }
+  if (config.operatorId) {
+    headers.set('X-Operator-Id', config.operatorId);
+  }
+  if (options.includeWorkspace !== false && config.workspaceId) {
+    headers.set('X-Workspace-Id', config.workspaceId);
+  }
+  if (config.cftk) {
+    headers.set('cftk', config.cftk);
+  }
+}
+
+/**
+ * 为本地草稿、恢复与会话协调提供稳定的作用域标识。
+ * 有效配置缺少 operatorId/workspaceId 时使用默认作用域；配置缺失或会话失效时返回空串。
+ */
+export function resolveRuntimeIdentity(
+  config: Pick<InjectedRuntimeConfig, 'operatorId' | 'workspaceId'> | null | undefined,
+): { actorId: string; workspaceId: string } {
+  if (!config) {
+    return { actorId: '', workspaceId: '' };
+  }
+  return {
+    actorId: config.operatorId ?? DEFAULT_RUNTIME_IDENTITY_SCOPE,
+    workspaceId: config.workspaceId ?? DEFAULT_RUNTIME_IDENTITY_SCOPE,
   };
 }
 
@@ -128,9 +161,7 @@ export function installLocalDevRuntimeConfig(overrides: Partial<InjectedRuntimeC
   });
 }
 
-function requireDqeRuntimeConfig(
-  source: RuntimeConfigSource,
-): Pick<InjectedRuntimeConfig, (typeof DQE_REQUIRED_FIELDS)[number]> {
+function requireDqeRuntimeConfig(source: RuntimeConfigSource): InjectedRuntimeConfig {
   const config = readRuntimeConfig(source);
   if (!config) {
     throw new DqeGatewayError('DQE_CONFIG_ERROR', MISSING_RUNTIME_CONFIG_MESSAGE);
@@ -139,7 +170,7 @@ function requireDqeRuntimeConfig(
 }
 
 /**
- * 用注入面构造 DQE 网关。每次请求现读端点与三个身份头，
+ * 用注入面构造 DQE 网关。每次请求现读端点、凭据与可选身份头，
  * 不把它们快照进 createDqeGateway 的构造参数。
  */
 export function createInjectedDqeGateway(
@@ -148,6 +179,7 @@ export function createInjectedDqeGateway(
   source: RuntimeConfigSource = globalConfigSource,
 ): import('@metriccanvas/engine').RuntimeDataGateway & DimensionValuesGateway {
   return createDqeGateway({
+    credentials: 'include',
     get finalizationSource(): InjectedRuntimeConfig['finalizationSource'] {
       return source()?.finalizationSource;
     },
@@ -156,9 +188,9 @@ export function createInjectedDqeGateway(
       if (config) {
         return [
           config.dqeEndpoint,
-          config.operatorId,
-          config.workspaceId,
-          config.authToken,
+          config.operatorId ?? '',
+          config.workspaceId ?? '',
+          config.authToken ?? '',
           config.cftk ?? '',
         ];
       }
@@ -174,9 +206,7 @@ export function createInjectedDqeGateway(
     fetchImpl: (async (_input, init): Promise<Response> => {
       const config = requireDqeRuntimeConfig(source);
       const headers = new Headers(init?.headers);
-      headers.set('X-Auth-Token', config.authToken);
-      headers.set('X-Operator-Id', config.operatorId);
-      headers.set('X-Workspace-Id', config.workspaceId);
+      applyRuntimeAuthHeaders(headers, config);
       return fetchImpl(config.dqeEndpoint, { ...init, headers });
     }) as typeof fetch,
   });

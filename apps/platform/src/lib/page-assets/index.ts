@@ -3,7 +3,11 @@ import {
   type AuthoringPort,
 } from '../workbench/session/authoring-coordinator';
 import { createIndexedAuthoringStorage } from '../workbench/session/authoring-storage';
-import { MISSING_RUNTIME_CONFIG_MESSAGE, readPageAssetsRuntimeConfig } from '../runtime-config';
+import {
+  MISSING_RUNTIME_CONFIG_MESSAGE,
+  readPageAssetsRuntimeConfig,
+  resolveRuntimeIdentity,
+} from '../runtime-config';
 import { PageAssetsError, type MutationOutcome, type PageRevision, type SaveAsset } from './contract';
 import { createPageAssetsClient } from './java-adapter';
 import type { ActionRecord } from './management';
@@ -51,16 +55,22 @@ export function createPageAssetServices(
         return missingConfigOutcome(isSessionActive);
       }
       if (command.target.kind === 'existing') {
+        const identity = resolveRuntimeIdentity(config);
         try {
           const record = await actionRecords.read({
-            actorId: config.operatorId,
-            workspaceId: config.workspaceId,
+            actorId: identity.actorId,
+            workspaceId: identity.workspaceId,
             ...command.target.asset,
             channel: 'management',
             serviceTarget: JSON.stringify([config.pageMetadataBaseUrl, config.dqeEndpoint]),
           });
           const current = readConfig();
-          if (current?.operatorId !== config.operatorId || current?.workspaceId !== config.workspaceId) {
+          const currentIdentity = resolveRuntimeIdentity(current);
+          if (
+            !current ||
+            currentIdentity.actorId !== identity.actorId ||
+            currentIdentity.workspaceId !== identity.workspaceId
+          ) {
             return {
               status: 'rejected',
               code: 'IDENTITY_CHANGED',

@@ -102,7 +102,7 @@ const WORKBENCH_MESSAGE_FORMATTERS: Record<
     return `页面服务暂时异常（${label}），当前修改尚未保存到服务器，仍保留在页面中。请稍后点击「重试保存」；若持续报错请联系系统管理员。`;
   },
   'config-missing': (): string =>
-    '宿主系统未注入完整的运行配置（需提供 pageMetadataBaseUrl、authToken、operatorId、workspaceId），无法连接页面与数据服务。请点击「刷新页面」重试，或联系集成开发检查门户 readConfig 配置。',
+    '宿主系统未注入完整的运行配置（需提供 pageMetadataBaseUrl 及鉴权凭据 cftk 或 authToken），无法连接页面与数据服务。请点击「刷新页面」重试，或联系集成开发检查门户 readConfig 配置。',
   'network-timeout': (_info, ctx): string => {
     if (ctx.scene === 'load' && !ctx.hasUnsavedWork) {
       return '网络连接异常或请求超时，未能读取页面数据。请检查网络连接后点击「重新加载」重试。';

@@ -35,11 +35,13 @@ export interface WorkbenchListenerContext {
 function setupCloudAgent(
   ctx: WorkbenchListenerContext,
   { isDisposed, defer }: WorkbenchLifetime,
+  getPageMetadataId: () => string | undefined,
 ): ReturnType<typeof createWorkingCopyAgent> | null {
   const { store, authoringPort, dialogueAdapter, taskUrl } = ctx;
   const cloudPort = dialogueAdapter.agent;
   const cloudSessionId = taskUrl?.searchParams.get('sessionId');
   if (!cloudPort || !cloudSessionId) {
+    store.dialogueContext = { getPageMetadataId };
     return null;
   }
   const cloudAgent = createWorkingCopyAgent({
@@ -69,6 +71,7 @@ function setupCloudAgent(
     sessionId: cloudSessionId,
     submit: (question): Promise<void> =>
       cloudAgent.start(question, store.coordinator.snapshot().draft ? 'adjust' : 'create'),
+    getPageMetadataId,
   };
   return cloudAgent;
 }
@@ -256,12 +259,15 @@ export function setupWorkbenchDialogueAndListeners(
   lifetime: WorkbenchLifetime,
   identity: ReadIdentity,
 ): void {
-  const cloudAgent = setupCloudAgent(ctx, lifetime);
+  const getPageMetadataId = (): string | undefined =>
+    ctx.store.coordinator.snapshot().ref?.resourceId ??
+    ctx.taskUrl?.searchParams.get('resource') ??
+    undefined;
+  const cloudAgent = setupCloudAgent(ctx, lifetime, getPageMetadataId);
   setupAuthoringLanguage(ctx, lifetime, identity);
-  const readConfig = ctx.services.session.readConfig;
   const captureIdentity = (): string => {
-    const config = readConfig();
-    return JSON.stringify([config?.operatorId, config?.workspaceId]);
+    const current = identity();
+    return JSON.stringify([current.actorId, current.workspaceId]);
   };
   setupSavedDraftListeners(ctx, lifetime, captureIdentity);
   setupApplyPageListeners(ctx, cloudAgent, lifetime, captureIdentity);

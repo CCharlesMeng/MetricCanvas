@@ -7,7 +7,11 @@ import {
 } from '../workbench/session/authoring-storage';
 import { createCanvasAuthoringDraft } from '../workbench/editing/document-edit';
 import type { DurableAuthoringState } from '../workbench/session/authoring-sync';
-import { MISSING_RUNTIME_CONFIG_MESSAGE, readPageAssetsRuntimeConfig } from '../runtime-config';
+import {
+  MISSING_RUNTIME_CONFIG_MESSAGE,
+  readPageAssetsRuntimeConfig,
+  resolveRuntimeIdentity,
+} from '../runtime-config';
 
 export interface ActionRecord {
   status: 'sending' | 'confirmed' | 'rejected' | 'unknown';
@@ -80,10 +84,11 @@ export function createAssetManagement(
     if (!identity) {
       return missingIdentityOutcome(isSessionActive);
     }
+    const resolved = resolveRuntimeIdentity(identity);
     const scope = {
       serviceTarget: JSON.stringify([identity.pageMetadataBaseUrl, identity.dqeEndpoint]),
-      actorId: identity.operatorId,
-      workspaceId: identity.workspaceId,
+      actorId: resolved.actorId,
+      workspaceId: resolved.workspaceId,
       ...asset,
     };
     const actionScope = { ...scope, channel: 'management' as const };
@@ -99,7 +104,11 @@ export function createAssetManagement(
 
   function identityChanged(scope: StorageScope): boolean {
     const current = readConfig();
-    return current?.operatorId !== scope.actorId || current?.workspaceId !== scope.workspaceId;
+    if (!current) {
+      return true;
+    }
+    const resolved = resolveRuntimeIdentity(current);
+    return resolved.actorId !== scope.actorId || resolved.workspaceId !== scope.workspaceId;
   }
 
   async function run<T>(

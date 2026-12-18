@@ -16,7 +16,7 @@ import type { AiSummaryConfig } from '@metriccanvas/engine/ui/types';
 import { createWorkSession } from './work-session';
 import { createWorkbenchDqeGateway } from '../workbench/data-gateway';
 import { withWorkbenchQueryCache } from '../workbench/workbench-query-cache';
-import { createInjectedDqeGateway } from '@metriccanvas/application-runtime';
+import { createInjectedDqeGateway, resolveRuntimeIdentity } from '@metriccanvas/application-runtime';
 import { createPageAssetServices } from '../page-assets';
 import type { createPlatformSession } from './session';
 import type { PlatformNavigation } from './navigation';
@@ -69,10 +69,11 @@ export function createPlatformServices(
   const legacyDisplayInputs = isDisplayInputs(options.displayInputs) ? options.displayInputs : undefined;
   const candidates = platformFilterCandidates(options.filterCandidates, session);
   const config = session.readConfig();
+  const initialIdentity = resolveRuntimeIdentity(config);
   const workSession = createWorkSession({
     scope: {
-      actorId: config?.operatorId ?? '',
-      workspaceId: config?.workspaceId ?? '',
+      actorId: initialIdentity.actorId,
+      workspaceId: initialIdentity.workspaceId,
       pageId: '__platform-work-session__',
       serviceTarget: JSON.stringify([config?.pageMetadataBaseUrl, config?.dqeEndpoint]),
     },
@@ -96,7 +97,13 @@ export function createPlatformServices(
       scopeKey: (): string[] | null => {
         const current = session.readConfig();
         return current
-          ? [current.dqeEndpoint, current.authToken, current.operatorId, current.workspaceId]
+          ? [
+              current.dqeEndpoint,
+              current.authToken ?? '',
+              current.operatorId ?? '',
+              current.workspaceId ?? '',
+              current.cftk ?? '',
+            ]
           : null;
       },
     },

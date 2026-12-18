@@ -1,4 +1,5 @@
 import { canonicalizeJson } from '@metriccanvas/page';
+import { resolveRuntimeIdentity } from '../runtime-config';
 import { type DialogueAdapter, type ReadSavedDraft, unavailableDraftReader } from '../dialogue/port';
 import type { PlatformServices } from '../integration/services';
 import type { createAuthoringLanguage, LanguagePort } from './ai-bridge/authoring-language';
@@ -89,10 +90,7 @@ export function buildWorkbenchCoordinator(options: {
 export function readRuntimeIdentity(
   readRuntimeConfig: PlatformServices['session']['readConfig'],
 ): () => WorkbenchIdentity {
-  return (): WorkbenchIdentity => {
-    const config = readRuntimeConfig();
-    return { actorId: config?.operatorId ?? '', workspaceId: config?.workspaceId ?? '' };
-  };
+  return (): WorkbenchIdentity => resolveRuntimeIdentity(readRuntimeConfig());
 }
 
 function canRefreshActiveTask(
@@ -218,12 +216,13 @@ function setupInstanceAndPublication(
         sourceKey: string;
       } => {
         const config = readConfig();
+        const runtimeIdentity = resolveRuntimeIdentity(config);
         const snapshot = coordinator.snapshot();
         const instancePageId = snapshot.ref?.pageId ?? snapshot.draft?.pageDocument.id;
         return {
           contextRef: parameterContextRef(),
-          actorId: config?.operatorId ?? '',
-          workspaceId: config?.workspaceId ?? '',
+          actorId: runtimeIdentity.actorId,
+          workspaceId: runtimeIdentity.workspaceId,
           pageId: typeof instancePageId === 'string' ? instancePageId : '',
           sourceKey: canonicalizeJson({
             scope: coordinator.scope(),
