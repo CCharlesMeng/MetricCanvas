@@ -373,6 +373,39 @@ def path_lint_documents() -> dict:
                           for when in ({"any": conditions}, conditions[0]))
         return {"sections": [{"components": components}]}
 
+    def currency_header(display):
+        flt = {
+            "id": "currency",
+            "type": "dimension",
+            "dimension": "currency_code",
+            "label": "币种",
+            "selection": {"mode": "single", "required": True},
+            "options": [{"value": "CNY", "label": "人民币"}, {"value": "USD", "label": "美元"}],
+            "default": ["CNY"],
+        }
+        if display:
+            flt["display"] = display
+        return {
+            "filters": [flt],
+            "dataSources": {
+                "kpi": {
+                    "fields": {
+                        "amt_cny": {"type": "money", "currency": "CNY", "role": "measure"},
+                        "amt_usd": {"type": "money", "currency": "USD", "role": "measure"},
+                    },
+                    "source": {"type": "inline", "rows": []},
+                }
+            },
+            "sections": [{"components": [
+                {"type": "iocHeader", "props": {"filterIds": ["currency"]}},
+                {"type": "metricCard", "data": {"main": "kpi"}, "props": {
+                    "rows": [{"label": "签约额", "valueField": {"byFilter": {
+                        "filterId": "currency", "cases": {"CNY": "amt_cny", "USD": "amt_usd"}
+                    }}}]
+                }},
+            ]}],
+        }
+
     return {
         "map-projected": {"sections": [{"components": [
             {"type": "iocHeader", "props": {"components": [{"type": "regionFilter", "props": {}}]}},
@@ -384,6 +417,23 @@ def path_lint_documents() -> dict:
         ]}]},
         "ioc-projected": ioc(True),
         "ioc-missing": ioc(False),
+        "currency-header-dropdown": currency_header(None),
+        "currency-header-tabs": currency_header("tabs"),
+        "currency-group-select": {
+            "filters": [{"id": "currency", "type": "dimension", "dimension": "currency_code", "default": ["CNY"]}],
+            "sections": [{"components": [
+                {"type": "filterGroup", "props": {
+                    "filterId": "currency",
+                    "display": "select",
+                    "options": [{"value": "CNY", "label": "人民币"}, {"value": "USD", "label": "美元"}],
+                }},
+                {"type": "metricCard", "props": {
+                    "rows": [{"label": "签约额", "valueField": {"byFilter": {
+                        "filterId": "currency", "cases": {"CNY": "amt_cny", "USD": "amt_usd"}
+                    }}}]
+                }},
+            ]}],
+        },
         "named-set": {
             "dataSources": {"sales": {"rowFilter": [
                 {"in": key} for key in ("constructor", "toString", "__proto__", "region-dep")

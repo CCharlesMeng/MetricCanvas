@@ -177,6 +177,7 @@ pnpm relay:handoff --output ./artifacts/relay-handoff-3.0.0
 该命令自动产出：
 - `mc-relay-dashboard-1.0.0.tar.gz`（压缩后仅 **~280 KB**，含 `.release.json` SHA-256 锁）
 - `mc-relay-report-1.0.0.tar.gz`（压缩后仅 **~300 KB**，含 `.release.json` SHA-256 锁）
+- `DASHBOARD-PROMPT-DICTIONARY.md`（同步自 [Dashboard 提示词词典](relay-dashboard-prompt-dictionary.md)，供业务与产品同学查阅自然语言标准词条）
 - `HANDOFF-MANIFEST.json` 与零外部依赖安装器 `install.mjs`（出包时已在临时目录自动跑过完整安装 + `check-release` + `28/28` 与 `32/32` 自检）。
 
 ### 5.2 Relay 接收侧：一条命令验包、解压并打印签收回执

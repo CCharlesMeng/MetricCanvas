@@ -19,43 +19,29 @@
 - **动态 DQE 候选源多选+搜索（推荐；候选源宜独立无 `filterBindings`，消费上游筛选时须声明 `candidateContext.filterIds`）**：
 
 ```json
-{
-  "id": "region-dynamic",
-  "type": "dimension",
-  "dimension": "region_code",
-  "label": "地区部",
-  "emptyLabel": "全部区域",
-  "display": "select",
-  "searchable": true,
-  "selection": { "mode": "multiple" },
-  "candidates": { "dataSource": "region-options", "valueField": "region", "labelField": "region" }
-}
+{"id":"region-dynamic","type":"dimension","dimension":"region_code","label":"地区部","emptyLabel":"全部区域","display":"select","searchable":true,"selection":{"mode":"multiple"},"candidates":{"dataSource":"region-options","valueField":"region","labelField":"region"}}
 ```
 
 - **期间选择器（`timeRange`）与层级组织筛选器（`dimension` + `hierarchy`）**：
 
 ```json
-{ "id": "period", "type": "timeRange", "display": "period", "precision": "month", "label": "统计期间", "required": true, "default": { "mode": "month" } }
+{"id":"period","type":"timeRange","display":"period","precision":"month","label":"统计期间","required":true,"default":{"mode":"month"}}
 ```
 
 ```json
-{
-  "id": "org-tree",
-  "type": "dimension",
-  "dimension": "org_tree",
-  "label": "组织",
-  "hierarchy": [
-    { "id": "geo", "dimension": "geo_dept", "label": "地区部" },
-    { "id": "office", "dimension": "rep_office", "label": "代表处" }
-  ],
-  "defaultLevel": "geo"
-}
+{"id":"org-tree","type":"dimension","dimension":"org_tree","label":"组织","hierarchy":[{"id":"geo","dimension":"geo_dept","label":"地区部"},{"id":"office","dimension":"rep_office","label":"代表处"}],"defaultLevel":"geo"}
 ```
 
 - **供 `filterGroup` 按钮组引用的极简独立维度筛选器（严禁加 `options`/`selection`/`hierarchy`/`candidates`）**：
 
 ```json
-{ "id": "caliber-btn", "type": "dimension", "dimension": "caliber", "label": "口径", "default": ["商务"] }
+{"id":"caliber-btn","type":"dimension","dimension":"caliber","label":"口径","default":["商务"]}
+```
+
+- **页头币种切换筛选器（硬约束：必须用分段按钮 `display: "tabs"`，禁下拉框，否则 `scripts/cli.mjs lint` 报 `CURRENCY_FILTER_DROPDOWN_FORBIDDEN`）**：
+
+```json
+{"id":"currency","type":"dimension","dimension":"currency_code","label":"币种","display":"tabs","selection":{"mode":"single","required":true},"options":[{"value":"CNY","label":"人民币"},{"value":"USD","label":"美元"}],"default":["CNY"]}
 ```
 
 ## 3. 全链路联动：5 类 `source.query.filterBindings` 标准写法
@@ -65,60 +51,14 @@
 - **指标型 DQE 全套绑定正例（`timeRange` + `dimension` + `hierarchy` `levelQueryFields` + `boolean` + `numberRange`）**：
 
 ```json
-{
-  "fields": {
-    "region": { "type": "string", "role": "dimension", "label": "地区部", "queryField": "地区部" },
-    "amount": { "type": "number", "role": "measure", "label": "金额", "queryField": "净付费金额" }
-  },
-  "source": {
-    "type": "query",
-    "query": {
-      "language": "dqe",
-      "filterBindings": {
-        "period": { "target": "time" },
-        "biz-caliber": { "target": "dimension", "queryField": "口径" },
-        "region-hierarchy": { "target": "dimension", "levelQueryFields": { "geo": "地区部", "office": "代表处" } },
-        "key-only": { "target": "boolean", "queryField": "是否重点国代", "whenTrue": ["是"] },
-        "amount-range": { "target": "numberRange", "metric": "净付费金额" }
-      },
-      "body": {
-        "dsl_list": [
-          {
-            "output_dims": ["地区部"],
-            "output_metrics": ["净付费金额"],
-            "filter": { "dims": [], "metrics": [], "time": { "is_aggregate": 0 } },
-            "order": {}
-          }
-        ]
-      }
-    }
-  }
-}
+{"fields":{"region":{"type":"string","role":"dimension","label":"地区部","queryField":"地区部"},"amount":{"type":"number","role":"measure","label":"金额","queryField":"净付费金额"}},"source":{"type":"query","query":{"language":"dqe","filterBindings":{"period":{"target":"time"},"biz-caliber":{"target":"dimension","queryField":"口径"},"region-hierarchy":{"target":"dimension","levelQueryFields":{"geo":"地区部","office":"代表处"}},"key-only":{"target":"boolean","queryField":"是否重点国代","whenTrue":["是"]},"amount-range":{"target":"numberRange","metric":"净付费金额"}},"body":{"dsl_list":[{"output_dims":["地区部"],"output_metrics":["净付费金额"],"filter":{"dims":[],"metrics":[],"time":{"is_aggregate":0}},"order":{}}]}}}}
 ```
 
 - **对象型 DQE 绑定时间**：`filterBindings.period` 写 `{ "target": "time", "queryField": "账期", "valueFormat": "datetime" }`；指标型 DQE 写 `{ "target": "time" }` 且 `dsl.filter.time` 仅留 `is_aggregate`（禁止写死 `start`/`end`）。
 - **反例（层级筛选器漏配 `levelQueryFields`，切层级联动失效）**：
 
 ```json
-{
-  "fields": {
-    "region": { "type": "string", "role": "dimension", "label": "地区部", "queryField": "地区部" }
-  },
-  "source": {
-    "type": "query",
-    "query": {
-      "language": "dqe",
-      "filterBindings": {
-        "region-hierarchy": { "target": "dimension", "queryField": "地区部" }
-      },
-      "body": {
-        "dsl_list": [
-          { "output_dims": ["地区部"], "output_metrics": [], "filter": { "dims": [], "metrics": [] }, "order": {} }
-        ]
-      }
-    }
-  }
-}
+{"fields":{"region":{"type":"string","role":"dimension","label":"地区部","queryField":"地区部"}},"source":{"type":"query","query":{"language":"dqe","filterBindings":{"region-hierarchy":{"target":"dimension","queryField":"地区部"}},"body":{"dsl_list":[{"output_dims":["地区部"],"output_metrics":[],"filter":{"dims":[],"metrics":[]},"order":{}}]}}}}
 ```
 
 ## 4. `filters` vs `filterGroup` vs `params` vs `sectionGroups` 分工
