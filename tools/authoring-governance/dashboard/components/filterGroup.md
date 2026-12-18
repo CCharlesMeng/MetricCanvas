@@ -13,67 +13,13 @@
 - **正例（配合独立筛选器 `site-scope`）**：
 
 ```json mc-valid:component
-{
-  "id": "site-switch",
-  "type": "filterGroup",
-  "layout": { "span": 6 },
-  "props": {
-    "filterId": "site-scope",
-    "display": "buttons",
-    "align": "left",
-    "options": [
-      { "label": "国内", "value": "国内" },
-      { "label": "海外", "value": "海外" }
-    ]
-  }
-}
+{"id":"site-switch","type":"filterGroup","layout":{"span":6},"props":{"filterId":"site-scope","display":"buttons","align":"left","options":[{"label":"国内","value":"国内"},{"label":"海外","value":"海外"}]}}
 ```
 
 - **反例（顶层筛选器误带 `options` 与 `selection`，被 `filterGroup` 校验拒绝）**：
 
 ```json mc-invalid:page expect=冲突字段
-{
-  "schemaVersion": "6.144",
-  "id": "bad-filter-group-demo",
-  "layout": "dashboard",
-  "filters": [
-    {
-      "id": "site-scope",
-      "type": "dimension",
-      "dimension": "site_scope",
-      "label": "区域范围",
-      "selection": { "mode": "single" },
-      "options": [{ "label": "国内", "value": "国内" }],
-      "default": ["国内"]
-    }
-  ],
-  "dataSources": {
-    "sales": {
-      "fields": { "region": { "type": "string", "role": "dimension", "queryField": "地区部" } },
-      "source": {
-        "type": "query",
-        "query": {
-          "language": "dqe",
-          "filterBindings": { "site-scope": { "target": "dimension", "queryField": "站点" } },
-          "body": { "dsl_list": [{ "output_dims": ["地区部"], "output_metrics": [], "filter": { "dims": [], "metrics": [] }, "order": {} }] }
-        }
-      }
-    }
-  },
-  "sections": [
-    {
-      "id": "main",
-      "components": [
-        {
-          "id": "site-switch",
-          "type": "filterGroup",
-          "layout": { "span": 6 },
-          "props": { "filterId": "site-scope", "display": "buttons", "options": [{ "label": "国内", "value": "国内" }] }
-        }
-      ]
-    }
-  ]
-}
+{"schemaVersion":"6.144","id":"bad-filter-group-demo","layout":"dashboard","filters":[{"id":"site-scope","type":"dimension","dimension":"site_scope","label":"区域范围","selection":{"mode":"single"},"options":[{"label":"国内","value":"国内"}],"default":["国内"]}],"dataSources":{"sales":{"fields":{"region":{"type":"string","role":"dimension","queryField":"地区部"}},"source":{"type":"query","query":{"language":"dqe","filterBindings":{"site-scope":{"target":"dimension","queryField":"站点"}},"body":{"dsl_list":[{"output_dims":["地区部"],"output_metrics":[],"filter":{"dims":[],"metrics":[]},"order":{}}]}}}}},"sections":[{"id":"main","components":[{"id":"site-switch","type":"filterGroup","layout":{"span":6},"props":{"filterId":"site-scope","display":"buttons","options":[{"label":"国内","value":"国内"}]}}]}]}
 ```
 
 <!-- AUTO-GENERATED-SCHEMA-REF:START -->
