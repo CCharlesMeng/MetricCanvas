@@ -28,7 +28,7 @@ function withTempGovernance(fn) {
 }
 
 describe('full authoring governance checks (Batch 1)', () => {
-  it('passes dashboard + report profiles, 1:1 component bijection (18/18 & 15/15), bounded L2 + protected L3 page inventory, and capability matrix', () => {
+  it('passes dashboard + report profiles, 1:1 component bijection (17/17 & 15/15), bounded L2 + protected L3 page inventory, and capability matrix', () => {
     const result = runFullGovernanceChecks(repoRoot, governanceRoot);
     assert.equal(result.ok, true, result.violations.join('\n'));
     const inventory = JSON.parse(readFileSync(join(governanceRoot, 'pages-inventory.json'), 'utf8'));
@@ -38,7 +38,7 @@ describe('full authoring governance checks (Batch 1)', () => {
     assert.ok(result.summary.protectedAssets >= 40, `Expected >=40 protected core assets, got ${result.summary.protectedAssets}`);
     assert.ok(result.summary.totalCapabilities >= 215);
     assert.equal(result.summary.pilotUncovered, 0);
-    assert.equal(result.summary.dashboardComponents, '18/18');
+    assert.equal(result.summary.dashboardComponents, '17/17');
     assert.equal(result.summary.reportComponents, '15/15');
   });
 

@@ -227,8 +227,77 @@ function lintHierarchyFilterBindings(
   }
 }
 
+function isNonEmptyArray(value: unknown): boolean {
+  return Array.isArray(value) && value.length > 0;
+}
+
+function lintDqeBodyProjection(
+  dsId: string,
+  body: unknown,
+  basePath: string,
+  warnings: TableLintFinding[],
+): void {
+  if (!isRecord(body) || !Array.isArray(body.dsl_list)) {
+    return;
+  }
+  for (let i = 0; i < body.dsl_list.length; i++) {
+    const item = body.dsl_list[i];
+    if (!isRecord(item)) {
+      continue;
+    }
+    if (item.query_type === 'object' || isNonEmptyArray(item.output_fields)) {
+      continue;
+    }
+    if (isNonEmptyArray(item.output_dims) || isNonEmptyArray(item.output_metrics)) {
+      continue;
+    }
+    warnings.push({
+      severity: 'warning',
+      code: 'DQE_EMPTY_OUTPUT_PROJECTION',
+      path: `${basePath}/dsl_list/${i}`,
+      relatedPaths: [`/dataSources/${dsId}`],
+      message: `DQE 查询数据源 "${dsId}" 的 dsl_list[${i}] 未声明任何 output_dims 或 output_metrics，疑似残留空骨架查询。`,
+      fixOptions: [
+        `在 ${basePath}/dsl_list/${i} 中补齐真实 output_dims / output_metrics`,
+        `若数据源 "${dsId}" 为未清理的模板残留，请删除该数据源及其引用组件`,
+      ],
+    });
+  }
+}
+
+function lintEmptyDqeOutputProjection(dataSources: JsonObject, warnings: TableLintFinding[]): void {
+  for (const [dsId, ds] of Object.entries(dataSources)) {
+    if (!isRecord(ds) || !isRecord(ds.source) || ds.source.type !== 'query') {
+      continue;
+    }
+    const query = ds.source.query;
+    if (!isRecord(query) || asString(query.language) !== 'dqe') {
+      continue;
+    }
+    const base = `/dataSources/${dsId}/source/query`;
+    lintDqeBodyProjection(dsId, query.body, `${base}/body`, warnings);
+    for (const modeKey of ['queryModes', 'timeModes'] as const) {
+      const modeObj = query[modeKey];
+      if (!isRecord(modeObj) || !isRecord(modeObj.cases)) {
+        continue;
+      }
+      for (const [caseName, caseDef] of Object.entries(modeObj.cases)) {
+        if (isRecord(caseDef)) {
+          lintDqeBodyProjection(
+            dsId,
+            caseDef.body,
+            `${base}/${modeKey}/cases/${caseName}/body`,
+            warnings,
+          );
+        }
+      }
+    }
+  }
+}
+
 export function lintDataSourceRules(index: PageLintIndex, warnings: TableLintFinding[]): void {
   lintInitialRowScalarTypes(index.dataSources, warnings);
   lintDataSourceRowFilters(index.dataSources, index.hasIocRegion, warnings);
   lintHierarchyFilterBindings(index.filterMap, index.dataSources, warnings);
+  lintEmptyDqeOutputProjection(index.dataSources, warnings);
 }

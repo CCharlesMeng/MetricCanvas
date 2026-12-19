@@ -34,6 +34,7 @@ const DASHBOARD_EXCLUDED_DEFS = new Set([
   ...COMMON_EXCLUDED_DEFS,
   'reportHeaderComponent',
   'aiSummaryComponent',
+  'rankingDetailCardComponent',
 ]);
 
 const DASHBOARD_NO_INITIAL_SOURCE_DEFS = new Set([
@@ -42,7 +43,44 @@ const DASHBOARD_NO_INITIAL_SOURCE_DEFS = new Set([
   'pagedUnionSource',
 ]);
 
-function stripDashboardSourceInitial(schema: JsonSchemaObject): JsonSchemaObject {
+function stripDashboardMetricCardSummaryVariant(
+  definitions: JsonSchemaObject,
+): JsonSchemaObject {
+  const card = definitions.metricCardComponent;
+  if (!isRecord(card) || !isRecord(card.properties) || !isRecord(card.properties.props)) {
+    return definitions;
+  }
+  const propsDef = card.properties.props;
+  if (!isRecord(propsDef.properties) || !isRecord(propsDef.properties.variant)) {
+    return definitions;
+  }
+  const variant = propsDef.properties.variant;
+  if (!Array.isArray(variant.enum) || !variant.enum.includes('summary')) {
+    return definitions;
+  }
+  const nextVariant = {
+    ...variant,
+    enum: variant.enum.filter((item): boolean => item !== 'summary'),
+  };
+  return {
+    ...definitions,
+    metricCardComponent: {
+      ...card,
+      properties: {
+        ...card.properties,
+        props: {
+          ...propsDef,
+          properties: {
+            ...propsDef.properties,
+            variant: nextVariant,
+          },
+        },
+      },
+    },
+  };
+}
+
+function applyDashboardProfileRestrictions(schema: JsonSchemaObject): JsonSchemaObject {
   if (!isRecord(schema.definitions)) {
     return schema;
   }
@@ -56,7 +94,7 @@ function stripDashboardSourceInitial(schema: JsonSchemaObject): JsonSchemaObject
     delete nextProps.initial;
     nextDefs[defName] = { ...def, properties: nextProps };
   }
-  return { ...schema, definitions: nextDefs };
+  return { ...schema, definitions: stripDashboardMetricCardSummaryVariant(nextDefs) };
 }
 
 function isRecord(value: unknown): value is JsonSchemaObject {
@@ -193,7 +231,8 @@ export function deriveProfileAuthoringSchema(
   const strippedRaw = flattenSingleQueryFieldsUnion(
     stripExcludedRefs(base, excludedDefs) as JsonSchemaObject,
   );
-  const stripped = profile === 'dashboard' ? stripDashboardSourceInitial(strippedRaw) : strippedRaw;
+  const stripped =
+    profile === 'dashboard' ? applyDashboardProfileRestrictions(strippedRaw) : strippedRaw;
   const properties = isRecord(stripped.properties) ? { ...stripped.properties } : {};
 
   if (profile === 'report') {

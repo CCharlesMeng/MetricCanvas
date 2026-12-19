@@ -670,7 +670,7 @@
     },
     {
       "id": "legacy-compat",
-      "title": "历史兼容形态对照（summary & 旧 tipCode，新页面不作默认推荐）",
+      "title": "历史兼容形态对照（旧 tipCode 与省略 variant，新页面不作默认推荐）",
       "components": [
         {
           "id": "legacy-summary",
@@ -678,8 +678,7 @@
           "layout": { "span": 6 },
           "data": { "main": "summary-kpi" },
           "props": {
-            "title": "总体经营概况（variant: summary）",
-            "variant": "summary",
+            "title": "总体经营概况（旧 tipCode 兼容态）",
             "tipCode": "ZB000001",
             "rows": [
               { "label": "累计收入", "valueField": { "field": "revenue", "format": "cny-adaptive" } },

@@ -250,9 +250,9 @@
     {
       "id": "ab-07",
       "profile": "dashboard",
-      "utterance": "做一个全国省市签约分布地图看板，顶部放业务域按钮筛选组和跳明细按钮，中间地图配分段色阶和悬停字段，右边放省市分类明细，下面放排行榜卡和点评排行卡",
+      "utterance": "做一个全国省市签约分布地图看板，顶部放业务域按钮筛选组和跳明细按钮，中间地图配分段色阶和悬停字段，右边放省市分类明细，下面放省市签约排行榜卡",
       "expectedLayout": "dashboard",
-      "expectedComponents": ["iocHeader", "filterGroup", "button", "mapChart", "categoryBreakdown", "rankingCard", "rankingDetailCard"]
+      "expectedComponents": ["iocHeader", "filterGroup", "button", "mapChart", "categoryBreakdown", "rankingCard"]
     },
     {
       "id": "ab-08",

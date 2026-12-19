@@ -245,6 +245,44 @@ function lintBareChangeCard(
   });
 }
 
+function lintDashboardMetricSummaryVariant(
+  entry: IndexedComponent,
+  index: PageLintIndex,
+  warnings: TableLintFinding[],
+): void {
+  if (asString(index.document.layout) !== 'dashboard' || entry.props.variant !== 'summary') {
+    return;
+  }
+  warnings.push({
+    severity: 'warning',
+    code: 'DASHBOARD_METRIC_SUMMARY_VARIANT',
+    path: `${entry.path}/props/variant`,
+    relatedPaths: [entry.path],
+    message: `看板（dashboard）指标卡 "${asString(entry.component.id) ?? ''}" 禁止使用报告渐变风格的 variant: "summary"。`,
+    fixOptions: [
+      '改用 primaryDetail（主指标 + 变化项）、compactStack（多指标纵向/等式）或 compactStrip（双指标并排）',
+    ],
+  });
+}
+
+export function lintRankingDetailCard(
+  entry: IndexedComponent,
+  index: PageLintIndex,
+  warnings: TableLintFinding[],
+): void {
+  if (asString(index.document.layout) !== 'dashboard') {
+    return;
+  }
+  warnings.push({
+    severity: 'warning',
+    code: 'DASHBOARD_RANKING_DETAIL_CARD',
+    path: entry.path,
+    relatedPaths: ['/layout'],
+    message: `看板（dashboard）组件 "${asString(entry.component.id) ?? ''}" 禁止混用分析报告叙事组件 rankingDetailCard。`,
+    fixOptions: ['在看板中改用 rankingCard（简洁排行）或 table（明细下钻表）'],
+  });
+}
+
 export function lintMetricCard(
   entry: IndexedComponent,
   index: PageLintIndex,
@@ -252,6 +290,7 @@ export function lintMetricCard(
 ): void {
   const rows = Array.isArray(entry.props.rows) ? entry.props.rows : [];
   const secondaryRows = Array.isArray(entry.props.secondaryRows) ? entry.props.secondaryRows : [];
+  lintDashboardMetricSummaryVariant(entry, index, warnings);
   lintMetricCardRowActionsAndVisibility(entry, index, warnings);
   lintPrimaryDetailSecondaryChanges(entry, secondaryRows, index.dataSources, warnings);
   lintBareChangeCard(entry, rows, secondaryRows, index.dataSources, warnings);

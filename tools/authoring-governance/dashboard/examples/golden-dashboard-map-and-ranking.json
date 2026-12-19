@@ -3,8 +3,8 @@
   "id": "golden-dashboard-map-and-ranking",
   "layout": "dashboard",
   "meta": {
-    "title": "黄金示例：区域地图、独立筛选组、排行与分类明细（mapChart + filterGroup + button + ranking + categoryBreakdown）",
-    "description": "演示区域地图色阶与提示字段、独立筛选组 filterGroup、按钮交互 button、分类明细 categoryBreakdown、排行榜卡 rankingCard 与明细排行榜卡 rankingDetailCard。"
+    "title": "黄金示例：区域地图、独立筛选组、排行与分类明细（mapChart + filterGroup + button + rankingCard + categoryBreakdown）",
+    "description": "演示区域地图色阶与提示字段、独立筛选组 filterGroup、按钮交互 button、分类明细 categoryBreakdown 与排行榜卡 rankingCard。"
   },
   "filters": [
     {
@@ -235,7 +235,7 @@
           "id": "province-ranking",
           "type": "rankingCard",
           "layout": {
-            "span": 6
+            "span": 12
           },
           "data": {
             "main": "province-metrics"
@@ -248,31 +248,6 @@
               "format": "cny-adaptive"
             },
             "changeField": "growth"
-          }
-        },
-        {
-          "id": "province-ranking-detail",
-          "type": "rankingDetailCard",
-          "layout": {
-            "span": 6
-          },
-          "data": {
-            "main": "province-metrics"
-          },
-          "props": {
-            "title": "重点省市经营点评",
-            "metricLabel": "签约收入",
-            "tone": "positive",
-            "nameField": "province",
-            "valueField": {
-              "field": "revenue",
-              "format": "cny-adaptive"
-            },
-            "changeField": "growth",
-            "badgeFields": [
-              "tier"
-            ],
-            "descriptionField": "comment"
           }
         }
       ]
