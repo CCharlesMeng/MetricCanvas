@@ -145,6 +145,9 @@ console.log(reportLines.join('\\n'));
 `;
 }
 
+const DASHBOARD_PROMPT_DICTIONARY_SOURCE = 'docs/integrations/relay-dashboard-prompt-dictionary.md';
+const DASHBOARD_PROMPT_DICTIONARY_OUTPUT = 'DASHBOARD-PROMPT-DICTIONARY.md';
+
 function buildReadme(releaseVersion: string): string {
   return [
     `# MetricCanvas × Relay 3.0.0 纯 JS 四项包极简交接单（v${releaseVersion}）`,
@@ -161,6 +164,10 @@ function buildReadme(releaseVersion: string): string {
     '',
     '- 看板 / 报表 / 复杂表：`node /opt/mc-packs/3.0.0/dashboard/mc-tools/cli.mjs invoke <operation>`',
     '- 分析报告：`node /opt/mc-packs/3.0.0/report/mc-tools/cli.mjs invoke <operation>`',
+    '',
+    '## 3. 自然语言开发标准词典（面向业务与产品）',
+    '',
+    `- Dashboard 提示词词典：\`${DASHBOARD_PROMPT_DICTIONARY_OUTPUT}\`（覆盖 18 类组件、日期选择、币种按钮切换与常用场景词条）`,
     '',
   ].join('\n');
 }
@@ -267,12 +274,21 @@ export function buildRelayHandoffBundle(
     };
     const dashboard = packSingleProfile('dashboard', context);
     const report = packSingleProfile('report', context);
+    const dictBytes = readFileSync(join(repoRoot, DASHBOARD_PROMPT_DICTIONARY_SOURCE));
+    writeFileSync(join(outputDir, DASHBOARD_PROMPT_DICTIONARY_OUTPUT), dictBytes);
     const manifest = {
       format: 'metriccanvas-relay-dual-handoff/2',
       engine: 'pure-nodejs-esm',
       runtime: { node: '>=22', pythonRequired: false },
       sourceGitCommit: source.gitCommit,
       sourceWorktreeDirty: source.dirty,
+      docs: {
+        dashboardPromptDictionary: {
+          file: DASHBOARD_PROMPT_DICTIONARY_OUTPUT,
+          bytes: dictBytes.length,
+          sha256: sha256(dictBytes),
+        },
+      },
       packs: { dashboard, report },
     };
     writeFileSync(

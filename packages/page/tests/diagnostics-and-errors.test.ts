@@ -1944,6 +1944,118 @@ describe('page diagnostics on partial input', (): void => {
     };
     expect(lintPageTables(reportDoc).warnings).toEqual([]);
   });
+
+  it('enforces segmented buttons for currency switchers in iocHeader and filterGroup without false unconsumed warnings', (): void => {
+    const currencyBinding = {
+      byFilter: { filterId: 'currency', cases: { CNY: 'amt_cny', USD: 'amt_usd' } },
+    };
+    const card = {
+      type: 'metricCard',
+      data: { main: 'sales' },
+      props: { rows: [{ label: '签约额', valueField: currencyBinding }] },
+    };
+    const sales = {
+      fields: {
+        amt_cny: { type: 'money', currency: 'CNY', role: 'measure' },
+        amt_usd: { type: 'money', currency: 'USD', role: 'measure' },
+      },
+      source: { type: 'inline', rows: [] },
+    };
+    const baseCurrencyFilter = {
+      id: 'currency',
+      type: 'dimension',
+      dimension: 'currency_code',
+      label: '币种',
+      selection: { mode: 'single', required: true },
+      options: [
+        { value: 'CNY', label: '人民币' },
+        { value: 'USD', label: '美元' },
+      ],
+      default: ['CNY'],
+    };
+
+    const headerDropdownDoc = {
+      ...dashboard(sales, { type: 'iocHeader', props: { filterIds: ['currency'] } }, card),
+      filters: [baseCurrencyFilter],
+    };
+    expect(lintPageTables(headerDropdownDoc).warnings).toMatchObject([
+      {
+        code: 'CURRENCY_FILTER_DROPDOWN_FORBIDDEN',
+        path: '/sections/0/components/0/props/filterIds',
+      },
+    ]);
+
+    const headerTabsDoc = {
+      ...dashboard(sales, { type: 'iocHeader', props: { filterIds: ['currency'] } }, card),
+      filters: [{ ...baseCurrencyFilter, display: 'tabs' }],
+    };
+    expect(lintPageTables(headerTabsDoc).warnings).toEqual([]);
+
+    const groupSelectDoc = {
+      ...dashboard(
+        sales,
+        {
+          type: 'filterGroup',
+          props: {
+            filterId: 'currency',
+            display: 'select',
+            options: baseCurrencyFilter.options,
+          },
+        },
+        card,
+      ),
+      filters: [{ id: 'currency', type: 'dimension', dimension: 'currency_code', default: ['CNY'] }],
+    };
+    expect(lintPageTables(groupSelectDoc).warnings).toMatchObject([
+      {
+        code: 'CURRENCY_FILTER_DROPDOWN_FORBIDDEN',
+        path: '/sections/0/components/0/props/display',
+      },
+    ]);
+
+    const groupButtonsDoc = {
+      ...dashboard(
+        sales,
+        {
+          type: 'filterGroup',
+          props: {
+            filterId: 'currency',
+            display: 'buttons',
+            options: baseCurrencyFilter.options,
+          },
+        },
+        card,
+      ),
+      filters: [{ id: 'currency', type: 'dimension', dimension: 'currency_code', default: ['CNY'] }],
+    };
+    expect(lintPageTables(groupButtonsDoc).warnings).toEqual([]);
+
+    const nonCurrencySelectDoc = {
+      ...dashboard(
+        sales,
+        { type: 'iocHeader', props: { filterIds: ['site'] } },
+        {
+          type: 'text',
+          visibleWhen: { filter: 'site', part: 'values', op: 'containsAny', values: ['国内'] },
+          props: { body: 'ok' },
+        },
+      ),
+      filters: [
+        {
+          id: 'site',
+          type: 'dimension',
+          dimension: 'site_scope',
+          display: 'select',
+          options: [
+            { value: '国内', label: '国内' },
+            { value: '海外', label: '海外' },
+          ],
+          default: ['国内'],
+        },
+      ],
+    };
+    expect(lintPageTables(nonCurrencySelectDoc).warnings).toEqual([]);
+  });
 });
 
 it('round-trips diagnostic keys without decoding a literal ~1 twice', (): void => {

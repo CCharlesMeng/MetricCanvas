@@ -42,7 +42,11 @@ describe('pure-JS Relay 3.0.0 dual-pack handoff CLI', (): void => {
       expect(existsSync(join(installDest, 'dashboard/mc-tools/cli.mjs'))).toBe(true);
       expect(existsSync(join(installDest, 'report/mc-tools/cli.mjs'))).toBe(true);
       expect(existsSync(join(installDest, 'dashboard/mc-tools/requirements.txt'))).toBe(false);
+      expect(existsSync(join(outDir, 'DASHBOARD-PROMPT-DICTIONARY.md'))).toBe(true);
       expect(readFileSync(join(outDir, 'README.md'), 'utf8')).toContain('node install.mjs --dest');
+      expect(readFileSync(join(outDir, 'README.md'), 'utf8')).toContain(
+        'DASHBOARD-PROMPT-DICTIONARY.md',
+      );
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }

@@ -12,6 +12,47 @@ import {
 } from '../page-lint-index';
 
 const IOC_KEY_OFFICE_FILTER_IDS = new Set(['key-office', 'key-national-only', 'key-rep-only']);
+const CNY_OPTION_TOKEN_RE = /^(?:cny|rmb|人民币|元|￥)$/i;
+const USD_OPTION_TOKEN_RE = /^(?:usd|美元|美金|\$)$/i;
+
+function optionMatchesToken(option: unknown, pattern: RegExp): boolean {
+  if (!isRecord(option)) {
+    return false;
+  }
+  const value = asString(option.value)?.trim() ?? '';
+  const label = asString(option.label)?.trim() ?? '';
+  return pattern.test(value) || pattern.test(label);
+}
+
+function hasCurrencyOptionPair(options: unknown): boolean {
+  if (!Array.isArray(options) || options.length < 2 || options.length > 3) {
+    return false;
+  }
+  let hasCny = false;
+  let hasUsd = false;
+  for (const option of options as readonly unknown[]) {
+    const isCny = optionMatchesToken(option, CNY_OPTION_TOKEN_RE);
+    const isUsd = optionMatchesToken(option, USD_OPTION_TOKEN_RE);
+    if (!isCny && !isUsd) {
+      return false;
+    }
+    hasCny ||= isCny;
+    hasUsd ||= isUsd;
+  }
+  return hasCny && hasUsd;
+}
+
+function isCurrencySwitcherFilter(
+  filterId: string,
+  filterDef: JsonObject,
+  optionsOverride: unknown,
+  index: PageLintIndex,
+): boolean {
+  if (index.numberRangeUnitFilters.has(filterId)) {
+    return true;
+  }
+  return hasCurrencyOptionPair(optionsOverride ?? filterDef.options);
+}
 
 function collectIocHeaderFilterIds(props: JsonObject): string[] {
   const seen = new Set<string>();
@@ -51,9 +92,10 @@ function lintIocHeaderFilterEntry(
   headerPath: string,
   filterId: string,
   filterDef: JsonObject,
-  consumedFilters: ReadonlySet<string>,
+  index: PageLintIndex,
   warnings: TableLintFinding[],
 ): void {
+  const { consumedFilters } = index;
   if (!consumedFilters.has(filterId) && !isIocKeyOfficeHostConsumed(filterId, consumedFilters)) {
     warnings.push({
       severity: 'warning',
@@ -79,6 +121,22 @@ function lintIocHeaderFilterEntry(
       fixOptions: [
         `推荐为 "${filterId}" 配置 candidates: { dataSource, valueField, labelField } + searchable: true，从 DQE 查询动态拉取全量候选项`,
         `若确为固定少量枚举，显式声明 options: [{ label, value }]`,
+      ],
+    });
+  }
+  if (
+    isFlatDimension &&
+    isCurrencySwitcherFilter(filterId, filterDef, undefined, index) &&
+    asString(filterDef.display) !== 'tabs'
+  ) {
+    warnings.push({
+      severity: 'warning',
+      code: 'CURRENCY_FILTER_DROPDOWN_FORBIDDEN',
+      path: `${headerPath}/props/filterIds`,
+      relatedPaths: ['/filters'],
+      message: `页头币种切换筛选器 "${filterId}" 必须使用分段按钮（display: "tabs"），禁止呈现为下拉框。`,
+      fixOptions: [
+        `在 /filters 中为 "${filterId}" 声明 display: "tabs" 且 selection: { mode: "single", required: true }`,
       ],
     });
   }
@@ -271,7 +329,8 @@ export function lintFilterGroup(
   if (!filterId) {
     return;
   }
-  if (!index.filterMap.has(filterId)) {
+  const filterDef = index.filterMap.get(filterId);
+  if (!filterDef) {
     warnings.push({
       severity: 'warning',
       code: 'FILTER_GROUP_UNDECLARED_FILTER',
@@ -285,7 +344,7 @@ export function lintFilterGroup(
     });
     return;
   }
-  if (!index.queryConsumedFilters.has(filterId)) {
+  if (!index.queryConsumedFilters.has(filterId) && !index.fieldSelectionFilters.has(filterId)) {
     warnings.push({
       severity: 'warning',
       code: 'FILTER_GROUP_NO_QUERY_CONSUMER',
@@ -293,6 +352,19 @@ export function lintFilterGroup(
       relatedPaths: ['/dataSources'],
       message: `filterGroup 绑定的筛选器 "${filterId}" 未被任何查询数据源的 filterBindings 消费。`,
       fixOptions: [`在目标查询数据源的 source.query.filterBindings 中添加 "${filterId}" 绑定`],
+    });
+  }
+  if (
+    asString(entry.props.display) === 'select' &&
+    isCurrencySwitcherFilter(filterId, filterDef, entry.props.options, index)
+  ) {
+    warnings.push({
+      severity: 'warning',
+      code: 'CURRENCY_FILTER_DROPDOWN_FORBIDDEN',
+      path: `${entry.path}/props/display`,
+      relatedPaths: ['/filters'],
+      message: `币种切换 filterGroup "${filterId}" 必须使用按钮组（display: "buttons" 或省略），禁止使用下拉框（display: "select"）。`,
+      fixOptions: ['将 filterGroup.props.display 改为 "buttons" 或省略（默认按钮组）'],
     });
   }
 }
@@ -330,6 +402,6 @@ export function lintIocHeader(
       });
       continue;
     }
-    lintIocHeaderFilterEntry(entry.path, filterId, filterDef, index.consumedFilters, warnings);
+    lintIocHeaderFilterEntry(entry.path, filterId, filterDef, index, warnings);
   }
 }

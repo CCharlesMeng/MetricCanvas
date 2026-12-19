@@ -3,7 +3,7 @@
 - **必需配置**：无 `data` 槽；`props.filterId` 必须在顶层 `filters[]` 中已声明，且页面至少有一个查询数据源通过 `filterBindings` 或查询模式消费该筛选器。
 - **呈现方式**：
   - `display: "buttons"`（或省略）：在 `props.options` 显式列出按钮候选项 `[{ label, value }]`（如中国区 `"国内"` / 海外 `"海外"`）；对应顶层 `filters[]` 项必须是**独立非层级维度筛选器**（仅声明 `id` / `type: "dimension"` / `dimension` / `label` / `default: ["<首选项>"]`）。
-  - `display: "select"`：支持内联 `props.options`（如卡内右侧口径下拉 `商务`/`合同` 驱动 `source.query.queryModes`）或绑定顶层 `candidates`。
+  - `display: "select"`：支持内联 `props.options`（如卡内右侧口径下拉 `商务`/`合同` 驱动 `source.query.queryModes`）或绑定顶层 `candidates`；**币种切换（CNY/USD）严禁使用 `display: "select"`**（必须用 `"buttons"` 或省略，否则 `page.lint` 报 `CURRENCY_FILTER_DROPDOWN_FORBIDDEN`）。
   - `align: "left"|"right"` 控制对齐；在 `compositeCard(variant:"metricGrid")` 中常左置 `span:6` `align:"left"` 按钮组 + 右置 `span:6` `display:"select"` `align:"right"` 下拉组，下方放 `span:12` `barChart`。
 - **4 条硬约束（高频踩坑）**：
   1. **顶层筛选器禁用字段全集**（固定 `options` 模式下，顶层 `filters[]` 该项严禁包含以下任一键）：`hierarchy`、`dependsOn`、`candidateContext`、`clearOnChangeOf`、`options`、`selection`、`initialParam`、`candidateWindow`、`candidates`。
@@ -13,67 +13,13 @@
 - **正例（配合独立筛选器 `site-scope`）**：
 
 ```json mc-valid:component
-{
-  "id": "site-switch",
-  "type": "filterGroup",
-  "layout": { "span": 6 },
-  "props": {
-    "filterId": "site-scope",
-    "display": "buttons",
-    "align": "left",
-    "options": [
-      { "label": "国内", "value": "国内" },
-      { "label": "海外", "value": "海外" }
-    ]
-  }
-}
+{"id":"site-switch","type":"filterGroup","layout":{"span":6},"props":{"filterId":"site-scope","display":"buttons","align":"left","options":[{"label":"国内","value":"国内"},{"label":"海外","value":"海外"}]}}
 ```
 
 - **反例（顶层筛选器误带 `options` 与 `selection`，被 `filterGroup` 校验拒绝）**：
 
 ```json mc-invalid:page expect=冲突字段
-{
-  "schemaVersion": "6.144",
-  "id": "bad-filter-group-demo",
-  "layout": "dashboard",
-  "filters": [
-    {
-      "id": "site-scope",
-      "type": "dimension",
-      "dimension": "site_scope",
-      "label": "区域范围",
-      "selection": { "mode": "single" },
-      "options": [{ "label": "国内", "value": "国内" }],
-      "default": ["国内"]
-    }
-  ],
-  "dataSources": {
-    "sales": {
-      "fields": { "region": { "type": "string", "role": "dimension", "queryField": "地区部" } },
-      "source": {
-        "type": "query",
-        "query": {
-          "language": "dqe",
-          "filterBindings": { "site-scope": { "target": "dimension", "queryField": "站点" } },
-          "body": { "dsl_list": [{ "output_dims": ["地区部"], "output_metrics": [], "filter": { "dims": [], "metrics": [] }, "order": {} }] }
-        }
-      }
-    }
-  },
-  "sections": [
-    {
-      "id": "main",
-      "components": [
-        {
-          "id": "site-switch",
-          "type": "filterGroup",
-          "layout": { "span": 6 },
-          "props": { "filterId": "site-scope", "display": "buttons", "options": [{ "label": "国内", "value": "国内" }] }
-        }
-      ]
-    }
-  ]
-}
+{"schemaVersion":"6.144","id":"bad-filter-group-demo","layout":"dashboard","filters":[{"id":"site-scope","type":"dimension","dimension":"site_scope","label":"区域范围","selection":{"mode":"single"},"options":[{"label":"国内","value":"国内"}],"default":["国内"]}],"dataSources":{"sales":{"fields":{"region":{"type":"string","role":"dimension","queryField":"地区部"}},"source":{"type":"query","query":{"language":"dqe","filterBindings":{"site-scope":{"target":"dimension","queryField":"站点"}},"body":{"dsl_list":[{"output_dims":["地区部"],"output_metrics":[],"filter":{"dims":[],"metrics":[]},"order":{}}]}}}}},"sections":[{"id":"main","components":[{"id":"site-switch","type":"filterGroup","layout":{"span":6},"props":{"filterId":"site-scope","display":"buttons","options":[{"label":"国内","value":"国内"}]}}]}]}
 ```
 
 <!-- AUTO-GENERATED-SCHEMA-REF:START -->

@@ -166,6 +166,31 @@
           ]
         ],
         "runtimePreconditions": []
+      },
+      "currency-header-dropdown": {
+        "ok": false,
+        "warnings": [
+          [
+            "CURRENCY_FILTER_DROPDOWN_FORBIDDEN",
+            "/sections/0/components/0/props/filterIds"
+          ]
+        ],
+        "runtimePreconditions": []
+      },
+      "currency-header-tabs": {
+        "ok": true,
+        "warnings": [],
+        "runtimePreconditions": []
+      },
+      "currency-group-select": {
+        "ok": false,
+        "warnings": [
+          [
+            "CURRENCY_FILTER_DROPDOWN_FORBIDDEN",
+            "/sections/0/components/0/props/display"
+          ]
+        ],
+        "runtimePreconditions": []
       }
     },
     "cases": [

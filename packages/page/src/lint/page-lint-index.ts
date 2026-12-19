@@ -2,6 +2,7 @@
  * Shared types, JSON helpers, and single-pass cross-node index for page linting.
  */
 import { walkDocumentComponents } from '../components/component-walk';
+import { fieldSelectionIds } from '../fields/field-selection';
 import { expandIocHeaderRegion } from '../ioc/ioc-header-normalization';
 
 export type TableLintSeverity = 'warning' | 'precondition';
@@ -50,6 +51,8 @@ export interface PageLintIndex {
   tables: IndexedTable[];
   queryBoundFilters: ReadonlySet<string>;
   queryConsumedFilters: ReadonlySet<string>;
+  fieldSelectionFilters: ReadonlySet<string>;
+  numberRangeUnitFilters: ReadonlySet<string>;
   consumedFilters: ReadonlySet<string>;
   hasIocRegion: boolean;
 }
@@ -348,11 +351,41 @@ function collectQueryFilterRefs(dataSources: JsonObject): QueryFilterRefs {
   return refs;
 }
 
+function collectFieldSelectionFilterIds(components: readonly IndexedComponent[]): Set<string> {
+  const ids = new Set<string>();
+  for (const entry of components) {
+    for (const id of fieldSelectionIds(entry.component)) {
+      ids.add(id);
+    }
+  }
+  return ids;
+}
+
+function collectNumberRangeUnitFilterIds(filterMap: Map<string, JsonObject>): Set<string> {
+  const unitFilters = new Set<string>();
+  for (const def of filterMap.values()) {
+    if (asString(def.type) !== 'numberRange' || !isRecord(def.units)) {
+      continue;
+    }
+    const filterId = asString(def.units.filterId);
+    if (filterId) {
+      unitFilters.add(filterId);
+    }
+  }
+  return unitFilters;
+}
+
 function collectConsumedFilterIds(
   document: JsonObject,
   queryConsumed: ReadonlySet<string>,
+  fieldSelectionFilters: ReadonlySet<string>,
+  numberRangeUnitFilters: ReadonlySet<string>,
 ): Set<string> {
-  const consumed = new Set<string>(queryConsumed);
+  const consumed = new Set<string>([
+    ...queryConsumed,
+    ...fieldSelectionFilters,
+    ...numberRangeUnitFilters,
+  ]);
   walkFilterRefs(document.sections, consumed);
   walkFilterRefs(document.detailViews, consumed);
   walkFilterRefs(document.sectionGroups, consumed);
@@ -396,7 +429,14 @@ export function createPageLintIndex(document: JsonObject): PageLintIndex {
   // A condition controls a binding but does not turn its filter into a primary header switch.
   const { bound: queryBoundFilters, conditions } = collectQueryFilterRefs(dataSources);
   const queryConsumedFilters = new Set([...queryBoundFilters, ...conditions]);
-  const consumedFilters = collectConsumedFilterIds(document, queryConsumedFilters);
+  const fieldSelectionFilters = collectFieldSelectionFilterIds(components);
+  const numberRangeUnitFilters = collectNumberRangeUnitFilterIds(filterMap);
+  const consumedFilters = collectConsumedFilterIds(
+    document,
+    queryConsumedFilters,
+    fieldSelectionFilters,
+    numberRangeUnitFilters,
+  );
   const hasIocRegion = hasIocRegionHeaderControl(filterMap, mainComponents);
 
   return {
@@ -412,6 +452,8 @@ export function createPageLintIndex(document: JsonObject): PageLintIndex {
     tables,
     queryBoundFilters,
     queryConsumedFilters,
+    fieldSelectionFilters,
+    numberRangeUnitFilters,
     consumedFilters,
     hasIocRegion,
   };

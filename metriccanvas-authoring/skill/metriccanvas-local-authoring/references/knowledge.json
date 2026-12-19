@@ -103,7 +103,7 @@
     },
     {
       "file": "references/governed/components/filterGroup.md",
-      "sha256": "c0fc5e7dd92dd035a6593290a10a60f98bd4973bca96add740300a2efba9dad5"
+      "sha256": "c579850dde6d5874abd6ce5aa1b18b1f835773e4b460a92a0b2da735c2469b3d"
     },
     {
       "file": "references/governed/components/gauge.md",
@@ -411,7 +411,7 @@
     },
     {
       "file": "references/governed/specs/filters-and-params.md",
-      "sha256": "5b2e78ace907b0bb79926ba12e39504f634044f9a801ee9206baa1aebea83409"
+      "sha256": "21cb58f3dcdc64a32f902d5fc20e7792b7e8620959b6e2a7a82b349fc75c0b6c"
     },
     {
       "file": "references/governed/specs/formats-and-conditions.md",
@@ -1831,11 +1831,11 @@
     },
     {
       "file": "scripts/cli.mjs",
-      "sha256": "c46f2409d3d7049945d71b090b7a1f539dedf15185fd6541574abc415e26b909"
+      "sha256": "cdaa7588166018f6ff081ddedfc676a746022a80d57f0f2ccb3c058f5be169ff"
     },
     {
-      "file": "scripts/local-authoring-cli-core-G44GXSB2.mjs",
-      "sha256": "5c05049b9749ba285408988faf0eb50e90c626b4ab5947e8f37f20a20eb195c7"
+      "file": "scripts/local-authoring-cli-core-IJ7V7D23.mjs",
+      "sha256": "9a9297de2e42d790e89644ce5745674c1a742a51009b016874065dee5d7cfe6e"
     },
     {
       "file": "scripts/THIRD-PARTY-LICENSES.md",
