@@ -79,7 +79,7 @@
     },
     {
       "file": "references/governed/catalog.json",
-      "sha256": "59f81fc4b2c662b272942a5a6fe2d0484bca6c3aac35fc3249d90bae77016775"
+      "sha256": "169301bc53ff600834ab966059469802d773a717fe2abc369694ddc75f070fb4"
     },
     {
       "file": "references/governed/components/barChart.md",
@@ -111,7 +111,7 @@
     },
     {
       "file": "references/governed/components/index.md",
-      "sha256": "87dd81eca262e5ab99968832624714d1627326d63caa4b3af863411aed7af1bf"
+      "sha256": "a6b957dc533ba0f46978b79caa3a04a0f84e584157fb04c9f14680085336f95e"
     },
     {
       "file": "references/governed/components/iocHeader.md",
@@ -131,7 +131,7 @@
     },
     {
       "file": "references/governed/components/metricCard.md",
-      "sha256": "0fe7544094791d37fa9332c32e804ad6c159cdb13160407d7cf4f2b35c752353"
+      "sha256": "c940c9fa92af2fc30f63e67738344f56d6fb1e5d8629b481c77bef10999efde3"
     },
     {
       "file": "references/governed/components/pieChart.md",
@@ -139,11 +139,7 @@
     },
     {
       "file": "references/governed/components/rankingCard.md",
-      "sha256": "141a1c87f26f793a831459472129a4e7e49bc2350a27c01a018407cb0be24150"
-    },
-    {
-      "file": "references/governed/components/rankingDetailCard.md",
-      "sha256": "9680e0f7a59f5bc542b2158317a764a0656ac540ef41b96d2aa2598de7ae3edc"
+      "sha256": "f9c92f8a87e13e67f6ce2ee200495d9021d2d998a9ed9ebe074add107fa26fd8"
     },
     {
       "file": "references/governed/components/tabContainer.md",
@@ -175,7 +171,7 @@
     },
     {
       "file": "references/governed/examples/golden-dashboard-map-and-ranking.json",
-      "sha256": "67a8a9609aab840f35126bce9931e6cf5f32d174f20aa85c095ac56f3cd4ef81"
+      "sha256": "076f6154533d6756f3d05c87a4718ae4bc35a01eb7084558a402554af2b75b77"
     },
     {
       "file": "references/governed/examples/golden-dashboard-period-comparison.json",
@@ -215,7 +211,7 @@
     },
     {
       "file": "references/governed/mc-content.md",
-      "sha256": "326c2f5f13e8516721c9690393b962d9cd68a7702701bc7075cd27b757f203c3"
+      "sha256": "f2805e7ac640cf75d67e549fa79b44d7c87483eeb778c33f44eda8a432ead497"
     },
     {
       "file": "references/governed/patterns/charts-and-filters.md",
@@ -247,7 +243,7 @@
     },
     {
       "file": "references/governed/patterns/map-and-ranking.md",
-      "sha256": "386d4dbb170cab6c7c0e61da730e9991cbdb82d109794e4b31022f2a9d5223c4"
+      "sha256": "bda34054526abf336b913c65cb8684b7565e9c0573cdd63f39121878800b8ae3"
     },
     {
       "file": "references/governed/patterns/multi-metric-table.md",
@@ -259,7 +255,7 @@
     },
     {
       "file": "references/governed/patterns/overview-ioc.md",
-      "sha256": "ddfb94bb889458125f7de5cfa49b25c71ff914525c18cd48a4a7e101f3f4c747"
+      "sha256": "115e0e1b5599302950930fd8834a907efe90357c678fa7518c53a740cedb7b8e"
     },
     {
       "file": "references/governed/patterns/page-assembly.md",
@@ -355,7 +351,7 @@
     },
     {
       "file": "references/governed/schemas/components/metricCard.json",
-      "sha256": "99ae36f720d5273f471f554609692682fb95b5ee93c950997c3106d1b66955a2"
+      "sha256": "8349ddf133bd8b0f27c1e2c935429dd64a82ca415e4c78854616a4bdf1d81a10"
     },
     {
       "file": "references/governed/schemas/components/pieChart.json",
@@ -366,12 +362,8 @@
       "sha256": "5e787d272860806a3f938ea165df091b7c4bdaec1e2d248e17c3d31afcc9b571"
     },
     {
-      "file": "references/governed/schemas/components/rankingDetailCard.json",
-      "sha256": "8e85693fcd5365bc8ac97fac24ccb4cb2a8a44698eb568d0ff47f0cbdad26fea"
-    },
-    {
       "file": "references/governed/schemas/components/tabContainer.json",
-      "sha256": "dd93222d77d5c1fa7b5a08ac938249b6f45db89d7dbb91ca52b8af72fdc96ad8"
+      "sha256": "295060cede00c5cb349bdaf80dd7ca572577cdf315c7b383b6aa502a4d86231c"
     },
     {
       "file": "references/governed/schemas/components/table.json",
@@ -403,7 +395,7 @@
     },
     {
       "file": "references/governed/schemas/page-root.json",
-      "sha256": "d9250b8e9aede7249de708c33a5a610eb0cf79f518b99bb129e9fe51745005f9"
+      "sha256": "627c6ffd33e48b3e90f2de8b77437609d6f0ff50789c6dbbd7f03a3f6559cd2e"
     },
     {
       "file": "references/governed/schemas/shared-actions-and-charts.json",
@@ -1839,11 +1831,11 @@
     },
     {
       "file": "scripts/cli.mjs",
-      "sha256": "7e989946b5971a12d61ec271467fa1bde839d205bed16d4736e109618cbc0143"
+      "sha256": "cdaa7588166018f6ff081ddedfc676a746022a80d57f0f2ccb3c058f5be169ff"
     },
     {
-      "file": "scripts/local-authoring-cli-core-HZCLWMFJ.mjs",
-      "sha256": "d376d24bb51282783b2f52d87e4b2691d1db805e1d51e96f3e008192ec76d678"
+      "file": "scripts/local-authoring-cli-core-IJ7V7D23.mjs",
+      "sha256": "9a9297de2e42d790e89644ce5745674c1a742a51009b016874065dee5d7cfe6e"
     },
     {
       "file": "scripts/THIRD-PARTY-LICENSES.md",

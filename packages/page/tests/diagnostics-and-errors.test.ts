@@ -1896,6 +1896,55 @@ describe('page diagnostics on partial input', (): void => {
     ]);
   });
 
+  it('flags dashboard report-style leakage, empty DQE projection, and residual golden title without affecting report layout', (): void => {
+    const emptyDqe = {
+      source: {
+        type: 'query',
+        query: {
+          language: 'dqe',
+          body: { dsl_list: [{ filter: { dims: [], metrics: [] } }] },
+        },
+      },
+    };
+    const objectDqe = {
+      source: {
+        type: 'query',
+        query: {
+          language: 'dqe',
+          body: { dsl_list: [{ query_type: 'object', output_fields: ['项目编号'] }] },
+        },
+      },
+    };
+    const summaryCard = {
+      id: 'kpi-summary',
+      type: 'metricCard',
+      props: { variant: 'summary', rows: [{ label: '收入', valueField: 'rev' }] },
+    };
+    const detailRank = { id: 'prov-detail', type: 'rankingDetailCard', props: {} };
+    const doc = {
+      id: 'customer-map-global',
+      layout: 'dashboard',
+      meta: { title: '黄金示例：区域地图与排行' },
+      dataSources: { stale: emptyDqe, obj: objectDqe },
+      sections: [{ id: 'main', components: [summaryCard, detailRank] }],
+    };
+    expect(lintPageTables(doc).warnings.map((w): string => w.code)).toEqual([
+      'GOLDEN_EXAMPLE_TITLE_RESIDUAL',
+      'DQE_EMPTY_OUTPUT_PROJECTION',
+      'DASHBOARD_METRIC_SUMMARY_VARIANT',
+      'DASHBOARD_RANKING_DETAIL_CARD',
+    ]);
+
+    const reportDoc = {
+      id: 'golden-report-sample',
+      layout: 'report',
+      meta: { title: '黄金示例：分析报告' },
+      dataSources: { obj: objectDqe },
+      sections: [{ id: 'main', components: [summaryCard, detailRank] }],
+    };
+    expect(lintPageTables(reportDoc).warnings).toEqual([]);
+  });
+
   it('enforces segmented buttons for currency switchers in iocHeader and filterGroup without false unconsumed warnings', (): void => {
     const currencyBinding = {
       byFilter: { filterId: 'currency', cases: { CNY: 'amt_cny', USD: 'amt_usd' } },

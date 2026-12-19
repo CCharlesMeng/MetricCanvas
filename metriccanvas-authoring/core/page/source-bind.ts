@@ -43,8 +43,10 @@ export interface PageBindReceipt {
 interface FieldSets {
   fieldKeys: Set<string>;
   queryFields: Set<string>;
+  dimensionQueryFields: Set<string>;
   fieldCandidates: string[];
   queryFieldCandidates: string[];
+  dimensionQueryFieldCandidates: string[];
 }
 
 interface PendingPreservation {
@@ -68,13 +70,20 @@ function collectFlatEntries(
   bucket: Record<string, unknown>,
   fieldKeys: Set<string>,
   queryFields: Set<string>,
+  dimensionQueryFields: Set<string>,
+  bucketName?: string,
 ): void {
   for (const [key, def] of Object.entries(bucket)) {
     fieldKeys.add(key);
-    if (isRecord(def) && typeof def.queryField === 'string' && def.queryField.length > 0) {
-      queryFields.add(def.queryField);
-    } else {
-      queryFields.add(key);
+    const qf =
+      isRecord(def) && typeof def.queryField === 'string' && def.queryField.length > 0
+        ? def.queryField
+        : key;
+    queryFields.add(qf);
+    const isDim =
+      bucketName === 'dimensions' || (isRecord(def) && def.role === 'dimension');
+    if (isDim) {
+      dimensionQueryFields.add(qf);
     }
   }
 }
@@ -82,22 +91,25 @@ function collectFlatEntries(
 function collectFieldSets(fields: unknown): FieldSets {
   const fieldKeys = new Set<string>();
   const queryFields = new Set<string>();
+  const dimensionQueryFields = new Set<string>();
   if (isRecord(fields)) {
     if (isGroupedFields(fields)) {
       for (const bucket of GROUPED_FIELD_BUCKETS) {
         if (isRecord(fields[bucket])) {
-          collectFlatEntries(fields[bucket], fieldKeys, queryFields);
+          collectFlatEntries(fields[bucket], fieldKeys, queryFields, dimensionQueryFields, bucket);
         }
       }
     } else {
-      collectFlatEntries(fields, fieldKeys, queryFields);
+      collectFlatEntries(fields, fieldKeys, queryFields, dimensionQueryFields);
     }
   }
   return {
     fieldKeys,
     queryFields,
+    dimensionQueryFields,
     fieldCandidates: [...fieldKeys].sort(),
     queryFieldCandidates: [...queryFields].sort(),
+    dimensionQueryFieldCandidates: [...dimensionQueryFields].sort(),
   };
 }
 
@@ -143,6 +155,10 @@ function extractFilterBindingQueryFields(binding: Record<string, unknown>): stri
   return refs;
 }
 
+function isDimensionOrTimeBinding(binding: Record<string, unknown>): boolean {
+  return binding.target === 'dimension' || binding.target === 'time';
+}
+
 function preserveFilterBindings(
   ctx: PendingPreservation,
   oldQuery: Record<string, unknown>,
@@ -150,6 +166,9 @@ function preserveFilterBindings(
   adjustments: PageAdjustment[],
   diagnostics: Array<Record<string, unknown>>,
 ): void {
+  if (isRecord(nextQuery.filterBindings) && Object.keys(nextQuery.filterBindings).length > 0) {
+    return;
+  }
   if (!isRecord(oldQuery.filterBindings)) {
     return;
   }
@@ -159,8 +178,17 @@ function preserveFilterBindings(
     if (!isRecord(rawBinding)) {
       continue;
     }
+    const dimOrTime = isDimensionOrTimeBinding(rawBinding);
+    if (dimOrTime && ctx.fieldSets.dimensionQueryFields.size === 0) {
+      kept.set(filterId, structuredClone(rawBinding));
+      continue;
+    }
+    const allowedFields = dimOrTime ? ctx.fieldSets.dimensionQueryFields : ctx.fieldSets.queryFields;
+    const candidates = dimOrTime
+      ? ctx.fieldSets.dimensionQueryFieldCandidates
+      : ctx.fieldSets.queryFieldCandidates;
     const missing = extractFilterBindingQueryFields(rawBinding).filter(
-      (qf): boolean => !ctx.fieldSets.queryFields.has(qf),
+      (qf): boolean => !allowedFields.has(qf),
     );
     if (missing.length === 0) {
       kept.set(filterId, structuredClone(rawBinding));
@@ -173,7 +201,7 @@ function preserveFilterBindings(
           basePath,
           ctx.templateId,
           name,
-          ctx.fieldSets.queryFieldCandidates,
+          candidates,
           `filterBindings["${filterId}"] 引用的 queryField "${name}" 不存在于新数据源字段中，请重新对齐。`,
         ),
       );
@@ -196,6 +224,9 @@ function preserveParamBindings(
   adjustments: PageAdjustment[],
   diagnostics: Array<Record<string, unknown>>,
 ): void {
+  if (isRecord(nextQuery.paramBindings) && Object.keys(nextQuery.paramBindings).length > 0) {
+    return;
+  }
   if (!isRecord(oldQuery.paramBindings)) {
     return;
   }
@@ -205,8 +236,13 @@ function preserveParamBindings(
     if (!isRecord(rawBinding)) {
       continue;
     }
+    const dimOrTime = isDimensionOrTimeBinding(rawBinding);
     const qf = typeof rawBinding.queryField === 'string' ? rawBinding.queryField : null;
-    if (qf === null || ctx.fieldSets.queryFields.has(qf)) {
+    if (
+      qf === null ||
+      (dimOrTime && ctx.fieldSets.dimensionQueryFields.size === 0) ||
+      (dimOrTime ? ctx.fieldSets.dimensionQueryFields.has(qf) : ctx.fieldSets.queryFields.has(qf))
+    ) {
       kept.set(paramId, structuredClone(rawBinding));
       continue;
     }
@@ -215,7 +251,7 @@ function preserveParamBindings(
         `/dataSources/${encId}/source/query/paramBindings/${encodePointerSegment(paramId)}`,
         ctx.templateId,
         qf,
-        ctx.fieldSets.queryFieldCandidates,
+        dimOrTime ? ctx.fieldSets.dimensionQueryFieldCandidates : ctx.fieldSets.queryFieldCandidates,
         `paramBindings["${paramId}"] 引用的 queryField "${qf}" 不存在于新数据源字段中，请重新对齐。`,
       ),
     );

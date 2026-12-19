@@ -395,12 +395,22 @@ describe('schema-profile', (): void => {
       expect(reportDefs).not.toContain('pagedUnionDataSource');
       expect(reportDefs).toContain('reportHeaderComponent');
       expect(reportDefs).toContain('aiSummaryComponent');
+      expect(reportDefs).toContain('rankingDetailCardComponent');
 
       expect(dashboardDefs).not.toContain('reportHeaderComponent');
       expect(dashboardDefs).not.toContain('aiSummaryComponent');
+      expect(dashboardDefs).not.toContain('rankingDetailCardComponent');
       expect(dashboardDefs).toContain('iocHeaderComponent');
       expect(dashboardDefs).toContain('pagedJoinDataSource');
       expect(dashboardDefs).toContain('pagedUnionDataSource');
+
+      const variantEnum = (schema: Record<string, unknown>): unknown[] => {
+        const defs = schema.definitions as Record<string, { properties: { props: { properties: { variant: { enum: unknown[] } } } } }>;
+        return defs.metricCardComponent.properties.props.properties.variant.enum;
+      };
+      expect(variantEnum(reportSchema)).toContain('summary');
+      expect(variantEnum(dashboardSchema)).not.toContain('summary');
+      expect(variantEnum(dashboardSchema)).toContain('primaryDetail');
     });
 
     it('validates all report L1 examples against reportSchema and rejects dashboard examples', (): void => {

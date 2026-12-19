@@ -27,7 +27,7 @@
           "next": "golden-dashboard-ioc-overview"
         },
         {
-          "answer": "区域地图热力分布 + 独立筛选组 + 排行榜与经营点评",
+          "answer": "区域地图热力分布 + 独立筛选组 + 简洁排行榜与分类明细",
           "next": "golden-dashboard-map-and-ranking"
         },
         {
@@ -404,7 +404,7 @@
       "profile": "dashboard",
       "pattern": "patterns/map-and-ranking.md",
       "whenToUse": [
-        "需要中国/世界地图热力分布（legend.bands + tooltipFields），并配套 filterGroup 独立筛选组、button 操作、categoryBreakdown、rankingCard 与 rankingDetailCard"
+        "需要中国/世界地图热力分布（legend.bands + tooltipFields），并配套 filterGroup 独立筛选组、button 操作、categoryBreakdown 与 rankingCard"
       ],
       "whenNotToUse": [
         "仅需多源明细宽表 -> 改选多源表格 L1 示例"

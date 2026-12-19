@@ -652,6 +652,8 @@ describe('Track B5: page.bind deterministic data source binding', (): void => {
 
     expect(templateDoc).toEqual(docSnapshot);
     expect(sources).toEqual(sourcesSnapshot);
+    expect(bound.data.errors).toEqual([]);
+    expect(bound.data.warnings).toEqual([]);
     expect(bound.status).toBe('ok');
     expect(bound.data.ok).toBe(true);
     expect(bound.data.boundSources).toEqual(['template-ds', 'param-ds']);
@@ -735,6 +737,153 @@ describe('Track B5: page.bind deterministic data source binding', (): void => {
     expect(boundDoc.dataSources.sales.source.ordering).toBeUndefined();
   });
 
+  it('preserves dimension filterBindings on measure-only aggregate queries and respects explicit incoming filterBindings', (): void => {
+    const templateDoc = {
+      schemaVersion: versionPolicy.current,
+      id: 'bind-aggregate-kpi',
+      layout: 'dashboard',
+      filters: [{ id: 'region', type: 'dimension', label: '区域', dimension: 'china_or_overseas' }],
+      dataSources: {
+        kpi: {
+          fields: {
+            'metric-1': { queryField: 'NA客户数', type: 'number', role: 'measure' },
+          },
+          source: {
+            type: 'query',
+            query: {
+              language: 'dqe',
+              body: {
+                dsl_list: [
+                  {
+                    output_dims: [],
+                    output_metrics: ['NA客户数'],
+                    filter: { dims: [], metrics: [] },
+                    order: {},
+                  },
+                ],
+              },
+              filterBindings: {
+                region: { target: 'dimension', queryField: '中国区或海外' },
+              },
+            },
+          },
+        },
+        'kpi-explicit': {
+          fields: {
+            'metric-1': { queryField: 'NA客户数', type: 'number', role: 'measure' },
+          },
+          source: {
+            type: 'query',
+            query: {
+              language: 'dqe',
+              body: {
+                dsl_list: [
+                  {
+                    output_dims: [],
+                    output_metrics: ['NA客户数'],
+                    filter: { dims: [], metrics: [] },
+                    order: {},
+                  },
+                ],
+              },
+              filterBindings: {
+                region: { target: 'dimension', queryField: 'old_region' },
+              },
+            },
+          },
+        },
+      },
+      sections: [
+        {
+          id: 'main',
+          components: [
+            {
+              id: 'card-1',
+              type: 'metricCard',
+              layout: { span: 6 },
+              data: { main: 'kpi' },
+              props: { variant: 'primaryDetail', rows: [{ label: '次数', valueField: 'metric-1' }] },
+            },
+            {
+              id: 'card-2',
+              type: 'metricCard',
+              layout: { span: 6 },
+              data: { main: 'kpi-explicit' },
+              props: { variant: 'primaryDetail', rows: [{ label: '次数', valueField: 'metric-1' }] },
+            },
+          ],
+        },
+      ],
+    };
+
+    const incomingSources = {
+      kpi: {
+        fields: {
+          'metric-1': { queryField: '公司考察次数', type: 'number', role: 'measure' },
+        },
+        source: {
+          type: 'query',
+          query: {
+            language: 'dqe',
+            body: {
+              dsl_list: [
+                {
+                  output_dims: [],
+                  output_metrics: ['公司考察次数'],
+                  filter: { dims: [], metrics: [] },
+                  order: {},
+                },
+              ],
+            },
+          },
+        },
+      },
+      'kpi-explicit': {
+        fields: {
+          'metric-1': { queryField: '高层拜访次数', type: 'number', role: 'measure' },
+        },
+        source: {
+          type: 'query',
+          query: {
+            language: 'dqe',
+            body: {
+              dsl_list: [
+                {
+                  output_dims: [],
+                  output_metrics: ['高层拜访次数'],
+                  filter: { dims: [], metrics: [] },
+                  order: {},
+                },
+              ],
+            },
+            filterBindings: {
+              region: { target: 'dimension', queryField: '中国区或海外' },
+            },
+          },
+        },
+      },
+    };
+
+    const bound = runGovernanceOperation('page.bind', {
+      document: templateDoc,
+      sources: incomingSources,
+    });
+
+    expect(bound.data.errors).toEqual([]);
+    expect(bound.data.warnings).toEqual([]);
+    expect(bound.status).toBe('ok');
+    expect(bound.diagnostics.filter((d): boolean => d.code === 'BIND_ALIGNMENT_REQUIRED')).toEqual([]);
+    const boundSources = (bound.data.document as {
+      dataSources: Record<string, { source: { query: { filterBindings?: Record<string, unknown> } } }>;
+    }).dataSources;
+    expect(boundSources.kpi.source.query.filterBindings).toEqual({
+      region: { target: 'dimension', queryField: '中国区或海外' },
+    });
+    expect(boundSources['kpi-explicit'].source.query.filterBindings).toEqual({
+      region: { target: 'dimension', queryField: '中国区或海外' },
+    });
+  });
+
   it('skips binding preservation when preserveBindings is false', (): void => {
     const templateDoc = {
       schemaVersion: versionPolicy.current,
@@ -758,6 +907,8 @@ describe('Track B5: page.bind deterministic data source binding', (): void => {
       sources: incomingSources,
       preserveBindings: false,
     });
+    expect(bound.data.errors).toEqual([]);
+    expect(bound.data.warnings).toEqual([]);
     expect(bound.status).toBe('ok');
     expect(bound.data.ok).toBe(true);
     const boundSource = (
@@ -946,6 +1097,8 @@ describe('content.read 韧性与 dataSource.build 零 initial 接数算子', ():
       sources: built.data.sources as Record<string, unknown>,
       stripInitial: true,
     });
+    expect(bound.data.errors).toEqual([]);
+    expect(bound.data.warnings).toEqual([]);
     expect(bound.status).toBe('ok');
     const boundDoc = bound.data.document as {
       dataSources: { 'region-norms': { source: Record<string, unknown> } };

@@ -1,6 +1,6 @@
-# Dashboard 组件目录（1:1 契约路由表，18 类）
+# Dashboard 组件目录（1:1 契约路由表，17 类）
 
-按业务呈现意图查唯一组件类型，再点查同目录 `<componentType>.md`（严格与 `schemas/components/*` 分片 18 类组件枚举 1:1 对应）。
+按业务呈现意图查唯一组件类型，再点查同目录 `<componentType>.md`（严格与 `schemas/components/*` 分片 17 类组件枚举 1:1 对应）。
 
 ## 通用容器与布局铁律（所有组件必守）
 
@@ -26,6 +26,5 @@
 | 结构化键值对信息摘要面板 | `keyValuePanel` | `components/keyValuePanel.md` |
 | 分类逐行度量明细列表（可配饼图色点） | `categoryBreakdown` | `components/categoryBreakdown.md` |
 | 简洁 Top 排行榜卡片 | `rankingCard` | `components/rankingCard.md` |
-| 带徽章、说明与子明细的排行榜点评卡 | `rankingDetailCard` | `components/rankingDetailCard.md` |
 | 静态说明文本或受控语义 HTML | `text` | `components/text.md` |
 | 绑定数据源单字段的动态文本段落 | `fieldText` | `components/fieldText.md` |
