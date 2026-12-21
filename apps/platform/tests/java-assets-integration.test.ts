@@ -192,7 +192,7 @@ describe('Java YAML assets boundary', (): void => {
         const url = String(input);
         calls.push(url);
         return Response.json(
-          url.includes('?')
+          url.includes('/user-page-metadata?')
             ? {
                 retCode: 'CBC.0000',
                 total: 2,
@@ -209,7 +209,7 @@ describe('Java YAML assets boundary', (): void => {
     ).toEqual(['resource/1', 'resource/2']);
     expect(calls[0]).toContain('isDraft=true');
     expect((await api.read(asset)).resourceId).toBe(asset.resourceId);
-    expect(calls[1]).toContain('resource%2F1');
+    expect(calls[1]).toContain('/query-page-metadata-for-edit?page_metadata_id=resource%2F1');
     await expect(api.resolve(document.id)).rejects.toMatchObject({ code: 'AMBIGUOUS_RESOURCE' });
   });
   it('maps publish, history, targeted restore and DELETE 204', async (): Promise<void> => {

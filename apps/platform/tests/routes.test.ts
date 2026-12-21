@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   createHref,
+  isBoundCurrentTask,
   platformRouteKey,
   resolvePlatformRoute,
   samePlatformRoute,
@@ -82,5 +83,38 @@ describe('platform route contract', (): void => {
       platformRouteKey(resolvePlatformRoute(b, '/mc').route),
     );
     expect(samePlatformRoute(a, c, '/mc')).toBe(false);
+  });
+
+  it('treats page-only URL matching current task pageId as bound and rejects a different pageId', (): void => {
+    const tasks = [{ key: 'new:task-1', url: '/mc/create?page=draft-page&task=task-1' }];
+    const samePageUrl = url('/mc/create?page=draft-page');
+    const samePageRoute = resolvePlatformRoute(samePageUrl, '/mc').route;
+    expect(samePageRoute.kind).toBe('create');
+    if (samePageRoute.kind === 'create') {
+      expect(
+        isBoundCurrentTask({
+          currentRoute: samePageRoute,
+          currentUrl: samePageUrl,
+          base: '/mc',
+          currentTaskKey: 'new:task-1',
+          tasks,
+        }),
+      ).toBe(true);
+    }
+
+    const otherPageUrl = url('/mc/create?page=another-page');
+    const otherPageRoute = resolvePlatformRoute(otherPageUrl, '/mc').route;
+    expect(otherPageRoute.kind).toBe('create');
+    if (otherPageRoute.kind === 'create') {
+      expect(
+        isBoundCurrentTask({
+          currentRoute: otherPageRoute,
+          currentUrl: otherPageUrl,
+          base: '/mc',
+          currentTaskKey: 'new:task-1',
+          tasks,
+        }),
+      ).toBe(false);
+    }
   });
 });

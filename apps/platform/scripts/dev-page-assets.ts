@@ -8,6 +8,7 @@ import { pageFilesById } from '../../../tools/scripts/page-files.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const collection = '/rest/cdi/cdinl2databuilderservice/v1/user-page-metadata';
+const editLookupPath = '/rest/cdi/cdinl2databuilderservice/v1/query-page-metadata-for-edit';
 const seeds = [
   'layout-cards-tabs-and-i18n',
   'ioc-project-overview',
@@ -139,9 +140,14 @@ function createReply(response: ServerResponse): AssetReply {
 
 function listPages(url: URL, reply: AssetReply): void {
   const filter = url.searchParams.get('isDraft');
-  const records = store.records.filter(
-    (record): boolean => filter === null || record.is_draft === (filter === 'true'),
-  );
+  const layout = url.searchParams.get('layout');
+  const records = store.records.filter((record): boolean => {
+    const draftOk = filter === null || record.is_draft === (filter === 'true');
+    const layoutOk =
+      layout === null ||
+      (record.page_metadata_definition.layout ?? 'report') === layout;
+    return draftOk && layoutOk;
+  });
   const page = Math.max(1, Number(url.searchParams.get('pageNo')) || 1);
   const size = Math.max(1, Math.min(1000, Number(url.searchParams.get('pageSize')) || 20));
   reply.send(200, {
@@ -271,11 +277,9 @@ function handleRequest(request: IncomingMessage, reply: AssetReply): void | Prom
       pages: store.records.length,
     });
   }
-  if (
-    request.headers['x-auth-token'] !== 'local-dev' ||
-    request.headers['x-operator-id'] !== 'developer-1'
-  ) {
-    return reply.fail(401, 'UNAUTHENTICATED', '仅接受默认本地开发身份。');
+  if (url.pathname === editLookupPath && request.method === 'GET') {
+    const id = url.searchParams.get('page_metadata_id') ?? '';
+    return handleRecord(request, id ? [encodeURIComponent(id)] : [], reply);
   }
   if (url.pathname === collection) {
     if (request.method === 'GET') {

@@ -2,7 +2,13 @@
   import { onMount, setContext, untrack } from 'svelte';
   import { Alert } from '@metriccanvas/ui';
   import PrimaryAction from './PrimaryAction.svelte';
-  import { createHref, platformRouteKey, resolvePlatformRoute } from './integration/routes';
+  import {
+    createHref,
+    isBarePageRoute,
+    isBoundCurrentTask as matchBoundCurrentTask,
+    platformRouteKey,
+    resolvePlatformRoute,
+  } from './integration/routes';
   import ToolAction from './ToolAction.svelte';
   import { formatAssetViewError } from './page-assets/error-guidance';
   import { PLATFORM_CONTEXT, type PlatformServices } from './integration/services';
@@ -37,34 +43,18 @@
   function formatWorkErrorNotice(message: string): string {
     return /原(?:恢复)?记录已保留|原工作已保留/.test(message) ? message : `${message} 原恢复记录已保留。`;
   }
-  type CreateRoute = Extract<ReturnType<typeof resolvePlatformRoute>['route'], { kind: 'create' }>;
-  function isBarePageRoute(current: CreateRoute): current is CreateRoute & { pageId: string } {
-    if (!current.pageId || current.resourceId) {
-      return false;
-    }
-    return !current.taskId && !current.sessionId;
-  }
   function isBoundCurrentTask(
     currentRoute: Extract<ReturnType<typeof resolvePlatformRoute>['route'], { kind: 'create' }>,
     currentUrl: URL,
   ): boolean {
-    if (!work.current || currentRoute.newTask) {
-      return false;
-    }
-    if (services.dialogueSessions && !currentRoute.sessionId) {
-      return false;
-    }
-    if (isBarePageRoute(currentRoute)) {
-      return false;
-    }
-    const currentTask = work.tasks.find((task): boolean => task.key === work.current);
-    if (!currentTask) {
-      return false;
-    }
-    const normalized = new URL(currentUrl.href);
-    normalized.searchParams.delete('info');
-    const canonical = resolvePlatformRoute(normalized, services.navigation.base).url;
-    return `${canonical.pathname}${canonical.search}` === currentTask.url;
+    return matchBoundCurrentTask({
+      currentRoute,
+      currentUrl,
+      base: services.navigation.base,
+      currentTaskKey: work.current,
+      tasks: work.tasks,
+      requireSessionId: Boolean(services.dialogueSessions),
+    });
   }
   async function recoverWorkSession(): Promise<void> {
     try {
