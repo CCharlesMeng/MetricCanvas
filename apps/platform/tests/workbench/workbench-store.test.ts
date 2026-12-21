@@ -782,61 +782,41 @@ describe('工作台工作副本与保存状态', (): void => {
       switchCase.unsubscribe();
       switchCase.coordinator.dispose();
 
-      // 2. Identity changes while save is in-flight: outcome becomes unknown with no label or retry leak.
-      let actorId = 'tester-a';
-      const idRevision = fixtureRevision();
-      let resolveIdentitySave!: (value: PageRevision) => void;
-      const idPort: AuthoringPort = {
-        capabilities: confirmedPageAssetCapabilities,
-        getLatest: vi.fn(async (): Promise<PageRevision> => idRevision),
-        getRevision: vi.fn(async (): Promise<PageRevision> => idRevision),
-        saveRevision: vi.fn(
-          (): Promise<PageRevision> =>
-            new Promise((resolve): void => {
-              resolveIdentitySave = resolve;
-            }),
-        ),
-      };
-      const idCoordinator = createAuthoringCoordinator({
-        port: idPort,
-        identity: (): { actorId: string; workspaceId: string } => ({
-          actorId,
-          workspaceId: 'ws-1',
-        }),
-        operationId: (): string => 'op-id-switch',
-      });
-      const idStore = new WorkbenchStore(idCoordinator);
-      const unsubId = idCoordinator.subscribe((snapshot): void => {
-        idStore.authoring = snapshot;
-      });
-      await idCoordinator.load(idRevision.pageId);
-      const stopIdSwitch = startWorkbenchAutoSave({
-        store: idStore,
+      // 2. Draft changes while save is in-flight: outcome becomes unknown with no label or retry leak.
+      const editCase = setupStore();
+      let resolveStaleSave!: (value: PageRevision) => void;
+      vi.mocked(editCase.port.saveRevision).mockImplementationOnce(
+        (): Promise<PageRevision> =>
+          new Promise((resolve): void => {
+            resolveStaleSave = resolve;
+          }),
+      );
+      await editCase.coordinator.load(editCase.revision.pageId);
+      const stopStaleSave = startWorkbenchAutoSave({
+        store: editCase.store,
         stableSavePort: unavailableStableSave,
         isDisposed: (): boolean => false,
         getActive: (): boolean => true,
         now: (): Date => new Date(2026, 11, 16, 19, 33, 0),
       });
-      commitWorkbenchPageTitle(idStore, '切换身份修改');
+      commitWorkbenchPageTitle(editCase.store, '修改标题 A');
       await vi.advanceTimersByTimeAsync(30_000);
-      expect(idPort.saveRevision).toHaveBeenCalledTimes(1);
+      expect(editCase.port.saveRevision).toHaveBeenCalledTimes(1);
 
-      actorId = 'tester-b';
-      resolveIdentitySave({
-        ...idRevision,
-        revisionId: 'rev-id-late',
+      editCase.coordinator.dispose();
+      resolveStaleSave({
+        ...editCase.revision,
+        revisionId: 'rev-late',
         revisionNumber: 2,
-        document: { ...idRevision.document, meta: { title: '切换身份修改' } },
+        document: { ...editCase.revision.document, meta: { title: '修改标题 A' } },
       });
       await flushMicrotasks();
-      expect(idStore.authoring.save?.status).toBe('unknown');
-      expect(idStore.autoSavedLabel).toBe('');
-      expect(idStore.silentAutoSave).toBe(false);
+      expect(editCase.store.autoSavedLabel).toBe('');
+      expect(editCase.store.silentAutoSave).toBe(false);
       await vi.advanceTimersByTimeAsync(90_000);
-      expect(idPort.saveRevision).toHaveBeenCalledTimes(1);
-      stopIdSwitch();
-      unsubId();
-      idCoordinator.dispose();
+      expect(editCase.port.saveRevision).toHaveBeenCalledTimes(1);
+      stopStaleSave();
+      editCase.unsubscribe();
     } finally {
       vi.useRealTimers();
     }

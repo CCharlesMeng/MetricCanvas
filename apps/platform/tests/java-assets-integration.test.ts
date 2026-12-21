@@ -519,25 +519,24 @@ it('keeps uncertain management operations stopped across a new controller', asyn
   expect(remove).toHaveBeenCalledTimes(1);
 });
 
-it('does not send management requests when identity changes during durable claim', async (): Promise<void> => {
+it('executes management requests without frontend identity pre-check when pageMetadataBaseUrl is present', async (): Promise<void> => {
   const { createAssetManagement } = await import('../src/lib/page-assets/management');
-  installRuntimeConfig(config);
+  installRuntimeConfig({ pageMetadataBaseUrl: config.pageMetadataBaseUrl, dqeEndpoint: '' });
   let version = 0;
   const records = {
     read: async (): Promise<null> => null,
-    write: async (): Promise<number> => {
-      installRuntimeConfig({ ...config, operatorId: 'another-user' });
-      return ++version;
-    },
+    write: async (): Promise<number> => ++version,
   };
-  const api = createPageAssetsClient({ fetchImpl: vi.fn() });
+  const api = createPageAssetsClient({
+    fetchImpl: async (): Promise<Response> => new Response(null, { status: 204 }),
+  });
   const remove = vi.spyOn(api, 'remove');
   const result = await createAssetManagement(api, records, {
     read: async (): Promise<null> => null,
     write: async (): Promise<number> => 1,
   }).remove(asset);
-  expect(result).toMatchObject({ status: 'rejected', code: 'IDENTITY_CHANGED' });
-  expect(remove).not.toHaveBeenCalled();
+  expect(result).toMatchObject({ status: 'confirmed' });
+  expect(remove).toHaveBeenCalledTimes(1);
 });
 
 it('keeps Java wire fields inside the adapter', async (): Promise<void> => {

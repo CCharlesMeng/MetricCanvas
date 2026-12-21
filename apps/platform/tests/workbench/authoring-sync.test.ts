@@ -337,17 +337,16 @@ describe('durable serial authoring operations', (): void => {
       sync.dispose();
     }
   });
-  it('unavailable service and changed identity do not send', async (): Promise<void> => {
-    const { sync, port, changeIdentity } = setup();
+  it('unavailable service does not send until enabled and disposed sync stops sending', async (): Promise<void> => {
+    const { sync, port } = setup();
     port.stableSave = false;
     await sync.enqueue(draft('one'), 'one', true);
     expect(sync.snapshot()).toMatchObject({ phase: 'unavailable', protection: 'protected' });
     expect(port.save).not.toHaveBeenCalled();
     port.stableSave = true;
-    changeIdentity();
+    sync.dispose();
     await sync.retry();
     expect(port.save).not.toHaveBeenCalled();
-    sync.dispose();
   });
 });
 
@@ -361,8 +360,8 @@ it('malformed transport results become unknown without a retry loop', async (): 
   sync.dispose();
 });
 
-it('does not advance or discard an issued command when identity changes during verification', async (): Promise<void> => {
-  const { sync, port, writes, changeIdentity } = setup();
+it('does not advance or discard an issued command when disposed during verification', async (): Promise<void> => {
+  const { sync, port, writes } = setup();
   let resolve!: (value: boolean) => void;
   port.verifySaved = vi.fn(
     (): Promise<boolean> =>
@@ -373,31 +372,27 @@ it('does not advance or discard an issued command when identity changes during v
   await sync.enqueue(draft('one'), 'one', true);
   await settle();
   const before = structuredClone(writes.at(-1));
-  changeIdentity();
+  sync.dispose();
   resolve(true);
   await settle();
   expect(sync.snapshot()).toMatchObject({
-    phase: 'identity-changed',
     pending: 1,
     base: { revisionId: 'r1' },
   });
   expect(writes.at(-1)).toEqual(before);
   expect(writes.at(-1)?.queue[0].command?.context.operationId).toBe('op-1');
-  sync.dispose();
 });
 
-it('never writes a new identity edit into the previous identity scope', async (): Promise<void> => {
-  const { sync, port, writes, changeIdentity } = setup();
+it('does not write edits after dispose', async (): Promise<void> => {
+  const { sync, port, writes } = setup();
   port.stableSave = false;
   await sync.enqueue(draft('old-user'), 'old', true);
   const before = structuredClone(writes);
-  changeIdentity();
+  sync.dispose();
   await sync.enqueue(draft('new-user'), 'new', true);
   await sync.retry();
   expect(writes).toEqual(before);
   expect(port.save).not.toHaveBeenCalled();
-  expect(sync.snapshot().phase).toBe('identity-changed');
-  sync.dispose();
 });
 
 describe('explicit manual save', (): void => {

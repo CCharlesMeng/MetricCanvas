@@ -74,7 +74,6 @@
       buildWorkbenchCoordinator({
         taskUrl,
         readRuntimeConfig,
-        isSessionActive: services.session.isActive,
         authoringPort,
         readSavedDraft,
       }),
@@ -89,7 +88,6 @@
     undefined,
     services.session.readConfig,
     services.workSession.canMutate,
-    services.session.isActive,
   );
 
   // Coordinator owns the working copy; UI only projects snapshots and forwards intents.

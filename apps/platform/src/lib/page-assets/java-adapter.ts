@@ -251,9 +251,13 @@ export function createPageAssetsClient({
   ): Promise<Record<string, unknown>> {
     const headers = new Headers({
       accept: 'application/json',
-      'X-Auth-Token': config.authToken,
-      'X-Operator-Id': config.operatorId,
     });
+    if (config.authToken) {
+      headers.set('X-Auth-Token', config.authToken);
+    }
+    if (config.operatorId) {
+      headers.set('X-Operator-Id', config.operatorId);
+    }
     if (config.cftk) {
       headers.set('cftk', config.cftk);
     }

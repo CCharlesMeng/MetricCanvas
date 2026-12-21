@@ -83,7 +83,6 @@ export function createPlatformServices(
   const assets = createPageAssetServices({
     readConfig: session.readConfig,
     fetchImpl: session.fetchImpl,
-    isSessionActive: session.isActive,
   });
   const { dialogueAdapter, dialogueSessions } = resolveDialogueServices(
     session,
@@ -95,9 +94,7 @@ export function createPlatformServices(
     {
       scopeKey: (): string[] | null => {
         const current = session.readConfig();
-        return current
-          ? [current.dqeEndpoint, current.authToken, current.operatorId, current.workspaceId]
-          : null;
+        return current?.dqeEndpoint ? [current.dqeEndpoint] : null;
       },
     },
   );

@@ -23,7 +23,7 @@ it('keeps finalization query configuration in the portal path and reads transpor
     workspaceId: 'workspace',
   };
   const fetchImpl = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-    expect(new Headers(init?.headers).get('X-Auth-Token')).toBe('updated-token');
+    expect(new Headers(init?.headers).get('cftk')).toBe('updated-cftk');
     return new Response(
       JSON.stringify({
         retCode: 'CBC.0000',
@@ -35,7 +35,7 @@ it('keeps finalization query configuration in the portal path and reads transpor
   });
   const gateway = createInjectedDqeGateway(fetchImpl, undefined, (): InjectedRuntimeConfig => config);
   config.finalizationSource = source;
-  config.authToken = 'updated-token';
+  config.cftk = 'updated-cftk';
   expect(readRuntimeConfig((): InjectedRuntimeConfig => config)?.finalizationSource).toEqual(source);
   expect(readPageAssetsRuntimeConfig((): InjectedRuntimeConfig => config)?.finalizationSource).toEqual(source);
   const filters: FilterDeclaration[] = [

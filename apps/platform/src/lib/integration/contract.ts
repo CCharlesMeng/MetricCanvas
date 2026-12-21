@@ -10,10 +10,14 @@ export type PlatformJsonValue =
 export interface PlatformRuntimeConfig {
   dqeEndpoint: string;
   pageMetadataBaseUrl: string;
-  authToken: string;
-  operatorId: string;
-  workspaceId: string;
+  authToken?: string;
+  operatorId?: string;
+  workspaceId?: string;
   cftk?: string;
+  env?: string;
+  userNo?: string;
+  userId?: string;
+  userName?: string;
   /** 列候选原始结果扫描上限；默认1000，批次默认200。 */
   columnCandidatesMaxRows?: number;
   /** Fixed query definition consumed by the engine for per-page default dates. */
@@ -158,6 +162,8 @@ export interface PlatformPortalProps<TrustedAuthoring = never> {
   /** Explicit deployment guarantee: identity/target changes reload the document. */
   configChanges?: 'subscribe' | 'reload';
   onEvent?: (event: PlatformEvent) => void;
+  /** Optional portal login callback invoked when backend returns 401 or an authentication failure code. */
+  requestLogin?: () => void;
   registerLeaveGuard?: (guard: () => boolean | Promise<boolean>) => () => void;
   dialogueAdapter?: PlatformDialogueAdapter;
   /** Default instance SDK only; an explicit dialogueAdapter takes precedence. */

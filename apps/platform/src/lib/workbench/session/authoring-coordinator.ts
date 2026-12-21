@@ -25,6 +25,7 @@ import {
 } from './coordinator-helpers';
 import {
   type CoordinatorIoHost,
+  type ResolvedSyncRecord,
   runCoordinatorAttachSync,
   runCoordinatorListHistory,
   runCoordinatorLoad,
@@ -108,7 +109,7 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
 
   readSavedDraft: ReadSavedDraft = async (draftId, signal): Promise<SavedDraft> => {
     if (this.preparation || this.languageLease || this.languageBlocked()) {
-      throw new Error('保存结果未确定或身份已变化，暂不能接收新的草稿。');
+      throw new Error('保存结果未确定，暂不能接收新的草稿。');
     }
     if (this.state.dirty) {
       throw new Error('工作副本有未保存修改，保留当前页面，请先保存后重试草稿通知。');
@@ -164,7 +165,7 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
   }
 
   scope(): string {
-    return `${this.epoch}:${this.identityKey()}`;
+    return `${this.epoch}`;
   }
 
   setOwnerToCurrentIdentity(): void {
@@ -225,7 +226,6 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     return (
       this.disposed ||
       this.unresolved() ||
-      (this.owner !== null && this.owner !== this.identityKey()) ||
       (!!this.syncConfig && !!this.state.draft && this.state.sync?.protection !== 'protected')
     );
   }
@@ -235,7 +235,7 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
   }
 
   restorationBlocked(): boolean {
-    return !!this.preparation || !!this.languageLease || this.disposed || this.owner !== this.identityKey();
+    return !!this.preparation || !!this.languageLease || this.disposed;
   }
 
   savePermitted(permit?: symbol): boolean {
@@ -306,11 +306,6 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
       if (this.disposed || this.sync !== active) {
         return;
       }
-      if (this.owner !== this.identityKey()) {
-        this.state = { ...this.state, error: '身份已变化，原队列已停写停发，请重新打开页面。' };
-        this.emit();
-        return;
-      }
       const nextDirty = value.dirty ?? value.pending > 0;
       if (!nextDirty) {
         this.unmodifiedPreview = false;
@@ -327,7 +322,7 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
   }
 
   attachSync(
-    prepared?: LocalWorkRecord | null,
+    prepared?: LocalWorkRecord | ResolvedSyncRecord | null,
     incoming = false,
     receipt?: PageRevision,
     undoDraft?: CanvasAuthoringDraft,
@@ -364,7 +359,7 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     if (this.preparation || this.languageLease || this.languageBlocked()) {
       throw new Error('工作尚未完成同步，暂不能进入语言修改或发布。');
     }
-    if (!this.state.ref || this.state.dirty || this.owner !== this.identityKey()) {
+    if (!this.state.ref || this.state.dirty) {
       throw new Error('工作尚未完成同步，暂不能进入语言修改或发布。');
     }
     return structuredClone(this.state.ref);
@@ -379,9 +374,6 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
       throw Error('等待当前工作保护后再进行语言修改。');
     }
     const identity = this.options.identity();
-    if (!identity.actorId || !identity.workspaceId) {
-      throw Error('身份失效。');
-    }
     const token = Symbol('language');
     this.languageLease = token;
     this.state = { ...this.state, languageLocked: true };
@@ -395,11 +387,10 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
       throw Error('当前轮次尚未结束。');
     }
     const token = Symbol('preparation');
-    const identity = this.identityKey();
     this.preparation = token;
     this.state = { ...this.state, languageLocked: true };
     this.emit();
-    return createPreparationLease(this, token, identity);
+    return createPreparationLease(this, token);
   }
 
   async protect(): Promise<boolean> {
@@ -421,11 +412,6 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     clearHistory = false,
   ): boolean {
     if (this.replacementBlocked()) {
-      return false;
-    }
-    if (this.owner && this.owner !== this.identityKey()) {
-      this.state = { ...this.state, error: '身份已变化，请重新打开页面后编辑。' };
-      this.emit();
       return false;
     }
     if (this.state.ref && draft.pageDocument.id !== this.state.ref.pageId) {
@@ -458,11 +444,9 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
   /** Supplied metadata has no saved-revision receipt; apply locally without provider requests. */
   applyPreview(previewJson: unknown): boolean {
     const hasLeaseOrLock = Boolean(this.preparation || this.languageLease || this.recoveryLocked());
-    const hasPendingOrForeignOwner =
-      (this.state.sync?.pending ?? 0) > 0 ||
-      (this.owner !== null && this.owner !== this.identityKey());
-    if (hasLeaseOrLock || this.disposed || hasPendingOrForeignOwner) {
-      throw new Error('当前有未完成操作或身份已变化，暂不能应用页面文档。');
+    const hasPending = (this.state.sync?.pending ?? 0) > 0;
+    if (hasLeaseOrLock || this.disposed || hasPending) {
+      throw new Error('当前有未完成操作，暂不能应用页面文档。');
     }
     if (this.state.dirty && !this.unmodifiedPreview) {
       throw new Error('工作副本有未保存修改，保留当前页面，请先保存后再应用页面文档。');
@@ -544,7 +528,7 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     if (leaseOrDisposed || this.state.loading) {
       throw Error(`当前工作副本不能${label}。`);
     }
-    if (!this.sync || this.owner !== this.identityKey()) {
+    if (!this.sync) {
       throw Error(`当前工作副本不能${label}。`);
     }
     const expected = this.scope();

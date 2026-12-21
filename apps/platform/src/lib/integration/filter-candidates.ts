@@ -26,7 +26,7 @@ export function platformFilterCandidates(
       request,
       { signal },
     ): ReturnType<FilterCandidatesGateway['fetchFilterCandidates']> {
-      if (!session.readConfig()) {
+      if (!session.isActive()) {
         throw Error('平台会话不可用');
       }
       return withAbortSignals(
@@ -34,7 +34,7 @@ export function platformFilterCandidates(
         async (combined): ReturnType<FilterCandidatesGateway['fetchFilterCandidates']> => {
           combined.throwIfAborted();
           const result = await gateway.fetchFilterCandidates(request, { signal: combined });
-          if (!session.readConfig()) {
+          if (!session.isActive()) {
             throw Error('平台会话已失效');
           }
           combined.throwIfAborted();

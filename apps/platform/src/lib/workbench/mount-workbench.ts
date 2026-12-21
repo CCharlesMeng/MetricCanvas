@@ -61,11 +61,10 @@ export interface WorkbenchMountContext {
 export function buildWorkbenchCoordinator(options: {
   taskUrl?: URL;
   readRuntimeConfig: PlatformServices['session']['readConfig'];
-  isSessionActive?: PlatformServices['session']['isActive'];
   authoringPort: AuthoringPort;
   readSavedDraft?: ReadSavedDraft;
 }): ReturnType<typeof createAuthoringCoordinator> {
-  const { taskUrl, readRuntimeConfig, isSessionActive, authoringPort, readSavedDraft } = options;
+  const { taskUrl, readRuntimeConfig, authoringPort, readSavedDraft } = options;
   return createAuthoringCoordinator({
     manualSave: true,
     localTaskId: taskUrl?.searchParams.get('sessionId') ?? taskUrl?.searchParams.get('task') ?? undefined,
@@ -82,7 +81,6 @@ export function buildWorkbenchCoordinator(options: {
       readSavedDraft: readSavedDraft ?? authoringPort.readSavedDraft ?? unavailableDraftReader,
     },
     identity: readRuntimeIdentity(readRuntimeConfig),
-    isSessionActive,
   });
 }
 
@@ -91,7 +89,10 @@ export function readRuntimeIdentity(
 ): () => WorkbenchIdentity {
   return (): WorkbenchIdentity => {
     const config = readRuntimeConfig();
-    return { actorId: config?.operatorId ?? '', workspaceId: config?.workspaceId ?? '' };
+    return {
+      actorId: config?.operatorId?.trim() || 'anonymous',
+      workspaceId: config?.workspaceId?.trim() || 'default',
+    };
   };
 }
 

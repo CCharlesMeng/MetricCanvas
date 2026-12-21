@@ -608,7 +608,7 @@ describe('页面资产读取与写入回执', (): void => {
       },
     );
 
-    it('不能核实本地记录或读记录期间身份变化时不投递', async (): Promise<void> => {
+    it('配置缺失或不能核实本地记录时不投递', async (): Promise<void> => {
       const { pageAssets, readConfig, fetchImpl, read } = start();
       readConfig.mockReturnValueOnce(null);
       expect(await pageAssets.save(existing)).toMatchObject({
@@ -621,13 +621,6 @@ describe('页面资产读取与写入回执', (): void => {
         status: 'rejected',
         code: 'STORAGE_UNAVAILABLE',
       });
-      for (const change of [{ workspaceId: 'other' }, { operatorId: 'other' }]) {
-        readConfig.mockReturnValueOnce(config).mockReturnValueOnce({ ...config, ...change });
-        expect(await pageAssets.save(existing)).toMatchObject({
-          status: 'rejected',
-          code: 'IDENTITY_CHANGED',
-        });
-      }
       expect(fetchImpl).not.toHaveBeenCalled();
     });
 

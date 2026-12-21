@@ -28,19 +28,28 @@ afterEach((): void => {
 });
 
 describe('runtime-config readers and installers', (): void => {
-  it('returns null when global config is missing or lacks any required field', (): void => {
+  it('returns null when global config is missing or lacks required endpoint', (): void => {
     expect(readRuntimeConfig()).toBeNull();
     expect(readPageAssetsRuntimeConfig()).toBeNull();
     expect(readPageMetadataBaseUrl()).toBeNull();
-    const incomplete = (): Partial<InjectedRuntimeConfig> => ({
-      dqeEndpoint: 'https://a',
-      authToken: 't',
+    const dqeOnly = (): Partial<InjectedRuntimeConfig> => ({
+      dqeEndpoint: ' https://a ',
     });
-    expect(readRuntimeConfig(incomplete)).toBeNull();
+    expect(readRuntimeConfig(dqeOnly)).toEqual({
+      dqeEndpoint: 'https://a',
+      pageMetadataBaseUrl: '',
+    });
+    expect(readRuntimeConfig((): Partial<InjectedRuntimeConfig> => ({ cftk: 'x' }))).toBeNull();
   });
 
-  it('trims fields, preserves optional settings, and reflects updates without caching', (): void => {
-    installRuntimeConfig(FULL_CONFIG);
+  it('trims fields, preserves optional metadata without defaults, and reflects updates without caching', (): void => {
+    installRuntimeConfig({
+      ...FULL_CONFIG,
+      env: ' staging ',
+      userNo: ' u001 ',
+      userId: ' id-1 ',
+      userName: ' Alice ',
+    });
     const first = readRuntimeConfig();
     expect(first).toEqual({
       dqeEndpoint: 'https://dqe.example.com/execute',
@@ -49,6 +58,10 @@ describe('runtime-config readers and installers', (): void => {
       operatorId: 'op-1',
       workspaceId: 'ws-1',
       cftk: 'cftk-1',
+      env: 'staging',
+      userNo: 'u001',
+      userId: 'id-1',
+      userName: 'Alice',
       columnCandidatesMaxRows: 2500,
     });
     expect(readPageMetadataBaseUrl()).toBe('https://meta.example.com/v1');
@@ -57,31 +70,25 @@ describe('runtime-config readers and installers', (): void => {
     const second = readRuntimeConfig();
     expect(second?.authToken).toBe('tok-2');
     expect(second).not.toHaveProperty('cftk');
+    expect(second).not.toHaveProperty('env');
+    expect(second).not.toHaveProperty('userNo');
 
     installRuntimeConfig(null);
     expect((globalThis as Record<string, unknown>)[RUNTIME_CONFIG_SOURCE_KEY]).toBeUndefined();
   });
 
-  it('allows page assets config without dqeEndpoint while still requiring metadata & identity fields', (): void => {
+  it('allows page assets config with only pageMetadataBaseUrl and no identity or cftk fields', (): void => {
     const assetsConfig = readPageAssetsRuntimeConfig((): Partial<InjectedRuntimeConfig> => ({
       pageMetadataBaseUrl: ' /api/meta ',
-      authToken: 't',
-      operatorId: 'o',
-      workspaceId: 'w',
     }));
     expect(assetsConfig).toEqual({
       pageMetadataBaseUrl: '/api/meta',
-      authToken: 't',
-      operatorId: 'o',
-      workspaceId: 'w',
       dqeEndpoint: '',
     });
     expect(
       readPageAssetsRuntimeConfig((): Partial<InjectedRuntimeConfig> => ({
-        pageMetadataBaseUrl: '/api/meta',
-        authToken: '   ',
-        operatorId: 'o',
-        workspaceId: 'w',
+        pageMetadataBaseUrl: '   ',
+        cftk: 'tok',
       })),
     ).toBeNull();
   });
@@ -115,7 +122,7 @@ describe('runtime-config readers and installers', (): void => {
 });
 
 describe('createInjectedDqeGateway', (): void => {
-  it('injects live endpoint and identity headers per request and rejects missing config', async (): Promise<void> => {
+  it('sends requests with credentials include and optional cftk without legacy identity headers or auth pre-check', async (): Promise<void> => {
     const fetchMock = vi.fn(async (): Promise<Response> =>
       new Response(
         JSON.stringify({
@@ -129,7 +136,11 @@ describe('createInjectedDqeGateway', (): void => {
       ),
     );
     let current: Partial<InjectedRuntimeConfig> | null = null;
-    const gateway = createInjectedDqeGateway(fetchMock as unknown as typeof fetch, undefined, (): Partial<InjectedRuntimeConfig> | null => current);
+    const gateway = createInjectedDqeGateway(
+      fetchMock as unknown as typeof fetch,
+      undefined,
+      (): Partial<InjectedRuntimeConfig> | null => current,
+    );
 
     const baseQuery: Parameters<typeof gateway.fetchData>[0] = {
       language: 'dqe',
@@ -157,10 +168,6 @@ describe('createInjectedDqeGateway', (): void => {
 
     current = {
       dqeEndpoint: 'https://dqe.live/run',
-      pageMetadataBaseUrl: 'https://meta.live',
-      authToken: 'live-token',
-      operatorId: 'live-op',
-      workspaceId: 'live-ws',
       columnCandidatesMaxRows: 500,
     };
     const result = await gateway.fetchData(baseQuery);
@@ -168,12 +175,50 @@ describe('createInjectedDqeGateway', (): void => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [calledUrl, calledInit] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(calledUrl).toBe('https://dqe.live/run');
+    expect(calledInit.credentials).toBe('include');
     const headers = new Headers(calledInit.headers);
-    expect(headers.get('X-Auth-Token')).toBe('live-token');
-    expect(headers.get('X-Operator-Id')).toBe('live-op');
-    expect(headers.get('X-Workspace-Id')).toBe('live-ws');
+    expect(headers.has('X-Auth-Token')).toBe(false);
+    expect(headers.has('X-Operator-Id')).toBe(false);
+    expect(headers.has('X-Workspace-Id')).toBe(false);
+    expect(headers.has('cftk')).toBe(false);
+
+    current = { ...current, cftk: 'live-cftk' };
+    await gateway.fetchData(baseQuery);
+    const secondHeaders = new Headers((fetchMock.mock.calls[1] as unknown as [string, RequestInit])[1].headers);
+    expect(secondHeaders.get('cftk')).toBe('live-cftk');
     expect(new DqeGatewayError('DQE_CONFIG_ERROR', MISSING_RUNTIME_CONFIG_MESSAGE).code).toBe(
       'DQE_CONFIG_ERROR',
     );
+  });
+
+  it('invokes requestLogin on HTTP 401 or backend auth failure codes', async (): Promise<void> => {
+    const requestLogin = vi.fn();
+    let nextResponse = (): Response => new Response(null, { status: 401 });
+    const gateway = createInjectedDqeGateway(
+      (async (): Promise<Response> => nextResponse()) as unknown as typeof fetch,
+      undefined,
+      (): Partial<InjectedRuntimeConfig> => ({ dqeEndpoint: 'https://dqe.live/run' }),
+      { requestLogin },
+    );
+    const query: Parameters<typeof gateway.fetchData>[0] = {
+      language: 'dqe',
+      body: {
+        dsl_list: [
+          { output_metrics: ['amount'], output_dims: [], filter: { dims: [], metrics: [] }, order: {} },
+        ],
+      },
+      fieldMappings: { amount: { queryField: 'amount', type: 'number', role: 'measure' } },
+      filterValues: [],
+    };
+    await expect(gateway.fetchData(query)).rejects.toMatchObject({ code: 'DQE_AUTH_REQUIRED' });
+    expect(requestLogin).toHaveBeenCalledTimes(1);
+
+    nextResponse = (): Response =>
+      new Response(JSON.stringify({ retCode: 'UNAUTHENTICATED', retDesc: 'login expired' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    await expect(gateway.fetchData(query)).rejects.toMatchObject({ code: 'DQE_ENVELOPE_ERROR' });
+    expect(requestLogin).toHaveBeenCalledTimes(2);
   });
 });

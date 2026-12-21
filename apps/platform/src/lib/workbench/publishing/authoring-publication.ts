@@ -102,7 +102,6 @@ class AuthoringPublicationController {
       return (
         !this.disposed &&
         !!expected &&
-        sameCanonicalJson(this.options.identity(), expected.identity) &&
         this.options.scope() === expected.scope &&
         sameCanonicalJson(this.options.synchronizedRef(), expected.source)
       );
@@ -114,7 +113,7 @@ class AuthoringPublicationController {
   private requireCurrent(): PublicationAnchor {
     const anchor = this.anchor;
     if (!anchor || !this.stillCurrent(anchor)) {
-      throw Error('来源修订、身份或同步状态已变化，请重新准备候选。');
+      throw Error('来源修订或同步状态已变化，请重新准备候选。');
     }
     return anchor;
   }
@@ -154,18 +153,10 @@ class AuthoringPublicationController {
   }
 
   private isOutcomeApplicable(
-    request: MutationRequest,
     signal: AbortSignal,
     expectedGeneration: number,
   ): boolean {
-    const currentIdentity = this.options.identity();
-    return (
-      !this.disposed &&
-      !signal.aborted &&
-      expectedGeneration === this.generation &&
-      sameCanonicalJson(request.context.actorId, currentIdentity.actorId) &&
-      sameCanonicalJson(request.context.workspaceId, currentIdentity.workspaceId)
-    );
+    return !this.disposed && !signal.aborted && expectedGeneration === this.generation;
   }
 
   private consumeUnresolved(result: LookupOutcome): void {
@@ -210,7 +201,7 @@ class AuthoringPublicationController {
     ) {
       throw Error('发布操作回执未通过可信核验。');
     }
-    if (!this.isOutcomeApplicable(request, signal, expectedGeneration)) {
+    if (!this.isOutcomeApplicable(signal, expectedGeneration)) {
       return;
     }
     if (result.status === 'completed' && result.operationKind === 'publish') {
@@ -299,10 +290,8 @@ class AuthoringPublicationController {
       phase: 'stale',
       candidate: null,
       preview: null,
-      published: sameCanonicalJson(this.anchor.identity, this.options.identity())
-        ? this.state.published
-        : null,
-      message: '来源或身份已变化，旧候选和确认已失效。',
+      published: this.state.published,
+      message: '来源修订已变化，旧候选和确认已失效。',
     });
   }
 
@@ -316,9 +305,6 @@ class AuthoringPublicationController {
     }
     try {
       const identity = this.options.identity();
-      if (!identity.actorId || !identity.workspaceId) {
-        throw Error('身份失效');
-      }
       this.anchor = {
         scope: this.options.scope(),
         identity: { ...identity },
@@ -457,14 +443,6 @@ class AuthoringPublicationController {
   async lookup(): Promise<void> {
     const request = this.pending;
     if (!request || this.busy) {
-      return;
-    }
-    const identity = this.options.identity();
-    if (
-      request.context.actorId !== identity.actorId ||
-      request.context.workspaceId !== identity.workspaceId
-    ) {
-      this.invalidate();
       return;
     }
     await this.perform(async (signal, expected): Promise<void> => {
