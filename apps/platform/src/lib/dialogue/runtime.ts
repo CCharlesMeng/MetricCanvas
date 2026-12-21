@@ -202,3 +202,18 @@ export function createPanguDialogueAdapter(
 }
 
 export const panguDialogueAdapter = createPanguDialogueAdapter();
+
+export interface DefaultDialogueAdapterOptions {
+  readPanguDeployment?: ReadPanguDeployment;
+  requestLogin?: () => void;
+}
+
+/** Stable default dialogue adapter seam; downstream integrations may replace this factory without modifying services.ts. */
+export function createDefaultDialogueAdapter(
+  options: DefaultDialogueAdapterOptions = {},
+): DialogueAdapter {
+  if (options.readPanguDeployment === undefined) {
+    return panguDialogueAdapter;
+  }
+  return createPanguDialogueAdapter(options.readPanguDeployment);
+}

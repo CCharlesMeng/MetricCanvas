@@ -1,9 +1,11 @@
 import { installLocalDevRuntimeConfig, readPageAssetsRuntimeConfig } from '../lib/runtime-config';
 import { mountPlatform } from '../lib/integration/mount';
-import { panguDialogueAdapter } from '../lib/dialogue/runtime';
+import { bootstrapStandaloneDialogue, createDefaultDialogueAdapter } from '../lib/dialogue';
 import { readAuthoringIntegration } from '../lib/dialogue/authoring-integration';
+
+const standaloneBootstrap = bootstrapStandaloneDialogue();
 if (import.meta.env.DEV) {
-  installLocalDevRuntimeConfig();
+  installLocalDevRuntimeConfig(standaloneBootstrap.runtimeConfigOverrides);
 }
 const container = document.getElementById('app');
 if (!container) {
@@ -14,11 +16,10 @@ const instance = await mountPlatform(
   {
     routeBase: import.meta.env.BASE_URL.replace(/\/$/, '') || '/',
     readConfig: (): ReturnType<typeof readPageAssetsRuntimeConfig> => readPageAssetsRuntimeConfig(),
-    subscribeConfig(changed): () => void {
-      window.addEventListener('metriccanvas:config-changed', changed);
-      return (): void => window.removeEventListener('metriccanvas:config-changed', changed);
-    },
-    dialogueAdapter: panguDialogueAdapter,
+    requestLogin: standaloneBootstrap.requestLogin,
+    dialogueAdapter:
+      standaloneBootstrap.dialogueAdapter ??
+      createDefaultDialogueAdapter({ requestLogin: standaloneBootstrap.requestLogin }),
     authoring: readAuthoringIntegration(),
   },
   false,

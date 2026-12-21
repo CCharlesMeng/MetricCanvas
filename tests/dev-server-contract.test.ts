@@ -114,18 +114,17 @@ describe('本地开发服务端口契约', (): void => {
 
   it.each(['darwin', 'linux', 'win32'])(
     'Platform 在 %s 使用 localhost 和 5174，端口冲突时禁止静默漂移',
-    (platform): void => {
+    async (platform): Promise<void> => {
       Object.defineProperty(process, 'platform', { value: platform });
       vi.stubEnv('PLATFORM_CLOUDIOC', 'false');
-      const config =
-        typeof platformViteConfig === 'function'
-          ? platformViteConfig({
-              command: 'serve',
-              mode: 'development',
-              isSsrBuild: false,
-              isPreview: false,
-            })
-          : platformViteConfig;
+      const config = await (typeof platformViteConfig === 'function'
+        ? platformViteConfig({
+            command: 'serve',
+            mode: 'development',
+            isSsrBuild: false,
+            isPreview: false,
+          })
+        : platformViteConfig);
       expect(config).toMatchObject({
         server: { host: 'localhost', port: 5174, strictPort: true },
       });
@@ -143,13 +142,12 @@ describe('本地开发服务端口契约', (): void => {
     });
   });
 
-  it('Windows 使用 localhost 和普通端口，服务前缀统一代理到 IOC', (): void => {
+  it('Windows 使用 localhost 和普通端口，服务前缀统一代理到 IOC', async (): Promise<void> => {
     Object.defineProperty(process, 'platform', { value: 'win32' });
     vi.stubEnv('PLATFORM_CLOUDIOC', 'false');
-    const config =
-      typeof platformViteConfig === 'function'
-        ? platformViteConfig({ command: 'serve', mode: 'development' })
-        : platformViteConfig;
+    const config = await (typeof platformViteConfig === 'function'
+      ? platformViteConfig({ command: 'serve', mode: 'development' })
+      : platformViteConfig);
     expect(config).toMatchObject({
       server: {
         host: 'localhost',
@@ -203,15 +201,14 @@ describe.each([
     Object.defineProperty(process, 'platform', platformDescriptor);
   });
 
-  it('仅 gray 代理携带完整 Cookie 和 cftk，Cookie 不注入浏览器', (): void => {
+  it('仅 gray 代理携带完整 Cookie 和 cftk，Cookie 不注入浏览器', async (): Promise<void> => {
     Object.defineProperty(process, 'platform', { value: 'win32' });
     vi.stubEnv(prefix, 'true');
     vi.stubEnv(`${prefix}_CFTK`, ' test-cftk ');
     vi.stubEnv(`${prefix}_COOKIE`, ' session=test-session; route=test-route== ');
-    const config =
-      typeof viteConfig === 'function'
-        ? viteConfig({ command: 'serve', mode: 'development' })
-        : viteConfig;
+    const config = await (typeof viteConfig === 'function'
+      ? viteConfig({ command: 'serve', mode: 'development' })
+      : viteConfig);
     expect(config).toMatchObject({
       server: {
         host: app === 'platform' ? 'localhost' : 'local.cloudioc.huawei.com',
@@ -239,15 +236,14 @@ describe.each([
     }
   });
 
-  it.each(['', '   '])('Cookie 可选且留空不覆盖浏览器 Cookie：%j', (cookie): void => {
+  it.each(['', '   '])('Cookie 可选且留空不覆盖浏览器 Cookie：%j', async (cookie): Promise<void> => {
     Object.defineProperty(process, 'platform', { value: 'win32' });
     vi.stubEnv(prefix, 'true');
     vi.stubEnv(`${prefix}_CFTK`, 'test-cftk');
     vi.stubEnv(`${prefix}_COOKIE`, cookie);
-    const config =
-      typeof viteConfig === 'function'
-        ? viteConfig({ command: 'serve', mode: 'development' })
-        : viteConfig;
+    const config = await (typeof viteConfig === 'function'
+      ? viteConfig({ command: 'serve', mode: 'development' })
+      : viteConfig);
     expect(config.server?.proxy?.[path]).toHaveProperty('headers', { cftk: 'test-cftk' });
   });
 
@@ -278,15 +274,14 @@ describe.each([
     { platform: 'win32', command: 'serve' as const, enabled: 'true', isPreview: true },
   ])(
     '忽略非目标环境中的无效凭据：$platform / $command / $enabled / $isPreview',
-    ({ platform, command, enabled, isPreview }): void => {
+    async ({ platform, command, enabled, isPreview }): Promise<void> => {
       Object.defineProperty(process, 'platform', { value: platform });
       vi.stubEnv(prefix, enabled);
       vi.stubEnv(`${prefix}_CFTK`, '');
       vi.stubEnv(`${prefix}_COOKIE`, 'secret\r\n');
-      const config =
-        typeof viteConfig === 'function'
-          ? viteConfig({ command, mode: 'development', isPreview })
-          : viteConfig;
+      const config = await (typeof viteConfig === 'function'
+        ? viteConfig({ command, mode: 'development', isPreview })
+        : viteConfig);
       expect(config.server?.proxy?.[path]).not.toHaveProperty('headers');
       expect(JSON.stringify(config.define ?? {})).not.toMatch(/CLOUDIOC|secret/);
       if (app === 'platform') {

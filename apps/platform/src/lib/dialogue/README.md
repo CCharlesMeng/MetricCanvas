@@ -7,7 +7,7 @@
 
 - `DialogueAdapter.mount(element: HTMLElement, context?: DialogueMountContext): Promise<() => void>` 挂载并返回销毁函数。
 - `ReadPanguDeployment` 是同步读取资源 `{resourceUrl, version}` 的函数。通过 `props.readPanguDeployment` 注入后，由默认 adapter 在每次 mount 读取；空值/失败不回退旧全局。未提供时保持 `window.__METRICCANVAS_PANGU__` 兼容。仓内 `createPanguDialogueAdapter` 供服务装配和边界测试使用，不是仓外运行时依赖。
-- `PanguDialogue.svelte` 接收实例必填的 `adapter`；平台服务优先使用门户显式注入的 adapter，缺席时回退 `panguDialogueAdapter`，独立入口与微前端使用同一默认策略；容器负责卸载、adapter 替换及异步挂载失败。默认 adapter 缺少资源配置时明确显示不可用，不伪造对话能力。
+- `PanguDialogue.svelte` 接收实例必填的 `adapter`；平台服务优先使用门户显式注入的 adapter，缺席时调用 `createDefaultDialogueAdapter({ readPanguDeployment, requestLogin })`（默认回退 `panguDialogueAdapter`），独立入口通过 `bootstrapStandaloneDialogue()` 预留启动挂点；容器负责卸载、adapter 替换及异步挂载失败。默认 adapter 缺少资源配置时明确显示不可用，不伪造对话能力。
 - 在 `window` 上分发 `CustomEvent('metriccanvas:draft-saved', { detail: { draftId } })`。`draftId` 是只读不可变修订的精确草稿引用，载荷只允许这一项；`draftIdOf` 和 `readDraftSavedDetail` 共用非空、无首尾空白、无控制字符、最多 512 字符的校验。
 - `listenForSavedDrafts` 通过 `ReadSavedDraft` 读取精确草稿并隔离迟到结果、身份与作用域变化。`onpage` 返回 `false` 时允许重试同一通知；默认读取端口 `unavailableDraftReader` 明确报告尚未接通。
 - 资源配置为 `window.__METRICCANVAS_PANGU__ = { resourceUrl, version }`。`runtime.ts` 保留 main 既有的资源版本固定及 `instance(id).renderChat(selector, options)` / `destroy()` 适配；真实 SDK 的更多接口事实仍由接入侧验证。

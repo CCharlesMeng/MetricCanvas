@@ -21,7 +21,7 @@ import { createPageAssetServices } from '../page-assets';
 import type { createPlatformSession } from './session';
 import type { PlatformNavigation } from './navigation';
 import type { DialogueAdapter } from '../dialogue/port';
-import { createPanguDialogueAdapter, panguDialogueAdapter } from '../dialogue/runtime';
+import { createDefaultDialogueAdapter } from '../dialogue';
 import type { AuthoringIntegration } from '../dialogue/authoring-integration';
 export const PLATFORM_CONTEXT = Symbol('platform-services');
 
@@ -29,15 +29,14 @@ function resolveDialogueServices(
   session: ReturnType<typeof createPlatformSession>,
   dialogueAdapterOption?: DialogueAdapter,
   readPanguDeployment?: ReadPanguDeployment,
+  requestLogin?: () => void,
 ): {
   dialogueAdapter: DialogueAdapter;
   dialogueSessions: ReturnType<typeof createDialogueSessions> | null;
 } {
   const dialogueAdapter =
     dialogueAdapterOption ??
-    (readPanguDeployment === undefined
-      ? panguDialogueAdapter
-      : createPanguDialogueAdapter(readPanguDeployment));
+    createDefaultDialogueAdapter({ readPanguDeployment, requestLogin });
   const dialogueSessions = dialogueAdapter.agent
     ? createDialogueSessions(dialogueAdapter.agent)
     : null;
@@ -52,6 +51,7 @@ export function createPlatformServices(
     embedded: boolean;
     container?: HTMLElement;
     eventTarget?: EventTarget;
+    requestLogin?: () => void;
     displayInputs?: unknown;
     filterCandidates?: unknown;
     runtime?: PlatformRuntimeBindings;
@@ -71,8 +71,8 @@ export function createPlatformServices(
   const config = session.readConfig();
   const workSession = createWorkSession({
     scope: {
-      actorId: config?.operatorId ?? '',
-      workspaceId: config?.workspaceId ?? '',
+      actorId: config?.operatorId?.trim() || 'anonymous',
+      workspaceId: config?.workspaceId?.trim() || 'default',
       pageId: '__platform-work-session__',
       serviceTarget: JSON.stringify([config?.pageMetadataBaseUrl, config?.dqeEndpoint]),
     },
@@ -83,14 +83,21 @@ export function createPlatformServices(
   const assets = createPageAssetServices({
     readConfig: session.readConfig,
     fetchImpl: session.fetchImpl,
+    requestLogin: options.requestLogin,
   });
   const { dialogueAdapter, dialogueSessions } = resolveDialogueServices(
     session,
     options.dialogueAdapter,
     options.readPanguDeployment,
+    options.requestLogin,
   );
   const defaultWorkbenchGateway = withWorkbenchQueryCache(
-    { ...createWorkbenchDqeGateway(session.fetchImpl, session.readConfig), ...candidates },
+    {
+      ...createWorkbenchDqeGateway(session.fetchImpl, session.readConfig, {
+        requestLogin: options.requestLogin,
+      }),
+      ...candidates,
+    },
     {
       scopeKey: (): string[] | null => {
         const current = session.readConfig();
@@ -100,7 +107,9 @@ export function createPlatformServices(
   );
   session.onInvalidate((): void => defaultWorkbenchGateway.clear());
   const defaultDataGateway = {
-    ...createInjectedDqeGateway(session.fetchImpl, undefined, session.readConfig),
+    ...createInjectedDqeGateway(session.fetchImpl, undefined, session.readConfig, {
+      requestLogin: options.requestLogin,
+    }),
     ...candidates,
   };
   const runtime = createRuntimeBindingsStore(
