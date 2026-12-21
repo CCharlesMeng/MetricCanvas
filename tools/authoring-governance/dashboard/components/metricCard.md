@@ -1,10 +1,10 @@
 # 组件：指标卡（`metricCard`）
 
-- **形态（显式写 `variant`）**：主力 `primaryDetail`（首选：单行 `rows`+`changes`+可选 `secondaryRows`/`progress`）、`compactStack`（多主指标或配 `layout.before` 等式）、`compactStrip`（双指标+`rows[].context`）。专用 `compactSummary`/`dualSummary`（配 `panelLayout`，`match` 限 `2~4`；`> 4` 改图表/表格）、`activityProgress`；`summary`/省略仅兼容存量。
-- **`changes` vs `secondaryRows`**：同比/环比放 `rows[].changes[]`（禁拆裸变化卡）；附属指标放 `secondaryRows[]`（不用即省，禁空数组）。
+- **正交三态（必显式写 `variant`）**：`primaryDetail`（默认首选：单行 `rows` + 纵排 `changes` + 可选多行 `secondaryRows` / 右侧 `progress` 进度环，同排有无同环比自动等高）、`compactStrip`（同卡 2/3/4 指标横排等分 + 内部虚线分割 + `rows[].context` / 胶囊变化项，同排等高）、`compactStack`（多主指标纵排或配 `layout.before` 等式连接）。
+- **`changes` vs `secondaryRows`**：同比/环比放 `rows[].changes[]`（无同环比直接省略，禁拆裸变化卡）；同卡附属业务指标放 `secondaryRows[]`（不用即省，禁空数组）。
 - **着色、箭头与显隐**：主值 `rows[].colorRule`，变化项 `changes[].colorRule`/`tone`，条件显隐 `rows[].changes[].visibleWhen`；`showTrendArrows: true` 仅作用于绝对变化。
 - **定义气泡**：优先 `metricCode`+`showDefinition: true`；旧 `tipCode` 需非空 `title` 或单行主指标，与 `showDefinition: true` 互斥（非 `definitionTip`）。
-- **多槽、进度环与联动**：支持 `data.compare`/`data.target`、`progress`（环裁 0–100%，字留真实值）、`actions`+`rows[].link: true`（与同行 `action` 互斥）及 `rows[].action`/`changes[].action`（`selectTab`/`filterTable`/`scrollTo`，组件与分区 ID 勿同名）；格式走 `defaultFormat` 或 `valueField.format`。
+- **多槽、进度环与联动**：达成率用 `progress`（环裁 0–100%，字留真实值）；支持 `data.compare`/`data.target`、`actions`+`rows[].link: true`（与同行 `action` 互斥）及 `rows[].action`/`changes[].action`（`selectTab`/`filterTable`/`scrollTo`，组件与分区 ID 勿同名）；格式走 `defaultFormat` 或 `valueField.format`。
 
 <!-- AUTO-GENERATED-SCHEMA-REF:START -->
 ## Schema 真源速查（`metricCard`）
@@ -17,7 +17,7 @@
 | :--- | :--- | :--- |
 | `title` | 否 | TextValue (string \| ref) |
 | `tipCode` | 否 | string |
-| `variant` | 否 | "summary" \| "activityProgress" \| "compactSummary" \| "dualSummary" \| "compactStrip" \| "compactStack" \| "primaryDetail" |
+| `variant` | 否 | "primaryDetail" \| "compactStrip" \| "compactStack" |
 | `secondaryTitle` | 否 | TextValue (string \| ref) |
 | `rows` | 是 | object { label, context, valueField, showDefinition, … }[] |
 | `secondaryRows` | 否 | object { label, context, valueField, showDefinition, … }[] |
@@ -76,7 +76,7 @@
     "main": "kpi-summary"
   },
   "props": {
-    "title": "核心指标",
+    "variant": "primaryDetail",
     "rows": [
       {
         "label": "签约额",

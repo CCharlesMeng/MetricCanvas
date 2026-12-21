@@ -530,9 +530,20 @@ describe('table-linter', (): void => {
         'tools/authoring-governance/dashboard/examples/golden-dashboard-map-and-ranking.json',
       );
       const sections = doc.sections as Array<{
-        components: Array<{ props: Record<string, unknown> }>;
+        components: Array<Record<string, unknown>>;
       }>;
-      sections[1].components[1].props.swatches = true;
+      sections[1].components.push({
+        id: 'legacy-province-breakdown',
+        type: 'categoryBreakdown',
+        layout: { span: 5 },
+        data: { main: 'province-metrics' },
+        props: {
+          title: '省市收入拆解',
+          categoryField: 'province',
+          valueField: { field: 'revenue', format: 'cny-adaptive' },
+          swatches: true,
+        },
+      });
       const ds = (
         doc.dataSources as Record<string, { source: { query: Record<string, unknown> } }>
       )['province-metrics'];

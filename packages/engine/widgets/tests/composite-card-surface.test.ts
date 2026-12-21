@@ -392,4 +392,17 @@ describe('组合卡的卡内表面压平', (): void => {
       expect(source(file), file).not.toContain('PingFangSC-Regular');
     }
   });
+
+  it('看板形态覆写中性灰辅面且缺省容器下自带白卡的指标/仪表/键值面板不套蓝壳', () => {
+    const surface = source('../../../runtime-ui/src/surface/SurfacePageContent.svelte');
+    const section = source('../../../runtime-ui/src/RuntimeSection.svelte');
+    const dashboardBlock = /\.page-content\.layout-dashboard\s*\{([\s\S]*?)\n  \}/.exec(surface)?.[1] ?? '';
+
+    expect(dashboardBlock).toContain('--mc-color-surface-subtle: #f5f5f5;');
+    expect(dashboardBlock).toContain('--mc-metric-card-padding: 16px 20px;');
+    expect(dashboardBlock).toContain('--mc-metric-card-radius: var(--mc-radius-section);');
+    expect(section).toMatch(
+      /:global\(\[data-page-layout-form='dashboard'\]\)\s*\.metric-cell:not\(\.metric-connection-cell\):not\(\.connect-previous\),[\s\S]*?:global\(\[data-page-layout-form='dashboard'\]\)\s*\.cell\[data-component-type='keyValuePanel'\]:not\(\.connect-previous\)\s*\{[^}]*padding:\s*0;[^}]*background:\s*transparent;/s
+    );
+  });
 });

@@ -401,6 +401,33 @@ describe('schema-profile', (): void => {
       expect(dashboardDefs).toContain('iocHeaderComponent');
       expect(dashboardDefs).toContain('pagedJoinDataSource');
       expect(dashboardDefs).toContain('pagedUnionDataSource');
+
+      for (const removed of [
+        'gaugeComponent',
+        'keyValuePanelComponent',
+        'categoryBreakdownComponent',
+      ]) {
+        expect(reportDefs).not.toContain(removed);
+        expect(dashboardDefs).not.toContain(removed);
+      }
+
+      type VariantDef = {
+        properties?: { props?: { properties?: { variant?: { enum?: string[] } } } };
+      };
+      const dashDefMap = (dashboardSchema.definitions as Record<string, VariantDef>) ?? {};
+      const repDefMap = (reportSchema.definitions as Record<string, VariantDef>) ?? {};
+      expect(dashDefMap.metricCardComponent?.properties?.props?.properties?.variant?.enum).toEqual([
+        'primaryDetail',
+        'compactStrip',
+        'compactStack',
+      ]);
+      expect(repDefMap.metricCardComponent?.properties?.props?.properties?.variant?.enum).toEqual([
+        'primaryDetail',
+        'compactStack',
+      ]);
+      expect(
+        dashDefMap.compositeCardComponent?.properties?.props?.properties?.variant?.enum,
+      ).toEqual(['metricGrid']);
     });
 
     it('validates all report L1 examples against reportSchema and rejects dashboard examples', (): void => {

@@ -288,6 +288,7 @@
     container-type: inline-size;
   }
   .compact-strip {
+    flex: 1;
     --mc-compact-summary-flow: row;
     --mc-compact-summary-row-columns: minmax(0, 1fr);
     --mc-metric-panel-min-height: 0;
@@ -298,6 +299,7 @@
     --mc-compact-summary-row-columns: minmax(0, 1fr);
     --mc-metric-panel-min-height: 0;
   }
+  .compact-strip > .metric-panel:only-child,
   .compact-stack > .metric-panel:only-child {
     flex: 1;
   }
@@ -406,7 +408,7 @@
     line-height: 20px;
   }
   .compact-stack .metric-panel :global(.row-label),
-  .compact-strip .metric-panel :global(.metric-row:only-child .row-label) {
+  .compact-strip .metric-panel :global(.row-label) {
     white-space: normal;
     overflow-wrap: anywhere;
     max-width: 100%;

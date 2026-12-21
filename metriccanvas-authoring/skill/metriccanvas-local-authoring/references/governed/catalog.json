@@ -142,7 +142,7 @@
       "pattern": "patterns/ioc-rep-office-drilldown.md",
       "whenToUse": [
         "构建 IOC 代表处/地区部 L3 下钻多页签穿透页（承接总览或专题页传入的 rep-office-name 等 URL 查询参数并开启 back:\"auto\"）",
-        "需要指标卡行级点击直接联动切换底部 tabContainer 页签（selectTab），在页签内分别承载框架执行率区间环图（pieChart + categoryBreakdown 同源色点）与重大高风险合同记录级关联表（pagedJoin + records:true）"
+        "需要指标卡行级点击直接联动切换底部 tabContainer 页签（selectTab），在页签内分别承载框架执行率区间环图（pieChart 表格图例）与重大高风险合同记录级关联表（pagedJoin + records:true）"
       ],
       "whenNotToUse": [
         "展示单个具体立项项目或单个机会点的档案卡片与定性长文本 -> 改选 golden-ioc-project-detail-profile"
@@ -175,7 +175,7 @@
       "pattern": "patterns/ioc-project-detail-profile.md",
       "whenToUse": [
         "构建 IOC 单项目/单机会点立项 L4 全景档案详情页（无页头筛选器，纯靠 URL params.display 动态渲染项目标题/编码备注，靠 params.query.dimensions 锁定单项目查询）",
-        "需要同屏组合 keyValuePanel 立项基础档案、compositeCard 商务规范指标对比、季度预测明细表与多张 fieldText 定性叙述卡片（立项背景/主要风险/竞争策略）"
+        "需要同屏组合 table 立项基础信息、compositeCard 商务规范指标对比、季度预测明细表与多张 fieldText 定性叙述卡片（立项背景/主要风险/竞争策略）"
       ],
       "whenNotToUse": [
         "面向多个代表处或全量合同的汇总筛选与横向对比 -> 改选 L1/L2/L3 IOC 看板基线"
@@ -404,7 +404,7 @@
       "profile": "dashboard",
       "pattern": "patterns/map-and-ranking.md",
       "whenToUse": [
-        "需要中国/世界地图热力分布（legend.bands + tooltipFields），并配套 filterGroup 独立筛选组、button 操作、categoryBreakdown、rankingCard 与 rankingDetailCard"
+        "需要中国/世界地图热力分布（legend.bands + tooltipFields），并配套 filterGroup 独立筛选组、button 操作、table 省市明细、rankingCard 与 rankingDetailCard"
       ],
       "whenNotToUse": [
         "仅需多源明细宽表 -> 改选多源表格 L1 示例"
@@ -423,7 +423,7 @@
       "profile": "dashboard",
       "pattern": "patterns/line-gauge-summary.md",
       "whenToUse": [
-        "IOC 合同履约与商审闭环趋势页，需要时间序列双轴折线图（lineChart）、季度目标达成仪表盘（gauge）、结构化键值面板（keyValuePanel）与数据源驱动字段文本（fieldText）"
+        "IOC 合同履约与商审闭环趋势页，需要时间序列双轴折线图（lineChart）、带进度环达成指标卡（metricCard + progress）、多指标横排分割卡（compactStrip）与数据源驱动字段文本（fieldText）"
       ],
       "whenNotToUse": [
         "需要柱线混合对比 -> 改选 golden-ioc-governance-efficiency-board 或 golden-dashboard-charts-and-filters"
