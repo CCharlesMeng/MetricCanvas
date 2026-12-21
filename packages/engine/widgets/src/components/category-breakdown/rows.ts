@@ -1,4 +1,4 @@
-import { hasRatioSuffix } from '../../shared/formatting/display-unit';
+import { appendDisplayUnit } from '../../shared/formatting/display-unit';
 import type { DisplayDictionaries } from '../../shared/formatting/display-dictionary';
 import { formatRowFieldValue } from '../../shared/formatting/field-presentation';
 import {
@@ -10,7 +10,6 @@ import {
 } from '@metriccanvas/page/internal';
 import type { MainDataSlots, ResolvedField } from '../../shared/component-data';
 import { fieldLabel, resolveField, slotRows } from '../../shared/component-data';
-import { hasDisplayValue } from '../../shared/formatting/value-format';
 import { valueColor, type ValueColor } from '../../shared/formatting/value-color';
 import {
   categoricalColor,
@@ -64,7 +63,7 @@ function columnValue(
     return formatRowFieldValue(row, resolved, { displayDictionaries });
   }
   const text = formatRowFieldValue(row, resolved, { displayUnit: unit, displayDictionaries });
-  return unit && hasDisplayValue(value) && !hasRatioSuffix(text, unit) ? `${text} ${unit}` : text;
+  return appendDisplayUnit(text, value, unit, resolved.format);
 }
 
 /**
