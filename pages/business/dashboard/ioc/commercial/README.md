@@ -45,7 +45,7 @@ DQE_SIM_PORT=18387 pnpm --filter playground dev --host 127.0.0.1 --port 5187 --s
 
 ## 行权效率：区域层级与站点筛选
 
-入口 `/pages/governance-compliance`（[页面 JSON](governance-compliance.json)）。Schema 6.113 完整查询页面：顶部保留重点国代 `key-rep-only`，Region 处于 `geo` 层级或 `全球` 时显示四组「中国区 / 海外」按钮并消费对应站点筛选；进入具体地区部或代表处时隐藏按钮并通过绑定 `when` 暂停对应谓词。回归入口：`apps/playground/tests/filters/governance-compliance-filters.browser.ts` 与 `tests/governance-compliance-filters.test.ts`。
+入口 `/pages/governance-compliance`（[页面 JSON](governance-compliance.json)）。Schema 6.152 完整查询页面：顶部保留重点国代 `key-rep-only`，Region 处于 `geo` 层级或 `全球` 时显示四组「中国区 / 海外」按钮并消费对应站点筛选；进入具体地区部或代表处时隐藏按钮并通过绑定 `when` 暂停对应谓词；`region-dept-norms` 与 `rep-office-norms` 分别声明 `"region-dept"` / `"rep-office"` 授权范围 `rowFilter`。回归入口：`apps/playground/tests/filters/governance-compliance-filters.browser.ts` 与 `tests/governance-compliance-filters.test.ts`。
 
 ## 商务驳回明细与每页 10 条分页变体
 

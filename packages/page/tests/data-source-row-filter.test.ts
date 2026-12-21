@@ -269,6 +269,7 @@ describe('dataSource.rowFilter (6.151) schema, validator, and linter', (): void 
     const targetPages = [
       'pages/business/dashboard/ioc/commercial/contract-business-overview.json',
       'pages/business/dashboard/ioc/commercial/business-result-metrics.json',
+      'pages/business/dashboard/ioc/commercial/governance-compliance.json',
       'pages/business/dashboard/ioc/approval/authorization-norms.json',
       'pages/business/dashboard/ioc/approval/region-authorization-norms.json',
       'pages/capabilities/ioc-header/ioc-header-controls-and-map.json',
@@ -282,6 +283,47 @@ describe('dataSource.rowFilter (6.151) schema, validator, and linter', (): void 
         lint.warnings.filter((w): boolean => w.code.startsWith('DATASOURCE_ROW_FILTER_')),
         `${rel} produced unexpected rowFilter lint warnings`,
       ).toEqual([]);
+    }
+
+    const expectedRowFilters: ReadonlyArray<{
+      path: string;
+      sourceId: string;
+      field: string;
+      namedSet: 'region-dept' | 'rep-office';
+    }> = [
+      {
+        path: 'pages/business/dashboard/ioc/approval/region-authorization-norms.json',
+        sourceId: 'rep-office-norms',
+        field: 'rep-office-name',
+        namedSet: 'rep-office',
+      },
+      {
+        path: 'pages/business/dashboard/ioc/commercial/business-result-metrics.json',
+        sourceId: 'rep-office-metrics',
+        field: 'rep-office-name',
+        namedSet: 'rep-office',
+      },
+      {
+        path: 'pages/business/dashboard/ioc/commercial/governance-compliance.json',
+        sourceId: 'region-dept-norms',
+        field: 'region-dept-name',
+        namedSet: 'region-dept',
+      },
+      {
+        path: 'pages/business/dashboard/ioc/commercial/governance-compliance.json',
+        sourceId: 'rep-office-norms',
+        field: 'rep-office-name',
+        namedSet: 'rep-office',
+      },
+    ];
+    for (const check of expectedRowFilters) {
+      const doc = JSON.parse(readFileSync(resolve(repoRoot, check.path), 'utf8')) as {
+        dataSources: Record<string, { rowFilter?: Array<{ field: string; in: string }> }>;
+      };
+      expect(doc.dataSources[check.sourceId]?.rowFilter).toContainEqual({
+        field: check.field,
+        in: check.namedSet,
+      });
     }
   });
 });

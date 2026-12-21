@@ -7,7 +7,7 @@
   "files": [
     {
       "file": "references/authoring-knowledge/model.json",
-      "sha256": "ef9f54ebcee93574e3a550e35de00fb6a163e1144aa5376d74e14662f2303ac3"
+      "sha256": "f6e4648e8b52b4db8781d1a42120ff10505d0d0d294f4cf108e85a4cd1f25913"
     },
     {
       "file": "references/example-guides/charts-presentation-and-series/bar-category-order.md",
@@ -567,7 +567,7 @@
     },
     {
       "file": "references/page-metadata/data-sources.md",
-      "sha256": "37a19f4c25f2902e63830a3d2f65d1eac64233365e28fe9bf5fff844656330a7"
+      "sha256": "9af039151402e422212cd97f021c2fcc8ffb28c61b92c4ceb06215257ac48239"
     },
     {
       "file": "references/page-metadata/examples/authoring-analysis-rebind.json",
@@ -599,7 +599,7 @@
     },
     {
       "file": "references/page-metadata/examples/business-result-metrics.json",
-      "sha256": "4a2f2743398c53c2595ec8976eb2ccc5532326d438324dc1229589cb7e5b5158"
+      "sha256": "fdc21b17a6099bb052a3381383a66a22f308c8bd017736c6f220627f138e4c92"
     },
     {
       "file": "references/page-metadata/examples/calendar-window-page.json",

@@ -345,7 +345,13 @@
             }
           }
         }
-      }
+      },
+      "rowFilter": [
+        {
+          "field": "rep-office-name",
+          "in": "rep-office"
+        }
+      ]
     },
     "decision-validity-trend": {
       "fields": {
