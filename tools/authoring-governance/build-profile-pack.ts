@@ -26,6 +26,7 @@ import { CONTENT_OPERATIONS } from '../../metriccanvas-authoring/core/content/re
 import { DATA_OPERATIONS } from '../../metriccanvas-authoring/core/data/operations';
 import { MULTISLOT_OPERATIONS } from '../../metriccanvas-authoring/core/multislot/operations';
 import { EXTENSION_OPERATIONS } from '../../metriccanvas-authoring/core/page/extension-contract';
+import { DRY_RUN_OPERATION } from '../../metriccanvas-authoring/core/page/dry-run-contract';
 import { GOVERNANCE_OPERATIONS } from '../../metriccanvas-authoring/core/page/governance-operations';
 import { OPERATIONS as PAGE_OPERATIONS } from '../../metriccanvas-authoring/core/page/product-contract';
 import { PRESENTATION_OPERATIONS } from '../../metriccanvas-authoring/core/presentation/contract';
@@ -52,6 +53,7 @@ export const PROFILE_OPERATION_NAMES: Readonly<Record<AuthoringProfile, readonly
     'page.validate',
     'page.upgrade',
     'page.lint',
+    'page.dry-run',
     'table.scaffold',
   ],
   report: [
@@ -71,6 +73,7 @@ export const PROFILE_OPERATION_NAMES: Readonly<Record<AuthoringProfile, readonly
     'page.validate',
     'page.upgrade',
     'page.lint',
+    'page.dry-run',
   ],
 };
 
@@ -128,6 +131,7 @@ function allOperationDescriptors(): Record<string, unknown> {
     ...EXTENSION_OPERATIONS,
     ...PRESENTATION_OPERATIONS,
     ...GOVERNANCE_OPERATIONS,
+    ...DRY_RUN_OPERATION,
   };
 }
 
@@ -359,6 +363,14 @@ const OPERATOR_GUIDE_MAP: Readonly<Record<string, OperatorGuideEntry>> = {
     keyOutputs: '`ok: true`、`schemaVersion`、`errors: []`',
     commonErrors: '`EVALUATION_CONTEXT_REQUIRED`、`SCHEMA_INVALID`',
   },
+  'page.dry-run': {
+    purpose:
+      '写入前一步预检：内存预演 RFC 6902 `patch`，合并 `validate` + `lint` + 可选地图样本行命中率核验（Report 走 `compose.v2`/`edit.v2` 时免重复调）',
+    keyInputs:
+      '`document`、可选 `patch[]`/`expectedLayout`/`evaluation`/`sampleRowsBySource`/`includeNormalizedPreview`',
+    keyOutputs: '`ok`、`summary`、`findings[]`（含 `scope`/`relatedPaths`/`fixOptions`/`invariantId`）、`mapCoverage`',
+    commonErrors: '`PATCH_APPLY_FAILED`、`PERIOD_POLICY_TIME_CONFLICT`、`MAP_REGION_UNRESOLVED`',
+  },
   'page.upgrade': {
     purpose: '将旧版本页面元数据无损迁移至当前目标 `schemaVersion`',
     keyInputs: '`document`（必填）、可选 `target`、`evaluation`',
@@ -545,70 +557,20 @@ function buildToolsGuideNormalizeSection(): string[] {
   return [
     '### 阶段 3：`results.normalize.v2`（真实结果 → 页面数据源契约）',
     '',
-    '`executions[]` 支持以下两种单项形态（详见 `content.read(topic="schemas", key="executions")`）：',
+    '`executions[]` 支持两种单项形态（详见 `schemas/executions`）：',
     '',
     '```json',
     '// 形态 A：规范形态（canonical）',
-    '{',
-    '  "format": "metriccanvas-mc-request/1",',
-    '  "requestId": "step-3-normalize-canonical",',
-    '  "input": {',
-    '    "spec": { "...": "与 query.prepare 完全一致的 spec" },',
-    '    "dataContext": { "...": "同一份 dataContext" },',
-    '    "executions": [',
-    '      {',
-    '        "rows": [',
-    '          { "区域": "华东", "Tokens请求量": 125000 },',
-    '          { "区域": "华南", "Tokens请求量": 98400 }',
-    '        ],',
-    '        "totalCount": 2,',
-    '        "capturedAt": "2026-09-02T00:00:01.000Z"',
-    '      }',
-    '    ]',
-    '  }',
-    '}',
-    '```',
+    '{"format":"metriccanvas-mc-request/1","requestId":"step-3-canonical","input":{"spec":{"...":"同 query.prepare"},"dataContext":{"...":"同上"},"executions":[{"rows":[{"区域":"华东","Tokens请求量":125000},{"区域":"华南","Tokens请求量":98400}],"totalCount":2,"capturedAt":"2026-09-02T00:00:01.000Z"}]}}',
     '',
-    '```json',
     '// 形态 B：DQE 原始单项响应直传（raw DQE）',
-    '{',
-    '  "format": "metriccanvas-mc-request/1",',
-    '  "requestId": "step-3-normalize-raw-dqe",',
-    '  "input": {',
-    '    "spec": { "...": "与 query.prepare 完全一致的 spec" },',
-    '    "dataContext": { "...": "同一份 dataContext" },',
-    '    "executions": [',
-    '      {',
-    '        "code": "SUCCESS",',
-    '        "data": [',
-    '          { "区域": "华东", "Tokens请求量": 125000 },',
-    '          { "区域": "华南", "Tokens请求量": 98400 }',
-    '        ],',
-    '        "total_count": 2,',
-    '        "dqe": { "output_dims": ["区域"], "output_metrics": ["Tokens请求量"], "cost_ms": 42 }',
-    '      }',
-    '    ]',
-    '  }',
-    '}',
+    '{"format":"metriccanvas-mc-request/1","requestId":"step-3-raw-dqe","input":{"spec":{"...":"同 query.prepare"},"dataContext":{"...":"同上"},"executions":[{"code":"SUCCESS","data":[{"区域":"华东","Tokens请求量":125000},{"区域":"华南","Tokens请求量":98400}],"total_count":2,"dqe":{"output_dims":["区域"],"output_metrics":["Tokens请求量"],"cost_ms":42}}]}}',
     '```',
     '',
-    '成功响应（`data.sources` 可直接写入页面文档的 `dataSources`）：',
+    '成功响应（`data.sources` 可直接写入页面文档 `dataSources`）：',
     '',
     '```json',
-    '{',
-    '  "format": "metriccanvas-mc-result/1",',
-    '  "requestId": "step-3-normalize-canonical",',
-    '  "status": "ok",',
-    '  "data": {',
-    '    "execution": "not-run",',
-    '    "evidence": "supplied",',
-    '    "coverage": [{ "returnedCount": 2, "totalCount": 2, "complete": true, "truncated": false }],',
-    '    "sources": {',
-    '      "region-tokens": { "fields": { "...": "稳定页面字段契约" }, "source": { "type": "query", "query": { "...": "DQE" } } }',
-    '    }',
-    '  },',
-    '  "diagnostics": []',
-    '}',
+    '{"format":"metriccanvas-mc-result/1","requestId":"step-3-canonical","status":"ok","data":{"execution":"not-run","evidence":"supplied","coverage":[{"returnedCount":2,"totalCount":2,"complete":true,"truncated":false}],"sources":{"region-tokens":{"fields":{"...":"稳定字段契约"},"source":{"type":"query","query":{"...":"DQE"}}}}},"diagnostics":[]}',
     '```',
     '',
   ];
@@ -705,6 +667,47 @@ function buildToolsGuide(profile: AuthoringProfile, interfaceVersion: string): s
   return lines.join('\n');
 }
 
+function compactMarkdownJsonFences(text: string): string {
+  return text.replace(/```json\n([\s\S]*?)```/g, (full: string, body: string): string => {
+    try {
+      const parsed: unknown = JSON.parse(body);
+      return `\`\`\`json\n${JSON.stringify(parsed)}\n\`\`\``;
+    } catch {
+      return full;
+    }
+  });
+}
+
+function compactExportedMarkdown(text: string): string {
+  return compactMarkdownJsonFences(
+    stripDocSnippetAnnotations(text)
+      .replace(/^<!-- AUTO-GENERATED-SCHEMA-REF:(?:START|END) -->\n?/gm, '')
+      .replace(
+        /> 由 `deriveProfileAuthoringSchema`（`[^`]+` 档位）自动派生；完整嵌套定义见 `content\.read\(topic="schemas", key="([^"]+)"\)`。/g,
+        '> 见`schemas/$1`',
+      )
+      .replace(/其余 (\d+) 项见对应 `schemas\/components\/\*` 分片/g, '余$1项见schemas')
+      .replaceAll('（共 58 项，全表见 specs/formats-and-conditions 或 schemas/shared）', '(58项,见schemas/shared)')
+      .replaceAll('FieldBinding (string \\| { field, format?, ... })', 'FieldBinding')
+      .replaceAll('TextValue (string \\| ref)', 'TextValue')
+      .replaceAll('## Schema 真源速查（', '## Schema（')
+      .replaceAll('### `props` 属性与枚举', '### `props`')
+      .replaceAll('### 高频嵌套结构', '### 嵌套结构')
+      .replaceAll('### 最小合法组件 JSON 片段', '### 最小片段')
+      .replaceAll('| 属性 | 必填 | 类型与合法枚举 |', '|属性|必填|类型|')
+      .replace(/^(\|[^\n]*)$/gm, (line: string): string =>
+        line.replaceAll('object { ', '{').replaceAll(' }', '}').replaceAll(' \\| ', '\\|'),
+      )
+      .replace(/[ \t]*\|[ \t]*/g, '|')
+      .replaceAll('|**必填**|', '|是|')
+      .replaceAll('|可选|', '|否|')
+      .replace(/:---+/g, '-')
+      .replace(/^---+$/gm, '')
+      .replace(/[ \t]+$/gm, '')
+      .replace(/\n{2,}/g, '\n'),
+  );
+}
+
 function sanitizeExportedMarkdown(dir: string): void {
   if (!existsSync(dir)) {
     return;
@@ -717,9 +720,7 @@ function sanitizeExportedMarkdown(dir: string): void {
     }
     if (entry.isFile() && entry.name.endsWith('.md')) {
       const raw = readFileSync(abs, 'utf8');
-      const cleaned = stripDocSnippetAnnotations(raw)
-        .replace(/^<!-- AUTO-GENERATED-SCHEMA-REF:(?:START|END) -->\n?/gm, '')
-        .replace(/\n{3,}/g, '\n\n');
+      const cleaned = compactExportedMarkdown(raw);
       if (cleaned !== raw) {
         writeFileSync(abs, cleaned);
       }
@@ -756,7 +757,10 @@ function writeLeanContent(repoRoot: string, profile: AuthoringProfile, outputDir
   }
   sanitizeExportedMarkdown(contentDir);
   cpSync(join(sourceDir, 'catalog.json'), join(contentDir, 'catalog.json'));
-  cpSync(join(sourceDir, 'mc-content.md'), join(outputDir, 'mc-content.md'));
+  writeFileSync(
+    join(outputDir, 'mc-content.md'),
+    compactExportedMarkdown(readFileSync(join(sourceDir, 'mc-content.md'), 'utf8')),
+  );
   writeFileSync(
     join(contentDir, 'protocols/version-policy.json'),
     canonicalLine({
@@ -764,6 +768,39 @@ function writeLeanContent(repoRoot: string, profile: AuthoringProfile, outputDir
       readableVersions: supportedVersions(versionPolicy),
     }),
   );
+  const invariantsSrc = resolve(repoRoot, 'tools/authoring-governance/invariants.json');
+  if (existsSync(invariantsSrc)) {
+    const rawInvariants = JSON.parse(readFileSync(invariantsSrc, 'utf8')) as {
+      format: string;
+      invariants: Array<{ profiles?: string[] } & Record<string, unknown>>;
+    };
+    const filtered = rawInvariants.invariants
+      .filter((entry): boolean => !Array.isArray(entry.profiles) || entry.profiles.includes(profile))
+      .map(({ profiles: _profiles, ...rest }): Record<string, unknown> => rest);
+    writeFileSync(
+      join(contentDir, 'protocols/invariants.json'),
+      canonicalLine({ format: rawInvariants.format, profile, invariants: filtered }),
+    );
+  }
+  if (profile === 'dashboard') {
+    const mapRegionsSrc = resolve(repoRoot, 'contracts/metriccanvas/page/map-regions.json');
+    if (existsSync(mapRegionsSrc)) {
+      const raw = JSON.parse(readFileSync(mapRegionsSrc, 'utf8')) as {
+        contractVersion: string;
+        maps: Record<string, { regions: string[] }>;
+      };
+      const slimMaps = Object.fromEntries(
+        Object.entries(raw.maps).map(([key, val]): [string, { regions: string[] }] => [
+          key,
+          { regions: val.regions },
+        ]),
+      );
+      writeFileSync(
+        join(contentDir, 'protocols/map-regions.json'),
+        canonicalLine({ contractVersion: raw.contractVersion, maps: slimMaps }),
+      );
+    }
+  }
   writeProfileSchemaSlices(repoRoot, profile, contentDir);
   compactExportedJson(contentDir);
   writeFileSync(join(contentDir, 'index.json'), canonicalLine(buildContentIndex(contentDir)));

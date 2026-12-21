@@ -191,6 +191,21 @@
           ]
         ],
         "runtimePreconditions": []
+      },
+      "map-name-map-invalid": {
+        "ok": false,
+        "warnings": [
+          [
+            "MAP_NAME_MAP_UNKNOWN_TARGET",
+            "/sections/0/components/0/props/nameMap/亚太区"
+          ]
+        ],
+        "runtimePreconditions": []
+      },
+      "map-name-map-valid": {
+        "ok": true,
+        "warnings": [],
+        "runtimePreconditions": []
       }
     },
     "cases": [
@@ -394,6 +409,13 @@
       "utterance": "把合同商务总览页地区部明细表与全球地图改成只显示 IOC 页头注入的启用地区部，在完整结果数据源上配置 rowFilter 命名集合 region-dept 过滤行（不要误用表格 rowVisibleWhen）",
       "expectedLayout": "dashboard",
       "expectedComponents": ["iocHeader", "mapChart", "table"]
+    },
+    {
+      "id": "ab-24",
+      "profile": "dashboard",
+      "utterance": "做一个全球签约总览看板：页头放期间切换（mtime）、币种分段切换（￥/$，禁下拉框），主区放全球地图并核对底图英文国名映射，写入前先跑 page.dry-run 预检确认无跨节点冲突与未命中地名",
+      "expectedLayout": "dashboard",
+      "expectedComponents": ["iocHeader", "mapChart", "metricCard"]
     }
   ]
 }

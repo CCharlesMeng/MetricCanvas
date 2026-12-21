@@ -1,6 +1,9 @@
 # 组件：指标卡（`metricCard`）
 
-- **形态（显式写 `variant`）**：主力 `primaryDetail`（首选：单行 `rows`+`changes`+可选 `secondaryRows`/`progress`）、`compactStack`（多主指标或配 `layout.before` 等式）、`compactStrip`（双指标+`rows[].context`）。专用 `compactSummary`/`dualSummary`（配 `panelLayout`，`match` 限 `2~4`；`> 4` 改图表/表格）、`activityProgress`；`summary`/省略仅兼容存量。
+- **形态与行数运行前提（显式写 `variant`）**：
+  - `primaryDetail`（首选）：**严格 `rows.length === 1`**，同环比放 `rows[0].changes[]`，附属指标放 `secondaryRows[]`（禁把多主指标塞进 `rows`，否则报 `METRIC_CARD_PRIMARY_DETAIL_ROWS_COUNT`）；
+  - `compactStack`：多主指标纵向堆叠（`rows >= 1`，可配 `layout.before` 等式）；`compactStrip`：双指标横向（配 `rows[].context`）；
+  - `compactSummary` / `dualSummary`：紧凑多指标面板（`2~4` 项，配 `panelLayout`，`> 4` 改图/表）；`activityProgress`：活动进度专用；`summary`/省略仅兼容存量。
 - **`changes` vs `secondaryRows`**：同比/环比放 `rows[].changes[]`（禁拆裸变化卡）；附属指标放 `secondaryRows[]`（不用即省，禁空数组）。
 - **着色、箭头与显隐**：主值 `rows[].colorRule`，变化项 `changes[].colorRule`/`tone`，条件显隐 `rows[].changes[].visibleWhen`；`showTrendArrows: true` 仅作用于绝对变化。
 - **定义气泡**：优先 `metricCode`+`showDefinition: true`；旧 `tipCode` 需非空 `title` 或单行主指标，与 `showDefinition: true` 互斥（非 `definitionTip`）。

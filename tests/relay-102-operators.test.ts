@@ -22,6 +22,8 @@ import {
   collectGroupedFieldsAuthoringErrors,
   collectUntrustedDimensionBlockingErrors,
 } from '../metriccanvas-authoring/core/page/dqe-filter-guards';
+import { dryRunSelfTests, runPageDryRun } from '../metriccanvas-authoring/core/page/dry-run';
+import { runAuthoringPageOperation } from '../metriccanvas-authoring/core/page/product';
 import { versionPolicy } from '../packages/page/src/version';
 
 function cloneHarnessInput(index: number): Record<string, unknown> {
@@ -1033,6 +1035,275 @@ describe('content.read 韧性与 dataSource.build 零 initial 接数算子', ():
     ]);
     expect(collectGroupedFieldsAuthoringErrors(badDoc).map((e): typeof e.code => e.code)).toEqual([
       'GROUPED_QUERY_FIELDS_FORBIDDEN',
+    ]);
+  });
+});
+
+function dryRunValidate(
+  doc: Record<string, unknown>,
+  baseInput: Record<string, unknown>,
+): { errors: Array<Record<string, unknown>> } {
+  const res = runAuthoringPageOperation('page.validate', {
+    document: doc,
+    ...(baseInput.expectedLayout !== undefined ? { expectedLayout: baseInput.expectedLayout } : {}),
+    ...(baseInput.evaluation !== undefined ? { evaluation: baseInput.evaluation } : {}),
+  }) as { data: { errors?: Array<Record<string, unknown>> } };
+  return { errors: Array.isArray(res.data.errors) ? res.data.errors : [] };
+}
+
+describe('L2/L3 容错归一与 page.dry-run 写入前预检算子', (): void => {
+  it('dataSource.build 与 page.normalize 自动消除 mtime 固定时间冲突并包装标量 filter.default', (): void => {
+    const built = runGovernanceOperation('dataSource.build', {
+      dataSourceId: 'mtime-kpi',
+      dsl: {
+        output_dims: ['地区部'],
+        output_metrics: ['签约额'],
+        filter: {
+          dims: [],
+          metrics: [],
+          time: { period: 'month', start: '2026-01', end: '2026-08', is_aggregate: 0 },
+        },
+      },
+      filterBindings: { mtime: { target: 'time' } },
+    });
+    expect(built.status).toBe('ok');
+    const builtTime = (
+      built.data.dataSource as {
+        source: { query: { body: { dsl_list: Array<{ filter: { time: Record<string, unknown> } }> } } };
+      }
+    ).source.query.body.dsl_list[0]?.filter.time;
+    expect(builtTime).toEqual({ is_aggregate: 0 });
+    expect(
+      (built.data.adjustments as Array<{ code: string }>).some(
+        (a): boolean => a.code === 'PERIOD_FILTER_FIXED_TIME_STRIPPED',
+      ),
+    ).toBe(true);
+
+    const dirtyPage = {
+      schemaVersion: versionPolicy.current,
+      id: 'mtime-and-scalar-default',
+      layout: 'dashboard',
+      filters: [
+        {
+          id: 'currency',
+          type: 'dimension',
+          dimension: 'currency_code',
+          display: 'tabs',
+          label: '币种',
+          selection: { mode: 'single', required: true },
+          options: [
+            { value: 'CNY', label: '人民币' },
+            { value: 'USD', label: '美元' },
+          ],
+          default: 'CNY',
+        },
+      ],
+      dataSources: {
+        kpi: {
+          fields: {
+            amt_cny: { type: 'money', currency: 'CNY', role: 'measure', queryField: '签约额人民币' },
+            amt_usd: { type: 'money', currency: 'USD', role: 'measure', queryField: '签约额美元' },
+          },
+          source: {
+            type: 'query',
+            query: {
+              language: 'dqe',
+              filterBindings: { mtime: { target: 'time' } },
+              body: {
+                dsl_list: [
+                  {
+                    output_dims: [],
+                    output_metrics: ['签约额人民币', '签约额美元'],
+                    filter: {
+                      dims: [],
+                      metrics: [],
+                      time: { period: 'month', start: '2026-01', end: '2026-08', is_aggregate: 1 },
+                    },
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+      sections: [
+        {
+          id: 's1',
+          components: [
+            {
+              id: 'hdr',
+              type: 'iocHeader',
+              layout: { span: 12 },
+              props: {
+                identity: { title: '经营总览' },
+                components: [
+                  { id: 'pf', type: 'periodFilter', props: {} },
+                  { id: 'cf', type: 'filterControl', props: { filterId: 'currency' } },
+                ],
+              },
+            },
+            {
+              id: 'mc',
+              type: 'metricCard',
+              layout: { span: 6 },
+              data: { main: 'kpi' },
+              props: {
+                rows: [
+                  {
+                    label: '签约额',
+                    valueField: {
+                      byFilter: { filterId: 'currency', cases: { CNY: 'amt_cny', USD: 'amt_usd' } },
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    };
+
+    const norm = runGovernanceOperation('page.normalize', { document: dirtyPage });
+    expect(norm.status).toBe('ok');
+    const adjCodes = new Set((norm.data.adjustments as Array<{ code: string }>).map((a): string => a.code));
+    expect(adjCodes.has('DIMENSION_FILTER_DEFAULT_WRAPPED')).toBe(true);
+    expect(adjCodes.has('PERIOD_FILTER_FIXED_TIME_STRIPPED')).toBe(true);
+    const normDoc = norm.data.document as {
+      filters: Array<{ default: unknown }>;
+      dataSources: { kpi: { source: { query: { body: { dsl_list: Array<{ filter: { time: Record<string, unknown> } }> } } } } };
+    };
+    expect(normDoc.filters[0]?.default).toEqual(['CNY']);
+    expect(normDoc.dataSources.kpi.source.query.body.dsl_list[0]?.filter.time).toEqual({
+      is_aggregate: 1,
+    });
+  });
+
+  it('page.dry-run 离线预演 RFC 6902 patch、合并校验与 Lint、核验地图样本行并阻止原型污染', (): void => {
+    for (const profile of ['dashboard', 'report'] as const) {
+      for (const vector of dryRunSelfTests(profile)) {
+        const res = runPageDryRun(vector.input, { profile, validateDocument: dryRunValidate });
+        expect(res.status).toBe(vector.expectedStatus);
+        if (vector.expectedDiagnostic) {
+          expect(res.diagnostics.map((d): unknown => d.code)).toContain(vector.expectedDiagnostic);
+        }
+      }
+    }
+
+    const baseMapPage = {
+      schemaVersion: versionPolicy.current,
+      id: 'dry-run-map-test',
+      layout: 'dashboard',
+      dataSources: {
+        geo: {
+          fields: {
+            region: { type: 'string', role: 'dimension', queryField: '地区部' },
+            amount: { type: 'number', role: 'measure', queryField: '签约额' },
+          },
+          source: {
+            type: 'query',
+            query: {
+              language: 'dqe',
+              body: { dsl_list: [{ output_dims: ['地区部'], output_metrics: ['签约额'] }] },
+            },
+          },
+        },
+      },
+      sections: [
+        {
+          id: 's1',
+          components: [
+            {
+              id: 'm1',
+              type: 'mapChart',
+              layout: { span: 12 },
+              data: { main: 'geo' },
+              props: {
+                map: 'world',
+                nameField: 'region',
+                valueField: 'amount',
+                nameMap: { 中国: 'China' },
+              },
+            },
+          ],
+        },
+      ],
+    };
+    const snapshot = structuredClone(baseMapPage);
+
+    // 1. Prototype pollution path must be rejected
+    const protoRes = runPageDryRun(
+      {
+        document: baseMapPage,
+        patch: [{ op: 'add', path: '/__proto__/polluted', value: true }],
+      },
+      { profile: 'dashboard', validateDocument: dryRunValidate },
+    );
+    expect(protoRes.status).toBe('error');
+    expect(protoRes.diagnostics[0]?.code).toBe('PATCH_APPLY_FAILED');
+
+    // 2. Patch + sampleRowsBySource with mismatched region-dept names -> MAP_REGION_UNRESOLVED
+    const mismatchRes = runPageDryRun(
+      {
+        document: baseMapPage,
+        patch: [
+          { op: 'test', path: '/sections/0/components/0/props/map', value: 'world' },
+          { op: 'add', path: '/sections/0/components/0/props/title', value: '全球热力' },
+        ],
+        sampleRowsBySource: {
+          geo: [
+            { 地区部: '亚太地区部', 签约额: 100 },
+            { 地区部: '拉美地区部', 签约额: 80 },
+          ],
+        },
+        includeNormalizedPreview: true,
+      },
+      { profile: 'dashboard', validateDocument: dryRunValidate },
+    );
+    expect(baseMapPage).toEqual(snapshot);
+    expect(mismatchRes.status).toBe('partial');
+    expect(mismatchRes.data.patchApplied).toBe(true);
+    const findings = mismatchRes.data.findings as Array<{
+      code: string;
+      scope: string;
+      invariantId?: string;
+    }>;
+    expect(findings.some((f): boolean => f.code === 'MAP_REGION_UNRESOLVED' && f.scope === 'cross-node')).toBe(true);
+    expect(findings.some((f): boolean => f.invariantId === 'map-chart-region-namespace-alignment')).toBe(true);
+    expect(mismatchRes.data.mapCoverage).toEqual([
+      {
+        componentId: 'm1',
+        map: 'world',
+        sourceId: 'geo',
+        matched: 0,
+        total: 2,
+        unresolvedSample: ['亚太地区部', '拉美地区部'],
+      },
+    ]);
+    expect(Array.isArray(mismatchRes.data.normalizedAdjustments)).toBe(true);
+
+    // 3. Full-match sample rows -> clean ok
+    const matchedRes = runPageDryRun(
+      {
+        document: baseMapPage,
+        sampleRowsBySource: {
+          geo: [
+            { 地区部: '中国', 签约额: 100 },
+            { 地区部: 'Germany', 签约额: 80 },
+          ],
+        },
+      },
+      { profile: 'dashboard', validateDocument: dryRunValidate },
+    );
+    expect(matchedRes.status).toBe('ok');
+    expect(matchedRes.data.mapCoverage).toEqual([
+      {
+        componentId: 'm1',
+        map: 'world',
+        sourceId: 'geo',
+        matched: 2,
+        total: 2,
+        unresolvedSample: [],
+      },
     ]);
   });
 });

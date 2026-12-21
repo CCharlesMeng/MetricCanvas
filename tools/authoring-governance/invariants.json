@@ -1,0 +1,177 @@
+{
+  "format": "metriccanvas-authoring-invariants/1",
+  "invariants": [
+    {
+      "id": "mtime-binding-vs-dsl-time",
+      "kind": "exclusive",
+      "scope": "cross-node",
+      "profiles": ["dashboard", "report"],
+      "paths": ["/dataSources/*/source/query/filterBindings/*", "/dataSources/*/source/query/body/dsl_list/*/filter/time"],
+      "rule": "绑 display=\"period\"(如 mtime)时,DSL filter.time 禁留 period/start/end/window/param,仅留 is_aggregate",
+      "fixExample": { "filter": { "time": { "is_aggregate": 0 } } },
+      "errorCodes": ["PERIOD_POLICY_TIME_CONFLICT", "PERIOD_POLICY_TIME_REQUIRED", "PERIOD_TIME_FIXED_CONFLICT", "PERIOD_TIME_PRECISION_MISMATCH"],
+      "autoFixableBy": ["dataSource.build", "page.normalize"]
+    },
+    {
+      "id": "query-modes-vs-body",
+      "kind": "exclusive",
+      "scope": "cross-node",
+      "profiles": ["dashboard", "report"],
+      "paths": ["/dataSources/*/source/query/queryModes", "/dataSources/*/source/query/body"],
+      "rule": "queryModes 与顶层 body/filterBindings/paramBindings 互斥;分支体与绑定迁入 cases.<k> 且穷尽选项",
+      "fixExample": { "queryModes": { "filterId": "caliber", "cases": { "商务": { "body": {}, "filterBindings": {} } } } },
+      "errorCodes": ["QUERY_MODES_MUTUAL_EXCLUSION", "QUERY_MODES_SELECTOR_INVALID", "QUERY_MODES_CASES_INCOMPLETE", "QUERY_MODES_FIELD_MAPPING_MISMATCH"]
+    },
+    {
+      "id": "ioc-header-components-vs-filter-ids",
+      "kind": "exclusive",
+      "scope": "single-node",
+      "profiles": ["dashboard"],
+      "paths": ["/sections/0/components/0/props/components", "/sections/0/components/0/props/filterIds"],
+      "rule": "iocHeader 的 props.components 与 props.filterIds 互斥,不可同写",
+      "fixExample": { "props": { "components": [{ "id": "p", "type": "periodFilter" }] } },
+      "errorCodes": ["IOC_HEADER_COMPONENTS_FILTER_IDS_CONFLICT"]
+    },
+    {
+      "id": "ioc-header-builtin-no-duplicate",
+      "kind": "exclusive",
+      "scope": "cross-node",
+      "profiles": ["dashboard"],
+      "paths": ["/sections/0/components/0/props/components", "/filters/*"],
+      "rule": "regionFilter(region)/periodFilter(mtime)/keyOfficeFilter(key-national-only)已自动注入,禁在顶层 filters[] 重复声明",
+      "fixExample": { "filters": [] },
+      "errorCodes": ["IOC_HEADER_BUILTIN_FILTER_DUPLICATE"]
+    },
+    {
+      "id": "ioc-header-filter-consumer-closure",
+      "kind": "closure",
+      "scope": "cross-node",
+      "profiles": ["dashboard"],
+      "paths": ["/sections/0/components/0/props/filterIds", "/dataSources/*/source/query/filterBindings"],
+      "rule": "页头筛选须被 filterBindings/visibleWhen/动作消费(排查数据源漏绑或页头多余声明)",
+      "fixExample": { "filterBindings": { "biz": { "target": "dimension", "queryField": "口径" } } },
+      "errorCodes": ["IOC_HEADER_FILTER_NO_CONSUMER", "IOC_HEADER_FILTER_NOT_DECLARED"]
+    },
+    {
+      "id": "filter-group-vs-ioc-header",
+      "kind": "exclusive",
+      "scope": "cross-node",
+      "profiles": ["dashboard"],
+      "paths": ["/sections/*/components/*/props/filterId", "/sections/0/components/0/props/filterIds"],
+      "rule": "filterGroup 认领的 filterId 禁放 iocHeader.props.filterIds,且至少被一个查询消费",
+      "fixExample": { "props": { "filterId": "site", "display": "buttons", "options": [{ "label": "国内", "value": "国内" }] } },
+      "errorCodes": ["IOC_HEADER_FILTER_GROUP_DUPLICATE", "FILTER_GROUP_UNDECLARED_FILTER", "FILTER_GROUP_NO_QUERY_CONSUMER"]
+    },
+    {
+      "id": "untrusted-dimension-filter-blocks-queries",
+      "kind": "dependency",
+      "scope": "cross-node",
+      "profiles": ["dashboard"],
+      "paths": ["/filters/*", "/sections/*/components/*"],
+      "rule": "非层级可见维度筛选须配 candidates/options 或由带 props.options 的 filterGroup 认领,否则 BLOCKED 致 0 请求",
+      "fixExample": { "candidates": { "dataSource": "opts", "valueField": "k", "labelField": "k" } },
+      "errorCodes": ["UNTRUSTED_DIMENSION_FILTER_BLOCKS_QUERIES", "IOC_HEADER_DIMENSION_NO_CANDIDATES"]
+    },
+    {
+      "id": "currency-filter-tabs-required",
+      "kind": "shape",
+      "scope": "cross-node",
+      "profiles": ["dashboard"],
+      "paths": ["/filters/*/display", "/sections/*/components/*/props/display"],
+      "rule": "币种切换固定分段按钮(页头 display=\"tabs\"+single/required,卡内 filterGroup display=\"buttons\"),自动渲染「币种 ￥/$」,禁下拉",
+      "fixExample": { "id": "currency", "type": "dimension", "display": "tabs", "selection": { "mode": "single", "required": true }, "options": [{ "value": "CNY", "label": "人民币" }, { "value": "USD", "label": "美元" }], "default": ["CNY"] },
+      "errorCodes": ["CURRENCY_FILTER_DROPDOWN_FORBIDDEN"]
+    },
+    {
+      "id": "dimension-filter-default-array",
+      "kind": "shape",
+      "scope": "single-node",
+      "profiles": ["dashboard", "report"],
+      "paths": ["/filters/*/default"],
+      "rule": "维度筛选 default 单选也须为字符串数组,禁标量",
+      "fixExample": { "default": ["CNY"] },
+      "errorCodes": ["FILTER_DEFAULT_MUST_BE_ARRAY"],
+      "autoFixableBy": ["page.normalize"]
+    },
+    {
+      "id": "hierarchy-filter-level-query-fields",
+      "kind": "alignment",
+      "scope": "cross-node",
+      "profiles": ["dashboard"],
+      "paths": ["/filters/*/hierarchy", "/dataSources/*/source/query/filterBindings/*"],
+      "rule": "绑定 hierarchy 层级筛选须配 levelQueryFields 逐级映射 DQE 维度",
+      "fixExample": { "region": { "target": "dimension", "levelQueryFields": { "geo": "geo_pc_code", "region-dept": "地区部", "office": "代表处" } } },
+      "errorCodes": ["HIERARCHY_FILTER_MISSING_LEVEL_BINDING"]
+    },
+    {
+      "id": "map-chart-region-namespace-alignment",
+      "kind": "alignment",
+      "scope": "cross-node",
+      "profiles": ["dashboard"],
+      "paths": ["/sections/*/components/*/props/nameField", "/sections/*/components/*/props/nameMap"],
+      "rule": "mapChart nameField(经 nameMap)须命中 protocols/map-regions(world=177英文国名,china=31省全称);大区/代表处不可硬塞地图,改用柱图或排行表",
+      "fixExample": { "map": "world", "nameField": "country", "nameMap": { "中国": "China" } },
+      "errorCodes": ["MAP_NAME_MAP_UNKNOWN_TARGET", "MAP_REGION_UNRESOLVED", "MAP_HIERARCHY_FILTER_MISMATCH"]
+    },
+    {
+      "id": "metric-card-variant-rows",
+      "kind": "shape",
+      "scope": "single-node",
+      "profiles": ["dashboard", "report"],
+      "paths": ["/sections/*/components/*/props/variant", "/sections/*/components/*/props/rows"],
+      "rule": "primaryDetail 仅允许 rows.length===1,附属指标放 secondaryRows;多主指标用 compactStack/compactSummary;同环比放 changes[]",
+      "fixExample": { "variant": "primaryDetail", "rows": [{ "label": "签约额", "valueField": "amt", "changes": [{ "label": "同比", "field": "yoy" }] }] },
+      "errorCodes": ["METRIC_CARD_PRIMARY_DETAIL_ROWS_COUNT", "METRIC_SECONDARY_ROW_CHANGE_FIELD", "METRIC_BARE_CHANGE_CARD", "METRIC_CARD_TIP_CONFLICT"]
+    },
+    {
+      "id": "table-remote-pagination-no-default-sort",
+      "kind": "exclusive",
+      "scope": "cross-node",
+      "profiles": ["dashboard", "report"],
+      "paths": ["/sections/*/components/*/props/defaultSort", "/dataSources/*/source/ordering"],
+      "rule": "query 分页/pagedJoin/pagedUnion 禁写 table.props.defaultSort 与 pagination.pageSize,排序归数据源 ordering",
+      "fixExample": { "pagination": { "mode": "query" } },
+      "errorCodes": ["TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION", "TABLE_SORTABLE_NOT_IN_ORDERING", "TABLE_SORTABLE_NON_PAGE_SELECTING_MEMBER"]
+    },
+    {
+      "id": "table-column-drilldown-link",
+      "kind": "dependency",
+      "scope": "single-node",
+      "profiles": ["dashboard", "report"],
+      "paths": ["/sections/*/components/*/props/columns/*", "/sections/*/components/*/props/rowKey"],
+      "rule": "列配 navigate/openDetail 须同时 link:true 且与 selection 互斥;多槽/展开/下钻表需唯一 rowKey",
+      "fixExample": { "field": "office", "title": "代表处", "link": true, "navigate": { "href": "/pages/detail", "query": { "rep": { "source": "row", "field": "office" } } } },
+      "errorCodes": ["TABLE_COLUMN_ACTION_CONFLICT", "TABLE_MULTI_SLOT_MISSING_ROW_KEY"]
+    },
+    {
+      "id": "dqe-filter-dims-metrics-keys",
+      "kind": "shape",
+      "scope": "single-node",
+      "profiles": ["dashboard", "report"],
+      "paths": ["/dataSources/*/source/query/body/dsl_list/*/filter/dims", "/dataSources/*/source/query/body/dsl_list/*/filter/metrics"],
+      "rule": "DQE filter.dims 用 dim_name+dim_value_list(数组),metrics 用 metric_name+operator+metric_value_list(非空数组)",
+      "fixExample": { "dims": [{ "dim_name": "国内或海外", "dim_value_list": ["国内"] }], "metrics": [{ "metric_name": "规范率", "operator": ">", "metric_value_list": [0.5] }] },
+      "errorCodes": ["FILTER_DIMS_INVALID", "FILTER_METRICS_INVALID"]
+    },
+    {
+      "id": "flat-query-fields-dict",
+      "kind": "shape",
+      "scope": "single-node",
+      "profiles": ["dashboard", "report"],
+      "paths": ["/dataSources/*/fields"],
+      "rule": "数据源 fields 须平铺字典 {\"<id>\":{\"type\",\"role\",\"label\",\"queryField\"}},禁 {dimensions,measures}",
+      "fixExample": { "office": { "type": "string", "role": "dimension", "label": "代表处", "queryField": "代表处" } },
+      "errorCodes": ["GROUPED_QUERY_FIELDS_FORBIDDEN"]
+    },
+    {
+      "id": "plain-section-no-bare-chart",
+      "kind": "alignment",
+      "scope": "cross-node",
+      "profiles": ["dashboard"],
+      "paths": ["/sections/*/container", "/sections/*/components/*"],
+      "rule": "看板 container:\"plain\" 禁放裸图表;双图并排省 container 用单元白卡,整区共卡用 container:\"card\"",
+      "fixExample": { "id": "charts", "components": [] },
+      "errorCodes": ["PLAIN_SECTION_BARE_CHART"]
+    }
+  ]
+}

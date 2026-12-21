@@ -1,6 +1,7 @@
 /**
  * Filter, visibility condition, and IOC header cross-node lint rules.
  */
+import { isCurrencyTokenOptionSet } from '../../filters/currency-tokens';
 import {
   asString,
   conditionFilterRefs,
@@ -12,34 +13,22 @@ import {
 } from '../page-lint-index';
 
 const IOC_KEY_OFFICE_FILTER_IDS = new Set(['key-office', 'key-national-only', 'key-rep-only']);
-const CNY_OPTION_TOKEN_RE = /^(?:cny|rmb|人民币|元|￥)$/i;
-const USD_OPTION_TOKEN_RE = /^(?:usd|美元|美金|\$)$/i;
-
-function optionMatchesToken(option: unknown, pattern: RegExp): boolean {
-  if (!isRecord(option)) {
-    return false;
-  }
-  const value = asString(option.value)?.trim() ?? '';
-  const label = asString(option.label)?.trim() ?? '';
-  return pattern.test(value) || pattern.test(label);
-}
 
 function hasCurrencyOptionPair(options: unknown): boolean {
   if (!Array.isArray(options) || options.length < 2 || options.length > 3) {
     return false;
   }
-  let hasCny = false;
-  let hasUsd = false;
+  const normalized: Array<{ value: string; label: string }> = [];
   for (const option of options as readonly unknown[]) {
-    const isCny = optionMatchesToken(option, CNY_OPTION_TOKEN_RE);
-    const isUsd = optionMatchesToken(option, USD_OPTION_TOKEN_RE);
-    if (!isCny && !isUsd) {
+    if (!isRecord(option)) {
       return false;
     }
-    hasCny ||= isCny;
-    hasUsd ||= isUsd;
+    normalized.push({
+      value: asString(option.value) ?? '',
+      label: asString(option.label) ?? '',
+    });
   }
-  return hasCny && hasUsd;
+  return isCurrencyTokenOptionSet(normalized);
 }
 
 function isCurrencySwitcherFilter(

@@ -5,6 +5,7 @@
   import type { SourceFilterBinding } from './source-filter-context';
   import FilterConfirmation from '../filters/FilterConfirmation.svelte';
   import DimensionFilter from '../filters/DimensionFilter.svelte';
+  import { isCurrencyOptionSet } from '../filters/currency-tabs';
   import HierarchyTreeFilter from '../filters/HierarchyTreeFilter.svelte';
 
   function selectedLabel(binding: SourceFilterBinding, itemValue: string): string {
@@ -43,6 +44,9 @@
           source.declaration.emptyLabel ||
           ui.all
       : control.options?.find((option): boolean => option.value === value)?.label,
+  );
+  const currencyButtons = $derived(
+    !source && control.display !== 'select' && isCurrencyOptionSet(control.options ?? []),
   );
 </script>
 
@@ -93,6 +97,21 @@
       {disabled}
       candidates={{ status: 'ready', candidates: control.options ?? [] }}
       value={value ? [value] : []}
+      selection={{ mode: 'single', required: true }}
+      searchable={false}
+      onchange={(values): void => {
+        if (values[0] && values[0] !== value) {
+          onchange(values[0]);
+        }
+      }}
+    />
+  {:else if currencyButtons}
+    <DimensionFilter
+      {label}
+      {disabled}
+      candidates={{ status: 'ready', candidates: control.options ?? [] }}
+      value={value ? [value] : []}
+      display="tabs"
       selection={{ mode: 'single', required: true }}
       searchable={false}
       onchange={(values): void => {

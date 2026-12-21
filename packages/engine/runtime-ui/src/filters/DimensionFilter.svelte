@@ -8,6 +8,7 @@
   import type { DimensionValuesSnapshot } from '../../../runtime/src';
   import { buildFilterTree, type FilterTreeNode } from './tree';
   import { candidatePaging, type CandidatePageReader, type CandidatePages } from './candidate-paging';
+  import { formatCurrencyTabOption, isCurrencyTabsMode } from './currency-tabs';
   const {
     label,
     emptyLabel,
@@ -146,8 +147,9 @@
   });
 
   const pageStatus = $derived(pages.error && !hasRows ? ui.candidatesLoadFailed : undefined);
+  const currencyTabs = $derived(isCurrencyTabsMode(display, options));
 </script>
-<div class="filter">
+<div class="filter" class:currency-tabs={currencyTabs} data-currency-tabs={currencyTabs ? 'true' : undefined}>
   {#if label}<span class="label">{label}</span>{/if}
   {#if display === 'tabs'}
     <div class="tabs" role="tablist" aria-label={label ?? ui.dimensionFilterLabel}>
@@ -160,15 +162,20 @@
         {disabled}
         onclick={(): void => commit([])}
       >{effectiveEmptyLabel}</button>{/if}
-      {#each options as option (option.value)}<button
-        type="button"
-        role="tab"
-        class="tab"
-        class:active={value.includes(option.value)}
-        aria-selected={value.includes(option.value)}
-        disabled={disabled || option.disabled}
-        onclick={(): void => commit([option.value])}
-      >{option.label}</button>{/each}
+      {#each options as option (option.value)}
+        {@const tabDisplay = formatCurrencyTabOption(option, currencyTabs)}
+        <button
+          type="button"
+          role="tab"
+          class="tab"
+          class:active={value.includes(option.value)}
+          aria-selected={value.includes(option.value)}
+          title={tabDisplay.title}
+          aria-label={tabDisplay.ariaLabel}
+          disabled={disabled || option.disabled}
+          onclick={(): void => commit([option.value])}
+        >{tabDisplay.text}</button>
+      {/each}
     </div>
     {#if loading}<TextSkeleton lines={1} />{:else if statusText}<span role={candidates.status === 'error' ? 'alert' : 'status'} data-candidates-status={candidates.status}>{statusText}</span>{/if}
   {:else}
@@ -204,4 +211,9 @@
   .tabs{display:flex;background:#f4f4f5;border-radius:8px;padding:2px;gap:2px}
   .tab{border:0;background:transparent;padding:5px 12px;border-radius:6px;font-size:var(--mc-filter-font-size,13px);color:#52525b;cursor:pointer}
   .tab.active{background:#fff;color:#18181b;font-weight:var(--mc-tab-active-font-weight,600);box-shadow:0 1px 2px rgb(0 0 0 / .08)}
+  .currency-tabs{gap:6px}
+  .currency-tabs > .label{display:inline;color:#71717a}
+  .currency-tabs .tabs{align-items:center;height:var(--mc-filter-control-height,33px);box-sizing:border-box;border-radius:7px;padding:2px;gap:2px}
+  .currency-tabs .tab{display:inline-flex;align-items:center;justify-content:center;height:100%;min-width:34px;padding:0 10px;border-radius:5px;font-weight:500}
+  .currency-tabs .tab.active{background:#fff;color:#1476ff;font-weight:600;box-shadow:0 1px 2px rgb(0 0 0 / .1)}
 </style>
