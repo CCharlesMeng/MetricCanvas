@@ -135,6 +135,46 @@ describe('pie table legend', (): void => {
     ]);
   });
 
+  it('avoids duplicating preset or field-derived units and ignores non-numeric strings', (): void => {
+    const input: MainDataSlots = {
+      main: {
+        fields: {
+          band: { type: 'string', role: 'dimension' },
+          amount: { type: 'number', role: 'measure', defaultFormat: 'compact-wan-1' },
+          revenue: { type: 'number', role: 'measure', defaultFormat: 'usd-adaptive' },
+          times: { type: 'number', role: 'measure', unit: '次', defaultFormat: 'count-adaptive' },
+          share: { type: 'number', role: 'measure', defaultFormat: 'percent-1' },
+          note: { type: 'string', role: 'measure' },
+        },
+        snapshot: {
+          status: 'ready',
+          rows: [{ band: '低', amount: 125000, revenue: 12, times: 15, share: 25, note: '100 家' }],
+        },
+      },
+    };
+    const config: PieChartProps = {
+      categoryField: 'band',
+      valueField: 'amount',
+      legend: {
+        type: 'table',
+        columns: [
+          { label: '金额', field: 'amount', unit: '万元' },
+          { label: '收入', field: 'revenue', unit: '美元' },
+          { label: '次数', field: 'times', unit: '次' },
+          { label: '占比', field: 'share', unit: '%' },
+          { label: '备注', field: 'note', unit: '家' },
+        ],
+      },
+    };
+    expect(table(config, input).rows[0].values).toEqual([
+      '12.5 万元',
+      '12美元',
+      '15次',
+      '25%',
+      '100 家',
+    ]);
+  });
+
   it('keeps source order by default and stable ties in explicit value sorting, without mutating source', (): void => {
     const original = structuredClone(data);
     expect(pieRows(data, props).map((row): FieldValue => row.band)).toEqual(['低', '中', '高', '零']);
