@@ -282,7 +282,7 @@
             "variant": "primaryDetail",
             "rows": [
               {
-                "label": "综合毛利率（无同环比 + 附属项）",
+                "label": "综合毛利率（纯主值 + 附属项）",
                 "valueField": "grossMargin",
                 "showDefinition": true
               }
@@ -399,7 +399,7 @@
             "variant": "primaryDetail",
             "rows": [
               {
-                "label": "在途合同数（无同环比）",
+                "label": "在途合同数（纯单值）",
                 "valueField": "activeContracts"
               }
             ]
@@ -453,7 +453,7 @@
             "variant": "compactStack",
             "rows": [
               {
-                "label": "服务收入（无同环比）",
+                "label": "服务收入（纯单值）",
                 "valueField": { "field": "serviceRev", "format": "cny-adaptive" }
               }
             ]
@@ -468,7 +468,7 @@
             "variant": "compactStack",
             "rows": [
               {
-                "label": "其他收入（无同环比）",
+                "label": "其他收入（纯单值）",
                 "valueField": { "field": "otherRev", "format": "cny-adaptive" }
               }
             ]
