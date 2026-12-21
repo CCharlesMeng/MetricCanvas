@@ -15,16 +15,16 @@
   - 月份范围查询体须写 `filter.time: { period: "month", is_aggregate: 1 }`（按月趋势序列用 `is_aggregate: 0`）。
 - **查询与快照双轨（`/dataSources`）**：同时保留 `query`（`filterBindings` + `paramBindings`）与 `initial: { capturedAt, rows }`（键名对齐 `queryField`），保障静态打开与 PDF/PNG 导出确定可复现。
 
-## 2. 报告章节标准叙事流与栅格排布（限用 15 类报告组件）
+## 2. 报告章节标准叙事流与栅格排布（限用 12 类报告组件）
 
 | 章节顺序 | 容器设置（必写） | 推荐组件组合与 `layout.span` | 叙事职责（区别于看板盯盘流） |
 | :--- | :--- | :--- | :--- |
 | 页头与综述区 | `"container": "plain"` | `reportHeader(12)`（`filterIds`、`tags`、`exportButtons`）+ `aiSummary(12, relatedDataSources)` | 定宽居中报告页眉、口径标签、期间筛选与执行摘要 |
 | 核心指标进展章 | **`"container": "panel"`** + `title` | `metricCard × 3/4`（带同比与达成 `progress`） | 蓝紫渐变居中图标章节框 + 核心 KPI |
-| 趋势归因章 | **`"container": "panel"`** + `title` | `barChart(7, 月度序列双轴)` + `pieChart(5, ring:"60%")` + `categoryBreakdown(12, swatches:true)` | 时间趋势演进与结构拆解归因 |
+| 趋势归因章 | **`"container": "panel"`** + `title` | `barChart(7, 月度序列双轴)` + `pieChart(12, ring:"60%", legend.type:"table")` | 时间趋势演进与结构拆解归因 |
 | 对标复盘章 | **`"container": "panel"`** + `title` | `rankingDetailCard(5, variant:"report")` + `table(7, 本地分页)` + 行动建议 `text(12)` | 标杆/落后单元点评 + 明细快照与建议 |
 
 ## 3. 组件搭配黄金准则与混搭禁忌
 
-- **同源色点配对**：`pieChart`（`ring` 填 `"60%"` 等百分比字符串，禁填布尔值）与 `categoryBreakdown(swatches: true)` 须绑定同一数据源同一 `categoryField`（类别 `≤8` 且无负数）。
+- **环图表格图例**：`pieChart`（`ring` 填 `"60%"` 等百分比字符串，禁填布尔值）可直接配 `legend: { type: "table", position: "right", columns: [...] }` 展示伴随多度量结构（类别 `≤8` 且无负数）。
 - **摘要有据与双轴单位**：`aiSummary` 声明 `relatedDataSources`，数字须源于真实查数；`dualAxis: true` 度量字段必配 `unit` 且 `barChart` 禁配 `order`；`table` 用数组 `defaultSort: [{ field, direction }]` 与 `columns[].title`。

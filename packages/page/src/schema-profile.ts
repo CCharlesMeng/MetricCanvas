@@ -26,6 +26,9 @@ const REPORT_EXCLUDED_DEFS = new Set([
   'filterGroupComponent',
   'tabContainerComponent',
   'compositeCardComponent',
+  'gaugeComponent',
+  'keyValuePanelComponent',
+  'categoryBreakdownComponent',
   'pagedJoinDataSource',
   'pagedUnionDataSource',
 ]);
@@ -34,7 +37,20 @@ const DASHBOARD_EXCLUDED_DEFS = new Set([
   ...COMMON_EXCLUDED_DEFS,
   'reportHeaderComponent',
   'aiSummaryComponent',
+  'gaugeComponent',
+  'keyValuePanelComponent',
+  'categoryBreakdownComponent',
 ]);
+
+const PROFILE_VARIANT_ALLOWLIST: Record<AuthoringProfile, Readonly<Record<string, readonly string[]>>> = {
+  dashboard: {
+    metricCardComponent: ['primaryDetail', 'compactStrip', 'compactStack'],
+    compositeCardComponent: ['metricGrid'],
+  },
+  report: {
+    metricCardComponent: ['primaryDetail', 'compactStack'],
+  },
+};
 
 const DASHBOARD_NO_INITIAL_SOURCE_DEFS = new Set([
   'querySource',
@@ -183,6 +199,47 @@ function flattenSingleQueryFieldsUnion(schema: JsonSchemaObject): JsonSchemaObje
   return { ...schema, definitions: nextDefs };
 }
 
+function narrowProfileComponentVariants(
+  schema: JsonSchemaObject,
+  profile: AuthoringProfile,
+): JsonSchemaObject {
+  if (!isRecord(schema.definitions)) {
+    return schema;
+  }
+  const allowlist = PROFILE_VARIANT_ALLOWLIST[profile];
+  const nextDefs: JsonSchemaObject = { ...schema.definitions };
+  for (const [defName, allowed] of Object.entries(allowlist)) {
+    const def = nextDefs[defName];
+    if (!isRecord(def) || !isRecord(def.properties)) {
+      continue;
+    }
+    const props = def.properties.props;
+    if (!isRecord(props) || !isRecord(props.properties)) {
+      continue;
+    }
+    const variant = props.properties.variant;
+    if (!isRecord(variant) || !Array.isArray(variant.enum)) {
+      continue;
+    }
+    const enumValues: unknown[] = variant.enum;
+    const narrowed = allowed.filter((item): boolean => enumValues.includes(item));
+    nextDefs[defName] = {
+      ...def,
+      properties: {
+        ...def.properties,
+        props: {
+          ...props,
+          properties: {
+            ...props.properties,
+            variant: { ...variant, enum: narrowed },
+          },
+        },
+      },
+    };
+  }
+  return { ...schema, definitions: nextDefs };
+}
+
 export function deriveProfileAuthoringSchema(
   compatSchema: Readonly<JsonSchemaObject>,
   currentVersion: string,
@@ -193,7 +250,10 @@ export function deriveProfileAuthoringSchema(
   const strippedRaw = flattenSingleQueryFieldsUnion(
     stripExcludedRefs(base, excludedDefs) as JsonSchemaObject,
   );
-  const stripped = profile === 'dashboard' ? stripDashboardSourceInitial(strippedRaw) : strippedRaw;
+  const stripped = narrowProfileComponentVariants(
+    profile === 'dashboard' ? stripDashboardSourceInitial(strippedRaw) : strippedRaw,
+    profile,
+  );
   const properties = isRecord(stripped.properties) ? { ...stripped.properties } : {};
 
   if (profile === 'report') {

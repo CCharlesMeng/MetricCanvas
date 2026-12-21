@@ -52,11 +52,12 @@
       "fields": {
         "netDiscount": { "type": "number", "role": "measure", "label": "净商务折扣", "defaultFormat": "percent-1", "metricCode": "KPI-NET-DISC" },
         "marginGap": { "type": "number", "role": "measure", "label": "利润率偏差", "defaultFormat": "points-1-signed" },
-        "cashIn": { "type": "money", "role": "measure", "currency": "CNY", "label": "回款额" }
+        "cashIn": { "type": "money", "role": "measure", "currency": "CNY", "label": "回款额" },
+        "activeContracts": { "type": "number", "role": "measure", "unit": "份", "label": "在途合同数", "defaultFormat": "number-grouped" }
       },
       "source": {
         "type": "inline",
-        "rows": [{ "netDiscount": 18.6, "marginGap": -2.4, "cashIn": 84200000 }]
+        "rows": [{ "netDiscount": 18.6, "marginGap": -2.4, "cashIn": 84200000, "activeContracts": 1486 }]
       }
     },
     "prev-period": {
@@ -106,7 +107,27 @@
         "overdueMom": { "type": "number", "role": "measure", "unit": "单", "defaultFormat": "number-signed" },
         "validRate": { "type": "number", "role": "measure", "defaultFormat": "percent-1" },
         "validNum": { "type": "number", "role": "measure", "unit": "条", "defaultFormat": "number-grouped" },
-        "totalNum": { "type": "number", "role": "measure", "unit": "次", "defaultFormat": "number-grouped" }
+        "totalNum": { "type": "number", "role": "measure", "unit": "次", "defaultFormat": "number-grouped" },
+        "contractValidRate": { "type": "number", "role": "measure", "defaultFormat": "percent-1" },
+        "contractValidMom": { "type": "number", "role": "measure", "defaultFormat": "points-1-signed" },
+        "bizClosureRate": { "type": "number", "role": "measure", "defaultFormat": "percent-1" },
+        "bizClosureMom": { "type": "number", "role": "measure", "defaultFormat": "points-1-signed" },
+        "contractClosureRate": { "type": "number", "role": "measure", "defaultFormat": "percent-1" },
+        "contractClosureMom": { "type": "number", "role": "measure", "defaultFormat": "points-1-signed" },
+        "oppCount": { "type": "number", "role": "measure", "unit": "个", "defaultFormat": "number-grouped" },
+        "oppCountYoy": { "type": "number", "role": "measure", "defaultFormat": "percent-adaptive-signed" },
+        "preSignedAmt": { "type": "money", "role": "measure", "currency": "CNY" },
+        "preSignedYoy": { "type": "number", "role": "measure", "defaultFormat": "percent-adaptive-signed" },
+        "forecastAmt": { "type": "money", "role": "measure", "currency": "CNY" },
+        "forecastYoy": { "type": "number", "role": "measure", "defaultFormat": "percent-adaptive-signed" },
+        "initiationRate": { "type": "number", "role": "measure", "defaultFormat": "percent-1" },
+        "initiationMom": { "type": "number", "role": "measure", "defaultFormat": "points-1-signed" },
+        "reviewPassRate": { "type": "number", "role": "measure", "defaultFormat": "percent-1" },
+        "reviewPassMom": { "type": "number", "role": "measure", "defaultFormat": "points-1-signed" },
+        "retroRate": { "type": "number", "role": "measure", "defaultFormat": "percent-1" },
+        "retroMom": { "type": "number", "role": "measure", "defaultFormat": "points-1-signed" },
+        "winRate": { "type": "number", "role": "measure", "defaultFormat": "percent-1" },
+        "winMom": { "type": "number", "role": "measure", "defaultFormat": "points-1-signed" }
       },
       "source": {
         "type": "inline",
@@ -118,7 +139,27 @@
             "overdueMom": 3,
             "validRate": 94.6,
             "validNum": 124,
-            "totalNum": 131
+            "totalNum": 131,
+            "contractValidRate": 96.2,
+            "contractValidMom": 1.4,
+            "bizClosureRate": 91.8,
+            "bizClosureMom": 2.3,
+            "contractClosureRate": 88.5,
+            "contractClosureMom": -1.1,
+            "oppCount": 368,
+            "oppCountYoy": 14.5,
+            "preSignedAmt": 468000000,
+            "preSignedYoy": 18.2,
+            "forecastAmt": 312000000,
+            "forecastYoy": 9.6,
+            "initiationRate": 86.4,
+            "initiationMom": 3.2,
+            "reviewPassRate": 93.5,
+            "reviewPassMom": 1.8,
+            "retroRate": 79.2,
+            "retroMom": -2.4,
+            "winRate": 42.6,
+            "winMom": 2.1
           }
         ]
       }
@@ -203,6 +244,7 @@
     {
       "id": "core-primary-detail",
       "title": "场景 1：标准经营总览 KPI 排（primaryDetail 主力首选）",
+      "container": "plain",
       "components": [
         {
           "id": "kpi-revenue",
@@ -240,10 +282,9 @@
             "variant": "primaryDetail",
             "rows": [
               {
-                "label": "综合毛利率",
+                "label": "综合毛利率（无同环比 + 附属项）",
                 "valueField": "grossMargin",
-                "showDefinition": true,
-                "changes": [{ "label": "同比", "field": "marginYoy" }]
+                "showDefinition": true
               }
             ],
             "secondaryRows": [
@@ -261,9 +302,8 @@
             "variant": "primaryDetail",
             "rows": [
               {
-                "label": "活跃客户数",
-                "valueField": "customers",
-                "changes": [{ "label": "同比", "field": "custYoy" }]
+                "label": "活跃客户数（纯单值）",
+                "valueField": "customers"
               }
             ]
           }
@@ -272,12 +312,13 @@
     },
     {
       "id": "period-color-and-slots",
-      "title": "场景 2：期间条件显隐 + 多数据槽 + 主值/变化自定义着色",
+      "title": "场景 2：期间条件显隐 + 多数据槽 + 主值着色 + 无同环比混排等高",
+      "container": "plain",
       "components": [
         {
           "id": "card-discount",
           "type": "metricCard",
-          "layout": { "span": 4 },
+          "layout": { "span": 3 },
           "data": { "main": "current-period", "compare": "prev-period" },
           "props": {
             "variant": "primaryDetail",
@@ -307,7 +348,7 @@
         {
           "id": "card-margin-gap",
           "type": "metricCard",
-          "layout": { "span": 4 },
+          "layout": { "span": 3 },
           "data": { "main": "current-period", "compare": "prev-period" },
           "props": {
             "variant": "primaryDetail",
@@ -330,7 +371,7 @@
         {
           "id": "card-cash-in",
           "type": "metricCard",
-          "layout": { "span": 4 },
+          "layout": { "span": 3 },
           "data": { "main": "current-period", "compare": "prev-period" },
           "props": {
             "variant": "primaryDetail",
@@ -345,6 +386,21 @@
                     "field": { "data": "compare", "field": "cashInMom", "format": "cny-adaptive" }
                   }
                 ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "card-active-contracts",
+          "type": "metricCard",
+          "layout": { "span": 3 },
+          "data": { "main": "current-period" },
+          "props": {
+            "variant": "primaryDetail",
+            "rows": [
+              {
+                "label": "在途合同数（无同环比）",
+                "valueField": "activeContracts"
               }
             ]
           }
@@ -397,9 +453,8 @@
             "variant": "compactStack",
             "rows": [
               {
-                "label": "服务收入",
-                "valueField": { "field": "serviceRev", "format": "cny-adaptive" },
-                "changes": [{ "label": "同比", "field": "serviceYoy" }]
+                "label": "服务收入（无同环比）",
+                "valueField": { "field": "serviceRev", "format": "cny-adaptive" }
               }
             ]
           }
@@ -413,9 +468,8 @@
             "variant": "compactStack",
             "rows": [
               {
-                "label": "其他收入",
-                "valueField": { "field": "otherRev", "format": "cny-adaptive" },
-                "changes": [{ "label": "同比", "field": "otherYoy" }]
+                "label": "其他收入（无同环比）",
+                "valueField": { "field": "otherRev", "format": "cny-adaptive" }
               }
             ]
           }
@@ -424,12 +478,13 @@
     },
     {
       "id": "strip-context-and-actions",
-      "title": "场景 4：双指标横排胶囊 + 短上下文 + 行级点击联动（compactStrip）",
+      "title": "场景 4：同卡多指标横排内部分割（双指标并排 / 三指标 / 四指标 compactStrip + 行级联动）",
+      "container": "plain",
       "components": [
         {
           "id": "strip-approval",
           "type": "metricCard",
-          "layout": { "span": 6 },
+          "layout": { "span": 4 },
           "data": { "main": "approval-kpi" },
           "props": {
             "variant": "compactStrip",
@@ -474,7 +529,7 @@
         {
           "id": "strip-valid-link",
           "type": "metricCard",
-          "layout": { "span": 6 },
+          "layout": { "span": 4 },
           "data": { "main": "approval-kpi" },
           "props": {
             "variant": "compactStrip",
@@ -486,12 +541,12 @@
             ],
             "rows": [
               {
-                "label": "商务决策意见有效占比（row.link 跨页）",
+                "label": "商务决策有效占比",
                 "valueField": "validRate",
                 "link": true,
                 "changes": [
                   {
-                    "label": "有效意见",
+                    "label": "有效",
                     "field": "validNum",
                     "tone": "neutral",
                     "action": {
@@ -501,11 +556,86 @@
                     }
                   },
                   {
-                    "label": "总次数",
+                    "label": "总计",
                     "field": "totalNum",
                     "tone": "neutral"
                   }
                 ]
+              },
+              {
+                "label": "合同决策有效占比",
+                "valueField": "contractValidRate"
+              }
+            ]
+          }
+        },
+        {
+          "id": "strip-closure",
+          "type": "metricCard",
+          "layout": { "span": 4 },
+          "data": { "main": "approval-kpi" },
+          "props": {
+            "variant": "compactStrip",
+            "rows": [
+              {
+                "label": "商务代表处闭环率",
+                "valueField": "bizClosureRate"
+              },
+              {
+                "label": "合同代表处闭环率",
+                "valueField": "contractClosureRate"
+              }
+            ]
+          }
+        },
+        {
+          "id": "strip-triple",
+          "type": "metricCard",
+          "layout": { "span": 5 },
+          "data": { "main": "approval-kpi" },
+          "props": {
+            "variant": "compactStrip",
+            "rows": [
+              {
+                "label": "机会点数",
+                "valueField": "oppCount"
+              },
+              {
+                "label": "总预签金额",
+                "valueField": { "field": "preSignedAmt", "format": "cny-adaptive" }
+              },
+              {
+                "label": "年度销售预测",
+                "valueField": { "field": "forecastAmt", "format": "cny-adaptive" }
+              }
+            ]
+          }
+        },
+        {
+          "id": "strip-quad",
+          "type": "metricCard",
+          "layout": { "span": 7 },
+          "data": { "main": "approval-kpi" },
+          "props": {
+            "variant": "compactStrip",
+            "rows": [
+              {
+                "label": "立项率",
+                "valueField": "initiationRate",
+                "changes": [{ "label": "环比", "field": "initiationMom" }]
+              },
+              {
+                "label": "评审通过率",
+                "valueField": "reviewPassRate",
+                "changes": [{ "label": "环比", "field": "reviewPassMom" }]
+              },
+              {
+                "label": "按期复盘率",
+                "valueField": "retroRate"
+              },
+              {
+                "label": "项目赢单率",
+                "valueField": "winRate"
               }
             ]
           }
@@ -562,6 +692,7 @@
     {
       "id": "progress-variants",
       "title": "场景 5：目标达成与进度环（primaryDetail + progress vs activityProgress）",
+      "container": "plain",
       "components": [
         {
           "id": "progress-primary",
@@ -607,6 +738,7 @@
     {
       "id": "report-match-variants",
       "title": "场景 6：单源多对象 match 对照（compactSummary & dualSummary · 报告专用）",
+      "container": "plain",
       "components": [
         {
           "id": "flow-total",
@@ -671,6 +803,7 @@
     {
       "id": "legacy-compat",
       "title": "历史兼容形态对照（summary & 旧 tipCode，新页面不作默认推荐）",
+      "container": "plain",
       "components": [
         {
           "id": "legacy-summary",

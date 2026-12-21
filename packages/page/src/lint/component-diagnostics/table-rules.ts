@@ -530,8 +530,8 @@ function pushSingleRowTableWarning(
     relatedPaths: [`/dataSources/${sourceId}`],
     message: `报告（report）表格 "${asString(entry.component.id) ?? ''}" 绑定数据源 "${sourceId}" 仅有 1 行快照数据，不宜使用表格呈现。`,
     fixOptions: [
-      '若为纯指标汇总（1~4 个核心指标），改用 metricCard（primaryDetail / compactSummary）或 gauge',
-      '若为单条记录异构属性清单（4~12 个字段），改用 keyValuePanel',
+      '若为纯指标汇总（1~4 个核心指标），改用 metricCard（primaryDetail / compactStack，达成率配 progress 进度环）',
+      '若为单条长说明改用 fieldText；若确为单对象文本属性清单，请精简字段或并入对应明细区',
     ],
   });
 }
@@ -549,7 +549,7 @@ function pushTinyNarrowTableWarning(
     relatedPaths: [`/dataSources/${sourceId}`],
     message: `报告（report）表格 "${asString(entry.component.id) ?? ''}" 仅含 ${shape.rowCount} 行 × ${shape.leafCols} 列且同页无对应主图，信息密度偏低，不宜单独用表格呈现。`,
     fixOptions: [
-      '分类对比改用 barChart，非负全量构成改用 pieChart，环图旁/卡内紧贴伴随度量改用 categoryBreakdown',
+      '分类对比改用 barChart，非负全量构成改用 pieChart（可配表格图例）',
       '若确需以表格核对，请补充同源主图形成「图—表互证」，或补齐至 ≥ 5 列多维宽核对字段',
     ],
   });

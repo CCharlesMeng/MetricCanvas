@@ -146,8 +146,9 @@
     },
     {
       "capability": "key-value-panel-component",
-      "disposition": "L1-shared",
-      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-line-gauge-kv#main"
+      "disposition": "LEGACY_COMPAT",
+      "verificationTarget": "L3_PLAYGROUND:layout-cards-tabs-and-i18n#key-value-panel",
+      "reason": "Relay 创作期已移除 keyValuePanel（单对象档案由 table/fieldText 承接），仅保留 6.x 运行期兼容"
     },
     {
       "capability": "field-text-component",
@@ -166,8 +167,9 @@
     },
     {
       "capability": "category-breakdown-component",
-      "disposition": "L1-shared",
-      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-map-and-ranking#map-and-ranking-section"
+      "disposition": "LEGACY_COMPAT",
+      "verificationTarget": "L3_PLAYGROUND:layout-cards-tabs-and-i18n#category-breakdown",
+      "reason": "Relay 创作期已移除 categoryBreakdown（伴随分类数据改用 pieChart 表格图例或 table），仅保留 6.x 运行期兼容"
     },
     {
       "capability": "key-value-panel-single-column",
@@ -198,8 +200,9 @@
     },
     {
       "capability": "key-value-item-unit",
-      "disposition": "L1-dashboard",
-      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-line-gauge-kv#main"
+      "disposition": "LEGACY_COMPAT",
+      "verificationTarget": "L3_PLAYGROUND:layout-cards-tabs-and-i18n#key-value-panel",
+      "reason": "随 keyValuePanel 收敛至 6.x 运行期兼容，不再向 Relay 创作面暴露"
     },
     {
       "capability": "widget-symbol-icons",

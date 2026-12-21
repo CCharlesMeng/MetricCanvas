@@ -416,6 +416,19 @@
   .metric-cell {
     background: var(--mc-color-surface-subtle);
   }
+  /* Dashboard 形态下 metricCard / gauge / keyValuePanel 自身已带白底圆角卡面，
+     缺省容器下像 composite-cell 一样让出单元格外壳，避免蓝/灰套壳或双层内边距。 */
+  :global([data-page-layout-form='dashboard'])
+    .metric-cell:not(.metric-connection-cell):not(.connect-previous),
+  :global([data-page-layout-form='dashboard'])
+    .cell[data-component-type='keyValuePanel']:not(.connect-previous) {
+    min-height: 0;
+    padding: 0;
+    overflow: visible;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
   .chart-cell {
     min-height: 320px;
   }

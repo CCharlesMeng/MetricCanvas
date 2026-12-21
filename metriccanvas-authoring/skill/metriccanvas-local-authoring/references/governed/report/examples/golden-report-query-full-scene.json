@@ -639,7 +639,7 @@
           "id": "framework-band-pie",
           "type": "pieChart",
           "layout": {
-            "span": 5
+            "span": 12
           },
           "data": {
             "main": "framework-band-mix"
@@ -648,35 +648,24 @@
             "title": "框架协议达成金额区间占比",
             "categoryField": "band",
             "valueField": "amount",
-            "ring": "60%"
-          }
-        },
-        {
-          "id": "framework-band-list",
-          "type": "categoryBreakdown",
-          "layout": {
-            "span": 12
-          },
-          "data": {
-            "main": "framework-band-mix"
-          },
-          "props": {
-            "title": "各执行率区间达成金额与占比明细",
-            "categoryField": "band",
-            "swatches": true,
-            "columns": [
-              {
-                "label": "已达成金额",
-                "field": {
-                  "field": "amount",
-                  "format": "cny-adaptive"
+            "ring": "60%",
+            "legend": {
+              "type": "table",
+              "position": "right",
+              "columns": [
+                {
+                  "label": "已达成金额",
+                  "field": {
+                    "field": "amount",
+                    "format": "cny-adaptive"
+                  }
+                },
+                {
+                  "label": "金额占比",
+                  "field": "share"
                 }
-              },
-              {
-                "label": "金额占比",
-                "field": "share"
-              }
-            ]
+              ]
+            }
           }
         }
       ]

@@ -3,8 +3,8 @@
   "id": "golden-dashboard-line-gauge-kv",
   "layout": "dashboard",
   "meta": {
-    "title": "黄金示例：IOC 合同履约与商审闭环趋势（DQE 查询 + 双轴折线图 + 达成仪表盘 + 键值摘要 + 字段文本）",
-    "description": "基于 IOC 合同履约与商审闭环场景演示纯 DQE 查询驱动的双轴平滑面积折线图 lineChart、目标达成仪表盘 gauge、结构化键值面板 keyValuePanel 与动态字段文本 fieldText。"
+    "title": "黄金示例：IOC 合同履约与商审闭环趋势（DQE 查询 + 双轴折线图 + 进度环指标卡 + 横排多指标卡 + 字段文本）",
+    "description": "基于 IOC 合同履约与商审闭环场景演示纯 DQE 查询驱动的双轴平滑面积折线图 lineChart、带进度环的 primaryDetail 指标卡、三指标横排内部分割 compactStrip 指标卡与动态字段文本 fieldText。"
   },
   "filters": [
     {
@@ -272,7 +272,7 @@
         },
         {
           "id": "completion-gauge",
-          "type": "gauge",
+          "type": "metricCard",
           "layout": {
             "span": 4
           },
@@ -280,12 +280,17 @@
             "main": "delivery-summary"
           },
           "props": {
-            "title": "框架协议累计执行率",
-            "valueField": "completion",
-            "min": 0,
-            "max": 100,
-            "unit": "%",
-            "label": "框架执行率"
+            "variant": "primaryDetail",
+            "rows": [
+              {
+                "label": "框架协议累计执行率",
+                "valueField": "completion"
+              }
+            ],
+            "progress": {
+              "valueField": "completion",
+              "label": "框架执行率"
+            }
           }
         },
         {
@@ -311,7 +316,7 @@
         },
         {
           "id": "delivery-kv",
-          "type": "keyValuePanel",
+          "type": "metricCard",
           "layout": {
             "span": 12
           },
@@ -319,23 +324,21 @@
             "main": "delivery-summary"
           },
           "props": {
-            "title": "核心闭环与时效指标",
-            "variant": "detailSummary",
-            "columns": 3,
-            "items": [
+            "variant": "compactStrip",
+            "rows": [
               {
                 "label": "准时交付单",
-                "field": "on-time",
+                "valueField": "on-time",
                 "unit": "单"
               },
               {
                 "label": "超期未闭环单",
-                "field": "overdue",
+                "valueField": "overdue",
                 "unit": "单"
               },
               {
                 "label": "商审SDT平均决策时长",
-                "field": "avg-days",
+                "valueField": "avg-days",
                 "unit": "天"
               }
             ]

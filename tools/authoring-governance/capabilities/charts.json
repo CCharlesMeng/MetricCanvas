@@ -97,8 +97,9 @@
     },
     {
       "capability": "gauge-component",
-      "disposition": "L1-shared",
-      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-line-gauge-kv#main"
+      "disposition": "LEGACY_COMPAT",
+      "verificationTarget": "L3_PLAYGROUND:layout-cards-tabs-and-i18n#gauge",
+      "reason": "Relay 创作期达成率已收敛至 metricCard(primaryDetail + progress)，gauge 仅保留 6.x 运行期兼容"
     },
     {
       "capability": "map-hierarchy-filter",
