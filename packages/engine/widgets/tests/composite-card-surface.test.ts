@@ -396,7 +396,9 @@ describe('组合卡的卡内表面压平', (): void => {
   it('看板形态覆写中性灰辅面且缺省容器下自带白卡的指标/仪表/键值面板不套蓝壳', () => {
     const surface = source('../../../runtime-ui/src/surface/SurfacePageContent.svelte');
     const section = source('../../../runtime-ui/src/RuntimeSection.svelte');
-    const dashboardBlock = /\.page-content\.layout-dashboard\s*\{([\s\S]*?)\n  \}/.exec(surface)?.[1] ?? '';
+    const dashboardBlock =
+      /\.page-content\.layout-dashboard\s*\{(?<body>[\s\S]*?)\n  \}/.exec(surface)?.groups?.body ??
+      '';
 
     expect(dashboardBlock).toContain('--mc-color-surface-subtle: #f5f5f5;');
     expect(dashboardBlock).toContain('--mc-metric-card-padding: 16px 20px;');

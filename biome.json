@@ -57,6 +57,11 @@
         "noUnusedVariables": "warn",
         "noVoidTypeReturn": "off"
       },
+      "style": {
+        "noNestedTernary": "error",
+        "useBlockStatements": "error",
+        "useNamedCaptureGroup": "error"
+      },
       "suspicious": {
         "preset": "recommended",
         "noAssignInExpressions": "off",

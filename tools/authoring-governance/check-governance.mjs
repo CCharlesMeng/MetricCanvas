@@ -573,15 +573,17 @@ function collectKnownDiagnosticCodes(repoRoot) {
   const stack = [...dirs];
   while (stack.length > 0) {
     const cur = stack.pop();
-    if (!existsSync(cur)) continue;
+    if (!existsSync(cur)) {
+      continue;
+    }
     for (const entry of readdirSync(cur, { withFileTypes: true })) {
       const abs = join(cur, entry.name);
       if (entry.isDirectory()) {
         stack.push(abs);
       } else if (entry.isFile() && entry.name.endsWith('.ts')) {
         const text = readFileSync(abs, 'utf8');
-        for (const match of text.matchAll(/['"]([A-Z][A-Z0-9_]{3,})['"]/g)) {
-          codes.add(match[1]);
+        for (const match of text.matchAll(/['"](?<code>[A-Z][A-Z0-9_]{3,})['"]/g)) {
+          codes.add(match.groups.code);
         }
       }
     }
