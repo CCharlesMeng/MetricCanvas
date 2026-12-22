@@ -1,4 +1,4 @@
-import type { PageRevision } from '../../src/lib/page-assets/contract';
+import type { PageRevision, SavePageRevision } from '../../src/lib/page-assets/contract';
 import { expect, it, vi } from 'vitest';
 import {
   APPLY_PAGE_EVENT,
@@ -10,6 +10,8 @@ import { createAuthoringCoordinator } from '../../src/lib/workbench/session/auth
 import {
   unavailableStableSave,
   type DurableAuthoringState,
+  type DurableSaveCommand,
+  type StrongSaveOutcome,
 } from '../../src/lib/workbench/session/authoring-sync';
 import { requireFixtureValue } from '../support/require-fixture-value';
 import type { StoredRecord } from '../../src/lib/workbench/session/authoring-storage';
@@ -191,5 +193,138 @@ it('rejects applyPreview when manualSave working copy has unsaved manual edits',
   expect((coordinator.snapshot().draft?.pageDocument.meta as { title?: string })?.title).toBe(
     '本地未保存人工修改',
   );
+  coordinator.dispose();
+});
+
+it('retains ref on same-page applyPreview and sends baseRevisionId for update', async (): Promise<void> => {
+  const { port } = createApplyPageFixture(new EventTarget());
+  const revision = await port.getLatest('mock-page-001');
+  const updatedDoc = structuredClone(revision.document);
+  updatedDoc.meta = { title: 'AI 更新内容' };
+  const saveRevision = vi.fn(
+    async (_pageId: string, _input: SavePageRevision): Promise<PageRevision> => ({
+      ...revision,
+      document: structuredClone(updatedDoc),
+      revisionId: 'mock-r2',
+      revisionNumber: 2,
+    }),
+  );
+  port.saveRevision = saveRevision;
+  const coordinator = createAuthoringCoordinator({
+    port,
+    identity: (): { actorId: string; workspaceId: string } => ({ actorId: 'a', workspaceId: 'w' }),
+  });
+  await coordinator.load('mock-page-001');
+  const beforeRef = requireFixtureValue(coordinator.snapshot().ref, '已有页面基线 ref');
+  expect(beforeRef.revisionId).toBe('mock-r0');
+
+  expect(coordinator.applyPreview(updatedDoc)).toBe(true);
+  expect(coordinator.snapshot().ref).toEqual(beforeRef);
+
+  const outcome = await coordinator.save();
+  expect(outcome?.status).toBe('saved');
+  expect(saveRevision).toHaveBeenCalledTimes(1);
+  expect(saveRevision.mock.calls[0]?.[1]).toMatchObject({
+    baseRevisionId: 'mock-r0',
+    resourceId: beforeRef.resourceId,
+  });
+  coordinator.dispose();
+});
+
+it('clears ref on cross-page applyPreview and sends null baseRevisionId for creation', async (): Promise<void> => {
+  const { port } = createApplyPageFixture(new EventTarget());
+  const revision = await port.getLatest('mock-page-001');
+  const newDoc = structuredClone(revision.document);
+  newDoc.id = 'brand-new-page';
+  const saveRevision = vi.fn(
+    async (_pageId: string, _input: SavePageRevision): Promise<PageRevision> => ({
+      pageId: 'brand-new-page',
+      resourceId: 'new-resource',
+      revisionId: 'new-rev-1',
+      revisionNumber: 1,
+      document: structuredClone(newDoc),
+      baseRevisionId: null,
+      contentHash: '',
+      dataContextVersion: null,
+      createdBy: '',
+      createdAt: '',
+    }),
+  );
+  port.saveRevision = saveRevision;
+  const coordinator = createAuthoringCoordinator({
+    port,
+    identity: (): { actorId: string; workspaceId: string } => ({ actorId: 'a', workspaceId: 'w' }),
+  });
+  await coordinator.load('mock-page-001');
+  expect(coordinator.snapshot().ref).not.toBeNull();
+
+  expect(coordinator.applyPreview(newDoc)).toBe(true);
+  expect(coordinator.snapshot().ref).toBeNull();
+
+  const outcome = await coordinator.save();
+  expect(outcome?.status).toBe('saved');
+  expect(saveRevision).toHaveBeenCalledTimes(1);
+  expect(saveRevision.mock.calls[0]?.[1].baseRevisionId).toBeNull();
+  coordinator.dispose();
+});
+
+it('preserves base ref through manualSave sync commit after same-page applyPreview', async (): Promise<void> => {
+  const { port } = createApplyPageFixture(new EventTarget());
+  const revision = await port.getLatest('mock-page-001');
+  const updatedDoc = structuredClone(revision.document);
+  updatedDoc.meta = { title: 'AI 同步更新内容' };
+  const coordinator = createAuthoringCoordinator({
+    manualSave: true,
+    port,
+    identity: (): { actorId: string; workspaceId: string } => ({ actorId: 'a', workspaceId: 'w' }),
+  });
+  const saveCommand = vi.fn(
+    async (command: DurableSaveCommand): Promise<StrongSaveOutcome> => ({
+      status: 'saved',
+      operationId: command.context.operationId,
+      ref: {
+        pageId: command.pageId,
+        resourceId: command.base?.resourceId ?? 'unexpected-new-resource',
+        revisionId: 'mock-r2',
+      },
+      base: command.base,
+      contentHash: '',
+      canonicalization: 'canonical-json-v1',
+      revisionNumber: 2,
+    }),
+  );
+  let stored: StoredRecord<DurableAuthoringState> | null = null;
+  coordinator.enableAutoSync({
+    port: {
+      ...unavailableStableSave,
+      stableSave: true,
+      delivery: 'single',
+      save: saveCommand,
+      verifySaved: async (): Promise<boolean> => true,
+    },
+    storage: {
+      async read(): Promise<StoredRecord<DurableAuthoringState> | null> {
+        return structuredClone(stored);
+      },
+      async write(_scope, expected, value): Promise<number> {
+        expect(expected).toBe(stored?.version ?? 0);
+        stored = { version: expected + 1, value: structuredClone(value) };
+        return stored.version;
+      },
+    },
+  });
+  await coordinator.load('mock-page-001');
+  await vi.waitFor((): void => expect(coordinator.snapshot().sync?.protection).toBe('protected'));
+  const beforeRef = requireFixtureValue(coordinator.snapshot().ref, '已有页面基线 ref');
+
+  expect(coordinator.applyPreview(updatedDoc)).toBe(true);
+  await vi.waitFor((): void => {
+    expect(coordinator.snapshot().dirty).toBe(true);
+    expect(coordinator.snapshot().sync?.base).toEqual(beforeRef);
+  });
+
+  await coordinator.save();
+  expect(saveCommand).toHaveBeenCalledTimes(1);
+  expect(saveCommand.mock.calls[0]?.[0].base).toEqual(beforeRef);
   coordinator.dispose();
 });
