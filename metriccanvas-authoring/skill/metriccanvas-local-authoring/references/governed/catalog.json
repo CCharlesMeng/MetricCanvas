@@ -35,7 +35,7 @@
           "next": "golden-dashboard-line-gauge-kv"
         },
         {
-          "answer": "重点国代商审图表联动、布尔/金额区间筛选、条件显隐或 6.143 多语言（i18n）",
+          "answer": "单月选择、币种按钮切换(byFilter+units)、双轴柱线图、布尔/金额区间筛选、条件显隐或多语言(i18n)",
           "next": "golden-dashboard-charts-and-filters"
         },
         {
@@ -43,7 +43,7 @@
           "next": "golden-dashboard-period-comparison"
         },
         {
-          "answer": "IOC 机会点清单单源完整结果宽表（本地默认排序 + 表头筛选默认值 + 趋势箭头）",
+          "answer": "单源完整结果宽表（表格全屏 expand + 两级多级表头 + 状态徽标 badgeField + 趋势弹窗 detailViews）",
           "next": "golden-dashboard-detail-table"
         },
         {
@@ -321,7 +321,7 @@
       "profile": "dashboard",
       "pattern": "patterns/detail-table.md",
       "whenToUse": [
-        "IOC 机会点清单等单源完整结果宽表，需要本地默认排序、列头枚举搜索/全选/默认值、正负趋势箭头与导出"
+        "单源完整结果宽表：表格全屏 expand、两级多级表头（kind:group）、状态徽标（badgeField）、居中详情弹窗（openDetail+detailViews）、本地排序、表头筛选默认值与导出"
       ],
       "whenNotToUse": [
         "多源后端分页联合查询 -> 改选 golden-multi-metric-paged-join / record-join / paged-union"
@@ -366,7 +366,7 @@
       "profile": "dashboard",
       "pattern": "patterns/charts-and-filters.md",
       "whenToUse": [
-        "重点国代商审通过量与SDT时长专项页，需要双轴柱线图、饼图表格图例、布尔/金额区间筛选、条件显隐 visibleWhen 或 6.143 页面多语言 i18n"
+        "单月选择（timePoint）、币种分段按钮切换（display:tabs + byFilter + numberRange.units）、双轴柱线图、饼图表格图例、重点国代布尔显隐与多语言 i18n"
       ],
       "whenNotToUse": [
         "仅需复杂多源明细表 -> 改选多源表格 L1 示例"

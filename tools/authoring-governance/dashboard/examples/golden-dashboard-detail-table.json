@@ -3,8 +3,8 @@
   "id": "golden-dashboard-detail-table",
   "layout": "dashboard",
   "meta": {
-    "title": "黄金示例：单源明细宽表 — IOC 机会点清单（DQE 查询 + 表头枚举筛选初值 + 趋势箭头 + 列条件显隐 + 固定高度）",
-    "description": "基于 IOC 机会点清单场景演示纯 DQE 查询宽表：本地默认排序、列头枚举筛选（带搜索、全选与默认值）、趋势箭头、序号列、列级 visibleWhen 条件显隐、固定高度与整行展开。"
+    "title": "黄金示例：单源宽表 — 多级表头、状态徽标、表格全屏与趋势弹窗（detailViews）",
+    "description": "纯 DQE 查询宽表：本地默认排序、列头枚举筛选、两级多级表头 kind:group、状态徽标 badgeField、趋势箭头、列显隐、表格全屏 expand 与居中详情弹窗 openDetail+detailViews。"
   },
   "filters": [
     {
@@ -102,9 +102,44 @@
           }
         }
       },
-      "compute": [{"op": "distinct", "keys": ["opp-id"]}]
+      "compute": [
+        {
+          "op": "distinct",
+          "keys": [
+            "opp-id"
+          ]
+        }
+      ]
     }
   },
+  "detailViews": [
+    {
+      "id": "opp-trend-modal",
+      "mode": "snapshot",
+      "components": [
+        {
+          "id": "modal-trend",
+          "type": "lineChart",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "opportunities"
+          },
+          "props": {
+            "title": "机会点预签金额趋势",
+            "xField": "opp-name",
+            "series": [
+              {
+                "field": "amount",
+                "label": "预签金额"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
   "sections": [
     {
       "id": "main",
@@ -172,9 +207,56 @@
             "columns": [
               {
                 "field": "opp-name",
+                "badgeField": "stage",
                 "title": "机会点名称",
                 "width": 220,
-                "fixed": "left"
+                "fixed": "left",
+                "link": true,
+                "openDetail": {
+                  "surface": "modal",
+                  "view": "opp-trend-modal",
+                  "title": "机会点趋势详情"
+                }
+              },
+              {
+                "field": "opp-id",
+                "title": "机会点编码",
+                "width": 130
+              },
+              {
+                "kind": "group",
+                "id": "signing-group",
+                "title": "签约表现",
+                "children": [
+                  {
+                    "field": {
+                      "field": "amount",
+                      "format": "cny-adaptive"
+                    },
+                    "title": "预签金额",
+                    "width": 160,
+                    "align": "right",
+                    "sortable": true
+                  },
+                  {
+                    "field": "change",
+                    "title": "环比变化",
+                    "width": 140,
+                    "align": "right",
+                    "sortable": true,
+                    "visibleWhen": {
+                      "filter": "show-change",
+                      "part": "value",
+                      "op": "eq",
+                      "value": true
+                    },
+                    "arrowRule": {
+                      "mode": "sign",
+                      "positive": "up",
+                      "negative": "down"
+                    }
+                  }
+                ]
               },
               {
                 "field": "stage",
@@ -187,34 +269,6 @@
                   "defaultValues": [
                     "立项"
                   ]
-                }
-              },
-              {
-                "field": {
-                  "field": "amount",
-                  "format": "cny-adaptive"
-                },
-                "title": "预签金额",
-                "width": 160,
-                "align": "right",
-                "sortable": true
-              },
-              {
-                "field": "change",
-                "title": "环比变化",
-                "width": 140,
-                "align": "right",
-                "sortable": true,
-                "visibleWhen": {
-                  "filter": "show-change",
-                  "part": "value",
-                  "op": "eq",
-                  "value": true
-                },
-                "arrowRule": {
-                  "mode": "sign",
-                  "positive": "up",
-                  "negative": "down"
                 }
               }
             ]

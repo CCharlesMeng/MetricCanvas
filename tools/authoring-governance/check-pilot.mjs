@@ -84,6 +84,10 @@ function collectMemberFeatures(members, features) {
 
 function collectColumnFeatures(columns, features) {
   for (const column of columns ?? []) {
+    if (Array.isArray(column.children)) {
+      collectColumnFeatures(column.children, features);
+      continue;
+    }
     if (column.sortable) {
       features.add('col:sortable');
     }
