@@ -405,4 +405,42 @@ describe('组合卡的卡内表面压平', (): void => {
       /:global\(\[data-page-layout-form='dashboard'\]\)\s*\.metric-cell:not\(\.metric-connection-cell\):not\(\.connect-previous\),[\s\S]*?:global\(\[data-page-layout-form='dashboard'\]\)\s*\.cell\[data-component-type='keyValuePanel'\]:not\(\.connect-previous\)\s*\{[^}]*padding:\s*0;[^}]*background:\s*transparent;/s
     );
   });
+
+  it('页签容器默认形态对齐 20px 内边距、消除内置表格叠加内边距，并收窄 analysisStack 表格选择器', (): void => {
+    const tabContainer = source('tab-container/TabContainer.svelte');
+    const containerBody =
+      /^ {2}\.tab-container\s*\{(?<body>[^}]*)\}/m.exec(tabContainer)?.groups?.body ?? '';
+    const headingBody = /^ {2}h3\s*\{(?<body>[^}]*)\}/m.exec(tabContainer)?.groups?.body ?? '';
+    const tabListBody =
+      /^ {2}\.tab-list\s*\{(?<body>[^}]*)\}/m.exec(tabContainer)?.groups?.body ?? '';
+    const panelBody =
+      /^ {2}\.tab-panel\s*\{(?<body>[^}]*)\}/m.exec(tabContainer)?.groups?.body ?? '';
+    const stackTableBody =
+      /\.analysis-stack\s+:global\(\.table-widget > \.scroll > table\)\s*\{(?<body>[^}]*)\}/.exec(
+        tabContainer,
+      )?.groups?.body ?? '';
+
+    expect(containerBody).toContain('min-height: 320px;');
+    expect(headingBody).toContain('padding: 16px 20px 0;');
+    expect(tabListBody).toContain('margin: 10px 20px 0;');
+    expect(tabListBody).toContain('padding: 0;');
+    expect(panelBody).toContain('padding: 16px 20px 16px;');
+    expect(panelBody).toContain('--mc-table-padding-top: 0px;');
+    expect(panelBody).toContain('--mc-table-padding-inline: 0px;');
+    expect(stackTableBody).toContain('min-width: 1200px;');
+    expect(tabContainer).not.toContain('.analysis-stack :global(table)');
+  });
+
+  it('定性叙事卡片与正文槽使用 flex: 1，支持同行多列等高拉伸', (): void => {
+    const narrative = source('field-text/FieldText.svelte');
+    const cardBody =
+      /\.field-text\.narrative\s*\{(?<body>[^}]*)\}/.exec(narrative)?.groups?.body ?? '';
+    const paragraphBody =
+      /\.narrative > p\s*\{(?<body>[^}]*)\}/.exec(narrative)?.groups?.body ?? '';
+
+    expect(cardBody).toContain('flex: 1;');
+    expect(cardBody).not.toContain('flex: none;');
+    expect(paragraphBody).toContain('flex: 1;');
+    expect(paragraphBody).not.toContain('flex: none;');
+  });
 });

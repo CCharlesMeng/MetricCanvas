@@ -1,9 +1,8 @@
-# 范式：IOC 行权效率与规范专题（`ioc-governance-topic-board`）
+# 范式：IOC 行权效率与商审治理专题（`ioc-governance-topic-board`）
 
-- 基线：`examples/golden-ioc-governance-efficiency-board.json`（上表下横向双轴柱折图）。
-- 分区契约：
-  1. `page-header-section`（`container:"plain"`）：`iocHeader(inline, collapse:"none")`，`filterIds` 按序放 `key-national-only`/`key-rep-only`（宿主自动注入，禁伪造 `queryField:"是否重点国代"`）→ `mtime(display:"period")` → `region`（三级 `geo/region-dept/office`，`levelQueryFields:{"geo":"geo_pc_code","region-dept":"地区部","office":"代表处"}`）→ `customer-category`。局部切换禁放进 `iocHeader.props.filterIds`。
-  2. `notice-section`（`container:"plain"`）：`text(variant:"plain")` 口径提示。
-  3. 地区部汇总表（可选，`container:"card"`, `visibleWhen` 全球层级）：`rowFilter:[{field:"region-dept-name",in:"region-dept"}]`，首列 `selection` 写回 `region`。
-  4. 代表处汇总表（`container:"card"`）：满宽 `table`（本地分页、`toolbar.export`、`sortable:true`，代表处列 `link:true` + `navigate`）。
-  5. 下部代表处分布图（每张独立 `section(container:"card")`）：`compositeCard(variant:"metricGrid")` 内左 `filterGroup` 切中国区/海外、右 `filterGroup(display:"select")` 切商务/合同驱动 `queryModes`，下方 `barChart(dualAxis:true, categoryLabels:{mode:"all",rotate:-45})`。多张图各自声明独立 `filterId`。
+- 基线：`examples/golden-ioc-governance-efficiency-board.json`（两级表头汇总表+居中趋势弹窗 + 卡内 `queryModes` 双轴红线柱线图）。
+- 分区：
+  1. `page-header-section`（`plain`）：`iocHeader(inline,collapse:"none",back:"auto")`，含 `data-cutoff-tag`、`keyOfficeFilter`→`periodFilter`→`regionFilter`→多选 `customer-category`（局部切换禁放页头）。
+  2. `scope-notice-section`（`plain`）：`text(variant:"plain")` 口径说明。
+  3. `rep-office-governance-section`（`card`）：满宽 `table`（`expand:true`、两级 `kind:"group"` 表头、`badgeField`、搜索导出，`openDetail(surface:"modal")` 打开月度趋势折线图；按地区部白名单过滤明细行可在源挂 `rowFilter`）。
+  4. `caliber-efficiency-section`（`card`）：`compositeCard(variant:"metricGrid",filterLayout:"toolbar")` 内双 `filterGroup` 驱动 `queryModes`，下方单子组件 `barChart`（不重复写 `props.title`，`dualAxis:true` + 2 天红线常量系列）。

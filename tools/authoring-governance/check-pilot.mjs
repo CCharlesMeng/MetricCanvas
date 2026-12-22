@@ -204,6 +204,16 @@ function checkKnowledgeDir(dirPath, label, violations, advisories = []) {
   }
 }
 
+function isEmptyUnionKeysCarrier(entry) {
+  return (
+    entry?.source?.type === 'inline' &&
+    Array.isArray(entry.source.rows) &&
+    entry.source.rows.length === 0 &&
+    Array.isArray(entry.compute) &&
+    entry.compute[0]?.op === 'unionKeys'
+  );
+}
+
 export function checkNoInlineDataSources(examplesDir) {
   const violations = [];
   for (const file of readdirSync(examplesDir).sort()) {
@@ -212,7 +222,7 @@ export function checkNoInlineDataSources(examplesDir) {
     }
     const doc = readJson(join(examplesDir, file));
     for (const [dsId, entry] of Object.entries(doc.dataSources ?? {})) {
-      if (entry?.source?.type === 'inline') {
+      if (entry?.source?.type === 'inline' && !isEmptyUnionKeysCarrier(entry)) {
         violations.push(`DASHBOARD_EXAMPLE_USES_INLINE(${file}): dataSources.${dsId}`);
       }
     }

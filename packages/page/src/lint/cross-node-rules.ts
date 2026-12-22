@@ -9,7 +9,14 @@ import {
   lintPieChart,
   lintPlainSectionBareCharts,
 } from './component-diagnostics/chart-rules';
-import { lintAiSummary, lintMetricCard, lintTabContainer } from './component-diagnostics/component-rules';
+import {
+  lintAiSummary,
+  lintCompositeCard,
+  lintMetricCard,
+  lintRankingCard,
+  lintSectionLayoutRules,
+  lintTabContainer,
+} from './component-diagnostics/component-rules';
 import { lintDataSourceRules } from './data-source-rules';
 import { lintComponentVisibility, lintFilterGroup, lintIocHeader } from './component-diagnostics/filter-rules';
 import {
@@ -36,6 +43,9 @@ const COMPONENT_RULE_HANDLERS: Record<string, ComponentRuleHandler> = {
   iocHeader: lintIocHeader,
   mapChart: lintMapChart,
   tabContainer: (entry, _index, warnings): void => lintTabContainer(entry, warnings),
+  compositeCard: (entry, _index, warnings): void => lintCompositeCard(entry, warnings),
+  rankingCard: lintRankingCard,
+  rankingDetailCard: lintRankingCard,
   aiSummary: lintAiSummary,
   table: lintTableComponentRules,
   metricCard: lintMetricCard,
@@ -47,6 +57,7 @@ export function lintCrossNodeRulesWithIndex(
 ): void {
   lintDataSourceRules(index, warnings);
   lintPlainSectionBareCharts(index, warnings);
+  lintSectionLayoutRules(index, warnings);
 
   for (const entry of index.components) {
     lintComponentVisibility(entry, index, warnings);

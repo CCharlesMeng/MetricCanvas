@@ -28,7 +28,7 @@ function withTempGovernance(fn) {
 }
 
 describe('full authoring governance checks (Batch 1)', () => {
-  it('passes dashboard + report profiles, 1:1 component bijection (15/15 & 12/12), bounded L2 + protected L3 page inventory, and capability matrix', () => {
+  it('passes dashboard + report profiles, 1:1 component bijection (13/13 & 12/12), bounded L2 + protected L3 page inventory, and capability matrix', () => {
     const result = runFullGovernanceChecks(repoRoot, governanceRoot);
     assert.equal(result.ok, true, result.violations.join('\n'));
     const inventory = JSON.parse(readFileSync(join(governanceRoot, 'pages-inventory.json'), 'utf8'));
@@ -38,7 +38,7 @@ describe('full authoring governance checks (Batch 1)', () => {
     assert.ok(result.summary.protectedAssets >= 40, `Expected >=40 protected core assets, got ${result.summary.protectedAssets}`);
     assert.ok(result.summary.totalCapabilities >= 215);
     assert.equal(result.summary.pilotUncovered, 0);
-    assert.equal(result.summary.dashboardComponents, '15/15');
+    assert.equal(result.summary.dashboardComponents, '13/13');
     assert.equal(result.summary.reportComponents, '12/12');
   });
 
@@ -69,11 +69,11 @@ describe('full authoring governance checks (Batch 1)', () => {
 
   it('Gate A rejects missing or orphan component cards against profile schema enum', () => {
     withTempGovernance((tempDir) => {
-      unlinkSync(join(tempDir, 'dashboard/components/rankingCard.md'));
+      unlinkSync(join(tempDir, 'dashboard/components/button.md'));
       writeFileSync(join(tempDir, 'dashboard/components/chart.md'), '# merged\n');
       const result = checkComponentCardBijection(repoRoot, tempDir, 'dashboard');
       assert.ok(
-        result.violations.includes('COMPONENT_CARD_MISSING(dashboard): components/rankingCard.md'),
+        result.violations.includes('COMPONENT_CARD_MISSING(dashboard): components/button.md'),
       );
       assert.ok(result.violations.includes('COMPONENT_CARD_EXTRA(dashboard): components/chart.md'));
     });
@@ -81,9 +81,9 @@ describe('full authoring governance checks (Batch 1)', () => {
 
   it('Gate B rejects uncovered component types in L1 golden examples', () => {
     withTempGovernance((tempDir) => {
-      unlinkSync(join(tempDir, 'dashboard/examples/golden-dashboard-line-gauge-kv.json'));
+      unlinkSync(join(tempDir, 'dashboard/examples/golden-dashboard-map-and-ranking.json'));
       const result = checkComponentL1Coverage(repoRoot, tempDir, 'dashboard');
-      assert.ok(result.violations.includes('COMPONENT_L1_UNCOVERED(dashboard): lineChart'));
+      assert.ok(result.violations.includes('COMPONENT_L1_UNCOVERED(dashboard): button'));
     });
   });
 
@@ -187,7 +187,9 @@ describe('full authoring governance checks (Batch 1)', () => {
       layoutDomain.entries[0] = originalEntry;
       writeFileSync(layoutPath, JSON.stringify(layoutDomain));
       const golden = JSON.parse(readFileSync(goldenPath, 'utf8'));
-      delete golden.sections[0].components[1].props.rows[0].changes;
+      for (const row of golden.sections[1].components[0].props.rows) {
+        delete row.changes;
+      }
       writeFileSync(goldenPath, JSON.stringify(golden));
       writeFileSync(cardPath, readFileSync(cardPath, 'utf8').replace('changes[].action', 'removed-token'));
       const missingGoldenAndKeyword = checkCapabilityMatrix(repoRoot, tempDir);

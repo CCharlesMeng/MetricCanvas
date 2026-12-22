@@ -3,18 +3,18 @@
   "id": "golden-dashboard-charts-and-filters",
   "layout": "dashboard",
   "meta": {
-    "title": "黄金示例：商审图表、单月选择、币种按钮切换与多语言（i18n）",
-    "description": "纯 DQE 查询演示单月截止点 timePoint、币种分段按钮 display:tabs + byFilter 真实 CNY/USD 字段切换、金额区间 units 随币种切单位、双轴柱线图、饼图表格图例、visibleWhen 与 i18n。"
+    "title": "商业市场多币种与趋势分析",
+    "description": "多币种分析：单月、币种按钮、金额区间、CAGR与双语。"
   },
   "filters": [
     {
-      "id": "key-only",
+      "id": "key-national-only",
       "type": "boolean",
       "label": "仅看重点国代",
       "default": false
     },
     {
-      "id": "report-month",
+      "id": "month",
       "type": "timePoint",
       "granularity": "month",
       "label": "统计月份",
@@ -47,26 +47,49 @@
       ]
     },
     {
-      "id": "cloud-service",
+      "id": "region-dept",
       "type": "dimension",
-      "dimension": "cloud_service",
-      "label": "云服务类型",
-      "emptyLabel": "全部云服务",
+      "dimension": "region_dept",
+      "label": "地区部",
+      "emptyLabel": "全部地区部",
       "display": "select",
       "searchable": true,
       "selection": {
         "mode": "multiple"
       },
       "candidates": {
-        "dataSource": "service-options",
-        "valueField": "service-code",
-        "labelField": "service-code"
+        "dataSource": "region-opts",
+        "valueField": "region-dept",
+        "labelField": "region-dept"
       }
     },
     {
-      "id": "amount-range",
+      "id": "rep-office",
+      "type": "dimension",
+      "dimension": "rep_office",
+      "label": "代表处",
+      "emptyLabel": "全部代表处",
+      "display": "select",
+      "searchable": true,
+      "selection": {
+        "mode": "multiple"
+      },
+      "candidateContext": {
+        "filterIds": [
+          "region-dept"
+        ],
+        "reconcile": "clear"
+      },
+      "candidates": {
+        "dataSource": "office-opts",
+        "valueField": "rep-office",
+        "labelField": "rep-office"
+      }
+    },
+    {
+      "id": "amt-range",
       "type": "numberRange",
-      "label": "合同金额区间",
+      "label": "签约金额区间",
       "clearOnChangeOf": [
         "currency"
       ],
@@ -88,42 +111,35 @@
     }
   ],
   "dataSources": {
-    "service-options": {
+    "region-opts": {
       "fields": {
-        "service-code": {
+        "region-dept": {
           "type": "string",
           "role": "dimension",
-          "label": "云服务类型",
           "nullable": false,
-          "queryField": "云服务类型"
-        },
-        "orders": {
-          "type": "number",
-          "role": "measure",
-          "label": "审批通过商务申请数",
-          "queryField": "审批通过商务申请数量"
+          "queryField": "地区部"
         }
       },
       "source": {
         "type": "query",
+        "resultScope": "complete",
         "query": {
           "language": "dqe",
           "body": {
             "dsl_list": [
               {
                 "output_dims": [
-                  "云服务类型"
+                  "地区部"
                 ],
-                "output_metrics": [
-                  "审批通过商务申请数量"
-                ],
+                "output_metrics": [],
                 "filter": {
-                  "dims": [],
-                  "metrics": []
+                  "time": {
+                    "is_aggregate": 0
+                  }
                 },
                 "order": {
-                  "order_by_field": "审批通过商务申请数量",
-                  "type": "desc"
+                  "order_by_field": "地区部",
+                  "type": "asc"
                 }
               }
             ]
@@ -131,44 +147,13 @@
         }
       }
     },
-    "line-summary": {
+    "office-opts": {
       "fields": {
-        "biz-line": {
+        "rep-office": {
           "type": "string",
           "role": "dimension",
-          "label": "云服务类型",
           "nullable": false,
-          "queryField": "云服务类型"
-        },
-        "orders": {
-          "type": "number",
-          "role": "measure",
-          "unit": "单",
-          "label": "审批通过商务申请数",
-          "defaultFormat": "count-adaptive",
-          "queryField": "审批通过商务申请数量"
-        },
-        "days": {
-          "type": "number",
-          "role": "measure",
-          "unit": "天",
-          "label": "商审SDT平均决策时长",
-          "defaultFormat": "number-1",
-          "queryField": "商审SDT平均决策时长"
-        },
-        "amount-cny": {
-          "type": "money",
-          "role": "measure",
-          "currency": "CNY",
-          "label": "签约金额(CNY)",
-          "queryField": "净付费金额_CNY"
-        },
-        "amount-usd": {
-          "type": "money",
-          "role": "measure",
-          "currency": "USD",
-          "label": "签约金额(USD)",
-          "queryField": "净付费金额_USD"
+          "queryField": "代表处"
         }
       },
       "source": {
@@ -177,29 +162,393 @@
         "query": {
           "language": "dqe",
           "filterBindings": {
-            "report-month": {
-              "target": "timePoint",
-              "queryField": "统计月份",
-              "valueFormat": "compact"
-            },
-            "cloud-service": {
+            "region-dept": {
               "target": "dimension",
-              "queryField": "云服务类型"
-            },
-            "key-only": {
+              "queryField": "地区部"
+            }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "代表处"
+                ],
+                "output_metrics": [],
+                "filter": {
+                  "time": {
+                    "is_aggregate": 0
+                  }
+                },
+                "order": {
+                  "order_by_field": "代表处",
+                  "type": "asc"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "kpi": {
+      "fields": {
+        "cny": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "defaultFormat": "cny-adaptive",
+          "queryField": "签约额_CNY"
+        },
+        "usd": {
+          "type": "money",
+          "role": "measure",
+          "currency": "USD",
+          "defaultFormat": "usd-adaptive",
+          "queryField": "签约额_USD"
+        },
+        "yoy": {
+          "type": "number",
+          "role": "measure",
+          "defaultFormat": "percent-adaptive-signed",
+          "queryField": "签约同比"
+        },
+        "rate": {
+          "type": "number",
+          "role": "measure",
+          "unit": "%",
+          "defaultFormat": "percent-1",
+          "queryField": "目标完成率"
+        },
+        "beg": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "queryField": "期初额"
+        },
+        "end": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "queryField": "期末额"
+        },
+        "n": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "月间隔数"
+        },
+        "cagr": {
+          "type": "number",
+          "role": "measure",
+          "defaultFormat": "percent-adaptive-signed"
+        },
+        "sga": {
+          "type": "number",
+          "role": "measure",
+          "defaultFormat": "points-1-signed",
+          "queryField": "费用率同比"
+        }
+      },
+      "compute": [
+        {
+          "op": "cagr",
+          "beginning": "beg",
+          "ending": "end",
+          "periods": "n",
+          "output": "cagr",
+          "scale": 100
+        }
+      ],
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "key-national-only": {
               "target": "boolean",
               "queryField": "是否重点国代",
               "whenTrue": [
                 "是"
               ]
             },
-            "amount-range": {
+            "month": {
+              "target": "timePoint",
+              "queryField": "统计月份",
+              "valueFormat": "compact"
+            },
+            "region-dept": {
+              "target": "dimension",
+              "queryField": "地区部"
+            },
+            "rep-office": {
+              "target": "dimension",
+              "queryField": "代表处"
+            },
+            "amt-range": {
               "target": "numberRange",
               "metricByFilter": {
                 "filterId": "currency",
                 "cases": {
-                  "CNY": "净付费金额_CNY",
-                  "USD": "净付费金额_USD"
+                  "CNY": "签约额_CNY",
+                  "USD": "签约额_USD"
+                }
+              }
+            }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": [
+                  "签约额_CNY",
+                  "签约额_USD",
+                  "签约同比",
+                  "目标完成率",
+                  "期初额",
+                  "期末额",
+                  "月间隔数",
+                  "费用率同比"
+                ],
+                "filter": {
+                  "time": {
+                    "is_aggregate": 1
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "trend": {
+      "fields": {
+        "m": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": false,
+          "queryField": "账期(month)"
+        },
+        "cny": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "unit": "元",
+          "defaultFormat": "cny-adaptive",
+          "queryField": "签约额_CNY"
+        },
+        "usd": {
+          "type": "money",
+          "role": "measure",
+          "currency": "USD",
+          "unit": "美元",
+          "defaultFormat": "usd-adaptive",
+          "queryField": "签约额_USD"
+        },
+        "yoy": {
+          "type": "number",
+          "role": "measure",
+          "unit": "%",
+          "defaultFormat": "percent-1",
+          "queryField": "签约同比"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "key-national-only": {
+              "target": "boolean",
+              "queryField": "是否重点国代",
+              "whenTrue": [
+                "是"
+              ]
+            },
+            "month": {
+              "target": "timePoint",
+              "queryField": "统计月份",
+              "valueFormat": "compact"
+            },
+            "region-dept": {
+              "target": "dimension",
+              "queryField": "地区部"
+            },
+            "rep-office": {
+              "target": "dimension",
+              "queryField": "代表处"
+            }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "账期(month)"
+                ],
+                "output_metrics": [
+                  "签约额_CNY",
+                  "签约额_USD",
+                  "签约同比"
+                ],
+                "filter": {},
+                "order": {
+                  "order_by_field": "账期(month)",
+                  "type": "asc"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "share": {
+      "fields": {
+        "svc": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": false,
+          "queryField": "云服务"
+        },
+        "cny": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "defaultFormat": "cny-adaptive",
+          "queryField": "签约额_CNY"
+        },
+        "usd": {
+          "type": "money",
+          "role": "measure",
+          "currency": "USD",
+          "defaultFormat": "usd-adaptive",
+          "queryField": "签约额_USD"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "key-national-only": {
+              "target": "boolean",
+              "queryField": "是否重点国代",
+              "whenTrue": [
+                "是"
+              ]
+            },
+            "month": {
+              "target": "timePoint",
+              "queryField": "统计月份",
+              "valueFormat": "compact"
+            },
+            "region-dept": {
+              "target": "dimension",
+              "queryField": "地区部"
+            },
+            "rep-office": {
+              "target": "dimension",
+              "queryField": "代表处"
+            }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "云服务"
+                ],
+                "output_metrics": [
+                  "签约额_CNY",
+                  "签约额_USD"
+                ],
+                "filter": {
+                  "time": {
+                    "is_aggregate": 1
+                  }
+                },
+                "order": {
+                  "order_by_field": "签约额_CNY",
+                  "type": "desc"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "detail": {
+      "fields": {
+        "region-dept": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": false,
+          "queryField": "地区部"
+        },
+        "rep-office": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": false,
+          "queryField": "代表处"
+        },
+        "cny": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "defaultFormat": "cny-adaptive",
+          "queryField": "签约额_CNY"
+        },
+        "usd": {
+          "type": "money",
+          "role": "measure",
+          "currency": "USD",
+          "defaultFormat": "usd-adaptive",
+          "queryField": "签约额_USD"
+        },
+        "cagr": {
+          "type": "number",
+          "role": "measure",
+          "defaultFormat": "percent-adaptive-signed",
+          "queryField": "近6月CAGR"
+        },
+        "sga": {
+          "type": "number",
+          "role": "measure",
+          "defaultFormat": "points-1-signed",
+          "queryField": "费用率同比"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "key-national-only": {
+              "target": "boolean",
+              "queryField": "是否重点国代",
+              "whenTrue": [
+                "是"
+              ]
+            },
+            "month": {
+              "target": "timePoint",
+              "queryField": "统计月份",
+              "valueFormat": "compact"
+            },
+            "region-dept": {
+              "target": "dimension",
+              "queryField": "地区部"
+            },
+            "rep-office": {
+              "target": "dimension",
+              "queryField": "代表处"
+            },
+            "amt-range": {
+              "target": "numberRange",
+              "metricByFilter": {
+                "filterId": "currency",
+                "cases": {
+                  "CNY": "签约额_CNY",
+                  "USD": "签约额_USD"
                 }
               }
             }
@@ -208,24 +557,19 @@
             "dsl_list": [
               {
                 "output_dims": [
-                  "云服务类型"
+                  "地区部",
+                  "代表处"
                 ],
                 "output_metrics": [
-                  "审批通过商务申请数量",
-                  "商审SDT平均决策时长",
-                  "净付费金额_CNY",
-                  "净付费金额_USD"
+                  "签约额_CNY",
+                  "签约额_USD",
+                  "近6月CAGR",
+                  "费用率同比"
                 ],
                 "filter": {
-                  "dims": [],
-                  "metrics": [],
                   "time": {
                     "is_aggregate": 1
                   }
-                },
-                "order": {
-                  "order_by_field": "审批通过商务申请数量",
-                  "type": "desc"
                 }
               }
             ]
@@ -236,97 +580,74 @@
   },
   "sections": [
     {
-      "id": "main",
+      "id": "hdr",
+      "container": "plain",
       "components": [
         {
-          "id": "page-header",
+          "id": "header",
           "type": "iocHeader",
           "layout": {
             "span": 12
           },
           "props": {
             "identity": {
-              "title": "商审通过量与SDT决策时长分析"
+              "title": "商业市场多币种与趋势分析"
             },
             "filterIds": [
-              "key-only",
-              "report-month",
+              "key-national-only",
+              "month",
               "currency",
-              "cloud-service",
-              "amount-range"
+              "region-dept",
+              "rep-office",
+              "amt-range"
             ],
             "presentation": {
               "layout": "inline",
-              "collapse": "none"
+              "collapse": "overflow"
             }
           }
-        },
+        }
+      ]
+    },
+    {
+      "id": "notice",
+      "container": "plain",
+      "components": [
         {
-          "id": "orders-bar",
-          "type": "barChart",
-          "layout": {
-            "span": 7
-          },
-          "data": {
-            "main": "line-summary"
-          },
-          "props": {
-            "title": "各云服务商审通过量与SDT平均决策时长",
-            "categoryField": "biz-line",
-            "dualAxis": true,
-            "series": [
-              {
-                "field": "orders",
-                "label": "商审通过量",
-                "kind": "bar",
-                "axis": "primary",
-                "unit": "单"
-              },
-              {
-                "field": "days",
-                "label": "SDT平均决策时长",
-                "kind": "line",
-                "axis": "secondary",
-                "unit": "天"
-              }
-            ]
-          }
-        },
-        {
-          "id": "orders-pie",
-          "type": "pieChart",
-          "layout": {
-            "span": 5
-          },
-          "data": {
-            "main": "line-summary"
-          },
-          "props": {
-            "title": "商审申请结构分布",
-            "categoryField": "biz-line",
-            "valueField": "orders",
-            "legend": {
-              "type": "table",
-              "columns": [
-                {
-                  "label": "商审通过量",
-                  "field": "orders"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "id": "amount-kpi",
-          "type": "metricCard",
+          "id": "key-note",
+          "type": "text",
           "layout": {
             "span": 12
           },
+          "visibleWhen": {
+            "filter": "key-national-only",
+            "part": "value",
+            "op": "eq",
+            "value": true
+          },
+          "props": {
+            "variant": "plain",
+            "body": "已开启仅看重点国代（不含 HCS）。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kpis",
+      "container": "plain",
+      "components": [
+        {
+          "id": "kpi-amt",
+          "type": "metricCard",
+          "layout": {
+            "span": 6
+          },
           "data": {
-            "main": "line-summary"
+            "main": "kpi"
           },
           "props": {
             "variant": "primaryDetail",
+            "showTrendArrows": true,
             "rows": [
               {
                 "label": "签约金额",
@@ -335,35 +656,272 @@
                     "filterId": "currency",
                     "cases": {
                       "CNY": {
-                        "field": "amount-cny",
-                        "format": "cny-adaptive"
+                        "field": "cny"
                       },
                       "USD": {
-                        "field": "amount-usd",
-                        "format": "usd-adaptive"
+                        "field": "usd"
                       }
                     }
                   }
-                }
+                },
+                "changes": [
+                  {
+                    "label": "同比",
+                    "field": "yoy"
+                  }
+                ]
+              }
+            ],
+            "progress": {
+              "valueField": "rate",
+              "label": "目标完成率"
+            }
+          }
+        },
+        {
+          "id": "kpi-cagr",
+          "type": "metricCard",
+          "layout": {
+            "span": 6
+          },
+          "data": {
+            "main": "kpi"
+          },
+          "props": {
+            "variant": "primaryDetail",
+            "showTrendArrows": true,
+            "rows": [
+              {
+                "label": "近6月CAGR",
+                "context": "6个月复合增速",
+                "valueField": "cagr",
+                "changes": [
+                  {
+                    "label": "费用率同比",
+                    "field": "sga",
+                    "colorRule": {
+                      "mode": "sign",
+                      "positive": "red",
+                      "negative": "green"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "main",
+      "components": [
+        {
+          "id": "trend-line",
+          "type": "lineChart",
+          "layout": {
+            "span": 7
+          },
+          "data": {
+            "main": "trend"
+          },
+          "props": {
+            "title": "月度签约与增速趋势",
+            "xField": "m",
+            "smooth": true,
+            "areaGradient": true,
+            "dualAxis": true,
+            "series": [
+              {
+                "field": {
+                  "byFilter": {
+                    "filterId": "currency",
+                    "cases": {
+                      "CNY": {
+                        "field": "cny"
+                      },
+                      "USD": {
+                        "field": "usd"
+                      }
+                    }
+                  }
+                },
+                "label": "签约金额"
+              },
+              {
+                "field": "yoy",
+                "label": "同比增速",
+                "unit": "%"
+              },
+              {
+                "value": 15,
+                "label": "达标线",
+                "format": "percent-1",
+                "unit": "%"
               }
             ]
           }
         },
         {
-          "id": "key-customer-note",
-          "type": "text",
+          "id": "svc-pie",
+          "type": "pieChart",
+          "layout": {
+            "span": 5
+          },
+          "data": {
+            "main": "share"
+          },
+          "props": {
+            "title": "云服务签约结构",
+            "categoryField": "svc",
+            "valueField": {
+              "byFilter": {
+                "filterId": "currency",
+                "cases": {
+                  "CNY": {
+                    "field": "cny"
+                  },
+                  "USD": {
+                    "field": "usd"
+                  }
+                }
+              }
+            },
+            "ring": "58%",
+            "legend": {
+              "type": "table",
+              "position": "right",
+              "columns": [
+                {
+                  "label": "签约金额",
+                  "field": {
+                    "byFilter": {
+                      "filterId": "currency",
+                      "cases": {
+                        "CNY": {
+                          "field": "cny"
+                        },
+                        "USD": {
+                          "field": "usd"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "label": "占比",
+                  "value": "percentage",
+                  "format": "percent-1"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tbl",
+      "container": "card",
+      "components": [
+        {
+          "id": "detail-table",
+          "type": "table",
           "layout": {
             "span": 12
           },
-          "visibleWhen": {
-            "filter": "key-only",
-            "part": "value",
-            "op": "eq",
-            "value": true
+          "data": {
+            "main": "detail"
           },
           "props": {
-            "title": "重点国代口径提示",
-            "body": "当前已开启仅看重点国代筛选，不含混合云（HCS）数据。"
+            "title": "地区部与代表处明细",
+            "rowKey": "rep-office",
+            "defaultSort": [
+              {
+                "field": "region-dept",
+                "direction": "asc",
+                "order": "region-dept"
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 10
+            },
+            "toolbar": {
+              "search": {
+                "fields": [
+                  "region-dept",
+                  "rep-office"
+                ],
+                "placeholder": "搜索地区部/代表处"
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "商业市场明细"
+              }
+            },
+            "columns": [
+              {
+                "field": "region-dept",
+                "title": "地区部",
+                "width": 130,
+                "fixed": "left"
+              },
+              {
+                "field": "rep-office",
+                "title": "代表处",
+                "width": 140,
+                "fixed": "left",
+                "link": true,
+                "navigate": {
+                  "href": "/pages/rep-office-drilldown",
+                  "query": {
+                    "rep-office-name": {
+                      "source": "row",
+                      "field": "rep-office"
+                    }
+                  }
+                }
+              },
+              {
+                "field": {
+                  "byFilter": {
+                    "filterId": "currency",
+                    "cases": {
+                      "CNY": {
+                        "field": "cny"
+                      },
+                      "USD": {
+                        "field": "usd"
+                      }
+                    }
+                  }
+                },
+                "title": "签约金额",
+                "align": "right",
+                "sortable": true
+              },
+              {
+                "field": "cagr",
+                "title": "近6月CAGR",
+                "align": "right",
+                "sortable": true,
+                "arrowRule": {
+                  "mode": "sign",
+                  "positive": "up",
+                  "negative": "down"
+                }
+              },
+              {
+                "field": "sga",
+                "title": "费用率同比变化",
+                "align": "right",
+                "sortable": true,
+                "colorRule": {
+                  "mode": "sign",
+                  "positive": "red",
+                  "negative": "green"
+                }
+              }
+            ]
           }
         }
       ]
@@ -374,17 +932,12 @@
     "locales": {
       "en-US": {
         "messages": {
-          "商审通过量与SDT决策时长分析": "Commercial Review Volume & SDT Decision Duration",
-          "各云服务商审通过量与SDT平均决策时长": "Approved Reviews & Avg SDT Duration by Cloud Service",
-          "商审申请结构分布": "Review Application Share",
-          "商审通过量": "Approved Reviews",
-          "SDT平均决策时长": "Avg SDT Duration",
-          "签约金额": "Signed Amount",
-          "仅看重点国代": "Key Rep Offices Only",
+          "商业市场多币种与趋势分析": "Multi-Currency Market Analysis",
           "统计月份": "Month",
           "币种": "Currency",
-          "云服务类型": "Cloud Service",
-          "合同金额区间": "Contract Amount Range"
+          "签约金额": "Signed Amount",
+          "近6月CAGR": "6M CAGR",
+          "地区部与代表处明细": "Regional Performance"
         }
       }
     }

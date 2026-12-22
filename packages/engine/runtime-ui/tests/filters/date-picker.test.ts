@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   calendarDays,
@@ -99,4 +100,22 @@ it('UI 日历与页面协议按共用向量校验，不引入反向依赖', (): 
       valid,
     );
   }
+});
+
+it('单时点筛选转发 --mc-period-picker-width 到日期选择器且不影响双日期区间控件', (): void => {
+  const timePoint = readFileSync(
+    new URL('../../src/filters/TimePointFilter.svelte', import.meta.url),
+    'utf8',
+  );
+  const timeRange = readFileSync(
+    new URL('../../src/filters/TimeRangeFilter.svelte', import.meta.url),
+    'utf8',
+  );
+  const wrapperStyle = /\.time-point\s*\{(?<body>[^}]*)\}/.exec(timePoint)?.groups?.body ?? '';
+
+  expect(timePoint).toContain('<svelte:options css="injected" />');
+  expect(timePoint).toMatch(/<div class="time-point">\s*<DatePicker/s);
+  expect(wrapperStyle).toContain('max-width: 100%;');
+  expect(wrapperStyle).toContain('--mc-date-picker-width: var(--mc-period-picker-width, 220px);');
+  expect(timeRange).not.toContain('--mc-date-picker-width');
 });

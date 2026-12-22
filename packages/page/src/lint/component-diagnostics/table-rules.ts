@@ -682,6 +682,32 @@ function lintTableDefaultSortOrders(entry: IndexedComponent, warnings: TableLint
   });
 }
 
+function lintLocalPagedTableHeight(entry: IndexedComponent, warnings: TableLintFinding[]): void {
+  const pagination = isRecord(entry.props.pagination) ? entry.props.pagination : undefined;
+  if (!pagination || asString(pagination.mode) !== 'local') {
+    return;
+  }
+  const pageSize =
+    typeof pagination.pageSize === 'number' && Number.isFinite(pagination.pageSize)
+      ? pagination.pageSize
+      : 10;
+  const height = entry.props.height;
+  if (pageSize < 10 || typeof height !== 'number' || !Number.isFinite(height) || height >= 620) {
+    return;
+  }
+  warnings.push({
+    severity: 'warning',
+    code: 'LOCAL_PAGED_TABLE_CRAMPED_HEIGHT',
+    path: `${entry.path}/props/height`,
+    relatedPaths: [`${entry.path}/props/pagination`],
+    message: `明细表 "${asString(entry.component.id) ?? ''}" 开启本地分页（pageSize=${pageSize}）同时显式声明 props.height=${height}（< 620），单页 ${pageSize} 行会被截断并出现额外内滚动条。`,
+    fixOptions: [
+      `移除 ${entry.path}/props/height 让明细表按单页内容自然撑开`,
+      '或将 props.height 提高至 ≥ 620，或调小 pagination.pageSize',
+    ],
+  });
+}
+
 export function lintTableComponentRules(
   entry: IndexedComponent,
   index: PageLintIndex,
@@ -693,4 +719,5 @@ export function lintTableComponentRules(
     lintReportTableRestraint(entry, index, warnings);
   }
   lintTableDefaultSortOrders(entry, warnings);
+  lintLocalPagedTableHeight(entry, warnings);
 }

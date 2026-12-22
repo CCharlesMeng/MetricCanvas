@@ -1,6 +1,6 @@
 /**
  * Unbiased 6-case Dashboard Full Benchmark Suite (`dashboard-full-v1`).
- * Covers 15/15 Dashboard components (100%) and all core Dashboard capabilities
+ * Covers 13/13 Dashboard components (100%) and all core Dashboard capabilities
  * using completely fresh business domains and natural business prompts (zero schema spoon-feeding).
  */
 import { CURRENT_MINOR, PAGE_SCHEMA_MAJOR } from '../../../packages/page/src/version-bounds';
@@ -16,8 +16,6 @@ export const ALL_DASHBOARD_COMPONENTS = [
   'barChart',
   'pieChart',
   'mapChart',
-  'rankingCard',
-  'rankingDetailCard',
   'compositeCard',
   'tabContainer',
   'filterGroup',
@@ -360,7 +358,7 @@ export const DASHBOARD_FULL_BENCHMARK: readonly RelayEvalCase[] = [
       '请新建一个「全国渠道销售分布与排行」看板页面，满足以下业务需求：',
       '1. 页头包含「统计期间（按月）」与「组织区域（支持 全国 → 省份 → 城市 三级层级切换）」筛选，并配备一个跳转按钮「查看门店明细」点击跳转至 `/pages/channel-store-list`。',
       '2. 主视觉区左侧为中国区域热力地图（展示各省签约额，支持随组织区域层级联动下钻），右侧为省市签约明细表（支持按签约额排序）。',
-      '3. 下方左侧放省市 Top 排行榜卡片（rankingCard），右侧放重点省份经营点评排行详情卡（rankingDetailCard，含省名、签约额、同比增速与点评摘要）。',
+      '3. 下方放横向柱状图展示各省签约额 Top 排名（barChart，horizontal: true）与重点省份经营点评摘要说明。',
       '4. 全部数据源走真实动态查询、零静态初始数据，层级筛选器在各数据源上必须按层级映射正确字段。',
     ].join('\n'),
     dqeContext: {
@@ -419,8 +417,7 @@ export const DASHBOARD_FULL_BENCHMARK: readonly RelayEvalCase[] = [
         'iocHeader',
         'button',
         'mapChart',
-        'rankingCard',
-        'rankingDetailCard',
+        'barChart',
         'table',
       ],
     },

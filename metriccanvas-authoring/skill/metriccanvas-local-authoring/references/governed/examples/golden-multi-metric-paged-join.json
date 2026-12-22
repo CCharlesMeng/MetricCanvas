@@ -3,7 +3,7 @@
   "id": "golden-multi-metric-paged-join",
   "meta": {
     "title": "黄金示例：多指标横向拼表（pagedJoin 一键一行）",
-    "description": "两个同粒度查询源按合同ID横向补列，演示后端分页、跨成员排序、全表搜索与表头筛选的标准写法。"
+    "description": "多源后端分页横向补列宽表（pagedJoin标准一键一行）。"
   },
   "layout": "dashboard",
   "filters": [
@@ -14,7 +14,9 @@
       "precision": "month",
       "label": "统计期间",
       "required": true,
-      "default": { "mode": "month" }
+      "default": {
+        "mode": "month"
+      }
     }
   ],
   "dataSources": {
@@ -38,8 +40,7 @@
           "type": "string",
           "role": "dimension",
           "label": "合同类型",
-          "queryField": "合同类型",
-          "nullable": true
+          "queryField": "合同类型"
         }
       },
       "source": {
@@ -52,14 +53,31 @@
               {
                 "query_type": "object",
                 "object_type": "Contract-Detail",
-                "output_fields": ["合同ID", "合同编码", "合同类型"],
-                "filter": { "fields": [] },
-                "order": {}
+                "output_fields": [
+                  "合同ID",
+                  "合同编码",
+                  "合同类型"
+                ],
+                "filter": {
+                  "fields": []
+                }
               }
             ]
           },
           "filterBindings": {
-            "period": { "target": "time", "queryField": "账期", "valueFormat": "datetime" }
+            "period": {
+              "target": "time",
+              "queryField": "账期",
+              "valueFormat": "iso",
+              "periodPolicy": {
+                "kind": "selection",
+                "supportedPeriods": [
+                  "year",
+                  "quarter",
+                  "month"
+                ]
+              }
+            }
           }
         }
       }
@@ -77,15 +95,13 @@
           "type": "string",
           "role": "dimension",
           "label": "责任人",
-          "queryField": "责任人名称",
-          "nullable": true
+          "queryField": "责任人名称"
         },
         "create-time": {
           "type": "string",
           "role": "dimension",
           "label": "创建时间",
-          "queryField": "合同创建时间",
-          "nullable": true
+          "queryField": "合同创建时间"
         }
       },
       "source": {
@@ -98,14 +114,31 @@
               {
                 "query_type": "object",
                 "object_type": "Contract-Basic",
-                "output_fields": ["合同ID", "责任人名称", "合同创建时间"],
-                "filter": { "fields": [] },
-                "order": {}
+                "output_fields": [
+                  "合同ID",
+                  "责任人名称",
+                  "合同创建时间"
+                ],
+                "filter": {
+                  "fields": []
+                }
               }
             ]
           },
           "filterBindings": {
-            "period": { "target": "time", "queryField": "账期", "valueFormat": "datetime" }
+            "period": {
+              "target": "time",
+              "queryField": "账期",
+              "valueFormat": "iso",
+              "periodPolicy": {
+                "kind": "selection",
+                "supportedPeriods": [
+                  "year",
+                  "quarter",
+                  "month"
+                ]
+              }
+            }
           }
         }
       }
@@ -127,20 +160,17 @@
         "contract-type": {
           "type": "string",
           "role": "dimension",
-          "label": "合同类型",
-          "nullable": true
+          "label": "合同类型"
         },
         "owner-name": {
           "type": "string",
           "role": "dimension",
-          "label": "责任人",
-          "nullable": true
+          "label": "责任人"
         },
         "create-time": {
           "type": "string",
           "role": "dimension",
-          "label": "创建时间",
-          "nullable": true
+          "label": "创建时间"
         }
       },
       "source": {
@@ -150,75 +180,155 @@
         "members": {
           "main": {
             "source": "contract-main",
-            "key": { "field": "contract-id", "queryField": "合同ID" },
+            "key": {
+              "field": "contract-id",
+              "queryField": "合同ID"
+            },
             "canSelectPage": true
           },
           "basic": {
             "source": "contract-basic",
-            "key": { "field": "contract-id", "queryField": "合同ID" },
+            "key": {
+              "field": "contract-id",
+              "queryField": "合同ID"
+            },
             "canSelectPage": true
           }
         },
         "projection": {
-          "contract-id": { "member": "main", "field": "contract-id" },
-          "contract-code": { "member": "main", "field": "contract-code" },
-          "contract-type": { "member": "main", "field": "contract-type" },
-          "owner-name": { "member": "basic", "field": "owner-name" },
-          "create-time": { "member": "basic", "field": "create-time" }
+          "contract-id": {
+            "member": "main",
+            "field": "contract-id"
+          },
+          "contract-code": {
+            "member": "main",
+            "field": "contract-code"
+          },
+          "contract-type": {
+            "member": "main",
+            "field": "contract-type"
+          },
+          "owner-name": {
+            "member": "basic",
+            "field": "owner-name"
+          },
+          "create-time": {
+            "member": "basic",
+            "field": "create-time"
+          }
         },
         "ordering": {
-          "default": [{ "field": "create-time", "direction": "desc" }],
-          "sortableFields": ["contract-code", "create-time"],
+          "default": [
+            {
+              "field": "create-time",
+              "direction": "desc"
+            }
+          ],
+          "sortableFields": [
+            "contract-code",
+            "create-time"
+          ],
           "nulls": "last"
         },
-        "pagination": { "mode": "query", "pageSize": 10, "batchSize": 10 },
+        "pagination": {
+          "mode": "query",
+          "pageSize": 10,
+          "batchSize": 10
+        },
         "onMissing": "null"
       }
     }
   },
   "sections": [
     {
-      "id": "main",
+      "id": "page-header-section",
+      "container": "plain",
       "components": [
         {
           "id": "page-header",
           "type": "iocHeader",
-          "layout": { "span": 12 },
+          "layout": {
+            "span": 12
+          },
           "props": {
-            "identity": { "title": "合同闭环明细" },
-            "filterIds": ["period"],
-            "presentation": { "layout": "inline", "density": "normal", "collapse": "none" }
+            "identity": {
+              "title": "合同闭环明细"
+            },
+            "filterIds": [
+              "period"
+            ],
+            "presentation": {
+              "layout": "inline",
+              "density": "normal",
+              "collapse": "none"
+            }
           }
-        },
+        }
+      ]
+    },
+    {
+      "id": "main",
+      "container": "card",
+      "components": [
         {
           "id": "contract-table",
           "type": "table",
-          "layout": { "span": 12 },
-          "data": { "main": "contract-joined" },
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "contract-joined"
+          },
           "props": {
             "rowKey": "contract-id",
             "fit": "container",
-            "pagination": { "mode": "query" },
-            "rowNumber": { "title": "序号", "width": 60 },
+            "pagination": {
+              "mode": "query"
+            },
+            "rowNumber": {
+              "title": "序号",
+              "width": 60
+            },
             "columns": [
-              { "field": "contract-code", "title": "合同编号", "width": 180, "sortable": true },
+              {
+                "field": "contract-code",
+                "title": "合同编号",
+                "width": 180,
+                "sortable": true
+              },
               {
                 "field": "contract-type",
                 "title": "合同类型",
                 "width": 120,
-                "filterable": { "mode": "select" }
+                "filterable": {
+                  "mode": "select"
+                }
               },
               {
                 "field": "owner-name",
                 "title": "责任人",
                 "width": 120,
-                "filterable": { "mode": "select" }
+                "filterable": {
+                  "mode": "select"
+                }
               },
-              { "field": "create-time", "title": "创建时间", "width": 200, "sortable": true }
+              {
+                "field": "create-time",
+                "title": "创建时间",
+                "width": 200,
+                "sortable": true
+              }
             ],
             "toolbar": {
-              "search": { "fields": ["contract-code"], "placeholder": "输入合同编号搜索" },
-              "export": { "format": "xlsx" }
+              "search": {
+                "fields": [
+                  "contract-code"
+                ],
+                "placeholder": "输入合同编号搜索"
+              },
+              "export": {
+                "format": "xlsx"
+              }
             }
           }
         }

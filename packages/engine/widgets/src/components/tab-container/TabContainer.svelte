@@ -88,7 +88,7 @@
   }
   h3 {
     margin: 0;
-    padding: 12px 16px 0;
+    padding: 16px 20px 0;
     color: var(--mc-card-title-color, #121e3b);
     font-size: var(--mc-card-title-font-size, 16px);
     font-weight: var(--mc-card-title-font-weight, 600);
@@ -102,7 +102,8 @@
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
-    padding: 10px 12px 0;
+    margin: 10px 20px 0;
+    padding: 0;
     border-bottom: 1px solid var(--mc-tab-track-color, #e4e4e7);
   }
   .compact .tab-list {
@@ -166,6 +167,8 @@
     --mc-metric-card-radius: var(--mc-white-card-radius, 0);
     --mc-metric-panel-border-width: var(--mc-white-metric-panel-border-width, 1px);
     --mc-metric-panel-border-color: var(--mc-white-card-border-color, var(--mc-color-report-content-frame, #d4d5ff));
+    --mc-table-padding-top: 0px;
+    --mc-table-padding-inline: 0px;
     box-sizing: border-box;
     display: flex;
     width: 100%;
@@ -174,7 +177,7 @@
     container: mc-component-box / inline-size;
     flex: 1;
     flex-direction: column;
-    padding: 8px 0 0;
+    padding: 16px 20px 16px;
   }
   .compact .tab-panel {
     height: 464px;
@@ -234,7 +237,7 @@
   .analysis-stack :global(.table-widget:nth-child(3) .scroll) {
     max-height: 710px;
   }
-  .analysis-stack :global(table) {
+  .analysis-stack :global(.table-widget > .scroll > table) {
     min-width: 1200px;
     table-layout: fixed;
   }

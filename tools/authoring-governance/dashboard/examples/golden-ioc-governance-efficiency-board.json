@@ -3,98 +3,85 @@
   "id": "golden-ioc-governance-efficiency-board",
   "layout": "dashboard",
   "meta": {
-    "title": "黄金示例：IOC 行权效率与业务结果专题看板（重点国代开关 + 三级组织树 + 地区部/代表处双级表 + 卡内独立站点筛选柱线图）",
-    "description": "提炼自 IOC 行权效率与业务结果指标真实页面：首分区 iocHeader（布尔开关 + 期间 + 三级组织树 + 卓越/战略/核心NA多选）、HCS 口径提示、按组织层级切换的汇总表，以及 compositeCard 内嵌局部 filterGroup（中国区/海外切换）配基线参考线双轴柱图。"
+    "title": "行权效率与商审治理专题看板",
+    "description": "L2 行权治理专题：分组表头居中弹窗与卡内queryModes双轴红线图。"
   },
   "filters": [
-    {
-      "id": "key-rep-only",
-      "type": "boolean",
-      "label": "仅看重点国代",
-      "default": false
-    },
-    {
-      "id": "mtime",
-      "type": "timeRange",
-      "display": "period",
-      "precision": "month",
-      "label": "数据期间",
-      "required": true,
-      "default": {
-        "mode": "month"
-      }
-    },
-    {
-      "id": "region",
-      "type": "dimension",
-      "dimension": "geo-pc-code",
-      "label": "区域",
-      "emptyLabel": "区域",
-      "selection": {
-        "mode": "single",
-        "required": false
-      },
-      "hierarchy": [
-        {
-          "id": "geo",
-          "dimension": "geo-pc-code",
-          "label": "全球"
-        },
-        {
-          "id": "region-dept",
-          "dimension": "region-dept-name",
-          "label": "地区部"
-        },
-        {
-          "id": "office",
-          "dimension": "rep-office-name",
-          "label": "代表处"
-        }
-      ],
-      "defaultLevel": "geo",
-      "display": "tree",
-      "treeSelection": "level",
-      "searchable": true
-    },
     {
       "id": "customer-category",
       "type": "dimension",
       "dimension": "customerCategory",
       "label": "客户分类",
       "display": "select",
-      "emptyLabel": "客户分类",
+      "emptyLabel": "全部客户分类",
       "selection": {
         "mode": "multiple",
         "allBehavior": "values"
       },
       "searchable": true,
-      "options": [
-        {
-          "label": "卓越NA",
-          "value": "卓越NA"
-        },
-        {
-          "label": "战略NA",
-          "value": "战略NA"
-        },
-        {
-          "label": "核心NA",
-          "value": "核心NA"
-        }
-      ]
+      "candidates": {
+        "dataSource": "customer-category-options",
+        "valueField": "customer-category",
+        "labelField": "customer-category"
+      }
     },
     {
-      "id": "sdt-duration-site",
+      "id": "modal-rep-office",
+      "type": "dimension",
+      "dimension": "rep-office-name",
+      "label": "代表处",
+      "visible": false
+    },
+    {
+      "id": "efficiency-site",
       "type": "dimension",
       "dimension": "data-site-type",
       "label": "站点范围",
       "default": [
         "国内"
       ]
+    },
+    {
+      "id": "efficiency-caliber",
+      "type": "dimension",
+      "dimension": "governance-caliber",
+      "label": "行权口径",
+      "default": [
+        "商务"
+      ]
     }
   ],
   "dataSources": {
-    "rep-office-norms": {
+    "customer-category-options": {
+      "fields": {
+        "customer-category": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": false,
+          "label": "客户分类",
+          "queryField": "public-cloud-na-level"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "public-cloud-na-level"
+                ],
+                "output_metrics": [],
+                "filter": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "rep-office-governance": {
       "fields": {
         "rep-office-name": {
           "type": "string",
@@ -103,11 +90,18 @@
           "label": "代表处",
           "queryField": "代表处"
         },
+        "region-dept": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": false,
+          "label": "地区部",
+          "queryField": "地区部"
+        },
         "biz-sdt-duration": {
           "type": "number",
           "role": "measure",
           "unit": "天",
-          "label": "商务代表处SDT平均决策时长",
+          "label": "商务SDT平均时长",
           "defaultFormat": "number-1",
           "queryField": "商审SDT平均决策时长"
         },
@@ -115,21 +109,29 @@
           "type": "number",
           "role": "measure",
           "unit": "人",
-          "label": "商务代表处平均决策人数",
+          "label": "平均决策人数",
           "defaultFormat": "number-0",
           "queryField": "商审SDT平均决策人数"
         },
         "biz-closure-rate": {
           "type": "number",
           "role": "measure",
-          "label": "商务代表处闭环率",
+          "label": "商务闭环率",
           "defaultFormat": "percent-1",
           "queryField": "区域商审闭环率"
+        },
+        "contract-sdt-duration": {
+          "type": "number",
+          "role": "measure",
+          "unit": "天",
+          "label": "合同平均时长",
+          "defaultFormat": "number-1",
+          "queryField": "合同平均决策时长"
         },
         "contract-closure-rate": {
           "type": "number",
           "role": "measure",
-          "label": "合同决策代表处闭环率",
+          "label": "合同闭环率",
           "defaultFormat": "percent-1",
           "queryField": "销售合同决策代表处闭环率"
         }
@@ -160,20 +162,20 @@
             "dsl_list": [
               {
                 "output_dims": [
+                  "地区部",
                   "代表处"
                 ],
                 "output_metrics": [
                   "商审SDT平均决策时长",
                   "商审SDT平均决策人数",
                   "区域商审闭环率",
+                  "合同平均决策时长",
                   "销售合同决策代表处闭环率"
                 ],
                 "filter": {
                   "time": {
                     "is_aggregate": 1
-                  },
-                  "dims": [],
-                  "metrics": []
+                  }
                 },
                 "order": {
                   "order_by_field": "商审SDT平均决策时长",
@@ -185,8 +187,15 @@
         }
       }
     },
-    "sdt-duration-by-site": {
+    "rep-office-monthly-trend": {
       "fields": {
+        "month": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": false,
+          "label": "统计月份",
+          "queryField": "账期(month)"
+        },
         "rep-office": {
           "type": "string",
           "role": "dimension",
@@ -194,13 +203,21 @@
           "label": "代表处",
           "queryField": "代表处"
         },
-        "sdt-avg-duration": {
+        "biz-sdt-duration": {
           "type": "number",
           "role": "measure",
           "unit": "天",
-          "label": "代表处SDT平均决策时长",
+          "label": "商务SDT平均时长",
           "defaultFormat": "number-1",
           "queryField": "商审SDT平均决策时长"
+        },
+        "contract-sdt-duration": {
+          "type": "number",
+          "role": "measure",
+          "unit": "天",
+          "label": "合同平均时长",
+          "defaultFormat": "number-1",
+          "queryField": "合同平均决策时长"
         }
       },
       "source": {
@@ -209,53 +226,214 @@
         "query": {
           "language": "dqe",
           "filterBindings": {
-            "mtime": {
-              "target": "time"
-            },
-            "region": {
+            "modal-rep-office": {
               "target": "dimension",
-              "levelQueryFields": {
-                "geo": "geo_pc_code",
-                "region-dept": "地区部",
-                "office": "代表处"
-              }
-            },
-            "customer-category": {
-              "target": "dimension",
-              "queryField": "客户级别"
-            },
-            "sdt-duration-site": {
-              "target": "dimension",
-              "queryField": "国内或海外"
+              "queryField": "代表处"
             }
           },
           "body": {
             "dsl_list": [
               {
                 "output_dims": [
+                  "账期(month)",
                   "代表处"
                 ],
                 "output_metrics": [
-                  "商审SDT平均决策时长"
+                  "商审SDT平均决策时长",
+                  "合同平均决策时长"
                 ],
-                "filter": {
-                  "time": {
-                    "is_aggregate": 1
-                  },
-                  "dims": [],
-                  "metrics": []
-                },
+                "filter": {},
                 "order": {
-                  "order_by_field": "商审SDT平均决策时长",
-                  "type": "desc"
+                  "order_by_field": "账期(month)",
+                  "type": "asc"
                 }
               }
             ]
           }
         }
       }
+    },
+    "rep-caliber-efficiency": {
+      "fields": {
+        "rep-office": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": false,
+          "label": "代表处"
+        },
+        "orders": {
+          "type": "number",
+          "role": "measure",
+          "unit": "单",
+          "label": "行权单量",
+          "defaultFormat": "number-0"
+        },
+        "avg-days": {
+          "type": "number",
+          "role": "measure",
+          "unit": "天",
+          "label": "平均决策时长",
+          "defaultFormat": "number-1"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "queryModes": {
+            "filterId": "efficiency-caliber",
+            "cases": {
+              "商务": {
+                "filterBindings": {
+                  "mtime": {
+                    "target": "time"
+                  },
+                  "region": {
+                    "target": "dimension",
+                    "levelQueryFields": {
+                      "geo": "geo_pc_code",
+                      "region-dept": "地区部",
+                      "office": "代表处"
+                    }
+                  },
+                  "customer-category": {
+                    "target": "dimension",
+                    "queryField": "客户级别"
+                  },
+                  "efficiency-site": {
+                    "target": "dimension",
+                    "queryField": "国内或海外"
+                  }
+                },
+                "fieldMappings": {
+                  "rep-office": "代表处",
+                  "orders": "商务单量",
+                  "avg-days": "商务平均决策时长"
+                },
+                "body": {
+                  "dsl_list": [
+                    {
+                      "output_dims": [
+                        "代表处"
+                      ],
+                      "output_metrics": [
+                        "商务单量",
+                        "商务平均决策时长"
+                      ],
+                      "filter": {
+                        "time": {
+                          "is_aggregate": 1
+                        }
+                      },
+                      "order": {
+                        "order_by_field": "商务单量",
+                        "type": "desc"
+                      }
+                    }
+                  ]
+                }
+              },
+              "合同": {
+                "filterBindings": {
+                  "mtime": {
+                    "target": "time"
+                  },
+                  "region": {
+                    "target": "dimension",
+                    "levelQueryFields": {
+                      "geo": "geo_pc_code",
+                      "region-dept": "地区部",
+                      "office": "代表处"
+                    }
+                  },
+                  "customer-category": {
+                    "target": "dimension",
+                    "queryField": "客户级别"
+                  },
+                  "efficiency-site": {
+                    "target": "dimension",
+                    "queryField": "国内或海外"
+                  }
+                },
+                "fieldMappings": {
+                  "rep-office": "代表处",
+                  "orders": "合同单量",
+                  "avg-days": "合同平均决策时长"
+                },
+                "body": {
+                  "dsl_list": [
+                    {
+                      "output_dims": [
+                        "代表处"
+                      ],
+                      "output_metrics": [
+                        "合同单量",
+                        "合同平均决策时长"
+                      ],
+                      "filter": {
+                        "time": {
+                          "is_aggregate": 1
+                        }
+                      },
+                      "order": {
+                        "order_by_field": "合同单量",
+                        "type": "desc"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
+  "detailViews": [
+    {
+      "id": "rep-trend-modal",
+      "mode": "query",
+      "filters": [
+        "modal-rep-office"
+      ],
+      "components": [
+        {
+          "id": "rep-trend-line-chart",
+          "type": "lineChart",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "rep-office-monthly-trend"
+          },
+          "props": {
+            "title": "近 6 个月 SDT 平均决策时长走势",
+            "xField": "month",
+            "smooth": true,
+            "showPointLabels": true,
+            "series": [
+              {
+                "field": "biz-sdt-duration",
+                "label": "商务SDT平均时长",
+                "unit": "天"
+              },
+              {
+                "field": "contract-sdt-duration",
+                "label": "合同平均时长",
+                "unit": "天"
+              },
+              {
+                "value": 2,
+                "label": "2天达标红线",
+                "unit": "天"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
   "sections": [
     {
       "id": "page-header-section",
@@ -268,14 +446,55 @@
             "span": 12
           },
           "props": {
+            "back": "auto",
             "identity": {
-              "title": "行权效率"
+              "title": "行权效率与商审治理",
+              "tags": [
+                {
+                  "id": "data-cutoff-tag",
+                  "text": "数据截止 2026-12-21",
+                  "tone": "info"
+                }
+              ]
             },
-            "filterIds": [
-              "key-rep-only",
-              "mtime",
-              "region",
-              "customer-category"
+            "components": [
+              {
+                "id": "hdr-key-office",
+                "type": "keyOfficeFilter",
+                "props": {
+                  "label": "仅看重点国代",
+                  "default": false
+                }
+              },
+              {
+                "id": "hdr-period",
+                "type": "periodFilter",
+                "props": {
+                  "label": "统计期间",
+                  "precision": "month",
+                  "periodModes": [
+                    "year",
+                    "quarter",
+                    "month",
+                    "last12Months"
+                  ],
+                  "required": true,
+                  "default": {
+                    "mode": "month"
+                  }
+                }
+              },
+              {
+                "id": "hdr-region",
+                "type": "regionFilter"
+              },
+              {
+                "id": "hdr-customer-category",
+                "type": "filterControl",
+                "props": {
+                  "filterId": "customer-category"
+                }
+              }
             ],
             "presentation": {
               "layout": "inline",
@@ -287,38 +506,39 @@
       ]
     },
     {
-      "id": "notice-section",
+      "id": "scope-notice-section",
       "container": "plain",
       "components": [
         {
-          "id": "data-scope-notice",
+          "id": "scope-notice-text",
           "type": "text",
           "layout": {
             "span": 12
           },
           "props": {
-            "body": "注：不含混合云（HCS）的数据；点击代表处名称可穿透查看该代表处行权效率与商审闭环明细。",
-            "variant": "plain"
+            "variant": "plain",
+            "body": "注：不含混合云（HCS）数据；点击代表处名称可打开居中弹窗，查看该代表处近 6 个月商务与合同决策时长趋势。"
           }
         }
       ]
     },
     {
-      "id": "rep-office-norms-section",
+      "id": "rep-office-governance-section",
       "container": "card",
       "components": [
         {
-          "id": "rep-office-norms-table",
+          "id": "rep-office-governance-table",
           "type": "table",
           "layout": {
             "span": 12
           },
           "data": {
-            "main": "rep-office-norms"
+            "main": "rep-office-governance"
           },
           "props": {
-            "title": "代表处行权效率情况",
+            "title": "代表处行权效率与商审治理汇总",
             "rowKey": "rep-office-name",
+            "expand": true,
             "rowNumber": {
               "title": "序号",
               "width": 60,
@@ -343,19 +563,30 @@
               },
               "export": {
                 "format": "xlsx",
-                "filename": "代表处行权效率指标"
+                "filename": "代表处行权效率与商审治理汇总"
               }
             },
             "columns": [
               {
                 "field": "rep-office-name",
+                "badgeField": "region-dept",
                 "title": "代表处",
+                "width": 210,
                 "fixed": "left",
                 "link": true,
-                "navigate": {
-                  "href": "/pages/golden-ioc-rep-office-drilldown",
-                  "query": {
-                    "rep-office-name": {
+                "openDetail": {
+                  "surface": "modal",
+                  "view": "rep-trend-modal",
+                  "title": {
+                    "parts": [
+                      {
+                        "field": "rep-office-name"
+                      },
+                      " — 月度决策时长趋势"
+                    ]
+                  },
+                  "bindings": {
+                    "modal-rep-office": {
                       "source": "row",
                       "field": "rep-office-name"
                     }
@@ -363,30 +594,51 @@
                 }
               },
               {
-                "field": "biz-sdt-duration",
-                "title": "商务代表处SDT平均决策时长",
-                "unit": "天",
-                "align": "right",
-                "sortable": true
+                "kind": "group",
+                "id": "biz-governance-group",
+                "title": "商务行权与商审",
+                "children": [
+                  {
+                    "field": "biz-sdt-duration",
+                    "title": "SDT平均时长",
+                    "unit": "天",
+                    "align": "right",
+                    "sortable": true
+                  },
+                  {
+                    "field": "biz-sdt-headcount",
+                    "title": "平均决策人数",
+                    "unit": "人",
+                    "align": "right",
+                    "sortable": true
+                  },
+                  {
+                    "field": "biz-closure-rate",
+                    "title": "代表处闭环率",
+                    "align": "right",
+                    "sortable": true
+                  }
+                ]
               },
               {
-                "field": "biz-sdt-headcount",
-                "title": "商务代表处平均决策人数",
-                "unit": "人",
-                "align": "right",
-                "sortable": true
-              },
-              {
-                "field": "biz-closure-rate",
-                "title": "商务代表处闭环率",
-                "align": "right",
-                "sortable": true
-              },
-              {
-                "field": "contract-closure-rate",
-                "title": "合同决策代表处闭环率",
-                "align": "right",
-                "sortable": true
+                "kind": "group",
+                "id": "contract-governance-group",
+                "title": "合同决策治理",
+                "children": [
+                  {
+                    "field": "contract-sdt-duration",
+                    "title": "合同平均时长",
+                    "unit": "天",
+                    "align": "right",
+                    "sortable": true
+                  },
+                  {
+                    "field": "contract-closure-rate",
+                    "title": "合同闭环率",
+                    "align": "right",
+                    "sortable": true
+                  }
+                ]
               }
             ]
           }
@@ -394,11 +646,11 @@
       ]
     },
     {
-      "id": "sdt-duration-chart-section",
+      "id": "caliber-efficiency-section",
       "container": "card",
       "components": [
         {
-          "id": "sdt-duration-card",
+          "id": "caliber-efficiency-card",
           "type": "compositeCard",
           "layout": {
             "span": 12
@@ -406,16 +658,16 @@
           "props": {
             "variant": "metricGrid",
             "filterLayout": "toolbar",
-            "title": "代表处SDT平均决策时长（含2天标准基线）",
+            "title": "各代表处行权单量与平均决策时长（2天达标红线）",
             "components": [
               {
-                "id": "sdt-duration-site-filter",
+                "id": "efficiency-site-switch",
                 "type": "filterGroup",
                 "layout": {
                   "span": 6
                 },
                 "props": {
-                  "filterId": "sdt-duration-site",
+                  "filterId": "efficiency-site",
                   "display": "buttons",
                   "align": "left",
                   "options": [
@@ -428,22 +680,38 @@
                       "value": "海外"
                     }
                   ]
-                },
-                "visibleWhen": {
-                  "filter": "region",
-                  "part": "level",
-                  "op": "eq",
-                  "value": "geo"
                 }
               },
               {
-                "id": "sdt-duration-bar-chart",
+                "id": "efficiency-caliber-select",
+                "type": "filterGroup",
+                "layout": {
+                  "span": 6
+                },
+                "props": {
+                  "filterId": "efficiency-caliber",
+                  "display": "select",
+                  "align": "right",
+                  "options": [
+                    {
+                      "label": "商务",
+                      "value": "商务"
+                    },
+                    {
+                      "label": "合同",
+                      "value": "合同"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "caliber-efficiency-bar-chart",
                 "type": "barChart",
                 "layout": {
                   "span": 12
                 },
                 "data": {
-                  "main": "sdt-duration-by-site"
+                  "main": "rep-caliber-efficiency"
                 },
                 "props": {
                   "categoryField": "rep-office",
@@ -454,15 +722,22 @@
                   },
                   "series": [
                     {
-                      "field": "sdt-avg-duration",
-                      "label": "代表处SDT平均决策时长",
+                      "field": "orders",
+                      "label": "行权单量",
                       "kind": "bar",
                       "axis": "primary",
+                      "unit": "单"
+                    },
+                    {
+                      "field": "avg-days",
+                      "label": "平均决策时长",
+                      "kind": "line",
+                      "axis": "secondary",
                       "unit": "天"
                     },
                     {
                       "value": 2,
-                      "label": "2天达标基线",
+                      "label": "2天达标红线",
                       "kind": "line",
                       "axis": "secondary",
                       "unit": "天"

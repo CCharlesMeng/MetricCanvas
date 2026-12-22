@@ -422,9 +422,10 @@ describe('table-linter', (): void => {
         'tools/authoring-governance/dashboard/examples/golden-multi-metric-paged-join.json',
       );
       const sections = doc.sections as Array<{
-        components: Array<{ props: Record<string, unknown> }>;
+        components: Array<{ type?: string; props: Record<string, unknown> }>;
       }>;
-      sections[0].components[1].props.defaultSort = [{ field: 'contract-code', direction: 'desc' }];
+      const table = sections.flatMap((s) => s.components).find((c) => c.type === 'table')!;
+      table.props.defaultSort = [{ field: 'contract-code', direction: 'desc' }];
 
       const report = lintPageTables(doc);
       expect(report.ok).toBe(false);
@@ -441,10 +442,18 @@ describe('table-linter', (): void => {
         'tools/authoring-governance/dashboard/examples/golden-multi-metric-record-join.json',
       );
       const sections = doc.sections as Array<{
-        components: Array<{ props: { columns: Array<Record<string, unknown>> } }>;
+        components: Array<{
+          type?: string;
+          props: { columns: Array<Record<string, unknown>> };
+        }>;
       }>;
+      const table = sections.flatMap((s) => s.components).find((c) => c.type === 'table')!;
+      const flatCols = table.props.columns.flatMap((c) =>
+        Array.isArray(c.children) ? (c.children as Array<Record<string, unknown>>) : [c],
+      );
       // owner-name belongs to basic member (canSelectPage: false) and is not in sortableFields
-      sections[0].components[1].props.columns[1].sortable = true;
+      const ownerCol = flatCols.find((c) => c.field === 'owner-name')!;
+      ownerCol.sortable = true;
 
       const report = lintPageTables(doc);
       expect(report.warnings.map((w): string => w.code)).toEqual(
@@ -460,9 +469,10 @@ describe('table-linter', (): void => {
         'tools/authoring-governance/dashboard/examples/golden-multi-metric-paged-join.json',
       );
       const sections = doc.sections as Array<{
-        components: Array<{ props: { toolbar: { search: { fields: string[] } } } }>;
+        components: Array<{ type?: string; props: { toolbar: { search: { fields: string[] } } } }>;
       }>;
-      sections[0].components[1].props.toolbar.search.fields = ['contract-code', 'owner-name'];
+      const table = sections.flatMap((s) => s.components).find((c) => c.type === 'table')!;
+      table.props.toolbar.search.fields = ['contract-code', 'owner-name'];
 
       const report = lintPageTables(doc);
       expect(report.warnings).toEqual([]);
@@ -506,17 +516,26 @@ describe('table-linter', (): void => {
 
     it('flags cross-node barChart dualAxis+order conflict and missing unit with relatedPaths', (): void => {
       const doc = readGolden(
-        'tools/authoring-governance/dashboard/examples/golden-dashboard-charts-and-filters.json',
+        'tools/authoring-governance/dashboard/examples/golden-ioc-governance-efficiency-board.json',
       );
       const sections = doc.sections as Array<{
-        components: Array<{ props: Record<string, unknown> }>;
+        components: Array<{
+          type?: string;
+          props: Record<string, unknown>;
+        }>;
       }>;
-      sections[0].components[1].props.order = { field: 'orders', direction: 'desc' };
+      const composite = sections
+        .flatMap((s) => s.components)
+        .find((c) => c.type === 'compositeCard')!;
+      const bar = (
+        composite.props.components as Array<{ type?: string; props: Record<string, unknown> }>
+      ).find((c) => c.type === 'barChart')!;
+      bar.props.order = { field: 'orders', direction: 'desc' };
       const ds = (
         doc.dataSources as Record<string, { fields: Record<string, Record<string, unknown>> }>
-      )['line-summary'];
+      )['rep-caliber-efficiency'];
       delete ds.fields.orders.unit;
-      const series = sections[0].components[1].props.series as Array<Record<string, unknown>>;
+      const series = bar.props.series as Array<Record<string, unknown>>;
       delete series[0].unit;
 
       const report = lintPageTables(doc);
@@ -563,9 +582,9 @@ describe('table-linter', (): void => {
         'tools/authoring-governance/dashboard/examples/golden-dashboard-detail-table.json',
       );
       const sections = doc.sections as Array<{
-        components: Array<{ props: Record<string, unknown> }>;
+        components: Array<{ type?: string; props: Record<string, unknown> }>;
       }>;
-      const tableProps = sections[0].components[1].props;
+      const tableProps = sections.flatMap((s) => s.components).find((c) => c.type === 'table')!.props;
       tableProps.rowExpansion = {
         mode: 'single',
         data: { type: 'recordList', field: 'stage' },

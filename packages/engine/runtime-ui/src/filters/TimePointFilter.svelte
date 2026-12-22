@@ -27,19 +27,27 @@
     readOnly = false,
   }: Props = $props();
 </script>
-<DatePicker
-  {label}
-  {required}
-  {min}
-  {max}
-  {blockedRanges}
-  {disableFuture}
-  precision={granularity}
-  disabled={readOnly}
-  value={value ? { from: value, to: value } : null}
-  onchange={(next): void => {
-    if (!next || !validateTimePointValue(next.from, granularity, min, disableFuture)) {
-      onchange(next?.from ?? null);
-    }
-  }}
-/>
+<div class="time-point">
+  <DatePicker
+    {label}
+    {required}
+    {min}
+    {max}
+    {blockedRanges}
+    {disableFuture}
+    precision={granularity}
+    disabled={readOnly}
+    value={value ? { from: value, to: value } : null}
+    onchange={(next): void => {
+      if (!next || !validateTimePointValue(next.from, granularity, min, disableFuture)) {
+        onchange(next?.from ?? null);
+      }
+    }}
+  />
+</div>
+<style>
+  .time-point {
+    max-width: 100%;
+    --mc-date-picker-width: var(--mc-period-picker-width, 220px);
+  }
+</style>

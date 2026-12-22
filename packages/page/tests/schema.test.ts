@@ -395,12 +395,35 @@ describe('schema-profile', (): void => {
       expect(reportDefs).not.toContain('pagedUnionDataSource');
       expect(reportDefs).toContain('reportHeaderComponent');
       expect(reportDefs).toContain('aiSummaryComponent');
+      expect(reportDefs).toContain('rankingCardComponent');
+      expect(reportDefs).toContain('rankingDetailCardComponent');
 
       expect(dashboardDefs).not.toContain('reportHeaderComponent');
       expect(dashboardDefs).not.toContain('aiSummaryComponent');
+      expect(dashboardDefs).not.toContain('rankingCardComponent');
+      expect(dashboardDefs).not.toContain('rankingDetailCardComponent');
       expect(dashboardDefs).toContain('iocHeaderComponent');
       expect(dashboardDefs).toContain('pagedJoinDataSource');
       expect(dashboardDefs).toContain('pagedUnionDataSource');
+
+      const dashboardComponentDefs = dashboardDefs
+        .filter((name): boolean => name.endsWith('Component'))
+        .sort();
+      expect(dashboardComponentDefs).toEqual([
+        'barChartComponent',
+        'buttonComponent',
+        'compositeCardComponent',
+        'fieldTextComponent',
+        'filterGroupComponent',
+        'iocHeaderComponent',
+        'lineChartComponent',
+        'mapChartComponent',
+        'metricCardComponent',
+        'pieChartComponent',
+        'tabContainerComponent',
+        'tableComponent',
+        'textComponent',
+      ]);
 
       for (const removed of [
         'gaugeComponent',

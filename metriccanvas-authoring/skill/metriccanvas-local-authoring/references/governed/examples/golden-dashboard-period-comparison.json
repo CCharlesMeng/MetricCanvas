@@ -4,7 +4,7 @@
   "layout": "dashboard",
   "meta": {
     "title": "黄金示例：闭环率与期间对比",
-    "description": "演示 compute.ratio、data.compare、visibleWhen、colorRule、showTrendArrows、progress 与 compactStack 等式排布。"
+    "description": "跨字段比率计算（compute.ratio）与同比百分点展示。"
   },
   "filters": [
     {
@@ -77,11 +77,8 @@
                 "filter": {
                   "time": {
                     "is_aggregate": 1
-                  },
-                  "dims": [],
-                  "metrics": []
-                },
-                "order": {}
+                  }
+                }
               }
             ]
           }
@@ -124,11 +121,8 @@
                 "filter": {
                   "time": {
                     "is_aggregate": 1
-                  },
-                  "dims": [],
-                  "metrics": []
-                },
-                "order": {}
+                  }
+                }
               }
             ]
           }

@@ -4,7 +4,7 @@
   "layout": "dashboard",
   "meta": {
     "title": "黄金示例：单源宽表 — 多级表头、状态徽标、表格全屏与趋势弹窗（detailViews）",
-    "description": "纯 DQE 查询宽表：本地默认排序、列头枚举筛选、两级多级表头 kind:group、状态徽标 badgeField、趋势箭头、列显隐、表格全屏 expand 与居中详情弹窗 openDetail+detailViews。"
+    "description": "单源完整宽表：表格全屏、多级表头、徽标与趋势弹窗。"
   },
   "filters": [
     {
@@ -89,9 +89,7 @@
                 "filter": {
                   "time": {
                     "is_aggregate": 1
-                  },
-                  "dims": [],
-                  "metrics": []
+                  }
                 },
                 "order": {
                   "order_by_field": "bidding_amount",
@@ -142,7 +140,8 @@
   ],
   "sections": [
     {
-      "id": "main",
+      "id": "page-header-section",
+      "container": "plain",
       "components": [
         {
           "id": "page-header",
@@ -163,7 +162,13 @@
               "collapse": "none"
             }
           }
-        },
+        }
+      ]
+    },
+    {
+      "id": "main",
+      "container": "card",
+      "components": [
         {
           "id": "opp-table",
           "type": "table",
@@ -174,8 +179,9 @@
             "main": "opportunities"
           },
           "props": {
+            "title": "机会点清单明细",
             "rowKey": "opp-id",
-            "height": 420,
+            "height": 640,
             "expand": true,
             "rowNumber": {
               "title": "序号",

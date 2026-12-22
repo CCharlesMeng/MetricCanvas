@@ -80,7 +80,7 @@
     },
     {
       "id": "route-13",
-      "utterance": "做一个全国省市签约分布地图看板，顶部放业务域按钮筛选和跳明细按钮，右边放省市明细，下面放省市排行和经营点评",
+      "utterance": "做一个全国省市签约分布地图看板，顶部放业务域按钮筛选和跳明细按钮，主区按8:4并排中国地图和省市排名表",
       "expectedAction": "select",
       "expectedExampleId": "golden-dashboard-map-and-ranking"
     },

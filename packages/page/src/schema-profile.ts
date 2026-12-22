@@ -37,6 +37,8 @@ const DASHBOARD_EXCLUDED_DEFS = new Set([
   ...COMMON_EXCLUDED_DEFS,
   'reportHeaderComponent',
   'aiSummaryComponent',
+  'rankingCardComponent',
+  'rankingDetailCardComponent',
   'gaugeComponent',
   'keyValuePanelComponent',
   'categoryBreakdownComponent',

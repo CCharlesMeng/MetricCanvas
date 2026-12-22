@@ -262,9 +262,12 @@ test('table column editor updates header label, width, alignment, fixed side and
   await expect.poll((): number => writes.length).toBeGreaterThan(0);
 
   const savedSections = writes.at(-1)?.definition?.sections as Array<{
-    components: Array<{ props: { columns?: Array<Record<string, unknown>> } }>;
+    components: Array<{ id?: string; props: { columns?: Array<Record<string, unknown>> } }>;
   }>;
-  const editedColumn = savedSections[0].components[1].props.columns?.[1];
+  const savedTable = savedSections
+    .flatMap((section) => section.components)
+    .find((component) => component.id === 'opp-table');
+  const editedColumn = savedTable?.props.columns?.[1];
   expect(editedColumn?.title).toBe('金额（含税）');
   expect(editedColumn?.align).toBe('right');
   expect(editedColumn?.fixed).toBe('right');

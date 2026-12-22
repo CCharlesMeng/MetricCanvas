@@ -4,7 +4,7 @@
   "layout": "dashboard",
   "meta": {
     "title": "黄金示例：IOC 合同履约与商审闭环趋势（DQE 查询 + 双轴折线图 + 进度环指标卡 + 横排多指标卡 + 字段文本）",
-    "description": "基于 IOC 合同履约与商审闭环场景演示纯 DQE 查询驱动的双轴平滑面积折线图 lineChart、带进度环的 primaryDetail 指标卡、三指标横排内部分割 compactStrip 指标卡与动态字段文本 fieldText。"
+    "description": "合同履约双轴折线趋势、多系列分组折线与进度指标卡。"
   },
   "filters": [
     {
@@ -61,10 +61,7 @@
                   "完成申请的销售合同数量",
                   "销售合同决策代表处闭环率"
                 ],
-                "filter": {
-                  "dims": [],
-                  "metrics": []
-                },
+                "filter": {},
                 "order": {
                   "order_by_field": "账期(month)",
                   "type": "asc"
@@ -138,11 +135,8 @@
                 "filter": {
                   "time": {
                     "is_aggregate": 1
-                  },
-                  "dims": [],
-                  "metrics": []
-                },
-                "order": {}
+                  }
+                }
               }
             ]
           }
@@ -193,11 +187,8 @@
                 "filter": {
                   "time": {
                     "is_aggregate": 0
-                  },
-                  "dims": [],
-                  "metrics": []
-                },
-                "order": {}
+                  }
+                }
               }
             ]
           }
@@ -207,7 +198,8 @@
   },
   "sections": [
     {
-      "id": "main",
+      "id": "page-header-section",
+      "container": "plain",
       "components": [
         {
           "id": "page-header",
@@ -227,7 +219,71 @@
               "collapse": "none"
             }
           }
+        }
+      ]
+    },
+    {
+      "id": "kpi-section",
+      "container": "plain",
+      "components": [
+        {
+          "id": "completion-progress-card",
+          "type": "metricCard",
+          "layout": {
+            "span": 4
+          },
+          "data": {
+            "main": "delivery-summary"
+          },
+          "props": {
+            "variant": "primaryDetail",
+            "rows": [
+              {
+                "label": "框架协议累计执行率",
+                "valueField": "completion"
+              }
+            ],
+            "progress": {
+              "valueField": "completion",
+              "label": "框架执行率"
+            }
+          }
         },
+        {
+          "id": "delivery-strip-card",
+          "type": "metricCard",
+          "layout": {
+            "span": 8
+          },
+          "data": {
+            "main": "delivery-summary"
+          },
+          "props": {
+            "variant": "compactStrip",
+            "rows": [
+              {
+                "label": "准时交付单",
+                "valueField": "on-time",
+                "unit": "单"
+              },
+              {
+                "label": "超期未闭环单",
+                "valueField": "overdue",
+                "unit": "单"
+              },
+              {
+                "label": "商审SDT平均决策时长",
+                "valueField": "avg-days",
+                "unit": "天"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "main",
+      "components": [
         {
           "id": "delivery-brief",
           "type": "fieldText",
@@ -247,7 +303,7 @@
           "id": "delivery-line",
           "type": "lineChart",
           "layout": {
-            "span": 8
+            "span": 6
           },
           "data": {
             "main": "delivery-trend"
@@ -271,75 +327,22 @@
           }
         },
         {
-          "id": "completion-gauge",
-          "type": "metricCard",
-          "layout": {
-            "span": 4
-          },
-          "data": {
-            "main": "delivery-summary"
-          },
-          "props": {
-            "variant": "primaryDetail",
-            "rows": [
-              {
-                "label": "框架协议累计执行率",
-                "valueField": "completion"
-              }
-            ],
-            "progress": {
-              "valueField": "completion",
-              "label": "框架执行率"
-            }
-          }
-        },
-        {
           "id": "delivery-region-multiline",
           "type": "lineChart",
           "layout": {
-            "span": 12
+            "span": 6
           },
           "data": {
             "main": "region-delivery-trend"
           },
           "props": {
-            "title": "各区域月度完成申请合同数趋势（长表 seriesField 多线）",
+            "title": "各区域月度完成申请合同数趋势",
             "xField": "month",
             "seriesField": "region",
             "smooth": true,
             "series": [
               {
                 "field": "delivered"
-              }
-            ]
-          }
-        },
-        {
-          "id": "delivery-kv",
-          "type": "metricCard",
-          "layout": {
-            "span": 12
-          },
-          "data": {
-            "main": "delivery-summary"
-          },
-          "props": {
-            "variant": "compactStrip",
-            "rows": [
-              {
-                "label": "准时交付单",
-                "valueField": "on-time",
-                "unit": "单"
-              },
-              {
-                "label": "超期未闭环单",
-                "valueField": "overdue",
-                "unit": "单"
-              },
-              {
-                "label": "商审SDT平均决策时长",
-                "valueField": "avg-days",
-                "unit": "天"
               }
             ]
           }

@@ -101,7 +101,7 @@
     width: 100%;
     min-width: 0;
     min-height: 180px;
-    flex: none;
+    flex: 1;
     flex-direction: column;
     gap: 12px;
     overflow: hidden;
@@ -128,7 +128,7 @@
     box-sizing: border-box;
     width: 100%;
     min-height: 128px;
-    flex: none;
+    flex: 1;
     margin: 0;
     padding: 14px 17px 10px;
     overflow: visible;
