@@ -3,8 +3,8 @@
   "id": "golden-dashboard-map-and-ranking",
   "layout": "dashboard",
   "meta": {
-    "title": "黄金示例：区域地图、独立筛选组、排行与分类明细（mapChart + filterGroup + button + ranking + categoryBreakdown）",
-    "description": "演示区域地图色阶与提示字段、独立筛选组 filterGroup、按钮交互 button、分类明细 categoryBreakdown、排行榜卡 rankingCard 与明细排行榜卡 rankingDetailCard。"
+    "title": "黄金示例：区域地图、独立筛选组、明细表与排行（mapChart + filterGroup + button + table + ranking）",
+    "description": "演示区域地图色阶与提示字段、独立筛选组 filterGroup、按钮交互 button、省市收入明细表 table、排行榜卡 rankingCard 与明细排行榜卡 rankingDetailCard。"
   },
   "filters": [
     {
@@ -206,7 +206,7 @@
         },
         {
           "id": "province-breakdown",
-          "type": "categoryBreakdown",
+          "type": "table",
           "layout": {
             "span": 5
           },
@@ -215,18 +215,24 @@
           },
           "props": {
             "title": "省市收入明细",
-            "categoryField": "province",
+            "rowKey": "province",
             "columns": [
+              {
+                "field": "province",
+                "title": "省份"
+              },
               {
                 "field": {
                   "field": "revenue",
                   "format": "cny-adaptive"
                 },
-                "label": "签约收入"
+                "title": "签约收入",
+                "align": "right"
               },
               {
                 "field": "growth",
-                "label": "同比"
+                "title": "同比",
+                "align": "right"
               }
             ]
           }

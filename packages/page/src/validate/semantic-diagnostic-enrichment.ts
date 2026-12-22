@@ -129,7 +129,7 @@ const RULE_TUPLES: readonly RuleTuple[] = [
     'variant',
     [
       'primaryDetail 仅保留 1 项主指标于 props.rows[0]，其余移入 props.secondaryRows[]',
-      '若需并列展示多主指标，将 variant 改为 "compactStack" 或 "compactSummary"',
+      '若需并列展示多主指标，将 variant 改为 "compactStrip" 或 "compactStack"',
     ],
   ],
   [

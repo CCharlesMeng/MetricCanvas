@@ -119,7 +119,7 @@
       "scope": "single-node",
       "profiles": ["dashboard", "report"],
       "paths": ["/sections/*/components/*/props/variant", "/sections/*/components/*/props/rows"],
-      "rule": "primaryDetail 仅允许 rows.length===1,附属指标放 secondaryRows;多主指标用 compactStack/compactSummary;同环比放 changes[]",
+      "rule": "primaryDetail 仅允许 rows.length===1,附属指标放 secondaryRows;多主指标用 compactStrip/compactStack;同环比放 changes[]",
       "fixExample": { "variant": "primaryDetail", "rows": [{ "label": "签约额", "valueField": "amt", "changes": [{ "label": "同比", "field": "yoy" }] }] },
       "errorCodes": ["METRIC_CARD_PRIMARY_DETAIL_ROWS_COUNT", "METRIC_SECONDARY_ROW_CHANGE_FIELD", "METRIC_BARE_CHANGE_CARD", "METRIC_CARD_TIP_CONFLICT"]
     },

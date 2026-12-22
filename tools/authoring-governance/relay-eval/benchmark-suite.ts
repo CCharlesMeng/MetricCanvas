@@ -1,6 +1,6 @@
 /**
  * Unbiased 6-case Dashboard Full Benchmark Suite (`dashboard-full-v1`).
- * Covers 18/18 Dashboard components (100%) and all core Dashboard capabilities
+ * Covers 15/15 Dashboard components (100%) and all core Dashboard capabilities
  * using completely fresh business domains and natural business prompts (zero schema spoon-feeding).
  */
 import { CURRENT_MINOR, PAGE_SCHEMA_MAJOR } from '../../../packages/page/src/version-bounds';
@@ -15,15 +15,12 @@ export const ALL_DASHBOARD_COMPONENTS = [
   'lineChart',
   'barChart',
   'pieChart',
-  'gauge',
   'mapChart',
   'rankingCard',
   'rankingDetailCard',
-  'categoryBreakdown',
   'compositeCard',
   'tabContainer',
   'filterGroup',
-  'keyValuePanel',
   'fieldText',
   'text',
   'button',
@@ -430,13 +427,13 @@ export const DASHBOARD_FULL_BENCHMARK: readonly RelayEvalCase[] = [
   },
   {
     id: 'bench-03-sla-ops-gauge-kv',
-    title: '研发效能与云服务 SLA 监控台（仪表盘 + 环图 + 分类拆解 + 键值卡 + 长文本）',
+    title: '研发效能与云服务 SLA 监控台（进度环指标卡 + 环图表格图例 + 三指标横排卡 + 原因表 + 长文本）',
     mode: 'create',
     userPrompt: [
       '请新建一个「研发效能与云服务 SLA 监控台」看板页面，满足以下业务需求：',
       '1. 页头包含「统计期间（按月）」、「研发产品部（动态下拉多选可搜索）」和「故障影响金额区间（数值区间筛选）」三个筛选器。',
-      '2. 上半区左侧为「季度 SLA 达成率」仪表盘（gauge，展示达成率进度），中间为「故障等级分布」环形饼图（pieChart，配表格图例），右侧为「核心运维概况」键值面板（keyValuePanel，展示发布次数、平均恢复时长 MTTR、变更成功率）。',
-      '3. 下半区左侧为「按故障原因分类拆解」（categoryBreakdown，展示各类故障数量及占比），右侧为「月度复盘与改进措施」动态长文本卡（fieldText，直接绑定后台查询返回的复盘结论文本字段）。',
+      '2. 上半区左侧为「季度 SLA 达成率」进度环指标卡（metricCard primaryDetail + progress），中间为「故障等级分布」环形饼图（pieChart，配表格图例），右侧为「核心运维概况」三指标横排内部分割卡（metricCard compactStrip，展示发布次数、平均恢复时长 MTTR、变更成功率）。',
+      '3. 下半区左侧为「按故障原因分类拆解」明细表（table，展示各类故障数量及占比），右侧为「月度复盘与改进措施」动态长文本卡（fieldText，直接绑定后台查询返回的复盘结论文本字段）。',
       '4. 所有内容模块均有白色卡片底，零静态初始数据，页头筛选器全部联动生效。',
     ].join('\n'),
     dqeContext: {
@@ -524,14 +521,7 @@ export const DASHBOARD_FULL_BENCHMARK: readonly RelayEvalCase[] = [
       requireStrictHeaderOrder: true,
       requireSearchable: true,
       requireMultiSelect: true,
-      requiredComponents: [
-        'iocHeader',
-        'gauge',
-        'pieChart',
-        'categoryBreakdown',
-        'keyValuePanel',
-        'fieldText',
-      ],
+      requiredComponents: ['iocHeader', 'metricCard', 'pieChart', 'table', 'fieldText'],
     },
   },
   {

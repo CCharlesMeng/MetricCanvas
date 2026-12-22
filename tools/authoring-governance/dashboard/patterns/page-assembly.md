@@ -21,7 +21,7 @@
 - **`"container": "card"`（整分区共用一张白色大卡片）**：
   - 用于承载**单张满宽 `table(span:12)`**（标题直接写在 `table.props.title`，不写分区 `title`）、**单张满宽 `tabContainer(span:12)`**、**单张满宽专题图表 `compositeCard(span:12, variant:"metricGrid", filterLayout:"toolbar")`**，或需要共底的一组图表。
 - **`"container": "plain"`（无外框透明画布 — 严禁直接放裸图表！）**：
-  - **仅用于**：① 首分区独占 `iocHeader(span:12)`；② 顶部无框口径说明 `text(span:12, variant:"plain")`；③ 自带白卡外壳的独立组件并排（如 `metricCard` 矩阵、`mapChart(8) + table(4)`、`keyValuePanel(7) + compositeCard(5)`）。
+  - **仅用于**：① 首分区独占 `iocHeader(span:12)`；② 顶部无框口径说明 `text(span:12, variant:"plain")`；③ 自带白卡外壳的独立组件并排（如 `metricCard` 矩阵、`mapChart(8) + table(4)`、`table(7) + compositeCard(5)`）。
   - **严禁把 `lineChart` / `barChart` / `pieChart` / `gaugeChart` / `radarChart` / `scatterChart` 直接放进 `container: "plain"`**——它们自身不画白底，`plain` 下会裸露在浅灰背景上（`page.lint` 会报 `PLAIN_SECTION_BARE_CHART`）！
 - **看板严禁使用 `"container": "panel"`**（`panel` 居中图标渐变章节框专属于 `layout: "report"` 分析报告）。
 

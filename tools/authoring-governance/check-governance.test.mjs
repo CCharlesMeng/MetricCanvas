@@ -28,7 +28,7 @@ function withTempGovernance(fn) {
 }
 
 describe('full authoring governance checks (Batch 1)', () => {
-  it('passes dashboard + report profiles, 1:1 component bijection (18/18 & 15/15), bounded L2 + protected L3 page inventory, and capability matrix', () => {
+  it('passes dashboard + report profiles, 1:1 component bijection (15/15 & 12/12), bounded L2 + protected L3 page inventory, and capability matrix', () => {
     const result = runFullGovernanceChecks(repoRoot, governanceRoot);
     assert.equal(result.ok, true, result.violations.join('\n'));
     const inventory = JSON.parse(readFileSync(join(governanceRoot, 'pages-inventory.json'), 'utf8'));
@@ -38,8 +38,8 @@ describe('full authoring governance checks (Batch 1)', () => {
     assert.ok(result.summary.protectedAssets >= 40, `Expected >=40 protected core assets, got ${result.summary.protectedAssets}`);
     assert.ok(result.summary.totalCapabilities >= 215);
     assert.equal(result.summary.pilotUncovered, 0);
-    assert.equal(result.summary.dashboardComponents, '18/18');
-    assert.equal(result.summary.reportComponents, '15/15');
+    assert.equal(result.summary.dashboardComponents, '15/15');
+    assert.equal(result.summary.reportComponents, '12/12');
   });
 
   it('rejects missing protected L3 business pages, missing L1 golden examples, or stripped protected flag on L3', () => {
@@ -69,11 +69,11 @@ describe('full authoring governance checks (Batch 1)', () => {
 
   it('Gate A rejects missing or orphan component cards against profile schema enum', () => {
     withTempGovernance((tempDir) => {
-      unlinkSync(join(tempDir, 'dashboard/components/gauge.md'));
+      unlinkSync(join(tempDir, 'dashboard/components/rankingCard.md'));
       writeFileSync(join(tempDir, 'dashboard/components/chart.md'), '# merged\n');
       const result = checkComponentCardBijection(repoRoot, tempDir, 'dashboard');
       assert.ok(
-        result.violations.includes('COMPONENT_CARD_MISSING(dashboard): components/gauge.md'),
+        result.violations.includes('COMPONENT_CARD_MISSING(dashboard): components/rankingCard.md'),
       );
       assert.ok(result.violations.includes('COMPONENT_CARD_EXTRA(dashboard): components/chart.md'));
     });
@@ -84,7 +84,6 @@ describe('full authoring governance checks (Batch 1)', () => {
       unlinkSync(join(tempDir, 'dashboard/examples/golden-dashboard-line-gauge-kv.json'));
       const result = checkComponentL1Coverage(repoRoot, tempDir, 'dashboard');
       assert.ok(result.violations.includes('COMPONENT_L1_UNCOVERED(dashboard): lineChart'));
-      assert.ok(result.violations.includes('COMPONENT_L1_UNCOVERED(dashboard): gauge'));
     });
   });
 

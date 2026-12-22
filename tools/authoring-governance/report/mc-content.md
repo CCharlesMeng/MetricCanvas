@@ -10,7 +10,7 @@
 | :--- | :--- | :--- |
 | **流程（纯步骤）** | `workflows` | `new-report`、`edit-report` |
 | **报告范式** | `patterns` | `business-report`、`comparison-ranking-report` |
-| **组件契约（15 类）** | `components` | `index` 或具体组件名（如 `aiSummary`、`reportHeader`、`metricCard`、`barChart`、`lineChart`、`pieChart`、`table`、`text`） |
+| **组件契约（12 类）** | `components` | `index` 或具体组件名（如 `aiSummary`、`reportHeader`、`metricCard`、`barChart`、`lineChart`、`pieChart`、`table`、`text`） |
 | **横切机制（2 张）** | `specs` | `data-sources`、`formats-and-conditions` |
 | **L1 黄金示例（2 份）** | `examples` | `golden-report-business-overview`、`golden-report-comparison-ranking` |
 | **协议与约束真源** | `protocols` | `invariants`（跨节点约束与错误码根因指引）、`version-policy` |

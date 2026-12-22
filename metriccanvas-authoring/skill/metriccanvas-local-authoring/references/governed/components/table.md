@@ -1,7 +1,7 @@
 # 组件：表格（`table`）
 
 > 职责边界：说明 `table` 选型克制、四态与 `props`；完整字典查 `schemas/components/table`。
-> **克制与四态**：1 行改 `metricCard`/`gauge`/`keyValuePanel`；2~3 类对比/排行优先图/卡（动态台账偶然 1~3 行可留 `table`）；流水走势选图/卡，逐笔流水用 `table`；主表省 `variant`，内嵌 `embedded`，预测矩阵 `forecastMatrix`。
+> **克制与四态**：1 行纯指标改 `metricCard`；2~3 类对比/排行优先图/卡（动态台账偶然 1~3 行或单对象多字段文本档案可留 `table`）；流水走势选图/卡，逐笔流水用 `table`；主表省 `variant`，内嵌 `embedded`，预测矩阵 `forecastMatrix`。
 
 | 能力 | 正确配置 | 常见禁忌 |
 | :--- | :--- | :--- |

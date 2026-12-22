@@ -17,9 +17,9 @@
   - **必读总蓝图**：`patterns/page-assembly.md`（IOC 合同商务 L1 总览 → L2 专题 → L3 代表处下钻 → L4 单项目档案四层体系、全局 `params` + `filters` 五层贯通、4 类容器嵌套与组件搭档）
   - **IOC 四层核心范式**：`ioc-contract-overview`、`ioc-governance-topic-board`、`ioc-rep-office-drilldown`、`ioc-project-detail-profile`
   - **专项与多源表范式**：`multi-metric-table`、`multi-object-table`、`pinned-summary-table`、`detail-table`、`overview-ioc`、`charts-and-filters`、`period-comparison`、`map-and-ranking`、`line-gauge-summary`
-- **100% 纯 DQE 查询黄金示例库（`catalog.json` + `examples/`，共 14 份，零 `inline`，18/18 组件全覆盖）**：
+- **100% 纯 DQE 查询黄金示例库（`catalog.json` + `examples/`，共 14 份，零 `inline`，15/15 组件全覆盖）**：
   - 按业务层级首选克隆：`golden-ioc-contract-business-overview`（L1 总览）、`golden-ioc-governance-efficiency-board`（L2 专题）、`golden-ioc-rep-office-drilldown`（L3 代表处下钻）、`golden-ioc-project-detail-profile`（L4 项目档案）；多源复杂联表优先调 ``scripts/cli.mjs scaffold`` 算子。
-- **组件契约卡（`components/`，1:1 平铺 18 类）**：先查 `components/index.md` 意图路由表，再读 `components/<componentType>.md`。
+- **组件契约卡（`components/`，1:1 平铺 15 类）**：先查 `components/index.md` 意图路由表，再读 `components/<componentType>.md`。
 - **横切机制卡（`specs/`，封顶 4 张）**：`data-sources`、`filters-and-params`、`formats-and-conditions`、`interactions-and-export`。
 - **机器可读协议真源与跨节点约束（`topic: "protocols"`，通过 `data.json` 读取）**：
   - `protocols/invariants`：高频 L2/L3 跨节点约束矩阵与错误码根因指引（组装前自查、报错定位与 `page.dry-run` 联动）；

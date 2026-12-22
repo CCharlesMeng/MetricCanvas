@@ -790,7 +790,7 @@ console.log(JSON.stringify(out));
           key.endsWith('.md') &&
           key !== 'references/governed/components/index.md',
       );
-      expect(componentCards.length).toBe(18);
+      expect(componentCards.length).toBe(15);
       expect(files.has('references/governed/schemas/page-root.json')).toBe(true);
       expect(files.has('references/governed/schemas/components/table.json')).toBe(true);
       expect(files.has('references/governed/schemas/spec.json')).toBe(false);
