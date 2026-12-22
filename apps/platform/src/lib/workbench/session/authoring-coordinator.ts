@@ -452,6 +452,10 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
       throw new Error('工作副本有未保存修改，保留当前页面，请先保存后再应用页面文档。');
     }
     const draft = parsePreviewDraftInput(previewJson);
+    // 同页更新保留基线 ref 走 PUT 更新；页面 id 变化或当前无基线时按新建处理。
+    const samePage =
+      this.state.draft !== null && this.state.draft.pageDocument.id === draft.pageDocument.id;
+    const retainedRef = samePage ? this.state.ref : null;
     this.sync?.dispose();
     this.sync = null;
     this.owner = this.identityKey();
@@ -459,7 +463,7 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     this.unmodifiedPreview = true;
     this.state = {
       ...this.state,
-      ref: null,
+      ref: retainedRef,
       dirty: true,
       save: null,
       sync: null,
