@@ -30,7 +30,6 @@ import {
 // `materializePageDocument` 会在解析接缝把它展开为扁平字段后才成为 `Page`。
 // 领域态类型（`Page`/`DataSources`）继续以 `data-source.ts` 的手写类型为准，
 // 不从这里推导——两者形状本就不同，保持文档态/领域态的分层。
-
 const dataRowZ = z.record(z.string(), fieldValueZ);
 
 export const inlineSourceZ = z

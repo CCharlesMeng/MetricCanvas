@@ -1690,3 +1690,52 @@ test('full project selection covers new configs and uses the actual staging tree
   assert.throws(() => parseArgs(['--projects', '--head', 'HEAD']));
   assert.throws(() => parseArgs(['--projects', '--project', normal]));
 });
+
+test('v33 条件子表达式上限、悬空行注释、块注释符号间距与判空可选链', () => {
+  const ifSource = [
+    'if (a && b && c) { run(); }',
+    'if ((!a && !b) || c || !d) { run(); }',
+  ].join('\n');
+  assert.deepEqual(
+    review(ifSource, 'if-condition-expressions').map((r) => [r.line, r.detail]),
+    [[2, '4']],
+  );
+
+  const commentSource = [
+    '// file header',
+    '',
+    'const first = 1;',
+    '// section note',
+    '',
+    'const second = 2;',
+    '// ---- divider ----',
+    '',
+    'const third = 3;',
+    '// attached note',
+    'const fourth = 4;',
+  ].join('\n');
+  assert.deepEqual(
+    review(commentSource, 'detached-comment').map((r) => r.line),
+    [4],
+  );
+
+  const blockSpaceSource = [
+    'const a = /*#__PURE__*/ make();',
+    'const b = /* @__PURE__ */ make();',
+    '/** docs */',
+    '/*! keep */',
+  ].join('\n');
+  assert.deepEqual(
+    review(blockSpaceSource, 'comment-space').map((r) => r.line),
+    [1],
+  );
+
+  const optionalSource = [
+    'const x = obj !== undefined && obj[key] !== undefined;',
+    'const y = obj?.[key] !== undefined;',
+  ].join('\n');
+  assert.deepEqual(
+    review(optionalSource, 'optional-access').map((r) => r.line),
+    [1],
+  );
+});

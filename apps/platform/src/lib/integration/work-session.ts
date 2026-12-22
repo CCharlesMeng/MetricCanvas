@@ -102,7 +102,8 @@ function migrateStoredTask(
   const legacyKey = legacyPageTaskKey(route);
   const matchesCurrent = nextKey !== null && task.key === nextKey;
   const matchesLegacy = legacyKey !== null && task.key === legacyKey;
-  if ((!matchesCurrent && !matchesLegacy) || route.newTask || !nextKey) {
+  const matchesKey = matchesCurrent || matchesLegacy;
+  if (!matchesKey || route.newTask || !nextKey) {
     throw Error();
   }
   url.searchParams.delete('info');

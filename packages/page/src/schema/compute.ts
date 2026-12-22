@@ -4,7 +4,6 @@ import { idZ, fieldNameZ } from './primitives';
 
 // 受控计算阶段的封闭具名算子(ADR-0046)。
 // 参数只有字段引用与封闭枚举——没有可求值的字符串,没有通用运算。
-
 const rowKindMarkZ = z
   .object({
     field: fieldNameZ,

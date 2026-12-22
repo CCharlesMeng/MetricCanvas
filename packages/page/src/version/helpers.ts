@@ -29,7 +29,7 @@ export function record(value: unknown): Json | undefined {
 
 export function has(value: unknown, key: string): boolean {
   const obj = record(value);
-  return obj !== undefined && obj[key] !== undefined;
+  return obj?.[key] !== undefined;
 }
 
 export function arrayValue(value: unknown): readonly unknown[] | undefined {

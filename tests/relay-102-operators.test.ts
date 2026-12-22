@@ -1052,7 +1052,7 @@ function dryRunValidate(
 }
 
 describe('L2/L3 容错归一与 page.dry-run 写入前预检算子', (): void => {
-  it('dataSource.build 与 page.normalize 自动消除 mtime 固定时间冲突并包装标量 filter.default', (): void => {
+  it('dataSource.build 自动消除 mtime 固定时间冲突', (): void => {
     const built = runGovernanceOperation('dataSource.build', {
       dataSourceId: 'mtime-kpi',
       dsl: {
@@ -1078,7 +1078,9 @@ describe('L2/L3 容错归一与 page.dry-run 写入前预检算子', (): void =>
         (a): boolean => a.code === 'PERIOD_FILTER_FIXED_TIME_STRIPPED',
       ),
     ).toBe(true);
+  });
 
+  it('page.normalize 自动消除 mtime 固定时间冲突并包装标量 filter.default', (): void => {
     const dirtyPage = {
       schemaVersion: versionPolicy.current,
       id: 'mtime-and-scalar-default',
@@ -1178,18 +1180,8 @@ describe('L2/L3 容错归一与 page.dry-run 写入前预检算子', (): void =>
     });
   });
 
-  it('page.dry-run 离线预演 RFC 6902 patch、合并校验与 Lint、核验地图样本行并阻止原型污染', (): void => {
-    for (const profile of ['dashboard', 'report'] as const) {
-      for (const vector of dryRunSelfTests(profile)) {
-        const res = runPageDryRun(vector.input, { profile, validateDocument: dryRunValidate });
-        expect(res.status).toBe(vector.expectedStatus);
-        if (vector.expectedDiagnostic) {
-          expect(res.diagnostics.map((d): unknown => d.code)).toContain(vector.expectedDiagnostic);
-        }
-      }
-    }
-
-    const baseMapPage = {
+  function createDryRunMapPage(): Record<string, unknown> {
+    return {
       schemaVersion: versionPolicy.current,
       id: 'dry-run-map-test',
       layout: 'dashboard',
@@ -1228,9 +1220,20 @@ describe('L2/L3 容错归一与 page.dry-run 写入前预检算子', (): void =>
         },
       ],
     };
-    const snapshot = structuredClone(baseMapPage);
+  }
 
-    // 1. Prototype pollution path must be rejected
+  it('page.dry-run 通过内置自检并阻止原型污染 patch', (): void => {
+    for (const profile of ['dashboard', 'report'] as const) {
+      for (const vector of dryRunSelfTests(profile)) {
+        const res = runPageDryRun(vector.input, { profile, validateDocument: dryRunValidate });
+        expect(res.status).toBe(vector.expectedStatus);
+        if (vector.expectedDiagnostic) {
+          expect(res.diagnostics.map((d): unknown => d.code)).toContain(vector.expectedDiagnostic);
+        }
+      }
+    }
+
+    const baseMapPage = createDryRunMapPage();
     const protoRes = runPageDryRun(
       {
         document: baseMapPage,
@@ -1240,8 +1243,13 @@ describe('L2/L3 容错归一与 page.dry-run 写入前预检算子', (): void =>
     );
     expect(protoRes.status).toBe('error');
     expect(protoRes.diagnostics[0]?.code).toBe('PATCH_APPLY_FAILED');
+  });
 
-    // 2. Patch + sampleRowsBySource with mismatched region-dept names -> MAP_REGION_UNRESOLVED
+  it('page.dry-run 离线预演 RFC 6902 patch、合并校验与 Lint 并核验地图样本行', (): void => {
+    const baseMapPage = createDryRunMapPage();
+    const snapshot = structuredClone(baseMapPage);
+
+    // 1. Patch + sampleRowsBySource with mismatched region-dept names -> MAP_REGION_UNRESOLVED
     const mismatchRes = runPageDryRun(
       {
         document: baseMapPage,
@@ -1281,7 +1289,7 @@ describe('L2/L3 容错归一与 page.dry-run 写入前预检算子', (): void =>
     ]);
     expect(Array.isArray(mismatchRes.data.normalizedAdjustments)).toBe(true);
 
-    // 3. Full-match sample rows -> clean ok
+    // 2. Full-match sample rows -> clean ok
     const matchedRes = runPageDryRun(
       {
         document: baseMapPage,

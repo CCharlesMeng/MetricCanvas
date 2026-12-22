@@ -47,8 +47,8 @@ function developmentServer(
         ? createCloudIocDevProxy(cloudIoc)
         : { target: 'https://ioc.cloudbu.huawei.com', changeOrigin: true }),
       secure: false,
-      configure(proxy): void {
-        proxy.on('proxyReq', (proxyReq): void => {
+      configure(proxyServer): void {
+        proxyServer.on('proxyReq', (proxyReq): void => {
           console.info('[platform proxy]', proxyReq.method, proxyReq.path.split('?')[0], {
             cftk: proxyReq.hasHeader('cftk'),
             cookie: proxyReq.hasHeader('cookie'),

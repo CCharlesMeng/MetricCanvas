@@ -24,6 +24,7 @@ export const CONVENTIONS = {
   'path-case': 'G.NAM.07 已纳入源码的路径仅大小写不同，核实跨平台引用',
   'trailing-comment': 'G.CMT.01 复核行尾说明的归属和位置',
   'detached-doc': 'G.CMT.01 文档注释与声明之间存在空行，复核说明对象',
+  'detached-comment': 'G.CMT.01 注释块与紧随代码之间存在空行，消除空行或转为块内说明',
   'import-group': 'P.10 核实内置、外部、内部导入分组及初始化依赖',
   'namespace-declaration': 'G.MDL.02-TS 核实命名空间能否改为模块，保留环境声明',
 };
@@ -277,12 +278,50 @@ export function createConventions(ctx) {
   };
 }
 
+function isLineCommentDirectiveOrDivider(body) {
+  return (
+    /^\s*(?:biome-ignore|eslint-|prettier-ignore|[#@/]|region\b|endregion\b|istanbul\b|v8\b|SPDX-)/.test(
+      body,
+    ) || /^\s*[-=*~]{3,}/.test(body)
+  );
+}
+
+function checkDetachedLineComment(at, end, body, ctx) {
+  if (!body.trim() || isLineCommentDirectiveOrDivider(body)) {
+    return;
+  }
+  const first = ctx.ast.statements[0];
+  if (!first || at < first.getStart(ctx.ast)) {
+    return;
+  }
+  const lineEnd = ctx.line(end);
+  const nextLineStart = ctx.starts[lineEnd + 1];
+  if (nextLineStart === undefined) {
+    return;
+  }
+  const nextLineEnd = ctx.starts[lineEnd + 2] ?? ctx.text.length;
+  const nextLine = ctx.text.slice(nextLineStart, nextLineEnd).trim();
+  if (nextLine.startsWith('//')) {
+    return;
+  }
+  const next = ts.skipTrivia(ctx.text, end);
+  const hasBlankGap =
+    ctx.line(next) > lineEnd + 1 && !ctx.text.slice(end, next).trim();
+  if (next < ctx.text.length && ctx.text[next] !== '}' && hasBlankGap) {
+    ctx.report('detached-comment', at);
+  }
+}
+
 export function commentPosition(match, body, ctx) {
   const at = match.index;
   fileNotice(at, body, ctx);
   const prefix = ctx.text.slice(ctx.starts[ctx.line(at)], at);
   if (match[0].startsWith('//')) {
-    if (!prefix.trim() || !body.trim()) {
+    if (!prefix.trim()) {
+      checkDetachedLineComment(at, at + match[0].length, body, ctx);
+      return;
+    }
+    if (!body.trim()) {
       return;
     }
     if (

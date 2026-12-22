@@ -290,12 +290,10 @@ function collectPeriodFilterIds(doc: Record<string, unknown>): Set<string> {
   const ids = new Set<string>();
   if (Array.isArray(doc.filters)) {
     for (const item of doc.filters as readonly unknown[]) {
-      if (
-        isRecord(item) &&
-        typeof item.id === 'string' &&
-        item.type === 'timeRange' &&
-        item.display === 'period'
-      ) {
+      if (!isRecord(item) || typeof item.id !== 'string') {
+        continue;
+      }
+      if (item.type === 'timeRange' && item.display === 'period') {
         ids.add(item.id);
       }
     }

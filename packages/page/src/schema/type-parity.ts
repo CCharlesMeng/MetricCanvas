@@ -39,7 +39,6 @@ import type { filterDeclarationZ } from './filter';
 //
 // Checked by `tsc --noEmit` during `pnpm --filter @metriccanvas/page check`.
 // Zero runtime code is emitted; any field drift in either direction breaks typecheck.
-
 type AssertTrue<T extends true> = T;
 
 type AssertMutualAssignable<A, B> = [A] extends [B]

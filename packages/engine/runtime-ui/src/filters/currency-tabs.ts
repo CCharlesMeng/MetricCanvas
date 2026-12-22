@@ -22,8 +22,8 @@ export function isCurrencyOptionSet(options: readonly CurrencyTabOptionInput[]):
 }
 
 export function isCurrencyTabsMode(
-  display: 'select' | 'tabs' | 'tree' | 'search' | undefined,
   options: readonly CurrencyTabOptionInput[],
+  display?: 'select' | 'tabs' | 'tree' | 'search',
 ): boolean {
   return display === 'tabs' && isCurrencyOptionSet(options);
 }

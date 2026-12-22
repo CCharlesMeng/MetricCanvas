@@ -1,6 +1,6 @@
 # R10 编码规范（增量与全量检查）
 
-规则集 `r10-v32` 适用于 JS、TS、JSX、TSX、Svelte 组件的实例脚本、模块脚本与模板表达式、工程脚本（`tools/`、根目录配置）及测试。本地 lint 比较工作树与 HEAD，常规 CI 比较候选与本次变更基线，两者只拦截新增的硬规则命中。CI full 的 types 作业使用固定提交执行全量硬规则检查，不抵扣基线。提示仅供检视。
+规则集 `r10-v33` 适用于 JS、TS、JSX、TSX、Svelte 组件的实例脚本、模块脚本与模板表达式、工程脚本（`tools/`、根目录配置）及测试。本地 lint 比较工作树与 HEAD，常规 CI 比较候选与本次变更基线，两者只拦截新增的硬规则命中。CI full 的 types 作业使用固定提交执行全量硬规则检查，不抵扣基线。提示仅供检视。
 
 ## 命令
 
@@ -366,6 +366,17 @@ G.EDV.04 项目提示 `dynamic-regexp` 仅定位标准库 `RegExp` 调用或构�
 - `componentImports` 为实际解析到转换文件的导入边，含间接依赖。已转换组件的项目不能靠环境通配声明放行缺失组件。仅通过声明或未进入组件转换的引用另列 `declarationImports`，不能据此认定组件实现已检。临时构建输入覆盖了源配置的 include 时，仅补入源配置显式列出的外部 `assets.d.ts`，在 `assetDeclarations` 登记。含组件的项目同时核对相对路径的 SVG 和 SVG 内联资源是否存在。
 - `generatedContext` 只接受本工作树登记的 PDF 捕获包或逐字节一致的正式打包副本。检查器执行 `build-report-pdf.mjs --check`，解析原文件，核实声明及绑定，再把真实导出类型作为启用检查的声明与消费者一起编译。校验失败、未登记文件和其他禁用检查的实现不能按此处理。`unchecked: "bundled-js"` 表示第三方打包实现未做 TypeScript 语义检视，保留生成同步与真实导出行为复核的责任。
 - 成功转换的输入、导入边和被检根是不同分母。按每份配置的 `roots` 统计完成检视的文件，核实 `excludedRoots` 与 `unresolved`。跨配置先剔除打包副本，再按原路径去重。单个项目通过不证明运行行为、每个模板节点都有独立提示或未声明的源文件已受检。
+
+## v33 条件复杂度、悬空注释与可选/返回类型补齐
+
+本轮补齐日常编码规范与外部静态扫描之间的 6 项规则盲区，均作为提示纳入既有 Git 增量与 `--project` 检视：
+
+- **Git · G.EXP.07 `if-condition-expressions`**：`if` 条件由 `&&` / `||` 连接的顶层逻辑子表达式超过 3 个时提示，建议提取具名布尔变量或拆分支，提升可读性。
+- **Git · G.CMT.01 `detached-comment`**：在已有 `detached-doc`（仅查 `/** ... */`）之外，补查首个语句之后的独立 `//` 注释块与紧随代码之间的空行；保留文件头注释、指令注释（`biome-ignore` / `@ts-` / `SPDX-` 等）及 `// ----` 分区线。
+- **Git · G.CMT.02 `comment-space`**：块注释 `/*...*/` 除 `/**`、`/*!`、`/*/` 外，`/*` 后紧跟任意非空白字符（如 `/*#__PURE__*/`）均提示补空格（纯函数标记优先写作 `/* @__PURE__ */`）。
+- **Git · G.AST.03-TS `optional-access`**：在原有 `a && a.b` 之外，补查 `obj !== undefined && obj[key]`、`obj !== null && obj.prop` 等显式判空后读取同一对象成员（含与 `undefined`/`null` 比较）的写法，提示优先使用可选链 `?.`。
+- **项目 · G.TYP.06-TS `optional-undefined`**：除已带 `?` 且含 `undefined` 的声明外，补查不带 `?` 却在类型标注中直接写 `T | undefined` 的形参与成员（detail 记为 `missing-question`），提示改用可选符号 `?`（必要时调整形参顺序）。
+- **项目 · G.CLS.01-TS `return-this`**：除单语句 `return this;` 外，补查多分支类实例方法中返回 `this` 且显式返回类型直接写所属类名（如 `ClassName | null`）的场景，提示改用 `this` 类型（如 `this | null`）。
 
 ## Git 比较口径
 

@@ -41,8 +41,8 @@ function descriptor(inputSchema: JsonRecord): {
 }
 
 export const MULTISLOT_OPERATIONS = {
-  'page.compose.v2': /*#__PURE__*/ descriptor(COMPOSE_V2_INPUT_SCHEMA),
-  'page.edit.v2': /*#__PURE__*/ descriptor(EDIT_V2_INPUT_SCHEMA),
+  'page.compose.v2': /* @__PURE__ */ descriptor(COMPOSE_V2_INPUT_SCHEMA),
+  'page.edit.v2': /* @__PURE__ */ descriptor(EDIT_V2_INPUT_SCHEMA),
 };
 
 export type MultislotOperationName = keyof typeof MULTISLOT_OPERATIONS;

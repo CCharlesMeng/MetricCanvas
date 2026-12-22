@@ -453,8 +453,8 @@ function hasPlainPeriodTimeBinding(filterBindings?: Record<string, unknown>): bo
 
 function alignDslTimeForPeriodBinding(
   dsl: Record<string, unknown>,
-  filterBindings: Record<string, unknown> | undefined,
   adjustments: PageAdjustment[],
+  filterBindings?: Record<string, unknown>,
 ): void {
   if (!hasPlainPeriodTimeBinding(filterBindings)) {
     return;
@@ -570,7 +570,7 @@ export function buildDashboardDataSource(input: DataSourceBuildInput): DataSourc
     { paginationMode, pageSize: input.pageSize, requestedScope: input.resultScope },
     adjustments,
   );
-  alignDslTimeForPeriodBinding(dsl, input.filterBindings, adjustments);
+  alignDslTimeForPeriodBinding(dsl, adjustments, input.filterBindings);
   const dataSource = assembleQueryDataSource(dsl, fields, input, resultScope);
 
   const rawValidationErrors = validateConstructedSource(input.dataSourceId, dataSource, {

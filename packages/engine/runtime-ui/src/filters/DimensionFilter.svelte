@@ -147,7 +147,7 @@
   });
 
   const pageStatus = $derived(pages.error && !hasRows ? ui.candidatesLoadFailed : undefined);
-  const currencyTabs = $derived(isCurrencyTabsMode(display, options));
+  const currencyTabs = $derived(isCurrencyTabsMode(options, display));
 </script>
 <div class="filter" class:currency-tabs={currencyTabs} data-currency-tabs={currencyTabs ? 'true' : undefined}>
   {#if label}<span class="label">{label}</span>{/if}

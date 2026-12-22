@@ -668,7 +668,7 @@ function buildToolsGuide(profile: AuthoringProfile, interfaceVersion: string): s
 }
 
 function compactMarkdownJsonFences(text: string): string {
-  return text.replace(/```json\n([\s\S]*?)```/g, (full: string, body: string): string => {
+  return text.replace(/```json\n(?<body>[\s\S]*?)```/g, (full: string, body: string): string => {
     try {
       const parsed: unknown = JSON.parse(body);
       return `\`\`\`json\n${JSON.stringify(parsed)}\n\`\`\``;
@@ -683,10 +683,10 @@ function compactExportedMarkdown(text: string): string {
     stripDocSnippetAnnotations(text)
       .replace(/^<!-- AUTO-GENERATED-SCHEMA-REF:(?:START|END) -->\n?/gm, '')
       .replace(
-        /> 由 `deriveProfileAuthoringSchema`（`[^`]+` 档位）自动派生；完整嵌套定义见 `content\.read\(topic="schemas", key="([^"]+)"\)`。/g,
-        '> 见`schemas/$1`',
+        /> 由 `deriveProfileAuthoringSchema`（`[^`]+` 档位）自动派生；完整嵌套定义见 `content\.read\(topic="schemas", key="(?<key>[^"]+)"\)`。/g,
+        '> 见`schemas/$<key>`',
       )
-      .replace(/其余 (\d+) 项见对应 `schemas\/components\/\*` 分片/g, '余$1项见schemas')
+      .replace(/其余 (?<count>\d+) 项见对应 `schemas\/components\/\*` 分片/g, '余$<count>项见schemas')
       .replaceAll('（共 58 项，全表见 specs/formats-and-conditions 或 schemas/shared）', '(58项,见schemas/shared)')
       .replaceAll('FieldBinding (string \\| { field, format?, ... })', 'FieldBinding')
       .replaceAll('TextValue (string \\| ref)', 'TextValue')
@@ -695,7 +695,7 @@ function compactExportedMarkdown(text: string): string {
       .replaceAll('### 高频嵌套结构', '### 嵌套结构')
       .replaceAll('### 最小合法组件 JSON 片段', '### 最小片段')
       .replaceAll('| 属性 | 必填 | 类型与合法枚举 |', '|属性|必填|类型|')
-      .replace(/^(\|[^\n]*)$/gm, (line: string): string =>
+      .replace(/^\|[^\n]*$/gm, (line: string): string =>
         line.replaceAll('object { ', '{').replaceAll(' }', '}').replaceAll(' \\| ', '\\|'),
       )
       .replace(/[ \t]*\|[ \t]*/g, '|')
