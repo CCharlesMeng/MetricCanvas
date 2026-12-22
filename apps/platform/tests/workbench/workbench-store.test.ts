@@ -177,6 +177,18 @@ describe('WorkbenchStore 响应式状态与派生投影', (): void => {
     expect(store.chatCollapsed).toBe(false);
     expect(store.inspectorCollapsed).toBe(true);
 
+    store.openInspectorPanel();
+    expect(store.inspectorCollapsed).toBe(false);
+    store.toggleInspectorPanel();
+    expect(store.inspectorCollapsed).toBe(true);
+
+    store.workbenchElement = { clientWidth: 640 } as unknown as HTMLDivElement;
+    store.openInspectorPanel();
+    expect(store.mobilePanel).toBe('inspector');
+    expect(store.inspectorCollapsed).toBe(true);
+    store.workbenchElement = undefined;
+    store.closeMobilePanel();
+
     expect(store.mobilePanel).toBeNull();
     store.toggleMobilePanel('chat');
     expect(store.mobilePanel).toBe('chat');
@@ -236,11 +248,29 @@ describe('workbench-actions 直接读写 WorkbenchStore', (): void => {
     expect(store.editError).toBe('模拟改写失败');
 
     const target = requireFixtureValue(store.pageModel, '当前页面模型').components[0];
+    expect(store.inspectorCollapsed).toBe(true);
+    store.previewOpen = true;
+    dispatchWorkbenchAuthoringIntent(store, {
+      type: 'select_component',
+      locator: { sectionId: 'main', componentId: target.componentId },
+    });
+    expect(store.inspectorCollapsed).toBe(true);
+
+    store.previewOpen = false;
     dispatchWorkbenchAuthoringIntent(store, {
       type: 'select_component',
       locator: { sectionId: 'main', componentId: target.componentId },
     });
     expect(store.selectedComponent?.componentId).toBe(target.componentId);
+    expect(store.inspectorCollapsed).toBe(false);
+
+    store.toggleInspectorPanel();
+    expect(store.inspectorCollapsed).toBe(true);
+    dispatchWorkbenchAuthoringIntent(store, {
+      type: 'select_component',
+      locator: { sectionId: 'main', componentId: target.componentId },
+    });
+    expect(store.inspectorCollapsed).toBe(false);
 
     dispatchWorkbenchAuthoringIntent(store, {
       type: 'edit_component',

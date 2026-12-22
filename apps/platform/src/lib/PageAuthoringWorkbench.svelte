@@ -41,7 +41,7 @@
     mountWorkbenchSession,
   } from './workbench/mount-workbench';
   import { getWorkbenchConfirmations } from './workbench/workbench-confirmations.svelte';
-  import { WorkbenchStore } from './workbench/workbench-store.svelte';
+  import { isNarrowWorkbenchWidth, WorkbenchStore } from './workbench/workbench-store.svelte';
 
   const services = usePlatformServices();
   const { pageAuthoringPort, pageSavePort } = services;
@@ -202,7 +202,7 @@
     }
   }
   function isNarrowViewport(): boolean {
-    return (store.workbenchElement?.clientWidth ?? 1200) <= 760;
+    return isNarrowWorkbenchWidth(store.workbenchElement?.clientWidth);
   }
   function handleToggleChatPanel(): void {
     if (isNarrowViewport()) {
@@ -483,23 +483,37 @@
   .chat-resizer {
     position: absolute;
     top: 0;
-    right: -3px;
+    right: -8px;
     bottom: 0;
-    width: 6px;
+    width: 16px;
     padding: 0;
     border: 0;
     background: transparent;
-    z-index: 10;
+    z-index: 23;
     cursor: col-resize;
     touch-action: none;
+  }
+  .chat-resizer::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 4px;
+    height: 36px;
+    border-radius: 999px;
+    background: var(--border, #dbdbdb);
+    transform: translate(-50%, -50%);
+    opacity: 0.85;
+    transition: background 0.15s ease, height 0.15s ease, opacity 0.15s ease;
   }
   .chat-resizer::after {
     content: '';
     position: absolute;
     top: 0;
     bottom: 0;
-    left: 2px;
+    left: 50%;
     width: 2px;
+    transform: translateX(-50%);
     background: transparent;
     transition: background 0.15s ease;
   }
@@ -507,6 +521,13 @@
   .chat-resizer:focus-visible::after,
   .workbench.resizing-chat .chat-resizer::after {
     background: var(--info, #1476ff);
+  }
+  .chat-resizer:hover::before,
+  .chat-resizer:focus-visible::before,
+  .workbench.resizing-chat .chat-resizer::before {
+    height: 48px;
+    background: var(--info, #1476ff);
+    opacity: 1;
   }
   .chat-resizer:focus-visible {
     outline: none;

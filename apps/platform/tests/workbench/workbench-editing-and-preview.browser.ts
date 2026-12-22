@@ -220,12 +220,29 @@ test('table column editor updates header label, width, alignment, fixed side and
     `/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`,
   );
   await expect(page.locator('.metric-canvas .authoring-toolbar')).toHaveCount(0);
+  await expect(page.getByLabel('检查器')).toBeHidden();
+  const chatResizer = page.getByTestId('chat-resizer');
+  const resizerBox = await chatResizer.boundingBox();
+  expect(resizerBox?.width ?? 0).toBeGreaterThanOrEqual(14);
+  const chatBeforeBox = await page.getByLabel('分析会话').boundingBox();
+  if (resizerBox && chatBeforeBox) {
+    await page.mouse.move(resizerBox.x + resizerBox.width / 2, resizerBox.y + resizerBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(resizerBox.x + resizerBox.width / 2 + 60, resizerBox.y + resizerBox.height / 2);
+    await page.mouse.up();
+    const chatAfterBox = await page.getByLabel('分析会话').boundingBox();
+    expect(chatAfterBox?.width ?? 0).toBeGreaterThan(chatBeforeBox.width + 40);
+    await chatResizer.dblclick();
+  }
   const headerCell = page.locator('article[data-component-id="page-header"]');
   const headerFilter = headerCell.getByRole('checkbox', { name: '显示环比变化列' });
   await expect(headerFilter).toBeChecked();
   await headerFilter.click();
   await expect(headerFilter).not.toBeChecked();
   await expect(headerCell).toHaveClass(/authoring-selected/);
+  await expect(page.getByLabel('检查器')).toBeVisible();
+  await page.getByRole('button', { name: '收起配置栏', exact: true }).click();
+  await expect(page.getByLabel('检查器')).toBeHidden();
   await expect(
     page
       .getByRole('group', { name: '组件操作 page-header', exact: true })
@@ -242,8 +259,7 @@ test('table column editor updates header label, width, alignment, fixed side and
   await sortToggle.click();
   await expect(oppTableCell).toHaveClass(/authoring-selected/);
   await expect(oppTableCell.locator('.sort-state')).toBeVisible();
-
-  await page.getByRole('button', { name: '展开配置栏', exact: true }).click();
+  await expect(page.getByLabel('检查器')).toBeVisible();
   await page.getByRole('tab', { name: '数据', exact: true }).click();
 
   const columnList = page.getByRole('listbox', { name: '表格列列表', exact: true });
@@ -403,7 +419,7 @@ async function openDataConfiguration(page: Page): Promise<Locator> {
     `/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`,
   );
   await page.locator('article[data-component-id="opp-table"] button.sort-toggle').first().click();
-  await page.getByRole('button', { name: '展开配置栏', exact: true }).click();
+  await expect(page.getByLabel('检查器')).toBeVisible();
   await page.getByRole('tab', { name: '数据', exact: true }).click();
   await page.getByRole('button', { name: '配置数据', exact: true }).click();
   return page.getByTestId('data-source-studio');
