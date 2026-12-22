@@ -4,7 +4,7 @@
   "layout": "dashboard",
   "meta": {
     "title": "黄金示例：IOC 合同履约与商审闭环趋势（DQE 查询 + 双轴折线图 + 进度环指标卡 + 横排多指标卡 + 字段文本）",
-    "description": "基于 IOC 合同履约与商审闭环场景演示纯 DQE 查询驱动的双轴平滑面积折线图 lineChart、带进度环的 primaryDetail 指标卡、三指标横排内部分割 compactStrip 指标卡与动态字段文本 fieldText。"
+    "description": "合同履约双轴折线趋势、多系列分组折线与进度指标卡。"
   },
   "filters": [
     {
@@ -61,10 +61,7 @@
                   "完成申请的销售合同数量",
                   "销售合同决策代表处闭环率"
                 ],
-                "filter": {
-                  "dims": [],
-                  "metrics": []
-                },
+                "filter": {},
                 "order": {
                   "order_by_field": "账期(month)",
                   "type": "asc"
@@ -138,11 +135,8 @@
                 "filter": {
                   "time": {
                     "is_aggregate": 1
-                  },
-                  "dims": [],
-                  "metrics": []
-                },
-                "order": {}
+                  }
+                }
               }
             ]
           }
@@ -193,11 +187,8 @@
                 "filter": {
                   "time": {
                     "is_aggregate": 0
-                  },
-                  "dims": [],
-                  "metrics": []
-                },
-                "order": {}
+                  }
+                }
               }
             ]
           }

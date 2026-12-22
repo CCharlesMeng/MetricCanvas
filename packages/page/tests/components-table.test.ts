@@ -422,9 +422,10 @@ describe('table-linter', (): void => {
         'tools/authoring-governance/dashboard/examples/golden-multi-metric-paged-join.json',
       );
       const sections = doc.sections as Array<{
-        components: Array<{ props: Record<string, unknown> }>;
+        components: Array<{ type?: string; props: Record<string, unknown> }>;
       }>;
-      sections[0].components[1].props.defaultSort = [{ field: 'contract-code', direction: 'desc' }];
+      const table = sections.flatMap((s) => s.components).find((c) => c.type === 'table')!;
+      table.props.defaultSort = [{ field: 'contract-code', direction: 'desc' }];
 
       const report = lintPageTables(doc);
       expect(report.ok).toBe(false);
@@ -581,9 +582,9 @@ describe('table-linter', (): void => {
         'tools/authoring-governance/dashboard/examples/golden-dashboard-detail-table.json',
       );
       const sections = doc.sections as Array<{
-        components: Array<{ props: Record<string, unknown> }>;
+        components: Array<{ type?: string; props: Record<string, unknown> }>;
       }>;
-      const tableProps = sections[0].components[1].props;
+      const tableProps = sections.flatMap((s) => s.components).find((c) => c.type === 'table')!.props;
       tableProps.rowExpansion = {
         mode: 'single',
         data: { type: 'recordList', field: 'stage' },

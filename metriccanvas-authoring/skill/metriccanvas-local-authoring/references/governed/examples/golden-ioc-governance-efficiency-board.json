@@ -4,7 +4,7 @@
   "layout": "dashboard",
   "meta": {
     "title": "行权效率与商审治理专题看板",
-    "description": "L2 行权效率与商审治理专题页：IOC 标准页头（重点国代开关、统计期间、三级区域树、动态多选客户分类与数据截止标签）、两级表头代表处行权汇总表（含搜索、导出、状态徽标与居中月度趋势弹窗），以及内嵌站点与口径双筛选的 queryModes 双轴柱线图（含 2 天达标红线）。"
+    "description": "L2 行权治理专题：分组表头居中弹窗与卡内queryModes双轴红线图。"
   },
   "filters": [
     {
@@ -74,11 +74,7 @@
                   "public-cloud-na-level"
                 ],
                 "output_metrics": [],
-                "filter": {
-                  "dims": [],
-                  "metrics": []
-                },
-                "order": {}
+                "filter": {}
               }
             ]
           }
@@ -179,9 +175,7 @@
                 "filter": {
                   "time": {
                     "is_aggregate": 1
-                  },
-                  "dims": [],
-                  "metrics": []
+                  }
                 },
                 "order": {
                   "order_by_field": "商审SDT平均决策时长",
@@ -248,10 +242,7 @@
                   "商审SDT平均决策时长",
                   "合同平均决策时长"
                 ],
-                "filter": {
-                  "dims": [],
-                  "metrics": []
-                },
+                "filter": {},
                 "order": {
                   "order_by_field": "账期(month)",
                   "type": "asc"
@@ -333,9 +324,7 @@
                       "filter": {
                         "time": {
                           "is_aggregate": 1
-                        },
-                        "dims": [],
-                        "metrics": []
+                        }
                       },
                       "order": {
                         "order_by_field": "商务单量",
@@ -385,9 +374,7 @@
                       "filter": {
                         "time": {
                           "is_aggregate": 1
-                        },
-                        "dims": [],
-                        "metrics": []
+                        }
                       },
                       "order": {
                         "order_by_field": "合同单量",

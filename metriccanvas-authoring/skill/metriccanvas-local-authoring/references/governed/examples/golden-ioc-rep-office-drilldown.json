@@ -4,7 +4,7 @@
   "layout": "dashboard",
   "meta": {
     "title": "代表处经营穿透与机会点下钻",
-    "description": "L3 代表处下钻多页签穿透页：代表处 URL 维度参数与页头自动返回、4 张指标卡联动切换页签与表头筛选（selectTab + filterTable）、plain 容器 tabContainer 内承载执行率环图与横向柱图、可搜索筛选导出的客户明细表及机会点父子行动态展开查询。"
+    "description": "L3 代表处下钻：URL参数、卡片切Tab、环图与父子展开表。"
   },
   "params": {
     "query": {
@@ -34,7 +34,7 @@
       }
     },
     {
-      "id": "customer-category",
+      "id": "cust-cat",
       "type": "dimension",
       "dimension": "customerCategory",
       "label": "客户分类",
@@ -55,70 +55,60 @@
           "value": "战略NA"
         },
         {
-          "label": "核心NA",
-          "value": "核心NA"
-        },
-        {
           "label": "价值商业",
           "value": "价值商业"
         }
       ]
     },
     {
-      "id": "row-opp-code",
+      "id": "opp-code",
       "type": "dimension",
       "dimension": "opportunity_code",
-      "label": "机会点编码",
+      "label": "机会点",
       "visible": false
     }
   ],
   "dataSources": {
-    "rep-kpi-summary": {
+    "kpi": {
       "fields": {
-        "framework-rate": {
+        "fw": {
           "type": "number",
           "role": "measure",
-          "label": "框架执行率",
           "defaultFormat": "percent-1",
           "queryField": "框架执行率"
         },
-        "framework-rate-yoy": {
+        "fw-yoy": {
           "type": "number",
           "role": "measure",
-          "label": "框架执行率同比",
           "defaultFormat": "points-1-signed",
-          "queryField": "框架执行率同比变化"
+          "queryField": "执行率同比"
         },
-        "signed-amount": {
+        "amt": {
           "type": "money",
           "role": "measure",
           "currency": "CNY",
-          "label": "累计签约金额",
           "defaultFormat": "cny-adaptive",
-          "queryField": "净付费金额_CNY"
+          "queryField": "签约额"
         },
-        "signed-amount-yoy": {
+        "amt-yoy": {
           "type": "number",
           "role": "measure",
-          "label": "签约金额同比",
           "defaultFormat": "percent-adaptive-signed",
-          "queryField": "签约同比增速"
+          "queryField": "签约同比"
         },
-        "vip-customer-count": {
+        "vip": {
           "type": "number",
           "role": "measure",
           "unit": "家",
-          "label": "卓越NA活跃客户",
           "defaultFormat": "number-grouped",
           "queryField": "卓越NA客户数"
         },
-        "active-opp-count": {
+        "opp": {
           "type": "number",
           "role": "measure",
           "unit": "个",
-          "label": "在跟重点机会点",
           "defaultFormat": "number-grouped",
-          "queryField": "在跟重点机会点数"
+          "queryField": "重点机会点数"
         }
       },
       "source": {
@@ -130,7 +120,7 @@
             "mtime": {
               "target": "time"
             },
-            "customer-category": {
+            "cust-cat": {
               "target": "dimension",
               "queryField": "客户分类"
             }
@@ -147,49 +137,43 @@
                 "output_dims": [],
                 "output_metrics": [
                   "框架执行率",
-                  "框架执行率同比变化",
-                  "净付费金额_CNY",
-                  "签约同比增速",
+                  "执行率同比",
+                  "签约额",
+                  "签约同比",
                   "卓越NA客户数",
-                  "在跟重点机会点数"
+                  "重点机会点数"
                 ],
                 "filter": {
                   "time": {
                     "is_aggregate": 1
-                  },
-                  "dims": [],
-                  "metrics": []
-                },
-                "order": {}
+                  }
+                }
               }
             ]
           }
         }
       }
     },
-    "execution-interval-share": {
+    "share": {
       "fields": {
-        "interval-band": {
+        "band": {
           "type": "string",
           "role": "dimension",
           "nullable": false,
-          "label": "执行率区间档位",
-          "queryField": "执行率区间档位"
+          "queryField": "执行率档位"
         },
-        "achieved-amount": {
+        "amt": {
           "type": "money",
           "role": "measure",
           "currency": "CNY",
-          "label": "已达成金额",
           "defaultFormat": "cny-adaptive",
-          "queryField": "框架已达成金额"
+          "queryField": "达成额"
         },
-        "customer-count": {
+        "cnt": {
           "type": "number",
           "role": "measure",
-          "label": "协议客户数",
           "defaultFormat": "number-0",
-          "queryField": "框架协议客户数"
+          "queryField": "客户数"
         }
       },
       "source": {
@@ -201,7 +185,7 @@
             "mtime": {
               "target": "time"
             },
-            "customer-category": {
+            "cust-cat": {
               "target": "dimension",
               "queryField": "客户分类"
             }
@@ -216,21 +200,19 @@
             "dsl_list": [
               {
                 "output_dims": [
-                  "执行率区间档位"
+                  "执行率档位"
                 ],
                 "output_metrics": [
-                  "框架已达成金额",
-                  "框架协议客户数"
+                  "达成额",
+                  "客户数"
                 ],
                 "filter": {
                   "time": {
                     "is_aggregate": 1
-                  },
-                  "dims": [],
-                  "metrics": []
+                  }
                 },
                 "order": {
-                  "order_by_field": "框架已达成金额",
+                  "order_by_field": "达成额",
                   "type": "desc"
                 }
               }
@@ -239,22 +221,20 @@
         }
       }
     },
-    "service-execution-bar": {
+    "svc": {
       "fields": {
-        "service-type": {
+        "name": {
           "type": "string",
           "role": "dimension",
           "nullable": false,
-          "label": "云服务类型",
-          "queryField": "云服务类型"
+          "queryField": "云服务"
         },
-        "achieved-amount": {
+        "amt": {
           "type": "money",
           "role": "measure",
           "currency": "CNY",
-          "label": "签约达成金额",
           "defaultFormat": "cny-adaptive",
-          "queryField": "净付费金额_CNY"
+          "queryField": "签约额"
         }
       },
       "source": {
@@ -266,7 +246,7 @@
             "mtime": {
               "target": "time"
             },
-            "customer-category": {
+            "cust-cat": {
               "target": "dimension",
               "queryField": "客户分类"
             }
@@ -281,20 +261,18 @@
             "dsl_list": [
               {
                 "output_dims": [
-                  "云服务类型"
+                  "云服务"
                 ],
                 "output_metrics": [
-                  "净付费金额_CNY"
+                  "签约额"
                 ],
                 "filter": {
                   "time": {
                     "is_aggregate": 1
-                  },
-                  "dims": [],
-                  "metrics": []
+                  }
                 },
                 "order": {
-                  "order_by_field": "净付费金额_CNY",
+                  "order_by_field": "签约额",
                   "type": "desc"
                 }
               }
@@ -303,57 +281,32 @@
         }
       }
     },
-    "customer-detail-list": {
+    "custs": {
       "fields": {
-        "customer-code": {
+        "name": {
           "type": "string",
           "role": "dimension",
           "nullable": false,
-          "label": "客户编码",
-          "queryField": "客户编码"
-        },
-        "customer-name": {
-          "type": "string",
-          "role": "dimension",
-          "nullable": false,
-          "label": "客户名称",
           "queryField": "客户名称"
         },
-        "customer-category": {
+        "cat": {
           "type": "string",
           "role": "dimension",
           "nullable": false,
-          "label": "客户分类",
           "queryField": "客户分类"
         },
-        "industry": {
-          "type": "string",
-          "role": "dimension",
-          "nullable": false,
-          "label": "所属行业",
-          "queryField": "所属行业"
-        },
-        "signed-amount": {
+        "amt": {
           "type": "money",
           "role": "measure",
           "currency": "CNY",
-          "label": "签约金额",
           "defaultFormat": "cny-adaptive",
-          "queryField": "净付费金额_CNY"
+          "queryField": "签约额"
         },
-        "execution-rate": {
+        "rate": {
           "type": "number",
           "role": "measure",
-          "label": "框架执行率",
           "defaultFormat": "percent-1",
           "queryField": "框架执行率"
-        },
-        "yoy-growth": {
-          "type": "number",
-          "role": "measure",
-          "label": "同比增速",
-          "defaultFormat": "percent-adaptive-signed",
-          "queryField": "签约同比增速"
         }
       },
       "source": {
@@ -365,7 +318,7 @@
             "mtime": {
               "target": "time"
             },
-            "customer-category": {
+            "cust-cat": {
               "target": "dimension",
               "queryField": "客户分类"
             }
@@ -380,25 +333,20 @@
             "dsl_list": [
               {
                 "output_dims": [
-                  "客户编码",
                   "客户名称",
-                  "客户分类",
-                  "所属行业"
+                  "客户分类"
                 ],
                 "output_metrics": [
-                  "净付费金额_CNY",
-                  "框架执行率",
-                  "签约同比增速"
+                  "签约额",
+                  "框架执行率"
                 ],
                 "filter": {
                   "time": {
                     "is_aggregate": 1
-                  },
-                  "dims": [],
-                  "metrics": []
+                  }
                 },
                 "order": {
-                  "order_by_field": "净付费金额_CNY",
+                  "order_by_field": "签约额",
                   "type": "desc"
                 }
               }
@@ -407,43 +355,32 @@
         }
       }
     },
-    "opportunity-parent-list": {
+    "opps": {
       "fields": {
-        "opp-code": {
+        "code": {
           "type": "string",
           "role": "dimension",
           "nullable": false,
-          "label": "机会点编码",
           "queryField": "opportunity_code"
         },
-        "opp-name": {
+        "name": {
           "type": "string",
           "role": "dimension",
           "nullable": false,
-          "label": "机会点名称",
           "queryField": "opportunity_name"
         },
         "stage": {
           "type": "string",
           "role": "dimension",
           "nullable": false,
-          "label": "当前阶段",
           "queryField": "opportunity_step"
         },
-        "bidding-amount": {
+        "amt": {
           "type": "money",
           "role": "measure",
           "currency": "CNY",
-          "label": "预签金额",
           "defaultFormat": "cny-adaptive",
           "queryField": "bidding_amount"
-        },
-        "bidding-mom": {
-          "type": "number",
-          "role": "measure",
-          "label": "环比变化",
-          "defaultFormat": "percent-adaptive-signed",
-          "queryField": "bidding_amount_mom"
         }
       },
       "source": {
@@ -455,7 +392,7 @@
             "mtime": {
               "target": "time"
             },
-            "customer-category": {
+            "cust-cat": {
               "target": "dimension",
               "queryField": "客户分类"
             }
@@ -475,15 +412,12 @@
                   "opportunity_step"
                 ],
                 "output_metrics": [
-                  "bidding_amount",
-                  "bidding_amount_mom"
+                  "bidding_amount"
                 ],
                 "filter": {
                   "time": {
                     "is_aggregate": 1
-                  },
-                  "dims": [],
-                  "metrics": []
+                  }
                 },
                 "order": {
                   "order_by_field": "bidding_amount",
@@ -495,39 +429,24 @@
         }
       }
     },
-    "opportunity-child-tasks": {
+    "tasks": {
       "fields": {
-        "task-code": {
+        "code": {
           "type": "string",
           "role": "dimension",
           "nullable": false,
-          "label": "任务编码",
-          "queryField": "子任务编码"
+          "queryField": "任务编码"
         },
-        "milestone": {
+        "item": {
           "type": "string",
           "role": "dimension",
           "nullable": false,
-          "label": "关键里程碑",
-          "queryField": "关键里程碑"
-        },
-        "owner-name": {
-          "type": "string",
-          "role": "dimension",
-          "label": "责任人",
-          "queryField": "责任人姓名"
+          "queryField": "里程碑"
         },
         "status": {
           "type": "string",
           "role": "dimension",
-          "label": "推进状态",
-          "queryField": "推进状态"
-        },
-        "planned-date": {
-          "type": "string",
-          "role": "dimension",
-          "label": "计划闭环日期",
-          "queryField": "计划闭环日期"
+          "queryField": "状态"
         }
       },
       "source": {
@@ -535,7 +454,7 @@
         "query": {
           "language": "dqe",
           "filterBindings": {
-            "row-opp-code": {
+            "opp-code": {
               "target": "dimension",
               "queryField": "opportunity_code"
             }
@@ -544,19 +463,14 @@
             "dsl_list": [
               {
                 "output_dims": [
-                  "子任务编码",
-                  "关键里程碑",
-                  "责任人姓名",
-                  "推进状态",
-                  "计划闭环日期"
+                  "任务编码",
+                  "里程碑",
+                  "状态"
                 ],
                 "output_metrics": [],
-                "filter": {
-                  "dims": [],
-                  "metrics": []
-                },
+                "filter": {},
                 "order": {
-                  "order_by_field": "子任务编码",
+                  "order_by_field": "任务编码",
                   "type": "asc",
                   "offset": 0,
                   "limit": 10
@@ -570,11 +484,11 @@
   },
   "sections": [
     {
-      "id": "page-header-section",
+      "id": "hdr",
       "container": "plain",
       "components": [
         {
-          "id": "page-header",
+          "id": "header",
           "type": "iocHeader",
           "layout": {
             "span": 12
@@ -585,11 +499,10 @@
             },
             "filterIds": [
               "mtime",
-              "customer-category"
+              "cust-cat"
             ],
             "presentation": {
               "layout": "inline",
-              "density": "normal",
               "collapse": "none"
             },
             "back": "auto"
@@ -598,34 +511,34 @@
       ]
     },
     {
-      "id": "caliber-note-section",
+      "id": "note",
       "container": "plain",
       "components": [
         {
-          "id": "caliber-note",
+          "id": "caliber",
           "type": "text",
           "layout": {
             "span": 12
           },
           "props": {
             "variant": "plain",
-            "body": "口径说明：当前页面按所选代表处与统计期间穿透展示公有云签约与框架执行进展（不含混合云 HCS）；点击下方指标卡数值可联动切换专题页签或定位客户分类明细。"
+            "body": "口径：不含 HCS；点击指标卡切页签或筛选客户。"
           }
         }
       ]
     },
     {
-      "id": "kpi-section",
+      "id": "kpis",
       "container": "plain",
       "components": [
         {
-          "id": "kpi-framework-rate",
+          "id": "kpi-fw",
           "type": "metricCard",
           "layout": {
             "span": 3
           },
           "data": {
-            "main": "rep-kpi-summary"
+            "main": "kpi"
           },
           "props": {
             "variant": "primaryDetail",
@@ -633,18 +546,18 @@
             "rows": [
               {
                 "label": "框架执行率",
-                "valueField": "framework-rate",
+                "valueField": "fw",
                 "action": {
                   "on": "click",
                   "selectTab": {
-                    "componentId": "drilldown-tabs",
-                    "tabId": "execution-distribution-tab"
+                    "componentId": "tabs",
+                    "tabId": "t-exec"
                   }
                 },
                 "changes": [
                   {
                     "label": "同比",
-                    "field": "framework-rate-yoy"
+                    "field": "fw-yoy"
                   }
                 ]
               }
@@ -652,13 +565,13 @@
           }
         },
         {
-          "id": "kpi-signed-amount",
+          "id": "kpi-amt",
           "type": "metricCard",
           "layout": {
             "span": 3
           },
           "data": {
-            "main": "rep-kpi-summary"
+            "main": "kpi"
           },
           "props": {
             "variant": "primaryDetail",
@@ -666,21 +579,18 @@
             "rows": [
               {
                 "label": "累计签约金额",
-                "valueField": {
-                  "field": "signed-amount",
-                  "format": "cny-adaptive"
-                },
+                "valueField": "amt",
                 "action": {
                   "on": "click",
                   "selectTab": {
-                    "componentId": "drilldown-tabs",
-                    "tabId": "customer-detail-tab"
+                    "componentId": "tabs",
+                    "tabId": "t-cust"
                   }
                 },
                 "changes": [
                   {
                     "label": "同比",
-                    "field": "signed-amount-yoy"
+                    "field": "amt-yoy"
                   }
                 ]
               }
@@ -688,29 +598,29 @@
           }
         },
         {
-          "id": "kpi-vip-customers",
+          "id": "kpi-vip",
           "type": "metricCard",
           "layout": {
             "span": 3
           },
           "data": {
-            "main": "rep-kpi-summary"
+            "main": "kpi"
           },
           "props": {
             "variant": "primaryDetail",
             "rows": [
               {
-                "label": "卓越NA活跃客户",
-                "valueField": "vip-customer-count",
+                "label": "卓越NA客户",
+                "valueField": "vip",
                 "action": {
                   "on": "click",
                   "selectTab": {
-                    "componentId": "drilldown-tabs",
-                    "tabId": "customer-detail-tab"
+                    "componentId": "tabs",
+                    "tabId": "t-cust"
                   },
                   "filterTable": {
-                    "componentId": "customer-detail-table",
-                    "field": "customer-category",
+                    "componentId": "cust-tbl",
+                    "field": "cat",
                     "values": [
                       "卓越NA"
                     ]
@@ -721,25 +631,25 @@
           }
         },
         {
-          "id": "kpi-active-opportunities",
+          "id": "kpi-opp",
           "type": "metricCard",
           "layout": {
             "span": 3
           },
           "data": {
-            "main": "rep-kpi-summary"
+            "main": "kpi"
           },
           "props": {
             "variant": "primaryDetail",
             "rows": [
               {
-                "label": "在跟重点机会点",
-                "valueField": "active-opp-count",
+                "label": "重点机会点",
+                "valueField": "opp",
                 "action": {
                   "on": "click",
                   "selectTab": {
-                    "componentId": "drilldown-tabs",
-                    "tabId": "opportunity-expansion-tab"
+                    "componentId": "tabs",
+                    "tabId": "t-opp"
                   }
                 }
               }
@@ -749,86 +659,77 @@
       ]
     },
     {
-      "id": "drilldown-section",
+      "id": "drill",
       "container": "plain",
       "components": [
         {
-          "id": "drilldown-tabs",
+          "id": "tabs",
           "type": "tabContainer",
           "layout": {
             "span": 12
           },
           "props": {
-            "defaultTab": "execution-distribution-tab",
+            "defaultTab": "t-exec",
             "initialTabUrlParam": "tab",
             "contentLayout": "grid",
             "tabs": [
               {
-                "id": "execution-distribution-tab",
+                "id": "t-exec",
                 "label": "执行率分布",
                 "components": [
                   {
-                    "id": "execution-interval-pie",
+                    "id": "exec-pie",
                     "type": "pieChart",
                     "layout": {
                       "span": 5
                     },
                     "data": {
-                      "main": "execution-interval-share"
+                      "main": "share"
                     },
                     "props": {
-                      "title": "框架执行率档位金额分布",
-                      "categoryField": "interval-band",
-                      "valueField": {
-                        "field": "achieved-amount",
-                        "format": "cny-adaptive"
-                      },
+                      "title": "执行率档位分布",
+                      "categoryField": "band",
+                      "valueField": "amt",
                       "ring": "58%",
                       "legend": {
                         "type": "table",
                         "position": "right",
                         "columns": [
                           {
-                            "label": "已达成金额",
-                            "field": {
-                              "field": "achieved-amount",
-                              "format": "cny-adaptive"
-                            }
+                            "label": "达成额",
+                            "field": "amt"
                           },
                           {
                             "label": "客户数",
-                            "field": "customer-count"
+                            "field": "cnt"
                           }
                         ]
                       }
                     }
                   },
                   {
-                    "id": "service-execution-bar",
+                    "id": "svc-bar",
                     "type": "barChart",
                     "layout": {
                       "span": 7
                     },
                     "data": {
-                      "main": "service-execution-bar"
+                      "main": "svc"
                     },
                     "props": {
-                      "title": "各云服务签约达成对比",
-                      "categoryField": "service-type",
+                      "title": "各云服务签约",
+                      "categoryField": "name",
                       "horizontal": true,
                       "rounded": true,
                       "showValueLabels": true,
                       "order": {
-                        "field": "achieved-amount",
+                        "field": "amt",
                         "direction": "desc"
                       },
                       "series": [
                         {
-                          "field": {
-                            "field": "achieved-amount",
-                            "format": "cny-adaptive"
-                          },
-                          "label": "签约达成金额"
+                          "field": "amt",
+                          "label": "签约金额"
                         }
                       ]
                     }
@@ -836,28 +737,23 @@
                 ]
               },
               {
-                "id": "customer-detail-tab",
-                "label": "客户明细与筛选",
+                "id": "t-cust",
+                "label": "客户明细",
                 "components": [
                   {
-                    "id": "customer-detail-table",
+                    "id": "cust-tbl",
                     "type": "table",
                     "layout": {
                       "span": 12
                     },
                     "data": {
-                      "main": "customer-detail-list"
+                      "main": "custs"
                     },
                     "props": {
-                      "rowKey": "customer-code",
-                      "rowNumber": {
-                        "title": "序号",
-                        "width": 60,
-                        "fixed": "left"
-                      },
+                      "rowKey": "name",
                       "defaultSort": [
                         {
-                          "field": "signed-amount",
+                          "field": "amt",
                           "direction": "desc"
                         }
                       ],
@@ -868,82 +764,39 @@
                       "toolbar": {
                         "search": {
                           "fields": [
-                            "customer-code",
-                            "customer-name"
+                            "name"
                           ],
-                          "placeholder": "搜索客户编码或名称"
+                          "placeholder": "搜索客户"
                         },
                         "export": {
                           "format": "xlsx",
-                          "filename": "代表处客户经营明细"
+                          "filename": "客户明细"
                         }
                       },
                       "columns": [
                         {
-                          "field": "customer-code",
-                          "title": "客户编码",
-                          "width": 130,
-                          "fixed": "left"
-                        },
-                        {
-                          "field": "customer-name",
+                          "field": "name",
                           "title": "客户名称",
-                          "width": 200,
                           "fixed": "left"
                         },
                         {
-                          "field": "customer-category",
+                          "field": "cat",
                           "title": "客户分类",
-                          "width": 130,
                           "filterable": {
-                            "mode": "select",
-                            "showSearch": true,
-                            "showSelectAll": true
+                            "mode": "select"
                           }
                         },
                         {
-                          "field": "industry",
-                          "title": "所属行业",
-                          "width": 140,
-                          "filterable": {
-                            "mode": "select",
-                            "showSearch": true,
-                            "showSelectAll": true
-                          }
-                        },
-                        {
-                          "field": {
-                            "field": "signed-amount",
-                            "format": "cny-adaptive"
-                          },
+                          "field": "amt",
                           "title": "签约金额",
-                          "width": 150,
                           "align": "right",
                           "sortable": true
                         },
                         {
-                          "field": "execution-rate",
-                          "title": "框架执行率",
-                          "width": 130,
+                          "field": "rate",
+                          "title": "执行率",
                           "align": "right",
                           "sortable": true
-                        },
-                        {
-                          "field": "yoy-growth",
-                          "title": "同比增速",
-                          "width": 130,
-                          "align": "right",
-                          "sortable": true,
-                          "colorRule": {
-                            "mode": "sign",
-                            "positive": "green",
-                            "negative": "red"
-                          },
-                          "arrowRule": {
-                            "mode": "sign",
-                            "positive": "up",
-                            "negative": "down"
-                          }
                         }
                       ]
                     }
@@ -951,23 +804,23 @@
                 ]
               },
               {
-                "id": "opportunity-expansion-tab",
-                "label": "机会点父子展开",
+                "id": "t-opp",
+                "label": "机会点展开",
                 "components": [
                   {
-                    "id": "opportunity-parent-table",
+                    "id": "opp-tbl",
                     "type": "table",
                     "layout": {
                       "span": 12
                     },
                     "data": {
-                      "main": "opportunity-parent-list"
+                      "main": "opps"
                     },
                     "props": {
-                      "rowKey": "opp-code",
+                      "rowKey": "code",
                       "defaultSort": [
                         {
-                          "field": "bidding-amount",
+                          "field": "amt",
                           "direction": "desc"
                         }
                       ],
@@ -978,107 +831,69 @@
                       "toolbar": {
                         "search": {
                           "fields": [
-                            "opp-code",
-                            "opp-name"
+                            "name"
                           ],
-                          "placeholder": "搜索机会点编码或名称"
+                          "placeholder": "搜索机会点"
                         }
                       },
                       "rowExpansion": {
                         "mode": "single",
                         "data": {
                           "type": "query",
-                          "source": "opportunity-child-tasks",
+                          "source": "tasks",
                           "filters": [
-                            "row-opp-code"
+                            "opp-code"
                           ],
                           "bindings": {
-                            "row-opp-code": {
+                            "opp-code": {
                               "source": "row",
-                              "field": "opp-code"
+                              "field": "code"
                             }
                           }
                         },
                         "table": {
-                          "rowKey": "task-code",
-                          "title": "机会点推进子任务清单",
+                          "rowKey": "code",
+                          "title": "推进子任务",
                           "pagination": {
                             "mode": "query"
                           },
                           "columns": [
                             {
-                              "field": "task-code",
-                              "title": "任务编码",
-                              "width": 130
+                              "field": "code",
+                              "title": "任务编码"
                             },
                             {
-                              "field": "milestone",
-                              "title": "关键里程碑",
-                              "width": 220
-                            },
-                            {
-                              "field": "owner-name",
-                              "title": "责任人",
-                              "width": 120
+                              "field": "item",
+                              "title": "里程碑"
                             },
                             {
                               "field": "status",
-                              "title": "推进状态",
-                              "width": 120
-                            },
-                            {
-                              "field": "planned-date",
-                              "title": "计划闭环日期",
-                              "width": 140
+                              "title": "状态"
                             }
                           ]
                         }
                       },
                       "columns": [
                         {
-                          "field": "opp-code",
-                          "title": "机会点编码",
-                          "width": 150,
+                          "field": "code",
+                          "title": "编码",
                           "fixed": "left"
                         },
                         {
-                          "field": "opp-name",
+                          "field": "name",
                           "title": "机会点名称",
                           "badgeField": "stage",
-                          "width": 260,
                           "fixed": "left"
                         },
                         {
                           "field": "stage",
-                          "title": "当前阶段",
-                          "width": 120
+                          "title": "阶段"
                         },
                         {
-                          "field": {
-                            "field": "bidding-amount",
-                            "format": "cny-adaptive"
-                          },
+                          "field": "amt",
                           "title": "预签金额",
-                          "width": 160,
                           "align": "right",
                           "sortable": true
-                        },
-                        {
-                          "field": "bidding-mom",
-                          "title": "环比变化",
-                          "width": 130,
-                          "align": "right",
-                          "sortable": true,
-                          "colorRule": {
-                            "mode": "sign",
-                            "positive": "green",
-                            "negative": "red"
-                          },
-                          "arrowRule": {
-                            "mode": "sign",
-                            "positive": "up",
-                            "negative": "down"
-                          }
                         }
                       ]
                     }

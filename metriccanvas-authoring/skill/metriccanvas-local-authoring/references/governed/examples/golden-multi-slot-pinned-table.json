@@ -4,7 +4,7 @@
   "layout": "dashboard",
   "meta": {
     "title": "管道支撑率多源聚合与置顶汇总",
-    "description": "纯年度 periodModes:[\"year\"] 多源聚合与置顶汇总看板：双完整 DQE 源经 unionKeys + joinAggregate + ratio + grandTotal + delta 横向聚合，plain 容器 tabContainer 实现柱图与汇总表同位切换，下方后端分页多槽置顶汇总表（pinnedTop + toolbar.search.options 单字段选择器搜索）。"
+    "description": "纯年度、unionKeys达成率与多槽置顶表。"
   },
   "filters": [
     {
@@ -12,7 +12,7 @@
       "type": "timeRange",
       "display": "period",
       "precision": "month",
-      "label": "统计年度",
+      "label": "年度",
       "required": true,
       "default": {
         "mode": "year"
@@ -55,23 +55,21 @@
     }
   ],
   "dataSources": {
-    "target-source": {
+    "tgt": {
       "fields": {
-        "office": {
+        "off": {
           "type": "string",
           "role": "dimension",
-          "label": "代表处",
           "queryField": "代表处",
           "nullable": false
         },
-        "target": {
+        "t": {
           "type": "money",
           "role": "measure",
           "currency": "CNY",
-          "label": "目标额",
           "queryField": "目标额",
-          "collapsible": true,
-          "nullable": true
+          "defaultFormat": "cny-adaptive",
+          "collapsible": true
         }
       },
       "source": {
@@ -104,9 +102,7 @@
                 "filter": {
                   "time": {
                     "is_aggregate": 1
-                  },
-                  "dims": [],
-                  "metrics": []
+                  }
                 },
                 "order": {
                   "order_by_field": "目标额",
@@ -118,23 +114,21 @@
         }
       }
     },
-    "actual-source": {
+    "act": {
       "fields": {
-        "office": {
+        "off": {
           "type": "string",
           "role": "dimension",
-          "label": "代表处",
           "queryField": "代表处",
           "nullable": false
         },
-        "actual": {
+        "a": {
           "type": "money",
           "role": "measure",
           "currency": "CNY",
-          "label": "已实现收入",
-          "queryField": "已实现收入",
-          "collapsible": true,
-          "nullable": true
+          "queryField": "已实现",
+          "defaultFormat": "cny-adaptive",
+          "collapsible": true
         }
       },
       "source": {
@@ -162,48 +156,39 @@
                   "代表处"
                 ],
                 "output_metrics": [
-                  "已实现收入"
+                  "已实现"
                 ],
                 "filter": {
                   "time": {
                     "is_aggregate": 1
-                  },
-                  "dims": [],
-                  "metrics": []
-                },
-                "order": {}
+                  }
+                }
               }
             ]
           }
         }
       }
     },
-    "achieve-rate-chart": {
+    "r-chart": {
       "fields": {
-        "office": {
+        "off": {
           "type": "string",
           "role": "dimension",
-          "label": "代表处",
           "nullable": false
         },
-        "target": {
+        "t": {
           "type": "money",
           "role": "measure",
-          "currency": "CNY",
-          "label": "目标额",
-          "collapsible": true
+          "currency": "CNY"
         },
-        "actual": {
+        "a": {
           "type": "money",
           "role": "measure",
-          "currency": "CNY",
-          "label": "已实现收入",
-          "collapsible": true
+          "currency": "CNY"
         },
-        "rate": {
+        "r": {
           "type": "number",
           "role": "measure",
-          "label": "目标达成率",
           "defaultFormat": "percent-1",
           "unit": "%"
         }
@@ -216,26 +201,26 @@
         {
           "op": "unionKeys",
           "sources": [
-            "target-source",
-            "actual-source"
+            "tgt",
+            "act"
           ],
           "keys": [
-            "office"
+            "off"
           ]
         },
         {
           "op": "joinAggregate",
-          "source": "target-source",
+          "source": "tgt",
           "keys": [
             {
-              "local": "office",
-              "foreign": "office"
+              "local": "off",
+              "foreign": "off"
             }
           ],
           "values": [
             {
-              "field": "target",
-              "output": "target",
+              "field": "t",
+              "output": "t",
               "aggregate": "sum",
               "onMissing": "null"
             }
@@ -244,17 +229,17 @@
         },
         {
           "op": "joinAggregate",
-          "source": "actual-source",
+          "source": "act",
           "keys": [
             {
-              "local": "office",
-              "foreign": "office"
+              "local": "off",
+              "foreign": "off"
             }
           ],
           "values": [
             {
-              "field": "actual",
-              "output": "actual",
+              "field": "a",
+              "output": "a",
               "aggregate": "sum",
               "onMissing": "null"
             }
@@ -263,53 +248,48 @@
         },
         {
           "op": "ratio",
-          "numerator": "actual",
-          "denominator": "target",
-          "output": "rate",
+          "numerator": "a",
+          "denominator": "t",
+          "output": "r",
           "scale": 100,
           "onZeroDenominator": "null"
         }
       ]
     },
-    "achieve-rate-summary": {
+    "r-sum": {
       "fields": {
-        "office": {
+        "off": {
           "type": "string",
           "role": "dimension",
-          "label": "代表处",
           "nullable": false
         },
-        "row-kind": {
+        "rk": {
           "type": "string",
-          "role": "dimension",
-          "label": "行类别",
-          "nullable": true
+          "role": "dimension"
         },
-        "target": {
+        "t": {
           "type": "money",
           "role": "measure",
           "currency": "CNY",
-          "label": "目标额",
+          "defaultFormat": "cny-adaptive",
           "collapsible": true
         },
-        "actual": {
+        "a": {
           "type": "money",
           "role": "measure",
           "currency": "CNY",
-          "label": "已实现收入",
+          "defaultFormat": "cny-adaptive",
           "collapsible": true
         },
         "gap": {
           "type": "money",
           "role": "measure",
           "currency": "CNY",
-          "label": "达成缺口",
           "defaultFormat": "cny-adaptive"
         },
-        "rate": {
+        "r": {
           "type": "number",
           "role": "measure",
-          "label": "目标达成率",
           "defaultFormat": "percent-1",
           "unit": "%"
         }
@@ -322,26 +302,26 @@
         {
           "op": "unionKeys",
           "sources": [
-            "target-source",
-            "actual-source"
+            "tgt",
+            "act"
           ],
           "keys": [
-            "office"
+            "off"
           ]
         },
         {
           "op": "joinAggregate",
-          "source": "target-source",
+          "source": "tgt",
           "keys": [
             {
-              "local": "office",
-              "foreign": "office"
+              "local": "off",
+              "foreign": "off"
             }
           ],
           "values": [
             {
-              "field": "target",
-              "output": "target",
+              "field": "t",
+              "output": "t",
               "aggregate": "sum",
               "onMissing": "null"
             }
@@ -350,17 +330,17 @@
         },
         {
           "op": "joinAggregate",
-          "source": "actual-source",
+          "source": "act",
           "keys": [
             {
-              "local": "office",
-              "foreign": "office"
+              "local": "off",
+              "foreign": "off"
             }
           ],
           "values": [
             {
-              "field": "actual",
-              "output": "actual",
+              "field": "a",
+              "output": "a",
               "aggregate": "sum",
               "onMissing": "null"
             }
@@ -370,84 +350,65 @@
         {
           "op": "grandTotal",
           "measures": [
-            "target",
-            "actual"
+            "t",
+            "a"
           ],
           "rowKind": {
-            "field": "row-kind",
+            "field": "rk",
             "value": "total"
           },
           "label": {
-            "field": "office",
-            "value": "全部代表处合计"
+            "field": "off",
+            "value": "合计"
           }
         },
         {
           "op": "delta",
-          "minuend": "actual",
-          "subtrahend": "target",
+          "minuend": "a",
+          "subtrahend": "t",
           "output": "gap"
         },
         {
           "op": "ratio",
-          "numerator": "actual",
-          "denominator": "target",
-          "output": "rate",
+          "numerator": "a",
+          "denominator": "t",
+          "output": "r",
           "scale": 100,
           "onZeroDenominator": "null"
         }
       ]
     },
-    "paged-orders": {
+    "orders": {
       "fields": {
-        "project-code": {
+        "code": {
           "type": "string",
           "role": "dimension",
           "queryField": "项目编码",
-          "label": "项目编码",
           "nullable": false
         },
-        "project-name": {
+        "name": {
           "type": "string",
           "role": "dimension",
           "queryField": "项目名称",
-          "label": "项目名称",
           "nullable": false
         },
-        "region-dept": {
-          "type": "string",
-          "role": "dimension",
-          "queryField": "地区部",
-          "label": "地区部",
-          "nullable": false
-        },
-        "rep-office": {
+        "off": {
           "type": "string",
           "role": "dimension",
           "queryField": "代表处",
-          "label": "代表处",
           "nullable": false
         },
-        "project-stage": {
-          "type": "string",
-          "role": "dimension",
-          "queryField": "项目状态",
-          "label": "当前阶段",
-          "nullable": false
-        },
-        "bidding-amount": {
+        "amt": {
           "type": "money",
           "role": "measure",
           "currency": "CNY",
           "queryField": "预签金额",
-          "label": "预签金额",
           "defaultFormat": "cny-adaptive"
         },
-        "bidding-mom": {
+        "mom": {
           "type": "number",
           "role": "measure",
-          "queryField": "预签金额环比",
-          "label": "环比增速",
+          "queryField": "环比",
           "defaultFormat": "percent-adaptive-signed"
         }
       },
@@ -474,20 +435,16 @@
                 "output_dims": [
                   "项目编码",
                   "项目名称",
-                  "地区部",
-                  "代表处",
-                  "项目状态"
+                  "代表处"
                 ],
                 "output_metrics": [
                   "预签金额",
-                  "预签金额环比"
+                  "环比"
                 ],
                 "filter": {
                   "time": {
                     "is_aggregate": 1
-                  },
-                  "dims": [],
-                  "metrics": []
+                  }
                 },
                 "order": {
                   "order_by_field": "预签金额",
@@ -501,21 +458,19 @@
         }
       }
     },
-    "summary-total": {
+    "total": {
       "fields": {
-        "summary-amount": {
+        "amt": {
           "type": "money",
           "role": "measure",
           "currency": "CNY",
-          "queryField": "预签总金额",
-          "label": "预签总金额",
+          "queryField": "预签总额",
           "defaultFormat": "cny-adaptive"
         },
-        "summary-mom": {
+        "mom": {
           "type": "number",
           "role": "measure",
-          "queryField": "总体环比增速",
-          "label": "总体环比增速",
+          "queryField": "总环比",
           "defaultFormat": "percent-adaptive-signed"
         }
       },
@@ -542,17 +497,14 @@
               {
                 "output_dims": [],
                 "output_metrics": [
-                  "预签总金额",
-                  "总体环比增速"
+                  "预签总额",
+                  "总环比"
                 ],
                 "filter": {
                   "time": {
                     "is_aggregate": 1
-                  },
-                  "dims": [],
-                  "metrics": []
-                },
-                "order": {}
+                  }
+                }
               }
             ]
           }
@@ -562,11 +514,11 @@
   },
   "sections": [
     {
-      "id": "header-section",
+      "id": "hdr",
       "container": "plain",
       "components": [
         {
-          "id": "page-header",
+          "id": "header",
           "type": "iocHeader",
           "layout": {
             "span": 12
@@ -581,7 +533,6 @@
             ],
             "presentation": {
               "layout": "inline",
-              "density": "normal",
               "collapse": "none"
             }
           }
@@ -589,47 +540,43 @@
       ]
     },
     {
-      "id": "pipeline-agg-section",
+      "id": "agg",
       "container": "plain",
       "components": [
         {
-          "id": "achieve-rate-tabs",
+          "id": "tabs",
           "type": "tabContainer",
           "layout": {
             "span": 12
           },
           "props": {
-            "title": "各代表处目标达成率",
-            "defaultTab": "chart-view",
+            "title": "代表处目标达成率",
+            "defaultTab": "chart",
             "tabs": [
               {
-                "id": "chart-view",
+                "id": "chart",
                 "label": "柱状图",
                 "components": [
                   {
-                    "id": "achieve-rate-bar",
+                    "id": "bar",
                     "type": "barChart",
                     "layout": {
                       "span": 12
                     },
                     "data": {
-                      "main": "achieve-rate-chart"
+                      "main": "r-chart"
                     },
                     "props": {
-                      "categoryField": "office",
+                      "categoryField": "off",
                       "order": {
-                        "field": "rate",
+                        "field": "r",
                         "direction": "desc"
                       },
                       "showValueLabels": true,
-                      "categoryLabels": {
-                        "mode": "all",
-                        "rotate": -30
-                      },
                       "series": [
                         {
-                          "field": "rate",
-                          "label": "目标达成率",
+                          "field": "r",
+                          "label": "达成率",
                           "unit": "%"
                         }
                       ]
@@ -638,85 +585,66 @@
                 ]
               },
               {
-                "id": "table-view",
+                "id": "table",
                 "label": "汇总表",
                 "components": [
                   {
-                    "id": "achieve-rate-table",
+                    "id": "sum-tbl",
                     "type": "table",
                     "layout": {
                       "span": 12
                     },
                     "data": {
-                      "main": "achieve-rate-summary"
+                      "main": "r-sum"
                     },
                     "props": {
-                      "rowKey": "office",
-                      "rowKindField": "row-kind",
+                      "rowKey": "off",
+                      "rowKindField": "rk",
                       "pagination": {
                         "mode": "none"
                       },
                       "toolbar": {
                         "search": {
                           "fields": [
-                            "office"
+                            "off"
                           ],
                           "placeholder": "搜索代表处"
                         },
                         "export": {
                           "format": "xlsx",
-                          "filename": "各代表处目标达成率汇总"
+                          "filename": "达成率"
                         }
                       },
                       "columns": [
                         {
-                          "field": "office",
+                          "field": "off",
                           "title": "代表处",
-                          "fixed": "left",
-                          "width": 160
+                          "fixed": "left"
                         },
                         {
-                          "field": {
-                            "field": "target",
-                            "format": "cny-adaptive"
-                          },
+                          "field": "t",
                           "title": "目标额",
                           "align": "right",
                           "sortable": true
                         },
                         {
-                          "field": {
-                            "field": "actual",
-                            "format": "cny-adaptive"
-                          },
-                          "title": "已实现收入",
+                          "field": "a",
+                          "title": "已实现",
                           "align": "right",
                           "sortable": true
                         },
                         {
-                          "field": {
-                            "field": "rate",
-                            "format": "percent-1"
-                          },
-                          "title": "目标达成率",
+                          "field": "r",
+                          "title": "达成率",
                           "align": "right",
                           "sortable": true,
-                          "visual": "rateBar",
-                          "emphasis": "strong"
+                          "visual": "rateBar"
                         },
                         {
-                          "field": {
-                            "field": "gap",
-                            "format": "cny-adaptive"
-                          },
-                          "title": "达成缺口",
+                          "field": "gap",
+                          "title": "缺口",
                           "align": "right",
-                          "sortable": true,
-                          "colorRule": {
-                            "mode": "sign",
-                            "positive": "green",
-                            "negative": "red"
-                          }
+                          "sortable": true
                         }
                       ]
                     }
@@ -733,23 +661,18 @@
       "container": "card",
       "components": [
         {
-          "id": "pinned-orders-table",
+          "id": "pinned-tbl",
           "type": "table",
           "layout": {
             "span": 12
           },
           "data": {
-            "main": "paged-orders",
-            "summary": "summary-total"
+            "main": "orders",
+            "summary": "total"
           },
           "props": {
             "title": "重点项目签约明细",
-            "rowKey": "project-code",
-            "rowNumber": {
-              "title": "序号",
-              "width": 60,
-              "fixed": "left"
-            },
+            "rowKey": "code",
             "pinnedTop": {
               "data": "summary",
               "followFilters": true
@@ -761,39 +684,32 @@
               "search": {
                 "options": [
                   {
-                    "value": "project-name",
+                    "value": "name",
                     "label": "项目名称",
-                    "field": "project-name",
-                    "placeholder": "输入项目名称搜索"
+                    "field": "name",
+                    "placeholder": "搜索名称"
                   },
                   {
-                    "value": "project-code",
+                    "value": "code",
                     "label": "项目编码",
-                    "field": "project-code",
-                    "placeholder": "输入项目编码搜索"
-                  },
-                  {
-                    "value": "rep-office",
-                    "label": "代表处",
-                    "field": "rep-office",
-                    "placeholder": "输入代表处搜索"
+                    "field": "code",
+                    "placeholder": "搜索编码"
                   }
                 ],
-                "defaultValue": "project-name"
+                "defaultValue": "name"
               },
               "export": {
                 "format": "xlsx",
-                "filename": "重点项目签约明细与置顶汇总"
+                "filename": "项目明细"
               }
             },
             "columns": [
               {
-                "field": "project-name",
+                "field": "name",
                 "title": "项目名称",
-                "width": 240,
                 "fixed": "left",
                 "pinnedTop": {
-                  "text": "全部项目汇总"
+                  "text": "汇总"
                 },
                 "link": true,
                 "navigate": {
@@ -801,36 +717,23 @@
                   "query": {
                     "project-code": {
                       "source": "row",
-                      "field": "project-code"
+                      "field": "code"
                     }
                   }
                 }
               },
               {
-                "field": "project-code",
-                "title": "项目编码",
-                "width": 140
+                "field": "code",
+                "title": "编码"
               },
               {
-                "field": "region-dept",
-                "title": "地区部",
-                "width": 120
-              },
-              {
-                "field": "rep-office",
-                "title": "代表处",
-                "width": 120
-              },
-              {
-                "field": "project-stage",
-                "title": "当前阶段",
-                "width": 110
+                "field": "off",
+                "title": "代表处"
               },
               {
                 "field": {
                   "data": "main",
-                  "field": "bidding-amount",
-                  "format": "cny-adaptive"
+                  "field": "amt"
                 },
                 "title": "预签金额",
                 "align": "right",
@@ -838,30 +741,22 @@
                 "pinnedTop": {
                   "field": {
                     "data": "summary",
-                    "field": "summary-amount",
-                    "format": "cny-adaptive"
+                    "field": "amt"
                   }
                 }
               },
               {
                 "field": {
                   "data": "main",
-                  "field": "bidding-mom",
-                  "format": "percent-adaptive-signed"
+                  "field": "mom"
                 },
-                "title": "环比增速",
+                "title": "环比",
                 "align": "right",
                 "sortable": true,
-                "colorRule": {
-                  "mode": "sign",
-                  "positive": "green",
-                  "negative": "red"
-                },
                 "pinnedTop": {
                   "field": {
                     "data": "summary",
-                    "field": "summary-mom",
-                    "format": "percent-adaptive-signed"
+                    "field": "mom"
                   }
                 }
               }

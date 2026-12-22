@@ -4,7 +4,7 @@
   "layout": "dashboard",
   "meta": {
     "title": "黄金示例：IOC 机会点与商务管线概览",
-    "description": "演示 iocHeader、compositeCard、metricCard 定义气泡与同比联动、tabContainer 混合视图、行展开与下钻。"
+    "description": "IOC 机会点与商务管线概览：组合卡、Tab混合内容与行展开。"
   },
   "filters": [
     {
@@ -105,11 +105,8 @@
                 "filter": {
                   "time": {
                     "is_aggregate": 1
-                  },
-                  "dims": [],
-                  "metrics": []
-                },
-                "order": {}
+                  }
+                }
               }
             ]
           }
@@ -171,9 +168,7 @@
                 "filter": {
                   "time": {
                     "is_aggregate": 1
-                  },
-                  "dims": [],
-                  "metrics": []
+                  }
                 },
                 "order": {
                   "order_by_field": "bidding_amount",
@@ -229,10 +224,7 @@
                   "销售阶段"
                 ],
                 "output_metrics": [],
-                "filter": {
-                  "dims": [],
-                  "metrics": []
-                },
+                "filter": {},
                 "order": {
                   "offset": 0,
                   "limit": 10

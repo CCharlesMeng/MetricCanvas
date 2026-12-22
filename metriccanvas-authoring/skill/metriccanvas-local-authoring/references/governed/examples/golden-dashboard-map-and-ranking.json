@@ -4,7 +4,7 @@
   "layout": "dashboard",
   "meta": {
     "title": "区域经营地图与省市排名看板",
-    "description": "演示中国区域热力地图色阶与悬停提示（legend.bands + tooltipFields）、独立筛选组 filterGroup、跳转按钮 button 与 8:4 并排省市排名表 table（看板排行使用 table 或横向 barChart，不使用 report 专属排行卡）。"
+    "description": "中国地图色阶提示、独立筛选组、跳转按钮与8:4排名表。"
   },
   "filters": [
     {
@@ -63,10 +63,7 @@
                   "signed_revenue",
                   "yoy_growth"
                 ],
-                "filter": {
-                  "dims": [],
-                  "metrics": []
-                },
+                "filter": {},
                 "order": {
                   "order_by_field": "signed_revenue",
                   "type": "desc"

@@ -229,7 +229,7 @@ function checkSchemaSlices(tmp: string, reportOut: string, dashOut: string): voi
   ).intents as string[];
 
   for (const [profile, outDir, expectedCompCount] of [
-    ['dashboard', dashOut, 15],
+    ['dashboard', dashOut, 13],
     ['report', reportOut, 12],
   ] as const) {
     const fullSchema = deriveProfileAuthoringSchema(compat, versionPolicy.current, profile);

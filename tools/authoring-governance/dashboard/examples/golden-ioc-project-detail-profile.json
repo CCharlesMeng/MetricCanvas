@@ -4,7 +4,7 @@
   "layout": "dashboard",
   "meta": {
     "title": "单项目全景档案详情页",
-    "description": "L4 单项目全景档案详情页：无页头筛选，通过 params.query.dimensions 锁定机会点编码、params.display 渲染单行纯标题与自动返回；首排 primaryDetail 与 compactStrip 指标卡，中段满宽项目基础档案表与分云服务产品族目标拉升预测表，底部三栏等高 fieldText 定性纪要卡。"
+    "description": "L4 单项目档案：无页头筛选、KPI带、档案预测表与三栏定性文本。"
   },
   "params": {
     "query": {
@@ -153,11 +153,7 @@
                   "hq_visit_count",
                   "solution_review_count"
                 ],
-                "filter": {
-                  "dims": [],
-                  "metrics": []
-                },
-                "order": {}
+                "filter": {}
               }
             ]
           }
@@ -226,10 +222,7 @@
                   "annual_total_forecast",
                   "lift_contribution_rate"
                 ],
-                "filter": {
-                  "dims": [],
-                  "metrics": []
-                },
+                "filter": {},
                 "order": {
                   "order_by_field": "object_forecast_q4",
                   "type": "desc"
