@@ -283,6 +283,9 @@ describe('MetricCard SSR variants and CSS injection', (): void => {
     expect(metricCardCss).toMatch(
       /\.metric-panel :global\(\.change\)\s*\{[^}]*flex-wrap:\s*wrap;/s,
     );
+    expect(metricCardCss).toMatch(
+      /\.compact-strip \.metric-panel :global\(\.row-label\)\s*\{[^}]*white-space:\s*normal;/s,
+    );
     expect(metricCardCss).toContain('padding: var(--mc-metric-panel-padding, 10px 7px);');
     expect(summaryCss).toMatch(
       /\.summary :global\(\.metric-row\)\s*\{[^}]*min-height:\s*100px;[^}]*height:\s*auto;/s,

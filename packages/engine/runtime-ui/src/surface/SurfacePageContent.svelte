@@ -405,12 +405,16 @@
      消费点跨包时(色板、卡片标题、筛选控件铬)名字仍以这里为真源,
      不允许任一消费方改自己的缺省字面量来「就地调档」。 */
   .page-content.layout-dashboard {
+    /* 看板中性浅灰辅面，避免继承 Report 淡蓝紫 #f1f4ff。 */
+    --mc-color-surface-subtle: #f5f5f5;
     /* 白色内容容器里的指标卡，复用指标文字连接卡的外框。 */
     --mc-white-card-border: 1px solid rgb(0 0 0 / 0.1);
     --mc-white-card-padding: 20px;
     --mc-white-card-radius: 16px;
     --mc-white-card-border-color: rgb(0 0 0 / 0.1);
     --mc-white-metric-panel-border-width: 1px;
+    --mc-metric-card-padding: 16px 20px;
+    --mc-metric-card-radius: var(--mc-radius-section);
     --mc-page-content-padding-block-start: 0;
     --mc-page-content-padding-inline: 0;
     --mc-page-sections-margin-top: 0;

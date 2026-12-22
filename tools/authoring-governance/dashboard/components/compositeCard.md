@@ -2,7 +2,7 @@
 
 - **必需配置**：无自身 `data` 槽；`props.components[]`（子组件沿用 12 列自动流网格）。
 - **层次边界**：组合卡是**组件级容器**，可与其他组件在同一分区横向并排；分区级 `container: "card"` 只能纵向堆叠，二者不可混用。
-- **外观与内嵌筛选**：`variant: "compact"` 启用紧凑卡面；`filterLayout` 控制卡内 `filterGroup` 排布；`dividers` 控制子组件分隔线；`titleIcon` 可选内置符号图标。
+- **外观与内嵌筛选**：默认省略 `variant` 用于通用并排组合卡；`variant: "metricGrid"` + `filterLayout: "toolbar"` 用于卡内顶部独立筛选工具栏与图表/指标网格；`dividers` 控制子组件分隔线；`titleIcon` 可选内置符号图标。
 - **嵌套禁忌**：不要在 `compositeCard` 内放 `iocHeader` 或重复嵌套多余外框。
 
 <!-- AUTO-GENERATED-SCHEMA-REF:START -->
@@ -16,7 +16,7 @@
 | :--- | :--- | :--- |
 | `title` | 否 | TextValue (string \| ref) |
 | `titleIcon` | 否 | "opportunity" \| "tieredManagement" \| "review" |
-| `variant` | 否 | "compact" \| "projectNorms" \| "metricGrid" |
+| `variant` | 否 | "metricGrid" |
 | `filterLayout` | 否 | "toolbar" |
 | `dividers` | 否 | boolean |
 | `components` | 是 | (object { id, type, layout, visibleWhen, … } \| object { id, visibleWhen, type, layout, … })[] |
@@ -28,10 +28,10 @@
 | 属性 | 必填 | 类型与合法枚举 |
 | :--- | :--- | :--- |
 | `id` | 是 | string |
-| `type` | 是 | "filterGroup" \| "barChart" \| "lineChart" \| "mapChart" \| "metricCard" \| "pieChart" \| "gauge" \| "keyValuePanel" \| "categoryBreakdown" |
+| `type` | 是 | "filterGroup" \| "barChart" \| "lineChart" \| "mapChart" \| "metricCard" \| "pieChart" |
 | `layout` | 是 | object { span, connectPrevious, layer } \| object { span, connectPrevious, layer, before } |
 | `visibleWhen` | 否 | Condition |
-| `props` | 是 | object { filterId, display, align, options } \| object { title, emptyBehavior, echartsOption, variant, … } \| object { title, emptyBehavior, echartsOption, xField, … } \| object { valueField, value, title, emptyBehavior, … } \| object { valueField, value, format, unit, … } \| object { title, tipCode, variant, secondaryTitle, … } \| object { valueField, value, sort, categoryOrder, … } \| object { valueField, value, format, unit, … } \| object { valueField, value, title, variant, … } \| object { valueField, value, format, unit, … } \| object { title, titleIcon, variant, columns, … } \| object { title, variant, categoryField, categoryLabel, … } |
+| `props` | 是 | object { filterId, display, align, options } \| object { title, emptyBehavior, echartsOption, variant, … } \| object { title, emptyBehavior, echartsOption, xField, … } \| object { valueField, value, title, emptyBehavior, … } \| object { valueField, value, format, unit, … } \| object { title, tipCode, variant, secondaryTitle, … } \| object { valueField, value, sort, categoryOrder, … } \| object { valueField, value, format, unit, … } |
 | `data` | 条件 | object { main } \| object { main, compare, target } |
 
 ### 最小合法组件 JSON 片段
@@ -56,7 +56,7 @@
           "main": "kpi-summary"
         },
         "props": {
-          "title": "签约额",
+          "variant": "primaryDetail",
           "rows": [
             {
               "label": "本期签约额",

@@ -107,7 +107,7 @@ const MINIMAL_COMPONENT_SNIPPETS: Readonly<Record<string, Record<string, unknown
           layout: { span: 6 },
           data: { main: 'kpi-summary' },
           props: {
-            title: '签约额',
+            variant: 'primaryDetail',
             rows: [{ label: '本期签约额', valueField: 'amount' }],
           },
         },
@@ -197,7 +197,7 @@ const MINIMAL_COMPONENT_SNIPPETS: Readonly<Record<string, Record<string, unknown
     layout: { span: 4 },
     data: { main: 'kpi-summary' },
     props: {
-      title: '核心指标',
+      variant: 'primaryDetail',
       rows: [{ label: '签约额', valueField: 'amount' }],
     },
   },

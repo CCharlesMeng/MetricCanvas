@@ -614,7 +614,7 @@
                     "id": "framework-interval-pie",
                     "type": "pieChart",
                     "layout": {
-                      "span": 5
+                      "span": 12
                     },
                     "data": {
                       "main": "framework-interval-share"
@@ -623,35 +623,24 @@
                       "title": "各执行率档位已达成金额分布",
                       "categoryField": "interval-band",
                       "valueField": "achieved-amount",
-                      "ring": "60%"
-                    }
-                  },
-                  {
-                    "id": "framework-interval-breakdown",
-                    "type": "categoryBreakdown",
-                    "layout": {
-                      "span": 7
-                    },
-                    "data": {
-                      "main": "framework-interval-share"
-                    },
-                    "props": {
-                      "title": "各档位达成金额与协议客户数",
-                      "categoryField": "interval-band",
-                      "swatches": true,
-                      "columns": [
-                        {
-                          "label": "已达成金额",
-                          "field": {
-                            "field": "achieved-amount",
-                            "format": "cny-adaptive"
+                      "ring": "60%",
+                      "legend": {
+                        "type": "table",
+                        "position": "right",
+                        "columns": [
+                          {
+                            "label": "已达成金额",
+                            "field": {
+                              "field": "achieved-amount",
+                              "format": "cny-adaptive"
+                            }
+                          },
+                          {
+                            "label": "协议客户数",
+                            "field": "customer-count"
                           }
-                        },
-                        {
-                          "label": "协议客户数",
-                          "field": "customer-count"
-                        }
-                      ]
+                        ]
+                      }
                     }
                   }
                 ]

@@ -3,8 +3,8 @@
   "id": "golden-report-comparison-ranking",
   "layout": "report",
   "meta": {
-    "title": "黄金示例：对比排名与计算指标报告（compute + ranking + breakdown + keyValuePanel + fieldText）",
-    "description": "演示 report 场景的比率计算、排名卡、明细排名卡、分类分布、键值面板与字段文本组件。"
+    "title": "黄金示例：对比排名与计算指标报告（compute + metricCard(progress) + barChart + ranking + fieldText）",
+    "description": "演示 report 场景的比率计算、带进度环指标卡、团队对比柱图、排名卡、明细排名卡与字段文本组件。"
   },
   "dataSources": {
     "totals": {
@@ -106,44 +106,37 @@
           }
         },
         {
-          "id": "kv-summary",
-          "type": "keyValuePanel",
-          "layout": { "span": 4 },
+          "id": "rate-progress-card",
+          "type": "metricCard",
+          "layout": { "span": 6 },
           "data": { "main": "totals" },
           "props": {
-            "title": "核心进度",
-            "items": [
-              { "label": "已完成", "field": "completed" },
-              { "label": "目标值", "field": "target" },
-              { "label": "总体达成率", "field": "rate" }
-            ]
+            "variant": "primaryDetail",
+            "rows": [
+              {
+                "label": "已完成",
+                "valueField": "completed"
+              }
+            ],
+            "secondaryRows": [
+              { "label": "目标值", "valueField": "target" }
+            ],
+            "progress": {
+              "valueField": "rate",
+              "label": "总体达成率"
+            }
           }
         },
         {
-          "id": "rate-gauge",
-          "type": "gauge",
-          "layout": { "span": 4 },
-          "data": { "main": "totals" },
-          "props": {
-            "title": "总体达成仪表盘",
-            "valueField": "rate",
-            "min": 0,
-            "max": 100,
-            "unit": "%",
-            "label": "达成率"
-          }
-        },
-        {
-          "id": "team-breakdown",
-          "type": "categoryBreakdown",
-          "layout": { "span": 4 },
+          "id": "team-score-bar",
+          "type": "barChart",
+          "layout": { "span": 6 },
           "data": { "main": "team-ranking" },
           "props": {
-            "title": "团队得分结构",
+            "title": "团队得分对比",
             "categoryField": "team",
-            "columns": [
-              { "field": "score", "label": "得分" },
-              { "field": "change", "label": "环比" }
+            "series": [
+              { "field": "score", "label": "得分" }
             ]
           }
         },
