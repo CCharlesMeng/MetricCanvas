@@ -1,4 +1,5 @@
 import { componentCatalog } from '@metriccanvas/page';
+import { readComponentTitle } from './editing/component-editor-registry';
 
 /**
  * 临时页面态(ADR-0030)在工作台的呈现模型(#65)。
@@ -66,14 +67,13 @@ export function workbenchPageViewModel(document: Record<string, unknown>): Workb
         return [];
       }
       const data = isRecord(component.data) ? component.data : {};
-      const props = isRecord(component.props) ? component.props : {};
       return [
         {
           componentId: component.id,
           componentType: component.type,
           componentLabel: catalogLabel(component.type),
           dataSourceId: typeof data.main === 'string' ? data.main : null,
-          title: typeof props.title === 'string' ? props.title : null,
+          title: readComponentTitle(component),
         },
       ];
     });

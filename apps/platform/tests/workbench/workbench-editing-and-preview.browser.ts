@@ -182,14 +182,9 @@ test('chart inspector edits emptyBehavior switch and adds constant series into s
   await page.getByRole('button', { name: '展开配置栏', exact: true }).click();
   await page.locator('[data-order-component="region-tokens-bar-chart"]').click();
 
-  const styleCollapse = page.getByRole('button', { name: '样式', exact: true });
-  if ((await styleCollapse.getAttribute('aria-expanded')) !== 'true') {
-    await styleCollapse.click();
-  }
-
+  await page.getByRole('tab', { name: '数据', exact: true }).click();
   await page.getByRole('switch', { name: '无数据时显示常量', exact: true }).click();
-  await page.getByRole('button', { name: '增加系列', exact: true }).click();
-  await page.getByRole('option', { name: '固定数值', exact: true }).click();
+  await page.getByRole('button', { name: '+ 参考线', exact: true }).click();
 
   await page.getByRole('button', { name: '保存草稿', exact: true }).click();
   await expect.poll((): number => writes.length).toBeGreaterThan(0);
@@ -249,10 +244,7 @@ test('table column editor updates header label, width, alignment, fixed side and
   await expect(oppTableCell.locator('.sort-state')).toBeVisible();
 
   await page.getByRole('button', { name: '展开配置栏', exact: true }).click();
-  const colCollapse = page.getByRole('button', { name: '列与样式', exact: true });
-  if ((await colCollapse.getAttribute('aria-expanded')) !== 'true') {
-    await colCollapse.click();
-  }
+  await page.getByRole('tab', { name: '数据', exact: true }).click();
 
   const columnList = page.getByRole('listbox', { name: '表格列列表', exact: true });
   await columnList.getByRole('option').nth(1).click();
@@ -409,6 +401,7 @@ async function openDataConfiguration(page: Page): Promise<Locator> {
   );
   await page.locator('article[data-component-id="opp-table"] button.sort-toggle').first().click();
   await page.getByRole('button', { name: '展开配置栏', exact: true }).click();
+  await page.getByRole('tab', { name: '数据', exact: true }).click();
   await page.getByRole('button', { name: '配置数据', exact: true }).click();
   return page.getByTestId('data-source-studio');
 }
@@ -545,4 +538,166 @@ test('failed local protection preserves edits and unload guard until explicit le
   await dialog.getByRole('button', { name: '放弃修改并离开' }).click();
   await expect(page).toHaveURL(/\/manage/);
   await expect(dialog).toHaveCount(0);
+});
+
+const inspectorAuditFixture: Record<string, unknown> = {
+  schemaVersion: '6.152',
+  id: 'inspector-kitchen-sink-audit',
+  layout: 'dashboard',
+  meta: { title: '检查器全链路体检' },
+  filters: [
+    {
+      id: 'biz-region',
+      type: 'dimension',
+      dimension: 'region',
+      label: '代表处',
+      options: [
+        { value: 'east', label: '华东' },
+        { value: 'south', label: '华南' },
+      ],
+    },
+  ],
+  dataSources: {
+    'ds-summary': {
+      fields: {
+        region: { type: 'string', role: 'dimension', label: '区域', nullable: false },
+        amount: { type: 'number', role: 'measure', label: '签约额', nullable: false },
+      },
+      source: {
+        type: 'inline',
+        rows: [
+          { region: '华东', amount: 1280 },
+          { region: '华南', amount: 960 },
+        ],
+      },
+    },
+  },
+  sections: [
+    {
+      id: 'header-sec',
+      container: 'plain',
+      components: [
+        {
+          id: 'main-header',
+          type: 'iocHeader',
+          layout: { span: 12 },
+          props: {
+            identity: { title: '经营总览驾驶舱' },
+            note: '口径说明',
+            components: [{ id: 'hf-region', type: 'filterControl', props: { filterId: 'biz-region' } }],
+          },
+        },
+      ],
+    },
+    {
+      id: 'body-sec',
+      container: 'plain',
+      components: [
+        {
+          id: 'kpi-card',
+          type: 'metricCard',
+          layout: { span: 4 },
+          data: { main: 'ds-summary' },
+          props: {
+            title: '核心指标卡',
+            rows: [{ label: '签约总额', valueField: 'amount', context: '年度累计', unit: '万元' }],
+          },
+        },
+        {
+          id: 'trend-bar',
+          type: 'barChart',
+          layout: { span: 6 },
+          data: { main: 'ds-summary' },
+          props: {
+            title: '区域签约柱图',
+            categoryField: 'region',
+            series: [{ field: 'amount', label: '签约额' }],
+          },
+        },
+        {
+          id: 'action-btn',
+          type: 'button',
+          layout: { span: 2 },
+          props: {
+            label: '查看归档',
+            action: { on: 'click', navigate: { href: '/pages/archive' } },
+          },
+        },
+      ],
+    },
+  ],
+};
+
+test('inspector verifies iocHeader title/controls, drill-in sub-editors, non-title button, canvas quick width and zero overflow', async ({
+  page,
+}): Promise<void> => {
+  const identity = createTestIdentity('inspector-audit');
+  const record = buildAssetRecord(inspectorAuditFixture, {
+    resourceId: 'res-inspector-audit',
+    revisionNumber: 1,
+    isDraft: true,
+  });
+  const writes: AssetWriteEvent[] = [];
+
+  await injectRuntimeConfig(page, identity);
+  await installEmptyDqe(page);
+  await installAssetRoutes(page, {
+    records: [record],
+    onWrite: (event): number => writes.push(event),
+  });
+
+  await page.goto(
+    `/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`,
+  );
+  await page.getByRole('button', { name: '展开配置栏', exact: true }).click();
+
+  // 1. iocHeader: 标题正确回显（非空）、无非法列宽控件、控件分页可切换内建控件
+  await page.locator('[data-order-component="main-header"]').click();
+  const titleInput = page.getByLabel('组件标题');
+  await expect(titleInput).toHaveValue('经营总览驾驶舱');
+  await expect(page.getByRole('group', { name: '常用组件宽度', exact: true })).toHaveCount(0);
+  await titleInput.fill('合同经营驾驶舱');
+  await titleInput.press('Enter');
+  await expect(page.locator('article[data-component-id="main-header"]')).toContainText('合同经营驾驶舱');
+
+  await page.getByRole('tab', { name: '控件', exact: true }).click();
+  await page.getByRole('switch', { name: '重点代表处', exact: true }).click();
+
+  // 2. metricCard: 画布浮条一键改宽 + 数据分页钻取指标行
+  await page.locator('article[data-component-id="kpi-card"]').click();
+  await expect(titleInput).toHaveValue('核心指标卡');
+  const actionsBar = page.getByRole('group', { name: '组件操作 kpi-card', exact: true });
+  await expect(actionsBar).toBeVisible();
+  await actionsBar.getByRole('button', { name: '1/2 (6/12)', exact: true }).click();
+  await page.getByRole('tab', { name: '数据', exact: true }).click();
+  await page.getByRole('list', { name: '指标行列表', exact: true }).getByRole('button').first().click();
+  const rowLabelInput = page.getByLabel('主指标 1 行说明');
+  await rowLabelInput.fill('累计签约额');
+  await rowLabelInput.press('Enter');
+
+  // 3. button: 无 title 属性，不渲染「组件标题」输入，且无横向溢出
+  await page.locator('article[data-component-id="action-btn"]').click();
+  await expect(page.getByLabel('组件标题')).toHaveCount(0);
+  await expect(page.getByLabel('按钮文字')).toHaveValue('查看归档');
+
+  const inspectorOverflow = await page.locator('.inspector .inspector-content').evaluate(
+    (node): boolean => node.scrollWidth > node.clientWidth + 1,
+  );
+  expect(inspectorOverflow).toBe(false);
+
+  await page.getByRole('button', { name: '保存草稿', exact: true }).click();
+  await expect.poll((): number => writes.length).toBeGreaterThan(0);
+  const savedSections = writes.at(-1)?.definition?.sections as Array<{
+    components: Array<{ id: string; layout: { span: number }; props: Record<string, unknown> }>;
+  }>;
+  const savedHeader = savedSections[0].components[0];
+  expect((savedHeader.props.identity as { title: string }).title).toBe('合同经营驾驶舱');
+  expect(
+    (savedHeader.props.components as Array<{ type: string }>).some(
+      (c): boolean => c.type === 'keyOfficeFilter',
+    ),
+  ).toBe(true);
+  const savedKpi = savedSections[1].components[0];
+  expect(savedKpi.layout.span).toBe(6);
+  expect((savedKpi.props.rows as Array<{ label: string }>)[0].label).toBe('累计签约额');
 });

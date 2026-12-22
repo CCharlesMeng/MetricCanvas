@@ -1,5 +1,9 @@
 import { pageSchema, versionPolicy } from '@metriccanvas/page';
 import {
+  editorSpecOf,
+  hasLegacyRootHeader,
+} from './component-editor-registry';
+import {
   findComponent,
   projectCanvasDraft,
   type CanvasAuthoringDraft,
@@ -24,6 +28,7 @@ export interface SchemaScalarField {
   choices?: Array<{ value: string; label: string }>;
   min?: number;
   max?: number;
+  isConst?: boolean;
 }
 
 export interface ComplexFallbackItem {
@@ -146,6 +151,7 @@ function classifyScalarSchema(
       kind: 'choice',
       value: currentValue,
       choices: [{ value: node.const, label: businessEnumLabel(node.const) }],
+      isConst: true,
     };
   }
   if (node.type === 'boolean') {
@@ -349,26 +355,93 @@ export function editTableColumn(
   return projectCanvasDraft(next);
 }
 
-/** Updates IOC header title & page-level filter checkboxes cleanly. */
-export function editIocHeader(
-  draft: CanvasAuthoringDraft,
-  locator: ComponentLocator,
-  patch: { title?: string; filterIds?: string[] },
-): DocumentEditResult {
-  const next = JSON.parse(JSON.stringify(draft.canvasDocument)) as Record<string, unknown>;
-  const component = findComponent(next, locator);
-  const props = asObject(component?.props);
-  if (!component || component.type !== 'iocHeader' || !props) {
-    return { ok: false, message: '目标不是页面顶栏，未修改。' };
-  }
+export type IocHeaderBuiltinControlType = 'periodFilter' | 'regionFilter' | 'keyOfficeFilter';
+
+export interface IocHeaderEditPatch {
+  title?: string;
+  note?: string;
+  readOnly?: boolean;
+  back?: boolean | 'auto' | null;
+  presentation?: {
+    density?: 'normal' | 'compact';
+    layout?: 'inline' | 'stacked';
+  };
+  filterIds?: string[];
+  builtinControl?: {
+    type: IocHeaderBuiltinControlType;
+    enabled: boolean;
+  };
+}
+
+function applyIocHeaderIdentityAndDisplay(
+  props: Record<string, unknown>,
+  patch: IocHeaderEditPatch,
+): void {
   if (patch.title !== undefined) {
     const identity = asObject(props.identity) ?? {};
-    identity.title = patch.title;
-    props.identity = identity;
+    if (patch.title.trim() === '') {
+      delete identity.title;
+    } else {
+      identity.title = patch.title;
+    }
+    if (Object.keys(identity).length > 0) {
+      props.identity = identity;
+    } else {
+      delete props.identity;
+    }
   }
+  if (patch.note !== undefined) {
+    if (patch.note.trim() === '') {
+      delete props.note;
+    } else {
+      props.note = patch.note;
+    }
+  }
+  if (patch.readOnly !== undefined) {
+    if (patch.readOnly) {
+      props.readOnly = true;
+    } else {
+      delete props.readOnly;
+    }
+  }
+  if (patch.back !== undefined) {
+    if (patch.back === null || patch.back === false) {
+      delete props.back;
+    } else {
+      props.back = patch.back;
+    }
+  }
+}
+
+function applyIocHeaderPresentation(
+  props: Record<string, unknown>,
+  presentation: NonNullable<IocHeaderEditPatch['presentation']>,
+): void {
+  const next = { ...(asObject(props.presentation) ?? {}) };
+  if (presentation.density !== undefined) {
+    next.density = presentation.density;
+  }
+  if (presentation.layout !== undefined) {
+    next.layout = presentation.layout;
+  }
+  props.presentation = next;
+}
+
+const BUILTIN_CONTROL_IDS: Record<IocHeaderBuiltinControlType, string> = {
+  periodFilter: 'header-period-filter',
+  regionFilter: 'header-region-filter',
+  keyOfficeFilter: 'header-key-office-filter',
+};
+
+function applyIocHeaderControls(
+  props: Record<string, unknown>,
+  patch: IocHeaderEditPatch,
+): void {
   if (patch.filterIds !== undefined) {
-    const existing = Array.isArray(props.components) ? props.components.map(asObject).filter(Boolean) : [];
-    const nonFilterControls = existing.filter((item): boolean => item?.type !== 'filterControl');
+    const existing = Array.isArray(props.components)
+      ? props.components.map(asObject).filter((item): item is Record<string, unknown> => item !== null)
+      : [];
+    const nonFilterControls = existing.filter((item): boolean => item.type !== 'filterControl');
     const filterControls = patch.filterIds.map(
       (filterId): { id: string; type: string; props: { filterId: string } } => ({
         id: `header-filter-${filterId}`,
@@ -376,8 +449,132 @@ export function editIocHeader(
         props: { filterId },
       }),
     );
-    props.components = [...filterControls, ...nonFilterControls];
+    const merged = [...filterControls, ...nonFilterControls];
+    if (merged.length > 0) {
+      props.components = merged;
+    } else {
+      delete props.components;
+    }
   }
+  if (patch.builtinControl !== undefined) {
+    const { type, enabled } = patch.builtinControl;
+    const existing = Array.isArray(props.components)
+      ? props.components.map(asObject).filter((item): item is Record<string, unknown> => item !== null)
+      : [];
+    const remaining = existing.filter((item): boolean => item.type !== type);
+    const next = enabled ? [...remaining, { id: BUILTIN_CONTROL_IDS[type], type }] : remaining;
+    if (next.length > 0) {
+      props.components = next;
+    } else {
+      delete props.components;
+    }
+  }
+}
+
+/** Updates IOC header identity, display presentation, and header controls cleanly. */
+export function editIocHeader(
+  draft: CanvasAuthoringDraft,
+  locator: ComponentLocator,
+  patch: IocHeaderEditPatch,
+): DocumentEditResult {
+  const next = JSON.parse(JSON.stringify(draft.canvasDocument)) as Record<string, unknown>;
+  const component = findComponent(next, locator);
+  const props = asObject(component?.props);
+  if (!component || component.type !== 'iocHeader' || !props) {
+    return { ok: false, message: '目标不是页面顶栏，未修改。' };
+  }
+  applyIocHeaderIdentityAndDisplay(props, patch);
+  if (patch.presentation) {
+    applyIocHeaderPresentation(props, patch.presentation);
+  }
+  applyIocHeaderControls(props, patch);
+  next.schemaVersion = versionPolicy.current;
+  return projectCanvasDraft(next);
+}
+
+/** Projects user-facing Tier 1 scalar fields with const/hidden/duplicate keys cleanly stripped. */
+export function projectInspectorScalars(
+  type: string,
+  props: Record<string, unknown> | null,
+  coveredKeys: ReadonlySet<string>,
+  schemaRoot: JsonSchemaNode = pageSchema as unknown as JsonSchemaNode,
+): SchemaScalarField[] {
+  const spec = editorSpecOf(type);
+  const hidden = new Set([
+    ...(spec?.hiddenScalarKeys ?? []),
+    ...(spec?.specializedKeys ?? []),
+  ]);
+  const inspection = inspectComponentSchema(type, props, schemaRoot);
+  return inspection.scalars.filter(
+    (field): boolean =>
+      field.isConst !== true && !hidden.has(field.key) && !coveredKeys.has(field.key),
+  );
+}
+
+function buildLegacyHeaderProps(document: Record<string, unknown>): Record<string, unknown> {
+  const rootHeader = asObject(document.iocHeader);
+  if (rootHeader) {
+    return JSON.parse(JSON.stringify(rootHeader)) as Record<string, unknown>;
+  }
+  const props: Record<string, unknown> = {};
+  const meta = asObject(document.meta);
+  if (typeof meta?.title === 'string' && meta.title.trim()) {
+    props.identity = { title: meta.title };
+  }
+  const toolbar = asObject(document.dashboardToolbar);
+  if (toolbar?.readOnly === true) {
+    props.readOnly = true;
+  }
+  if (typeof toolbar?.note === 'string' && toolbar.note.trim()) {
+    props.note = toolbar.note;
+  }
+  if (toolbar?.variant === 'compact') {
+    props.presentation = { density: 'compact' };
+  }
+  return props;
+}
+
+/** Promotes legacy root `iocHeader`/`dashboardToolbar` into a canonical selectable leading `iocHeader` component. */
+export function migrateLegacyHeaderInDraft(draft: CanvasAuthoringDraft): DocumentEditResult {
+  if (!hasLegacyRootHeader(draft.canvasDocument)) {
+    return { ok: true, draft };
+  }
+  const next = JSON.parse(JSON.stringify(draft.canvasDocument)) as Record<string, unknown>;
+  const headerProps = buildLegacyHeaderProps(next);
+  delete next.iocHeader;
+  delete next.dashboardToolbar;
+  const sections = Array.isArray(next.sections) ? (next.sections as Record<string, unknown>[]) : [];
+  const usedIds = new Set<string>(
+    sections.flatMap((section): string[] => {
+      const rec = asObject(section);
+      const comps = Array.isArray(rec?.components) ? rec.components : [];
+      return [
+        ...(typeof rec?.id === 'string' ? [rec.id] : []),
+        ...comps
+          .map((item): string => String(asObject(item)?.id ?? ''))
+          .filter(Boolean),
+      ];
+    }),
+  );
+  const pickId = (base: string): string => {
+    let candidate = base;
+    let suffix = 1;
+    while (usedIds.has(candidate)) {
+      candidate = `${base}-${suffix++}`;
+    }
+    usedIds.add(candidate);
+    return candidate;
+  };
+  const headerComponent = {
+    id: pickId('page-header'),
+    type: 'iocHeader',
+    layout: { span: 12 },
+    props: headerProps,
+  };
+  next.sections = [
+    { id: pickId('header-section'), container: 'plain', components: [headerComponent] },
+    ...sections,
+  ];
   next.schemaVersion = versionPolicy.current;
   return projectCanvasDraft(next);
 }

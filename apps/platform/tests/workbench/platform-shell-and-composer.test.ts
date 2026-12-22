@@ -38,7 +38,7 @@ describe('Platform 样式 token 边界', (): void => {
 
   it('工作台工具轨宽度由 Platform 壳层统一持有', (): void => {
     expect(layoutSource).toMatch(/--analysis-rail-w:\s*400px;/);
-    expect(layoutSource).toMatch(/--inspector-rail-w:\s*280px;/);
+    expect(layoutSource).toMatch(/--inspector-rail-w:\s*312px;/); // floor-allow: 经用户确认右侧检查器重构拓宽至 312px 以承载双栏属性表
     expect(workbenchSource).toContain('grid-template-columns: var(--analysis-rail-w)');
     expect(workbenchSource).not.toMatch(/--analysis-rail-w\s*:/);
   });

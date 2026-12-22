@@ -53,6 +53,9 @@
     const d = gcd(current, total);
     return `${current / d}/${total / d}`;
   }
+  const widthPresets = $derived(
+    columnCount === 12 ? ([3, 4, 6, 12] as const) : ([] as const),
+  );
 </script>
 
 <div bind:this={actions} class="selection-actions" popover="manual" role="group" aria-label={formatUiMessage(ui.authoringActionsAria, componentId)}>
@@ -94,6 +97,20 @@
   {/if}
   {#if resizable && onresize && span !== undefined && columnCount !== undefined}
     <span class="separator" aria-hidden="true"></span>
+    {#if widthPresets.length > 0}
+      <span class="preset-group">
+        {#each widthPresets as preset}
+          <button
+            type="button"
+            class="preset-btn"
+            class:active={span === preset}
+            aria-pressed={span === preset}
+            aria-label={`${formatSpan(preset, columnCount)} (${preset}/${columnCount})`}
+            onclick={(): void => onresize(preset - span)}
+          >{formatSpan(preset, columnCount)}</button>
+        {/each}
+      </span>
+    {/if}
     <button
       type="button"
       class="span-btn"
@@ -128,19 +145,22 @@
     position: fixed;
     inset: auto;
     margin: 0;
-    padding: 6px;
+    padding: 4px 6px;
     visibility: hidden;
-    border: 1px solid #d5e4fa;
-    border-radius: 7px;
-    background: linear-gradient(115deg, #f9fcff, #fff 65%);
-    box-shadow: 0 2px 8px rgb(35 93 178 / .055);
-    color: #68778a;
-    font: 11px/1.5 Helvetica, Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+    border: 1px solid rgba(25, 25, 25, 0.1);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+    color: #595959;
+    font: 12px/1.4 Helvetica, Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
     box-sizing: border-box;
   }
-  .selection-actions:popover-open { display: flex; align-items: center; gap: 5px; }
-  .selection-title { min-width: 0; max-width: 160px; padding: 0 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #707d90; }
-  .selection-span { flex: none; min-width: 28px; text-align: center; font-variant-numeric: tabular-nums; color: #5b6474; }
+  .selection-actions:popover-open { display: flex; align-items: center; gap: 4px; }
+  .selection-title { min-width: 0; max-width: 140px; padding: 0 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #191919; font-weight: 500; }
+  .preset-group { display: inline-flex; align-items: center; gap: 2px; }
+  .preset-btn { padding: 3px 6px; font-size: 11px; color: #595959; }
+  .preset-btn.active { background: rgba(20, 118, 255, 0.12); color: #1476ff; font-weight: 600; }
+  .selection-span { flex: none; min-width: 28px; text-align: center; font-variant-numeric: tabular-nums; color: #595959; }
   .span-btn { min-width: 24px; padding: 4px 6px; font-weight: 600; }
   button {
     flex: none;

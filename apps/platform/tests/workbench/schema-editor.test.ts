@@ -1,11 +1,20 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { pageSchema } from '@metriccanvas/page';
+import { pageSchema, validate } from '@metriccanvas/page';
 import { versionPolicy } from '@metriccanvas/page/internal';
 import { valueFormatPresets } from '../../src/lib/page-bridge';
-import { createCanvasAuthoringDraft } from '../../src/lib/workbench/editing/document-edit';
-import { editProperty } from '../../src/lib/workbench/editing/property-edit';
+import {
+  COMPONENT_EDITOR_REGISTRY,
+  hasDynamicComponentTitle,
+  hasLegacyRootHeader,
+  readComponentTitle,
+} from '../../src/lib/workbench/editing/component-editor-registry';
+import {
+  createCanvasAuthoringDraft,
+  editComponent,
+} from '../../src/lib/workbench/editing/document-edit';
+import { editProperty, propertyControls } from '../../src/lib/workbench/editing/property-edit';
 import {
   businessEnumLabel,
   businessPropLabel,
@@ -14,11 +23,15 @@ import {
 } from '../../src/lib/workbench/editing/schema-editor-labels';
 import {
   applySchemaScalarEdit,
+  componentSchemaProps,
   editIocHeader,
   editTableColumn,
   inspectComponentSchema,
+  migrateLegacyHeaderInDraft,
   moveTableColumn,
+  projectInspectorScalars,
 } from '../../src/lib/workbench/editing/schema-editor';
+import { workbenchPageViewModel } from '../../src/lib/workbench/transient-page';
 import { propertyFixture } from './property-fixture';
 import { requireFixtureValue } from '../support/require-fixture-value';
 
@@ -418,5 +431,250 @@ describe('属性编辑器的选择失效和分组列边界', (): void => {
       { key: 'fixed', kind: 'choice' },
       { key: 'amount', kind: 'number' },
     ]);
+  });
+});
+
+interface SampleComponentLocation {
+  type: string;
+  file: string;
+  document: Record<string, unknown>;
+  sectionId: string;
+  componentId: string;
+  dynamicTitle: boolean;
+}
+
+function recordPageSamples(
+  file: string,
+  found: Map<string, SampleComponentLocation>,
+): void {
+  const doc = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+  const sections = Array.isArray(doc.sections) ? (doc.sections as Array<Record<string, unknown>>) : [];
+  for (const section of sections) {
+    const sectionId = typeof section.id === 'string' ? section.id : '';
+    const components = Array.isArray(section.components)
+      ? (section.components as Array<Record<string, unknown>>)
+      : [];
+    for (const comp of components) {
+      const type = typeof comp.type === 'string' ? comp.type : '';
+      const componentId = typeof comp.id === 'string' ? comp.id : '';
+      if (!type || !componentId || !sectionId) {
+        continue;
+      }
+      const compProps = (comp.props as Record<string, unknown> | undefined) ?? null;
+      const dynamicTitle = hasDynamicComponentTitle(type, compProps);
+      const existing = found.get(type);
+      if (!existing || (!dynamicTitle && existing.dynamicTitle)) {
+        found.set(type, { type, file, document: doc, sectionId, componentId, dynamicTitle });
+      }
+    }
+  }
+}
+
+function collectSamplePagesForAllTypes(): Map<string, SampleComponentLocation> {
+  const found = new Map<string, SampleComponentLocation>();
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+      } else if (entry.name.endsWith('.json')) {
+        recordPageSamples(full, found);
+      }
+    }
+  };
+  walk(resolve(process.cwd(), 'pages'));
+  return found;
+}
+
+describe('20 类组件编辑器静态契约、往返与覆盖矩阵防线', (): void => {
+  const defs = (pageSchema as { definitions?: Record<string, unknown> }).definitions ?? {};
+  const schemaComponentTypes = Object.keys(defs)
+    .filter((k): boolean => k.endsWith('Component'))
+    .map((k): string => k.slice(0, -'Component'.length))
+    .sort();
+  const registryTypes = Object.keys(COMPONENT_EDITOR_REGISTRY).sort();
+  const CJK_PATTERN = /[\u4e00-\u9fff]/u;
+
+  it('COMPONENT_EDITOR_REGISTRY 与 pageSchema 的全部 20 类组件严格一一对应，且与 README 覆盖矩阵同步', (): void => {
+    expect(registryTypes).toEqual(schemaComponentTypes);
+    const readme = readFileSync(
+      resolve(process.cwd(), 'apps/platform/src/lib/workbench/editing/README.md'),
+      'utf8',
+    );
+    for (const type of registryTypes) {
+      expect(readme, `README 覆盖矩阵缺少组件 ${type}`).toContain(`| \`${type}\` |`);
+    }
+  });
+
+  it.each(registryTypes)('静态契约：组件 %s 零裸英文标签、零 const 伪下拉且 titleAccess 与 Schema 一致', (type): void => {
+    const spec = COMPONENT_EDITOR_REGISTRY[type as keyof typeof COMPONENT_EDITOR_REGISTRY];
+    const propsSchema = componentSchemaProps(type);
+
+    if (spec.titleAccess === 'props.title') {
+      expect(Object.hasOwn(propsSchema, 'title')).toBe(true);
+    } else if (spec.titleAccess === 'props.identity.title') {
+      expect(Object.hasOwn(propsSchema, 'identity')).toBe(true);
+    } else {
+      expect(Object.hasOwn(propsSchema, 'title')).toBe(false);
+    }
+
+    const scalars = projectInspectorScalars(type, {}, new Set());
+    for (const field of scalars) {
+      expect(field.isConst, `${type}.${field.key} 不应暴露 const 伪下拉`).not.toBe(true);
+      expect(
+        CJK_PATTERN.test(field.label),
+        `${type}.${field.key} 缺少中文标签（当前为 ${field.label}）`,
+      ).toBe(true);
+      for (const choice of field.choices ?? []) {
+        expect(
+          CJK_PATTERN.test(choice.label),
+          `${type}.${field.key} 枚举 ${choice.value} 缺少中文标签（当前为 ${choice.label}）`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it('20 类真实 pages/ 样例全量往返：读回标题一致、编辑过校验且兄弟组件与数据源无污染', (): void => {
+    const samples = collectSamplePagesForAllTypes();
+    for (const type of registryTypes) {
+      const sample = requireFixtureValue(samples.get(type), `真实页面样例 ${type}`);
+      const spec = COMPONENT_EDITOR_REGISTRY[type as keyof typeof COMPONENT_EDITOR_REGISTRY];
+      const created = createCanvasAuthoringDraft(sample.document);
+      expect(created.ok, `${type} 创建草稿失败: ${sample.file}`).toBe(true);
+      if (!created.ok) {
+        continue;
+      }
+      const locator = { sectionId: sample.sectionId, componentId: sample.componentId };
+      const view = requireFixtureValue(
+        workbenchPageViewModel(created.draft.pageDocument).components.find(
+          (item): boolean => item.componentId === locator.componentId,
+        ),
+        `${type} 视图投影`,
+      );
+      const rawComp = requireFixtureValue(
+        (
+          created.draft.pageDocument.sections as Array<{
+            id: string;
+            components: Array<Record<string, unknown>>;
+          }>
+        )
+          .find((s): boolean => s.id === locator.sectionId)
+          ?.components.find((c): boolean => c.id === locator.componentId),
+        `${type} 原始组件`,
+      );
+      expect(view.title).toBe(readComponentTitle(rawComp));
+
+      // 标题往返（不支持标题的组件必须原子拒绝）
+      const titleEdited = editComponent(created.draft, locator, { title: `往返标题-${type}` });
+      if (spec.titleAccess === 'none') {
+        expect(titleEdited.ok).toBe(false);
+      } else {
+        expect(titleEdited.ok, `${type} 改标题失败`).toBe(true);
+        if (titleEdited.ok) {
+          expect(validate(titleEdited.draft.pageDocument)).toEqual([]);
+          const reopened = createCanvasAuthoringDraft(titleEdited.draft.pageDocument);
+          expect(reopened.ok).toBe(true);
+          if (reopened.ok) {
+            const afterView = workbenchPageViewModel(reopened.draft.pageDocument).components.find(
+              (item): boolean => item.componentId === locator.componentId,
+            );
+            expect(afterView?.title).toBe(`往返标题-${type}`);
+          }
+          expect(titleEdited.draft.pageDocument.dataSources).toEqual(
+            created.draft.pageDocument.dataSources,
+          );
+        }
+      }
+
+      // 宽度约束：iocHeader 锁定全宽，其余组件校验无重复投影键
+      if (!spec.resizable) {
+        expect(editComponent(created.draft, locator, { span: 6 }).ok).toBe(false);
+      }
+      const controls = propertyControls(created.draft, locator);
+      const covered = new Set(controls.map((c): string => c.id));
+      if (covered.has('chart-empty')) {
+        covered.add('emptyBehavior');
+      }
+      const extraScalars = projectInspectorScalars(
+        type,
+        (rawComp.props as Record<string, unknown> | undefined) ?? null,
+        covered,
+      );
+      const extraKeys = extraScalars.map((s): string => s.key);
+      expect(new Set(extraKeys).size).toBe(extraKeys.length);
+    }
+  });
+
+  it('iocHeader 支持标题回显、动态标题检测、样式与内建控件编辑，且旧版根页头可一键迁移', (): void => {
+    const overview = JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8')) as Record<
+      string,
+      unknown
+    >;
+    const created = createCanvasAuthoringDraft(overview);
+    expect(created.ok).toBe(true);
+    if (!created.ok) {
+      return;
+    }
+    const locator = { sectionId: 'overview-header', componentId: 'contract-header' };
+    const updated = editIocHeader(created.draft, locator, {
+      title: '新版驾驶舱顶栏',
+      note: '口径说明',
+      readOnly: true,
+      back: 'auto',
+      presentation: { density: 'compact', layout: 'stacked' },
+      builtinControl: { type: 'keyOfficeFilter', enabled: true },
+    });
+    expect(updated.ok).toBe(true);
+    if (!updated.ok) {
+      return;
+    }
+    const view = workbenchPageViewModel(updated.draft.pageDocument).components.find(
+      (c): boolean => c.componentId === locator.componentId,
+    );
+    expect(view?.title).toBe('新版驾驶舱顶栏');
+    expect(
+      hasDynamicComponentTitle('iocHeader', {
+        identity: { title: { template: '{region} 概览' } },
+      }),
+    ).toBe(true);
+
+    // 构造旧版根级 iocHeader 文档并验证一键迁移
+    const legacyDoc: Record<string, unknown> = {
+      schemaVersion: '6.80',
+      id: 'legacy-root-header-demo',
+      layout: 'dashboard',
+      dataSources: {},
+      iocHeader: { identity: { title: '旧版根级页头' }, note: '旧备注' },
+      sections: [
+        {
+          id: 'content',
+          components: [
+            {
+              id: 'note-1',
+              type: 'text',
+              layout: { span: 12 },
+              props: { title: '说明', body: '正文' },
+            },
+          ],
+        },
+      ],
+    };
+    const legacyDraft = createCanvasAuthoringDraft(legacyDoc);
+    expect(legacyDraft.ok).toBe(true);
+    if (!legacyDraft.ok) {
+      return;
+    }
+    expect(hasLegacyRootHeader(legacyDraft.draft.canvasDocument)).toBe(true);
+    const migrated = migrateLegacyHeaderInDraft(legacyDraft.draft);
+    expect(migrated.ok).toBe(true);
+    if (!migrated.ok) {
+      return;
+    }
+    expect(hasLegacyRootHeader(migrated.draft.canvasDocument)).toBe(false);
+    const migratedView = workbenchPageViewModel(migrated.draft.pageDocument);
+    expect(migratedView.components[0]).toMatchObject({
+      componentType: 'iocHeader',
+      title: '旧版根级页头',
+    });
   });
 });
