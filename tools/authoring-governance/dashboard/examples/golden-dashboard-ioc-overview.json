@@ -247,6 +247,7 @@
   "sections": [
     {
       "id": "header-and-cards",
+      "container": "plain",
       "components": [
         {
           "id": "page-header",
@@ -373,6 +374,7 @@
     },
     {
       "id": "tabs-section",
+      "container": "plain",
       "components": [
         {
           "id": "detail-tabs",

@@ -2223,4 +2223,301 @@ describe('structured cross-node validation diagnostics and map nameMap lint', ()
       ]),
     );
   });
+
+  it('flags duplicate titles on single-component sections and single-data-child compositeCards', (): void => {
+    const duplicateDoc = {
+      layout: 'dashboard',
+      sections: [
+        {
+          id: 'single-sec',
+          title: '签约概览',
+          components: [{ id: 'c1', type: 'table', props: { title: '签约明细', columns: [] } }],
+        },
+        {
+          id: 'composite-sec',
+          components: [
+            {
+              id: 'cc1',
+              type: 'compositeCard',
+              props: {
+                title: { param: 'card-title' },
+                components: [
+                  { id: 'fg1', type: 'filterGroup', props: { filterId: 'region' } },
+                  { id: 'btn1', type: 'button', props: { label: '重置' } },
+                  { id: 'txt1', type: 'text', props: { body: '说明' } },
+                  { id: 'bar1', type: 'barChart', props: { title: '区域对比' } },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    };
+    const duplicateWarnings = lintPageTables(duplicateDoc).warnings.filter(
+      (w): boolean => w.code === 'SECTION_COMPONENT_DUPLICATE_TITLE',
+    );
+    expect(duplicateWarnings).toMatchObject([
+      {
+        code: 'SECTION_COMPONENT_DUPLICATE_TITLE',
+        path: '/sections/0/components/0/props/title',
+        relatedPaths: ['/sections/0/title'],
+      },
+      {
+        code: 'SECTION_COMPONENT_DUPLICATE_TITLE',
+        path: '/sections/1/components/0/props/components/3/props/title',
+        relatedPaths: ['/sections/1/components/0/props/title'],
+      },
+    ]);
+
+    const cleanDoc = {
+      layout: 'dashboard',
+      sections: [
+        {
+          id: 'multi-sec',
+          title: '双图对比',
+          components: [
+            { id: 'c1', type: 'barChart', props: { title: '图1' } },
+            { id: 'c2', type: 'lineChart', props: { title: '图2' } },
+          ],
+        },
+        {
+          id: 'blank-title-sec',
+          title: '   ',
+          components: [{ id: 'c3', type: 'table', props: { title: '仅组件标题', columns: [] } }],
+        },
+        {
+          id: 'composite-multi-data',
+          components: [
+            {
+              id: 'cc2',
+              type: 'compositeCard',
+              props: {
+                title: '多指标卡组',
+                components: [
+                  { id: 'm1', type: 'metricCard', props: { title: 'A' } },
+                  { id: 'm2', type: 'metricCard', props: { title: 'B' } },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    };
+    expect(
+      lintPageTables(cleanDoc).warnings.filter(
+        (w): boolean => w.code === 'SECTION_COMPONENT_DUPLICATE_TITLE',
+      ),
+    ).toEqual([]);
+  });
+
+  it('flags tabContainer placed inside a card section while allowing plain or default sections', (): void => {
+    const doc = {
+      layout: 'dashboard',
+      sections: [
+        {
+          id: 'bad-tabs',
+          container: 'card',
+          components: [{ id: 't1', type: 'tabContainer', props: { tabs: [] } }],
+        },
+        {
+          id: 'plain-tabs',
+          container: 'plain',
+          components: [{ id: 't2', type: 'tabContainer', props: { tabs: [] } }],
+        },
+        {
+          id: 'default-tabs',
+          components: [{ id: 't3', type: 'tabContainer', props: { tabs: [] } }],
+        },
+      ],
+    };
+    expect(lintPageTables(doc).warnings).toMatchObject([
+      {
+        code: 'TAB_CONTAINER_IN_CARD_SECTION',
+        path: '/sections/0/components/0',
+        relatedPaths: ['/sections/0/container'],
+      },
+    ]);
+  });
+
+  it('flags metricCard mixed with charts or tables inside a dashboard card section', (): void => {
+    const mixedDashboard = {
+      layout: 'dashboard',
+      sections: [
+        {
+          id: 'mixed-sec',
+          container: 'card',
+          components: [
+            { id: 'kpi', type: 'metricCard', props: {} },
+            { id: 'chart', type: 'barChart', props: {} },
+          ],
+        },
+        {
+          id: 'plain-sec',
+          container: 'plain',
+          components: [
+            { id: 'kpi2', type: 'metricCard', props: {} },
+            { id: 'tbl', type: 'table', props: {} },
+          ],
+        },
+      ],
+    };
+    expect(
+      lintPageTables(mixedDashboard).warnings.filter(
+        (w): boolean => w.code === 'KPI_MIXED_WITH_TALL_COMPONENT_IN_CARD',
+      ),
+    ).toMatchObject([
+      {
+        code: 'KPI_MIXED_WITH_TALL_COMPONENT_IN_CARD',
+        path: '/sections/0/components',
+        relatedPaths: ['/sections/0/container'],
+      },
+    ]);
+
+    const reportDoc = { ...mixedDashboard, layout: 'report' };
+    expect(
+      lintPageTables(reportDoc).warnings.filter(
+        (w): boolean => w.code === 'KPI_MIXED_WITH_TALL_COMPONENT_IN_CARD',
+      ),
+    ).toEqual([]);
+  });
+
+  it('flags china mapChart bound to a main dataSource with rowFilter.in === region-dept', (): void => {
+    const doc = {
+      layout: 'dashboard',
+      filters: [{ id: 'region', type: 'dimension', hierarchy: [{ id: 'a' }, { id: 'b' }] }],
+      dataSources: {
+        provDs: {
+          rowFilter: [{ field: 'province', in: 'region-dept' }],
+          source: { type: 'inline', rows: [] },
+        },
+        repDs: {
+          rowFilter: [{ field: 'office', in: 'rep-office' }],
+          source: { type: 'inline', rows: [] },
+        },
+      },
+      sections: [
+        {
+          id: 'maps',
+          components: [
+            { id: 'cn-bad', type: 'mapChart', data: { main: 'provDs' }, props: { map: 'china' } },
+            { id: 'world-ok', type: 'mapChart', data: { main: 'provDs' }, props: { map: 'world' } },
+            { id: 'cn-ok', type: 'mapChart', data: { main: 'repDs' }, props: { map: 'china' } },
+          ],
+        },
+      ],
+    };
+    const findings = lintPageTables(doc).warnings.filter(
+      (w): boolean => w.code === 'CHINA_MAP_REGION_DEPT_ROW_FILTER',
+    );
+    expect(findings).toMatchObject([
+      {
+        code: 'CHINA_MAP_REGION_DEPT_ROW_FILTER',
+        path: '/sections/0/components/0/data/main',
+        relatedPaths: ['/dataSources/provDs/rowFilter/0/in', '/sections/0/components/0/props/map'],
+      },
+    ]);
+  });
+
+  it('flags local-paged tables with pageSize >= 10 and cramped explicit height < 620', (): void => {
+    const doc = {
+      layout: 'dashboard',
+      sections: [
+        {
+          id: 'tables',
+          components: [
+            {
+              id: 'cramped-explicit',
+              type: 'table',
+              props: { pagination: { mode: 'local', pageSize: 10 }, height: 619 },
+            },
+            {
+              id: 'cramped-default-size',
+              type: 'table',
+              props: { pagination: { mode: 'local' }, height: 420 },
+            },
+            {
+              id: 'tall-enough',
+              type: 'table',
+              props: { pagination: { mode: 'local', pageSize: 10 }, height: 620 },
+            },
+            {
+              id: 'small-page',
+              type: 'table',
+              props: { pagination: { mode: 'local', pageSize: 8 }, height: 400 },
+            },
+            {
+              id: 'query-paged',
+              type: 'table',
+              props: { pagination: { mode: 'query' }, height: 400 },
+            },
+            {
+              id: 'auto-height',
+              type: 'table',
+              props: { pagination: { mode: 'local', pageSize: 20 } },
+            },
+          ],
+        },
+      ],
+    };
+    const findings = lintPageTables(doc).warnings.filter(
+      (w): boolean => w.code === 'LOCAL_PAGED_TABLE_CRAMPED_HEIGHT',
+    );
+    expect(findings).toMatchObject([
+      {
+        code: 'LOCAL_PAGED_TABLE_CRAMPED_HEIGHT',
+        path: '/sections/0/components/0/props/height',
+        relatedPaths: ['/sections/0/components/0/props/pagination'],
+      },
+      {
+        code: 'LOCAL_PAGED_TABLE_CRAMPED_HEIGHT',
+        path: '/sections/0/components/1/props/height',
+        relatedPaths: ['/sections/0/components/1/props/pagination'],
+      },
+    ]);
+  });
+
+  it('flags report-only rankingCard and rankingDetailCard in dashboard layout but allows them in report', (): void => {
+    const sections = [
+      {
+        id: 'rank',
+        components: [
+          { id: 'r1', type: 'rankingCard', props: {} },
+          {
+            id: 'tabs',
+            type: 'tabContainer',
+            props: {
+              tabs: [
+                {
+                  id: 't1',
+                  components: [{ id: 'r2', type: 'rankingDetailCard', props: {} }],
+                },
+              ],
+            },
+          },
+        ],
+      },
+    ];
+    expect(
+      lintPageTables({ layout: 'dashboard', sections }).warnings.filter(
+        (w): boolean => w.code === 'DASHBOARD_REPORT_ONLY_RANKING_CARD',
+      ),
+    ).toMatchObject([
+      {
+        code: 'DASHBOARD_REPORT_ONLY_RANKING_CARD',
+        path: '/sections/0/components/0/type',
+        relatedPaths: ['/layout'],
+      },
+      {
+        code: 'DASHBOARD_REPORT_ONLY_RANKING_CARD',
+        path: '/sections/0/components/1/props/tabs/0/components/0/type',
+        relatedPaths: ['/layout'],
+      },
+    ]);
+
+    expect(
+      lintPageTables({ layout: 'report', sections }).warnings.filter(
+        (w): boolean => w.code === 'DASHBOARD_REPORT_ONLY_RANKING_CARD',
+      ),
+    ).toEqual([]);
+  });
 });

@@ -3,60 +3,9 @@
   "id": "golden-ioc-contract-business-overview",
   "layout": "dashboard",
   "meta": {
-    "title": "黄金示例：IOC 合同商务总览",
-    "description": "演示 iocHeader、6 列核心指标卡、区域地图与地区部排名表。"
+    "title": "全球合同与商务经营总览",
+    "description": "L1 全球经营总览页：IOC 标准页头（重点国代开关、统计期间、三级区域树含代表处下钻）、6 列核心经营指标卡（含指标定义气泡与期间联动显隐同环比）、全国省份分布地图与地区部核心指标排名表。"
   },
-  "filters": [
-    {
-      "id": "mtime",
-      "label": "统计期间",
-      "type": "timeRange",
-      "display": "period",
-      "precision": "date",
-      "required": true,
-      "default": {
-        "mode": "month"
-      },
-      "periodModes": [
-        "year",
-        "quarter",
-        "month",
-        "last12Months"
-      ]
-    },
-    {
-      "id": "region",
-      "type": "dimension",
-      "dimension": "geo-pc-code",
-      "label": "区域",
-      "emptyLabel": "全球",
-      "selection": {
-        "mode": "single",
-        "required": false
-      },
-      "hierarchy": [
-        {
-          "id": "geo",
-          "dimension": "geo-pc-code",
-          "label": "全球"
-        },
-        {
-          "id": "region-dept",
-          "dimension": "region-dept-name",
-          "label": "地区部"
-        },
-        {
-          "id": "office",
-          "dimension": "rep-office-name",
-          "label": "代表处"
-        }
-      ],
-      "defaultLevel": "geo",
-      "display": "tree",
-      "treeSelection": "level",
-      "searchable": true
-    }
-  ],
   "dataSources": {
     "overview-kpi-summary": {
       "fields": {
@@ -64,7 +13,7 @@
           "type": "number",
           "role": "measure",
           "nullable": true,
-          "label": "净商务折扣（原价）",
+          "label": "商务折扣率",
           "defaultFormat": "percent-1",
           "metricCode": "ZB0000942",
           "queryField": "净商务折扣（原价）"
@@ -73,7 +22,7 @@
           "type": "number",
           "role": "measure",
           "nullable": true,
-          "label": "折扣同比",
+          "label": "商务折扣率同比",
           "defaultFormat": "points-1-signed",
           "queryField": "净商务折扣（原价）年变化"
         },
@@ -81,7 +30,7 @@
           "type": "number",
           "role": "measure",
           "nullable": true,
-          "label": "折扣月环比",
+          "label": "商务折扣率环比",
           "defaultFormat": "points-1-signed",
           "queryField": "净商务折扣（原价）月变化"
         },
@@ -91,40 +40,126 @@
           "nullable": true,
           "label": "框架执行率",
           "defaultFormat": "percent-1",
+          "metricCode": "ZB0000945",
           "queryField": "框架执行率"
+        },
+        "framework-rate-yoy": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true,
+          "label": "框架执行率同比",
+          "defaultFormat": "points-1-signed",
+          "queryField": "框架执行率年变化"
+        },
+        "framework-rate-mom": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true,
+          "label": "框架执行率环比",
+          "defaultFormat": "points-1-signed",
+          "queryField": "框架执行率月变化"
         },
         "settlement-margin": {
           "type": "number",
           "role": "measure",
           "nullable": true,
-          "label": "区域结算价毛利率",
+          "label": "结算毛利率",
           "defaultFormat": "percent-1",
+          "metricCode": "ZB0001028",
           "queryField": "区域结算价毛利率(付费口径)"
+        },
+        "settlement-margin-yoy": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true,
+          "label": "结算毛利率同比",
+          "defaultFormat": "points-1-signed",
+          "queryField": "区域结算价毛利率年变化"
+        },
+        "settlement-margin-mom": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true,
+          "label": "结算毛利率环比",
+          "defaultFormat": "points-1-signed",
+          "queryField": "区域结算价毛利率月变化"
         },
         "closure-rate": {
           "type": "number",
           "role": "measure",
           "nullable": true,
-          "label": "决策总体闭环率",
+          "label": "决策闭环率",
           "defaultFormat": "percent-1",
+          "metricCode": "ZB0001419",
           "queryField": "决策闭环任务总体闭环率(投标-商务-合同)"
+        },
+        "closure-rate-yoy": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true,
+          "label": "决策闭环率同比",
+          "defaultFormat": "points-1-signed",
+          "queryField": "决策闭环任务总体闭环率年变化"
+        },
+        "closure-rate-mom": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true,
+          "label": "决策闭环率环比",
+          "defaultFormat": "points-1-signed",
+          "queryField": "决策闭环任务总体闭环率月变化"
         },
         "high-risk-rate": {
           "type": "number",
           "role": "measure",
           "nullable": true,
-          "label": "重大高风险合同率",
+          "label": "高风险合同占比",
           "defaultFormat": "percent-1",
+          "metricCode": "ZB0001426",
           "queryField": "重大高风险合同率"
+        },
+        "high-risk-rate-yoy": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true,
+          "label": "高风险合同占比同比",
+          "defaultFormat": "points-1-signed",
+          "queryField": "重大高风险合同率年变化"
+        },
+        "high-risk-rate-mom": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true,
+          "label": "高风险合同占比环比",
+          "defaultFormat": "points-1-signed",
+          "queryField": "重大高风险合同率月变化"
         },
         "sdt-duration": {
           "type": "number",
           "role": "measure",
           "nullable": true,
           "unit": "天",
-          "label": "商审SDT平均决策时长",
+          "label": "商审SDT时效",
           "defaultFormat": "number-1",
           "queryField": "商审SDT平均决策时长"
+        },
+        "sdt-duration-yoy": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true,
+          "unit": "天",
+          "label": "商审SDT时效同比",
+          "defaultFormat": "number-1-signed",
+          "queryField": "商审SDT平均决策时长年变化"
+        },
+        "sdt-duration-mom": {
+          "type": "number",
+          "role": "measure",
+          "nullable": true,
+          "unit": "天",
+          "label": "商审SDT时效环比",
+          "defaultFormat": "number-1-signed",
+          "queryField": "商审SDT平均决策时长月变化"
         }
       },
       "source": {
@@ -154,10 +189,20 @@
                   "净商务折扣（原价）年变化",
                   "净商务折扣（原价）月变化",
                   "框架执行率",
+                  "框架执行率年变化",
+                  "框架执行率月变化",
                   "区域结算价毛利率(付费口径)",
+                  "区域结算价毛利率年变化",
+                  "区域结算价毛利率月变化",
                   "决策闭环任务总体闭环率(投标-商务-合同)",
+                  "决策闭环任务总体闭环率年变化",
+                  "决策闭环任务总体闭环率月变化",
                   "重大高风险合同率",
-                  "商审SDT平均决策时长"
+                  "重大高风险合同率年变化",
+                  "重大高风险合同率月变化",
+                  "商审SDT平均决策时长",
+                  "商审SDT平均决策时长年变化",
+                  "商审SDT平均决策时长月变化"
                 ],
                 "filter": {
                   "time": {
@@ -173,13 +218,13 @@
         }
       }
     },
-    "province-commercial-metrics": {
+    "province-commercial-map": {
       "fields": {
         "province": {
           "type": "string",
           "role": "dimension",
           "nullable": false,
-          "label": "省市/代表处",
+          "label": "省份",
           "queryField": "省份名称"
         },
         "framework-rate": {
@@ -192,7 +237,7 @@
         "discount": {
           "type": "number",
           "role": "measure",
-          "label": "净商务折扣",
+          "label": "商务折扣率",
           "defaultFormat": "percent-1",
           "queryField": "净商务折扣（原价）"
         },
@@ -200,7 +245,7 @@
           "type": "number",
           "role": "measure",
           "unit": "天",
-          "label": "商审SDT时长",
+          "label": "商审SDT时效",
           "defaultFormat": "number-1",
           "queryField": "商审SDT平均决策时长"
         }
@@ -249,10 +294,88 @@
             ]
           }
         }
+      }
+    },
+    "region-dept-ranking": {
+      "fields": {
+        "region-dept": {
+          "type": "string",
+          "role": "dimension",
+          "nullable": false,
+          "label": "地区部",
+          "queryField": "地区部"
+        },
+        "framework-rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "框架执行率",
+          "defaultFormat": "percent-1",
+          "queryField": "框架执行率"
+        },
+        "discount": {
+          "type": "number",
+          "role": "measure",
+          "label": "商务折扣率",
+          "defaultFormat": "percent-1",
+          "queryField": "净商务折扣（原价）"
+        },
+        "sdt-duration": {
+          "type": "number",
+          "role": "measure",
+          "unit": "天",
+          "label": "SDT时效",
+          "defaultFormat": "number-1",
+          "queryField": "商审SDT平均决策时长"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "mtime": {
+              "target": "time"
+            },
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
+              }
+            }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "地区部"
+                ],
+                "output_metrics": [
+                  "框架执行率",
+                  "净商务折扣（原价）",
+                  "商审SDT平均决策时长"
+                ],
+                "filter": {
+                  "time": {
+                    "is_aggregate": 1
+                  },
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {
+                  "order_by_field": "框架执行率",
+                  "type": "desc"
+                }
+              }
+            ]
+          }
+        }
       },
       "rowFilter": [
         {
-          "field": "province",
+          "field": "region-dept",
           "in": "region-dept"
         }
       ]
@@ -260,25 +383,67 @@
   },
   "sections": [
     {
-      "id": "overview-header",
+      "id": "overview-header-section",
       "container": "plain",
       "components": [
         {
-          "id": "contract-header",
+          "id": "overview-header",
           "type": "iocHeader",
           "layout": {
             "span": 12
           },
           "props": {
+            "back": false,
             "identity": {
-              "title": "合同商务总览"
+              "title": "全球合同与商务经营总览"
             },
-            "filterIds": [
-              "mtime",
-              "region"
+            "components": [
+              {
+                "id": "hdr-key-office",
+                "type": "keyOfficeFilter",
+                "props": {
+                  "label": "仅看重点国代",
+                  "default": false
+                }
+              },
+              {
+                "id": "hdr-period",
+                "type": "periodFilter",
+                "props": {
+                  "label": "统计期间",
+                  "precision": "date",
+                  "periodModes": [
+                    "year",
+                    "quarter",
+                    "month",
+                    "last12Months"
+                  ],
+                  "required": true,
+                  "default": {
+                    "mode": "month"
+                  }
+                }
+              },
+              {
+                "id": "hdr-region",
+                "type": "regionFilter",
+                "props": {
+                  "officeNavigate": {
+                    "href": "/pages/rep-office-drilldown",
+                    "query": {
+                      "rep-office-name": {
+                        "source": "filter",
+                        "id": "region",
+                        "part": "value"
+                      }
+                    }
+                  }
+                }
+              }
             ],
             "presentation": {
               "layout": "inline",
+              "density": "normal",
               "collapse": "none"
             }
           }
@@ -286,11 +451,28 @@
       ]
     },
     {
-      "id": "overview-content",
+      "id": "scope-notice-section",
       "container": "plain",
       "components": [
         {
-          "id": "discount-card-overview",
+          "id": "scope-notice-text",
+          "type": "text",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "variant": "plain",
+            "body": "口径说明：本页收入、折扣与毛利口径以财经定稿月为准，不含混合云（HCS）数据；点击核心指标卡或地区部名称可下钻至对应专题看板。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kpi-band-section",
+      "container": "plain",
+      "components": [
+        {
+          "id": "kpi-discount-card",
           "type": "metricCard",
           "layout": {
             "span": 2
@@ -300,11 +482,11 @@
           },
           "props": {
             "variant": "primaryDetail",
-            "tipCode": "ZB0000942",
             "rows": [
               {
-                "label": "净商务折扣（原价）",
+                "label": "商务折扣率",
                 "valueField": "discount",
+                "showDefinition": true,
                 "changes": [
                   {
                     "label": "同比",
@@ -344,11 +526,19 @@
                   }
                 ]
               }
+            ],
+            "actions": [
+              {
+                "on": "click",
+                "navigate": {
+                  "href": "/pages/commercial-market"
+                }
+              }
             ]
           }
         },
         {
-          "id": "framework-card-overview",
+          "id": "kpi-framework-card",
           "type": "metricCard",
           "layout": {
             "span": 2
@@ -361,96 +551,331 @@
             "rows": [
               {
                 "label": "框架执行率",
-                "valueField": "framework-rate"
-              }
-            ]
-          }
-        },
-        {
-          "id": "margin-card-overview",
-          "type": "metricCard",
-          "layout": {
-            "span": 2
-          },
-          "data": {
-            "main": "overview-kpi-summary"
-          },
-          "props": {
-            "variant": "primaryDetail",
-            "rows": [
-              {
-                "label": "区域结算价毛利率",
-                "valueField": "settlement-margin"
-              }
-            ]
-          }
-        },
-        {
-          "id": "closure-card-overview",
-          "type": "metricCard",
-          "layout": {
-            "span": 2
-          },
-          "data": {
-            "main": "overview-kpi-summary"
-          },
-          "props": {
-            "variant": "primaryDetail",
-            "rows": [
-              {
-                "label": "决策总体闭环率",
-                "valueField": "closure-rate"
-              }
-            ]
-          }
-        },
-        {
-          "id": "risk-card-overview",
-          "type": "metricCard",
-          "layout": {
-            "span": 2
-          },
-          "data": {
-            "main": "overview-kpi-summary"
-          },
-          "props": {
-            "variant": "primaryDetail",
-            "rows": [
-              {
-                "label": "重大高风险合同率",
-                "valueField": "high-risk-rate"
-              }
-            ]
-          }
-        },
-        {
-          "id": "sdt-card-overview",
-          "type": "metricCard",
-          "layout": {
-            "span": 2
-          },
-          "data": {
-            "main": "overview-kpi-summary"
-          },
-          "props": {
-            "variant": "primaryDetail",
-            "rows": [
-              {
-                "label": "商审SDT平均时长",
-                "valueField": "sdt-duration",
-                "unit": "天"
+                "valueField": "framework-rate",
+                "showDefinition": true,
+                "changes": [
+                  {
+                    "label": "同比",
+                    "field": "framework-rate-yoy",
+                    "colorRule": {
+                      "mode": "sign",
+                      "positive": "green",
+                      "negative": "red"
+                    },
+                    "visibleWhen": {
+                      "filter": "mtime",
+                      "part": "mode",
+                      "op": "in",
+                      "values": [
+                        "year",
+                        "last12Months"
+                      ]
+                    }
+                  },
+                  {
+                    "label": "环比",
+                    "field": "framework-rate-mom",
+                    "colorRule": {
+                      "mode": "sign",
+                      "positive": "green",
+                      "negative": "red"
+                    },
+                    "visibleWhen": {
+                      "filter": "mtime",
+                      "part": "mode",
+                      "op": "in",
+                      "values": [
+                        "month",
+                        "quarter"
+                      ]
+                    }
+                  }
+                ]
               }
             ],
             "actions": [
               {
                 "on": "click",
                 "navigate": {
-                  "href": "/pages/golden-ioc-governance-efficiency-board"
+                  "href": "/pages/commercial-market"
                 }
               }
             ]
           }
         },
+        {
+          "id": "kpi-margin-card",
+          "type": "metricCard",
+          "layout": {
+            "span": 2
+          },
+          "data": {
+            "main": "overview-kpi-summary"
+          },
+          "props": {
+            "variant": "primaryDetail",
+            "rows": [
+              {
+                "label": "结算毛利率",
+                "valueField": "settlement-margin",
+                "showDefinition": true,
+                "changes": [
+                  {
+                    "label": "同比",
+                    "field": "settlement-margin-yoy",
+                    "colorRule": {
+                      "mode": "sign",
+                      "positive": "green",
+                      "negative": "red"
+                    },
+                    "visibleWhen": {
+                      "filter": "mtime",
+                      "part": "mode",
+                      "op": "in",
+                      "values": [
+                        "year",
+                        "last12Months"
+                      ]
+                    }
+                  },
+                  {
+                    "label": "环比",
+                    "field": "settlement-margin-mom",
+                    "colorRule": {
+                      "mode": "sign",
+                      "positive": "green",
+                      "negative": "red"
+                    },
+                    "visibleWhen": {
+                      "filter": "mtime",
+                      "part": "mode",
+                      "op": "in",
+                      "values": [
+                        "month",
+                        "quarter"
+                      ]
+                    }
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "on": "click",
+                "navigate": {
+                  "href": "/pages/commercial-market"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "kpi-closure-card",
+          "type": "metricCard",
+          "layout": {
+            "span": 2
+          },
+          "data": {
+            "main": "overview-kpi-summary"
+          },
+          "props": {
+            "variant": "primaryDetail",
+            "rows": [
+              {
+                "label": "决策闭环率",
+                "valueField": "closure-rate",
+                "showDefinition": true,
+                "changes": [
+                  {
+                    "label": "同比",
+                    "field": "closure-rate-yoy",
+                    "colorRule": {
+                      "mode": "sign",
+                      "positive": "green",
+                      "negative": "red"
+                    },
+                    "visibleWhen": {
+                      "filter": "mtime",
+                      "part": "mode",
+                      "op": "in",
+                      "values": [
+                        "year",
+                        "last12Months"
+                      ]
+                    }
+                  },
+                  {
+                    "label": "环比",
+                    "field": "closure-rate-mom",
+                    "colorRule": {
+                      "mode": "sign",
+                      "positive": "green",
+                      "negative": "red"
+                    },
+                    "visibleWhen": {
+                      "filter": "mtime",
+                      "part": "mode",
+                      "op": "in",
+                      "values": [
+                        "month",
+                        "quarter"
+                      ]
+                    }
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "on": "click",
+                "navigate": {
+                  "href": "/pages/governance-efficiency-board"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "kpi-risk-card",
+          "type": "metricCard",
+          "layout": {
+            "span": 2
+          },
+          "data": {
+            "main": "overview-kpi-summary"
+          },
+          "props": {
+            "variant": "primaryDetail",
+            "rows": [
+              {
+                "label": "高风险合同占比",
+                "valueField": "high-risk-rate",
+                "showDefinition": true,
+                "changes": [
+                  {
+                    "label": "同比",
+                    "field": "high-risk-rate-yoy",
+                    "colorRule": {
+                      "mode": "sign",
+                      "positive": "red",
+                      "negative": "green"
+                    },
+                    "visibleWhen": {
+                      "filter": "mtime",
+                      "part": "mode",
+                      "op": "in",
+                      "values": [
+                        "year",
+                        "last12Months"
+                      ]
+                    }
+                  },
+                  {
+                    "label": "环比",
+                    "field": "high-risk-rate-mom",
+                    "colorRule": {
+                      "mode": "sign",
+                      "positive": "red",
+                      "negative": "green"
+                    },
+                    "visibleWhen": {
+                      "filter": "mtime",
+                      "part": "mode",
+                      "op": "in",
+                      "values": [
+                        "month",
+                        "quarter"
+                      ]
+                    }
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "on": "click",
+                "navigate": {
+                  "href": "/pages/governance-efficiency-board"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "kpi-sdt-card",
+          "type": "metricCard",
+          "layout": {
+            "span": 2
+          },
+          "data": {
+            "main": "overview-kpi-summary"
+          },
+          "props": {
+            "variant": "primaryDetail",
+            "tipCode": "ZB0001432",
+            "rows": [
+              {
+                "label": "商审SDT时效",
+                "valueField": "sdt-duration",
+                "unit": "天",
+                "changes": [
+                  {
+                    "label": "同比",
+                    "field": "sdt-duration-yoy",
+                    "unit": "天",
+                    "colorRule": {
+                      "mode": "sign",
+                      "positive": "red",
+                      "negative": "green"
+                    },
+                    "visibleWhen": {
+                      "filter": "mtime",
+                      "part": "mode",
+                      "op": "in",
+                      "values": [
+                        "year",
+                        "last12Months"
+                      ]
+                    }
+                  },
+                  {
+                    "label": "环比",
+                    "field": "sdt-duration-mom",
+                    "unit": "天",
+                    "colorRule": {
+                      "mode": "sign",
+                      "positive": "red",
+                      "negative": "green"
+                    },
+                    "visibleWhen": {
+                      "filter": "mtime",
+                      "part": "mode",
+                      "op": "in",
+                      "values": [
+                        "month",
+                        "quarter"
+                      ]
+                    }
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "on": "click",
+                "navigate": {
+                  "href": "/pages/governance-efficiency-board"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "main-analysis-section",
+      "container": "plain",
+      "components": [
         {
           "id": "china-framework-map",
           "type": "mapChart",
@@ -458,10 +883,10 @@
             "span": 8
           },
           "data": {
-            "main": "province-commercial-metrics"
+            "main": "province-commercial-map"
           },
           "props": {
-            "title": "区域框架执行率与商务折扣分布",
+            "title": "各省框架执行率与商务折扣分布",
             "map": "china",
             "nameField": "province",
             "valueField": "framework-rate",
@@ -488,28 +913,29 @@
                 "field": "framework-rate"
               },
               {
-                "label": "净商务折扣",
+                "label": "商务折扣率",
                 "field": "discount"
               },
               {
-                "label": "商审SDT时长",
+                "label": "商审SDT时效",
                 "field": "sdt-duration"
               }
             ]
           }
         },
         {
-          "id": "regional-overview-table",
+          "id": "region-dept-ranking-table",
           "type": "table",
           "layout": {
             "span": 4
           },
           "data": {
-            "main": "province-commercial-metrics"
+            "main": "region-dept-ranking"
           },
           "props": {
-            "title": "区域商务指标排名",
-            "rowKey": "province",
+            "title": "地区部经营指标排名",
+            "rowKey": "region-dept",
+            "expand": true,
             "defaultSort": [
               {
                 "field": "framework-rate",
@@ -522,15 +948,15 @@
             },
             "columns": [
               {
-                "field": "province",
-                "title": "区域/代表处",
+                "field": "region-dept",
+                "title": "地区部",
                 "link": true,
                 "navigate": {
-                  "href": "/pages/golden-ioc-rep-office-drilldown",
+                  "href": "/pages/rep-office-drilldown",
                   "query": {
-                    "rep-office-name": {
+                    "region-dept-name": {
                       "source": "row",
-                      "field": "province"
+                      "field": "region-dept"
                     }
                   }
                 }
@@ -543,7 +969,14 @@
               },
               {
                 "field": "discount",
-                "title": "净折扣",
+                "title": "商务折扣率",
+                "align": "right",
+                "sortable": true
+              },
+              {
+                "field": "sdt-duration",
+                "title": "SDT时效",
+                "unit": "天",
                 "align": "right",
                 "sortable": true
               }

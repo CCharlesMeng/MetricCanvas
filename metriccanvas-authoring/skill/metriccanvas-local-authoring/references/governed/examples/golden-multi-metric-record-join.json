@@ -1,31 +1,68 @@
 {
   "schemaVersion": "6.152",
   "id": "golden-multi-metric-record-join",
-  "meta": {
-    "title": "黄金示例：多指标一对多记录拼表（pagedJoin.records + 筛选豁免与下钻参数）",
-    "description": "主表为多条审批记录（行键为记录ID），按非唯一业务ID关联基础资料补列；演示 records 模式、notApplicableFilters 筛选豁免与主成员专属查询参数。"
-  },
   "layout": "dashboard",
+  "meta": {
+    "title": "合同审批与风险履约多指标宽表",
+    "description": "L4 多指标一对多记录横向补列宽表：页头仅保留单月 timePoint 与三级区域树，主体表绑定 pagedJoin（records 一对多审批主记录 + 补列基础资料源显式声明 notApplicableFilters:[mtime] + 主成员专属 paramBindings + 后端 query 分页排序），具备固定序号列、左固定列状态徽标、两级多级表头、居中详情弹窗（modal）、搜索与 xlsx 导出。"
+  },
   "params": {
     "query": {
       "dimensions": [
-        { "id": "approver-name", "dim_name": "审批人姓名", "required": false, "label": "审批人" }
+        {
+          "id": "approver-name",
+          "dim_name": "审批人姓名",
+          "required": false,
+          "label": "审批人"
+        }
       ]
     }
   },
   "filters": [
     {
-      "id": "period",
-      "type": "timeRange",
-      "display": "period",
-      "precision": "month",
-      "label": "审批期间",
+      "id": "mtime",
+      "type": "timePoint",
+      "granularity": "month",
+      "label": "统计月份",
+      "disableFuture": true,
       "required": true,
-      "default": { "mode": "month" }
+      "default": "2026-08"
+    },
+    {
+      "id": "region",
+      "type": "dimension",
+      "dimension": "geo-pc-code",
+      "label": "区域",
+      "emptyLabel": "全部区域",
+      "selection": {
+        "mode": "single",
+        "required": false
+      },
+      "hierarchy": [
+        {
+          "id": "geo",
+          "dimension": "geo-pc-code",
+          "label": "全球"
+        },
+        {
+          "id": "region-dept",
+          "dimension": "region-dept-name",
+          "label": "地区部"
+        },
+        {
+          "id": "office",
+          "dimension": "rep-office-name",
+          "label": "代表处"
+        }
+      ],
+      "defaultLevel": "geo",
+      "display": "tree",
+      "treeSelection": "level",
+      "searchable": true
     }
   ],
   "dataSources": {
-    "approval-records": {
+    "contract-approval-records": {
       "fields": {
         "record-id": {
           "type": "string",
@@ -34,19 +71,33 @@
           "queryField": "审批记录编号",
           "nullable": false
         },
-        "biz-id": {
+        "contract-id": {
           "type": "string",
           "role": "dimension",
-          "label": "商务ID",
-          "queryField": "商务ID",
+          "label": "合同ID",
+          "queryField": "合同ID",
           "nullable": false
         },
-        "biz-code": {
+        "contract-code": {
           "type": "string",
           "role": "dimension",
-          "label": "商务编码",
-          "queryField": "商务编码",
+          "label": "合同编码",
+          "queryField": "合同编码",
           "nullable": false
+        },
+        "contract-name": {
+          "type": "string",
+          "role": "dimension",
+          "label": "合同名称",
+          "queryField": "合同名称",
+          "nullable": false
+        },
+        "rep-office": {
+          "type": "string",
+          "role": "dimension",
+          "label": "代表处",
+          "queryField": "代表处",
+          "nullable": true
         },
         "approve-time": {
           "type": "string",
@@ -58,9 +109,33 @@
         "approval-result": {
           "type": "string",
           "role": "dimension",
-          "label": "审批结果",
-          "queryField": "审批结果",
+          "label": "审批结论",
+          "queryField": "审批结论",
           "nullable": false
+        },
+        "risk-level": {
+          "type": "string",
+          "role": "dimension",
+          "label": "风险等级",
+          "queryField": "条款风险等级",
+          "nullable": false
+        },
+        "contract-amount": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "label": "合同金额",
+          "queryField": "合同金额",
+          "nullable": true
+        },
+        "review-days": {
+          "type": "number",
+          "role": "measure",
+          "unit": "天",
+          "label": "评审耗时",
+          "defaultFormat": "number-1",
+          "queryField": "评审耗时天数",
+          "nullable": true
         }
       },
       "source": {
@@ -72,43 +147,85 @@
             "dsl_list": [
               {
                 "query_type": "object",
-                "object_type": "Business-Approval-Records",
-                "output_fields": ["审批记录编号", "商务ID", "商务编码", "审批完成时间", "审批结果"],
-                "filter": { "fields": [] },
+                "object_type": "Contract-Approval-Records",
+                "output_fields": [
+                  "审批记录编号",
+                  "合同ID",
+                  "合同编码",
+                  "合同名称",
+                  "代表处",
+                  "审批完成时间",
+                  "审批结论",
+                  "条款风险等级",
+                  "合同金额",
+                  "评审耗时天数"
+                ],
+                "filter": {
+                  "fields": []
+                },
                 "order": {}
               }
             ]
           },
           "filterBindings": {
-            "period": { "target": "time", "queryField": "审批完成时间", "valueFormat": "datetime" }
+            "mtime": {
+              "target": "timePoint",
+              "queryField": "审批完成时间",
+              "valueFormat": "compact"
+            },
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
+              }
+            }
           },
           "paramBindings": {
-            "approver-name": { "target": "dimension", "queryField": "审批人姓名" }
+            "approver-name": {
+              "target": "dimension",
+              "queryField": "审批人姓名"
+            }
           }
         }
       }
     },
-    "business-basic": {
+    "contract-basic-profile": {
       "fields": {
-        "biz-id": {
+        "contract-id": {
           "type": "string",
           "role": "dimension",
-          "label": "商务ID",
-          "queryField": "商务ID",
+          "label": "合同ID",
+          "queryField": "合同ID",
           "nullable": false
+        },
+        "customer-name": {
+          "type": "string",
+          "role": "dimension",
+          "label": "客户名称",
+          "queryField": "客户名称",
+          "nullable": true
         },
         "owner-name": {
           "type": "string",
           "role": "dimension",
-          "label": "责任人",
+          "label": "合同责任人",
           "queryField": "责任人名称",
           "nullable": true
         },
         "life-status": {
           "type": "string",
           "role": "dimension",
-          "label": "生命状态",
+          "label": "合同状态",
           "queryField": "生命状态",
+          "nullable": true
+        },
+        "risk-summary": {
+          "type": "string",
+          "role": "dimension",
+          "label": "条款风险说明",
+          "queryField": "风险条款说明",
           "nullable": true
         }
       },
@@ -121,17 +238,35 @@
             "dsl_list": [
               {
                 "query_type": "object",
-                "object_type": "Business-Basic-Info",
-                "output_fields": ["商务ID", "责任人名称", "生命状态"],
-                "filter": { "fields": [] },
+                "object_type": "Contract-Basic-Profile",
+                "output_fields": [
+                  "合同ID",
+                  "客户名称",
+                  "责任人名称",
+                  "生命状态",
+                  "风险条款说明"
+                ],
+                "filter": {
+                  "fields": []
+                },
                 "order": {}
               }
             ]
+          },
+          "filterBindings": {
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
+              }
+            }
           }
         }
       }
     },
-    "approval-joined": {
+    "contract-risk-joined": {
       "fields": {
         "record-id": {
           "type": "string",
@@ -139,12 +274,47 @@
           "label": "审批记录ID",
           "nullable": false
         },
-        "biz-id": { "type": "string", "role": "dimension", "label": "商务ID", "nullable": false },
-        "biz-code": {
+        "contract-id": {
           "type": "string",
           "role": "dimension",
-          "label": "商务编码",
+          "label": "合同ID",
           "nullable": false
+        },
+        "contract-code": {
+          "type": "string",
+          "role": "dimension",
+          "label": "合同编码",
+          "nullable": false
+        },
+        "contract-name": {
+          "type": "string",
+          "role": "dimension",
+          "label": "合同名称",
+          "nullable": false
+        },
+        "rep-office": {
+          "type": "string",
+          "role": "dimension",
+          "label": "代表处",
+          "nullable": true
+        },
+        "customer-name": {
+          "type": "string",
+          "role": "dimension",
+          "label": "客户名称",
+          "nullable": true
+        },
+        "owner-name": {
+          "type": "string",
+          "role": "dimension",
+          "label": "合同责任人",
+          "nullable": true
+        },
+        "life-status": {
+          "type": "string",
+          "role": "dimension",
+          "label": "合同状态",
+          "nullable": true
         },
         "approve-time": {
           "type": "string",
@@ -155,19 +325,28 @@
         "approval-result": {
           "type": "string",
           "role": "dimension",
-          "label": "审批结果",
+          "label": "审批结论",
           "nullable": false
         },
-        "owner-name": {
+        "risk-level": {
           "type": "string",
           "role": "dimension",
-          "label": "责任人",
+          "label": "风险等级",
+          "nullable": false
+        },
+        "contract-amount": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "label": "合同金额",
           "nullable": true
         },
-        "life-status": {
-          "type": "string",
-          "role": "dimension",
-          "label": "生命状态",
+        "review-days": {
+          "type": "number",
+          "role": "measure",
+          "unit": "天",
+          "label": "评审耗时",
+          "defaultFormat": "number-1",
           "nullable": true
         }
       },
@@ -177,81 +356,361 @@
         "domainMember": "records",
         "members": {
           "records": {
-            "source": "approval-records",
-            "key": { "field": "biz-id", "queryField": "商务ID" },
+            "source": "contract-approval-records",
+            "key": {
+              "field": "contract-id",
+              "queryField": "合同ID"
+            },
             "canSelectPage": true
           },
           "basic": {
-            "source": "business-basic",
-            "key": { "field": "biz-id", "queryField": "商务ID" },
+            "source": "contract-basic-profile",
+            "key": {
+              "field": "contract-id",
+              "queryField": "合同ID"
+            },
             "canSelectPage": false,
-            "notApplicableFilters": ["period"]
+            "notApplicableFilters": [
+              "mtime"
+            ]
           }
         },
         "projection": {
-          "record-id": { "member": "records", "field": "record-id" },
-          "biz-id": { "member": "records", "field": "biz-id" },
-          "biz-code": { "member": "records", "field": "biz-code" },
-          "approve-time": { "member": "records", "field": "approve-time" },
-          "approval-result": { "member": "records", "field": "approval-result" },
-          "owner-name": { "member": "basic", "field": "owner-name" },
-          "life-status": { "member": "basic", "field": "life-status" }
+          "record-id": {
+            "member": "records",
+            "field": "record-id"
+          },
+          "contract-id": {
+            "member": "records",
+            "field": "contract-id"
+          },
+          "contract-code": {
+            "member": "records",
+            "field": "contract-code"
+          },
+          "contract-name": {
+            "member": "records",
+            "field": "contract-name"
+          },
+          "rep-office": {
+            "member": "records",
+            "field": "rep-office"
+          },
+          "customer-name": {
+            "member": "basic",
+            "field": "customer-name"
+          },
+          "owner-name": {
+            "member": "basic",
+            "field": "owner-name"
+          },
+          "life-status": {
+            "member": "basic",
+            "field": "life-status"
+          },
+          "approve-time": {
+            "member": "records",
+            "field": "approve-time"
+          },
+          "approval-result": {
+            "member": "records",
+            "field": "approval-result"
+          },
+          "risk-level": {
+            "member": "records",
+            "field": "risk-level"
+          },
+          "contract-amount": {
+            "member": "records",
+            "field": "contract-amount"
+          },
+          "review-days": {
+            "member": "records",
+            "field": "review-days"
+          }
         },
         "ordering": {
-          "default": [{ "field": "approve-time", "direction": "desc" }],
-          "sortableFields": ["approve-time"],
+          "default": [
+            {
+              "field": "approve-time",
+              "direction": "desc"
+            }
+          ],
+          "sortableFields": [
+            "approve-time",
+            "contract-amount",
+            "review-days"
+          ],
           "nulls": "last"
         },
-        "pagination": { "mode": "query", "pageSize": 10, "batchSize": 10 },
+        "pagination": {
+          "mode": "query",
+          "pageSize": 10,
+          "batchSize": 10
+        },
         "onMissing": "null",
-        "records": { "maxBytes": 67108864, "timeoutMs": 60000 }
+        "records": {
+          "maxBytes": 67108864,
+          "timeoutMs": 60000
+        }
       }
     }
   },
+  "detailViews": [
+    {
+      "id": "contract-detail-modal",
+      "mode": "snapshot",
+      "components": [
+        {
+          "id": "modal-profile-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "contract-basic-profile"
+          },
+          "props": {
+            "title": "合同基础资料与条款风险",
+            "variant": "embedded",
+            "rowKey": "contract-id",
+            "pagination": {
+              "mode": "local",
+              "pageSize": 10
+            },
+            "columns": [
+              {
+                "field": "customer-name",
+                "title": "客户名称",
+                "width": 160
+              },
+              {
+                "field": "owner-name",
+                "title": "合同责任人",
+                "width": 110
+              },
+              {
+                "field": "life-status",
+                "title": "合同状态",
+                "width": 100
+              },
+              {
+                "field": "risk-summary",
+                "title": "条款风险说明"
+              }
+            ]
+          }
+        },
+        {
+          "id": "modal-approval-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "contract-approval-records"
+          },
+          "props": {
+            "title": "合同审批记录明细",
+            "variant": "embedded",
+            "rowKey": "record-id",
+            "pagination": {
+              "mode": "local",
+              "pageSize": 10
+            },
+            "columns": [
+              {
+                "field": "contract-code",
+                "title": "合同编码",
+                "width": 140
+              },
+              {
+                "field": "contract-name",
+                "title": "合同名称",
+                "width": 180
+              },
+              {
+                "field": "approve-time",
+                "title": "审批时间",
+                "width": 150
+              },
+              {
+                "field": "approval-result",
+                "title": "审批结论",
+                "width": 100
+              },
+              {
+                "field": "risk-level",
+                "title": "风险等级",
+                "width": 100
+              },
+              {
+                "field": {
+                  "field": "contract-amount",
+                  "format": "cny-adaptive"
+                },
+                "title": "合同金额",
+                "align": "right",
+                "width": 120
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
   "sections": [
     {
-      "id": "main",
+      "id": "page-header-section",
+      "container": "plain",
       "components": [
         {
           "id": "page-header",
           "type": "iocHeader",
-          "layout": { "span": 12 },
+          "layout": {
+            "span": 12
+          },
           "props": {
-            "identity": { "title": "审批记录按需分页" },
-            "filterIds": ["period"],
-            "presentation": { "layout": "inline", "density": "normal", "collapse": "none" }
+            "identity": {
+              "title": "合同审批与风险履约多指标宽表"
+            },
+            "filterIds": [
+              "mtime",
+              "region"
+            ],
+            "presentation": {
+              "layout": "inline",
+              "density": "normal",
+              "collapse": "none"
+            }
           }
-        },
+        }
+      ]
+    },
+    {
+      "id": "main",
+      "container": "card",
+      "components": [
         {
-          "id": "approval-table",
+          "id": "contract-risk-table",
           "type": "table",
-          "layout": { "span": 12 },
-          "data": { "main": "approval-joined" },
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "contract-risk-joined"
+          },
           "props": {
             "rowKey": "record-id",
             "fit": "content",
-            "pagination": { "mode": "query" },
-            "rowNumber": { "title": "序号", "width": 60, "fixed": "left" },
+            "pagination": {
+              "mode": "query"
+            },
+            "rowNumber": {
+              "title": "序号",
+              "width": 60,
+              "fixed": "left"
+            },
             "columns": [
-              { "field": "biz-code", "title": "商务编码", "width": 140, "fixed": "left" },
-              { "field": "owner-name", "title": "责任人", "width": 110 },
-              { "field": "approve-time", "title": "审批时间", "width": 160, "sortable": true },
               {
-                "field": "life-status",
-                "title": "生命状态",
-                "width": 100,
-                "filterable": { "mode": "select" }
+                "field": "contract-code",
+                "badgeField": "risk-level",
+                "title": "合同编码",
+                "width": 200,
+                "fixed": "left",
+                "link": true,
+                "openDetail": {
+                  "surface": "modal",
+                  "view": "contract-detail-modal",
+                  "title": "合同风险详情"
+                }
               },
               {
-                "field": "approval-result",
-                "title": "审批结果",
-                "width": 100,
-                "filterable": { "mode": "select" }
+                "kind": "group",
+                "id": "contract-profile-group",
+                "title": "客户与合同基础信息",
+                "children": [
+                  {
+                    "field": "contract-name",
+                    "title": "合同名称",
+                    "width": 200
+                  },
+                  {
+                    "field": "customer-name",
+                    "title": "客户名称",
+                    "width": 160
+                  },
+                  {
+                    "field": "rep-office",
+                    "title": "代表处",
+                    "width": 120
+                  },
+                  {
+                    "field": "owner-name",
+                    "title": "合同责任人",
+                    "width": 110
+                  },
+                  {
+                    "field": "life-status",
+                    "title": "合同状态",
+                    "width": 110,
+                    "filterable": {
+                      "mode": "select"
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "group",
+                "id": "approval-risk-group",
+                "title": "审批与风险履约",
+                "children": [
+                  {
+                    "field": {
+                      "field": "contract-amount",
+                      "format": "cny-adaptive"
+                    },
+                    "title": "合同金额",
+                    "width": 140,
+                    "align": "right",
+                    "sortable": true
+                  },
+                  {
+                    "field": "review-days",
+                    "title": "评审耗时",
+                    "unit": "天",
+                    "width": 110,
+                    "align": "right",
+                    "sortable": true
+                  },
+                  {
+                    "field": "approve-time",
+                    "title": "审批时间",
+                    "width": 160,
+                    "sortable": true
+                  },
+                  {
+                    "field": "approval-result",
+                    "title": "审批结论",
+                    "width": 110,
+                    "filterable": {
+                      "mode": "select"
+                    }
+                  }
+                ]
               }
             ],
             "toolbar": {
-              "search": { "fields": ["biz-code"], "placeholder": "输入商务编码搜索" },
-              "export": { "format": "xlsx" }
+              "search": {
+                "fields": [
+                  "contract-code"
+                ],
+                "placeholder": "输入合同编码搜索"
+              },
+              "export": {
+                "format": "xlsx",
+                "filename": "合同风险与审批多指标宽表"
+              }
             }
           }
         }

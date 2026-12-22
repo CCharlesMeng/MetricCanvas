@@ -142,7 +142,8 @@
   ],
   "sections": [
     {
-      "id": "main",
+      "id": "page-header-section",
+      "container": "plain",
       "components": [
         {
           "id": "page-header",
@@ -163,7 +164,13 @@
               "collapse": "none"
             }
           }
-        },
+        }
+      ]
+    },
+    {
+      "id": "main",
+      "container": "card",
+      "components": [
         {
           "id": "opp-table",
           "type": "table",
@@ -174,8 +181,9 @@
             "main": "opportunities"
           },
           "props": {
+            "title": "机会点清单明细",
             "rowKey": "opp-id",
-            "height": 420,
+            "height": 640,
             "expand": true,
             "rowNumber": {
               "title": "序号",

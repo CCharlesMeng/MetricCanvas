@@ -279,12 +279,44 @@ function lintMapNameMapTargets(entry: IndexedComponent, warnings: TableLintFindi
   }
 }
 
+function lintChinaMapRegionDeptRowFilter(
+  entry: IndexedComponent,
+  dataSources: JsonObject,
+  warnings: TableLintFinding[],
+): void {
+  if (asString(entry.props.map) !== 'china') {
+    return;
+  }
+  const sourceId = asString(entry.data.main);
+  const ds = sourceId && isRecord(dataSources[sourceId]) ? dataSources[sourceId] : undefined;
+  if (!sourceId || !ds || !Array.isArray(ds.rowFilter)) {
+    return;
+  }
+  for (let i = 0; i < ds.rowFilter.length; i++) {
+    const rule: unknown = ds.rowFilter[i];
+    if (!isRecord(rule) || asString(rule.in) !== 'region-dept') {
+      continue;
+    }
+    warnings.push({
+      severity: 'warning',
+      code: 'CHINA_MAP_REGION_DEPT_ROW_FILTER',
+      path: `${entry.path}/data/main`,
+      relatedPaths: [`/dataSources/${sourceId}/rowFilter/${i}/in`, `${entry.path}/props/map`],
+      message: `中国地图 "${asString(entry.component.id) ?? entry.path}" 绑定的主数据源 "${sourceId}" 声明了 rowFilter.in: "region-dept"；中国地图按省份聚合，地区部级行过滤会导致省份数据被误滤为空。`,
+      fixOptions: [
+        `移除 /dataSources/${sourceId}/rowFilter/${i}，改由查询筛选绑定承接地域范围`,
+      ],
+    });
+  }
+}
+
 export function lintMapChart(
   entry: IndexedComponent,
   index: PageLintIndex,
   warnings: TableLintFinding[],
 ): void {
   lintMapNameMapTargets(entry, warnings);
+  lintChinaMapRegionDeptRowFilter(entry, index.dataSources, warnings);
   const hfId = asString(entry.props.hierarchyFilter);
   if (!hfId) {
     return;

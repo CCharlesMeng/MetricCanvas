@@ -1,100 +1,77 @@
 {
   "schemaVersion": "6.152",
   "id": "golden-multi-slot-pinned-table",
-  "meta": {
-    "title": "黄金示例：多槽置顶汇总与选择器搜索表",
-    "description": "主表后端分页明细与独立汇总源置顶行并存，演示 table 多数据槽（data.main + data.summary）、pinnedTop 置顶行与 toolbar.search.options 选定字段搜索。"
-  },
   "layout": "dashboard",
+  "meta": {
+    "title": "管道支撑率多源聚合与置顶汇总",
+    "description": "纯年度 periodModes:[\"year\"] 多源聚合与置顶汇总看板：双完整 DQE 源经 unionKeys + joinAggregate + ratio + grandTotal + delta 横向聚合，plain 容器 tabContainer 实现柱图与汇总表同位切换，下方后端分页多槽置顶汇总表（pinnedTop + toolbar.search.options 单字段选择器搜索）。"
+  },
   "filters": [
     {
-      "id": "period",
+      "id": "mtime",
       "type": "timeRange",
       "display": "period",
       "precision": "month",
-      "label": "统计月份",
+      "label": "统计年度",
       "required": true,
-      "default": { "mode": "month" }
+      "default": {
+        "mode": "year"
+      },
+      "periodModes": [
+        "year"
+      ]
+    },
+    {
+      "id": "region",
+      "type": "dimension",
+      "dimension": "geo-pc-code",
+      "label": "区域",
+      "emptyLabel": "全部区域",
+      "selection": {
+        "mode": "single",
+        "required": false
+      },
+      "hierarchy": [
+        {
+          "id": "geo",
+          "dimension": "geo-pc-code",
+          "label": "全球"
+        },
+        {
+          "id": "region-dept",
+          "dimension": "region-dept-name",
+          "label": "地区部"
+        },
+        {
+          "id": "office",
+          "dimension": "rep-office-name",
+          "label": "代表处"
+        }
+      ],
+      "defaultLevel": "geo",
+      "display": "tree",
+      "treeSelection": "level",
+      "searchable": true
     }
   ],
   "dataSources": {
-    "regions": {
+    "target-source": {
       "fields": {
-        "region-id": {
-          "queryField": "region_code",
+        "office": {
           "type": "string",
           "role": "dimension",
-          "label": "地区编码",
-          "nullable": false
-        },
-        "region-name": {
-          "queryField": "region_name",
-          "type": "string",
-          "role": "dimension",
-          "label": "地区",
+          "label": "代表处",
+          "queryField": "代表处",
           "nullable": false
         },
         "target": {
-          "queryField": "regional_target",
           "type": "money",
           "role": "measure",
           "currency": "CNY",
-          "label": "目标金额"
-        },
-        "actual": {
-          "queryField": "regional_actual",
-          "type": "money",
-          "role": "measure",
-          "currency": "CNY",
-          "label": "完成金额"
-        }
-      },
-      "source": {
-        "type": "query",
-        "query": {
-          "language": "dqe",
-          "body": {
-            "dsl_list": [
-              {
-                "output_dims": ["region_code", "region_name"],
-                "output_metrics": ["regional_target", "regional_actual"],
-                "filter": {
-                  "time": { "is_aggregate": true },
-                  "dims": [],
-                  "metrics": []
-                },
-                "order": { "offset": 0, "limit": 10 }
-              }
-            ]
-          },
-          "filterBindings": {
-            "period": { "target": "time" }
-          }
-        }
-      }
-    },
-    "summary": {
-      "fields": {
-        "scope-name": {
-          "queryField": "summary_scope",
-          "type": "string",
-          "role": "dimension",
-          "label": "汇总范围",
-          "nullable": false
-        },
-        "summary-target": {
-          "queryField": "summary_target",
-          "type": "money",
-          "role": "measure",
-          "currency": "CNY",
-          "label": "目标金额"
-        },
-        "summary-actual": {
-          "queryField": "summary_actual",
-          "type": "money",
-          "role": "measure",
-          "currency": "CNY",
-          "label": "完成金额"
+          "label": "目标额",
+          "queryField": "目标额",
+          "collapsible": true,
+          "nullable": true
         }
       },
       "source": {
@@ -102,22 +79,482 @@
         "resultScope": "complete",
         "query": {
           "language": "dqe",
+          "filterBindings": {
+            "mtime": {
+              "target": "time"
+            },
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
+              }
+            }
+          },
           "body": {
             "dsl_list": [
               {
-                "output_dims": ["summary_scope"],
-                "output_metrics": ["summary_target", "summary_actual"],
+                "output_dims": [
+                  "代表处"
+                ],
+                "output_metrics": [
+                  "目标额"
+                ],
                 "filter": {
-                  "time": { "is_aggregate": true },
+                  "time": {
+                    "is_aggregate": 1
+                  },
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {
+                  "order_by_field": "目标额",
+                  "type": "desc"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "actual-source": {
+      "fields": {
+        "office": {
+          "type": "string",
+          "role": "dimension",
+          "label": "代表处",
+          "queryField": "代表处",
+          "nullable": false
+        },
+        "actual": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "label": "已实现收入",
+          "queryField": "已实现收入",
+          "collapsible": true,
+          "nullable": true
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "mtime": {
+              "target": "time"
+            },
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
+              }
+            }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "代表处"
+                ],
+                "output_metrics": [
+                  "已实现收入"
+                ],
+                "filter": {
+                  "time": {
+                    "is_aggregate": 1
+                  },
                   "dims": [],
                   "metrics": []
                 },
                 "order": {}
               }
             ]
+          }
+        }
+      }
+    },
+    "achieve-rate-chart": {
+      "fields": {
+        "office": {
+          "type": "string",
+          "role": "dimension",
+          "label": "代表处",
+          "nullable": false
+        },
+        "target": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "label": "目标额",
+          "collapsible": true
+        },
+        "actual": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "label": "已实现收入",
+          "collapsible": true
+        },
+        "rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "目标达成率",
+          "defaultFormat": "percent-1",
+          "unit": "%"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": []
+      },
+      "compute": [
+        {
+          "op": "unionKeys",
+          "sources": [
+            "target-source",
+            "actual-source"
+          ],
+          "keys": [
+            "office"
+          ]
+        },
+        {
+          "op": "joinAggregate",
+          "source": "target-source",
+          "keys": [
+            {
+              "local": "office",
+              "foreign": "office"
+            }
+          ],
+          "values": [
+            {
+              "field": "target",
+              "output": "target",
+              "aggregate": "sum",
+              "onMissing": "null"
+            }
+          ],
+          "onMissing": "null"
+        },
+        {
+          "op": "joinAggregate",
+          "source": "actual-source",
+          "keys": [
+            {
+              "local": "office",
+              "foreign": "office"
+            }
+          ],
+          "values": [
+            {
+              "field": "actual",
+              "output": "actual",
+              "aggregate": "sum",
+              "onMissing": "null"
+            }
+          ],
+          "onMissing": "null"
+        },
+        {
+          "op": "ratio",
+          "numerator": "actual",
+          "denominator": "target",
+          "output": "rate",
+          "scale": 100,
+          "onZeroDenominator": "null"
+        }
+      ]
+    },
+    "achieve-rate-summary": {
+      "fields": {
+        "office": {
+          "type": "string",
+          "role": "dimension",
+          "label": "代表处",
+          "nullable": false
+        },
+        "row-kind": {
+          "type": "string",
+          "role": "dimension",
+          "label": "行类别",
+          "nullable": true
+        },
+        "target": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "label": "目标额",
+          "collapsible": true
+        },
+        "actual": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "label": "已实现收入",
+          "collapsible": true
+        },
+        "gap": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "label": "达成缺口",
+          "defaultFormat": "cny-adaptive"
+        },
+        "rate": {
+          "type": "number",
+          "role": "measure",
+          "label": "目标达成率",
+          "defaultFormat": "percent-1",
+          "unit": "%"
+        }
+      },
+      "source": {
+        "type": "inline",
+        "rows": []
+      },
+      "compute": [
+        {
+          "op": "unionKeys",
+          "sources": [
+            "target-source",
+            "actual-source"
+          ],
+          "keys": [
+            "office"
+          ]
+        },
+        {
+          "op": "joinAggregate",
+          "source": "target-source",
+          "keys": [
+            {
+              "local": "office",
+              "foreign": "office"
+            }
+          ],
+          "values": [
+            {
+              "field": "target",
+              "output": "target",
+              "aggregate": "sum",
+              "onMissing": "null"
+            }
+          ],
+          "onMissing": "null"
+        },
+        {
+          "op": "joinAggregate",
+          "source": "actual-source",
+          "keys": [
+            {
+              "local": "office",
+              "foreign": "office"
+            }
+          ],
+          "values": [
+            {
+              "field": "actual",
+              "output": "actual",
+              "aggregate": "sum",
+              "onMissing": "null"
+            }
+          ],
+          "onMissing": "null"
+        },
+        {
+          "op": "grandTotal",
+          "measures": [
+            "target",
+            "actual"
+          ],
+          "rowKind": {
+            "field": "row-kind",
+            "value": "total"
           },
+          "label": {
+            "field": "office",
+            "value": "全部代表处合计"
+          }
+        },
+        {
+          "op": "delta",
+          "minuend": "actual",
+          "subtrahend": "target",
+          "output": "gap"
+        },
+        {
+          "op": "ratio",
+          "numerator": "actual",
+          "denominator": "target",
+          "output": "rate",
+          "scale": 100,
+          "onZeroDenominator": "null"
+        }
+      ]
+    },
+    "paged-orders": {
+      "fields": {
+        "project-code": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "项目编码",
+          "label": "项目编码",
+          "nullable": false
+        },
+        "project-name": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "项目名称",
+          "label": "项目名称",
+          "nullable": false
+        },
+        "region-dept": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "地区部",
+          "label": "地区部",
+          "nullable": false
+        },
+        "rep-office": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "代表处",
+          "label": "代表处",
+          "nullable": false
+        },
+        "project-stage": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "项目状态",
+          "label": "当前阶段",
+          "nullable": false
+        },
+        "bidding-amount": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "queryField": "预签金额",
+          "label": "预签金额",
+          "defaultFormat": "cny-adaptive"
+        },
+        "bidding-mom": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "预签金额环比",
+          "label": "环比增速",
+          "defaultFormat": "percent-adaptive-signed"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
           "filterBindings": {
-            "period": { "target": "time" }
+            "mtime": {
+              "target": "time"
+            },
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
+              }
+            }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "项目编码",
+                  "项目名称",
+                  "地区部",
+                  "代表处",
+                  "项目状态"
+                ],
+                "output_metrics": [
+                  "预签金额",
+                  "预签金额环比"
+                ],
+                "filter": {
+                  "time": {
+                    "is_aggregate": 1
+                  },
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {
+                  "order_by_field": "预签金额",
+                  "type": "desc",
+                  "offset": 0,
+                  "limit": 10
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "summary-total": {
+      "fields": {
+        "summary-amount": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "queryField": "预签总金额",
+          "label": "预签总金额",
+          "defaultFormat": "cny-adaptive"
+        },
+        "summary-mom": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "总体环比增速",
+          "label": "总体环比增速",
+          "defaultFormat": "percent-adaptive-signed"
+        }
+      },
+      "source": {
+        "type": "query",
+        "resultScope": "complete",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "mtime": {
+              "target": "time"
+            },
+            "region": {
+              "target": "dimension",
+              "levelQueryFields": {
+                "geo": "geo_pc_code",
+                "region-dept": "地区部",
+                "office": "代表处"
+              }
+            }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [],
+                "output_metrics": [
+                  "预签总金额",
+                  "总体环比增速"
+                ],
+                "filter": {
+                  "time": {
+                    "is_aggregate": 1
+                  },
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
           }
         }
       }
@@ -125,60 +562,308 @@
   },
   "sections": [
     {
-      "id": "main",
+      "id": "header-section",
+      "container": "plain",
       "components": [
         {
           "id": "page-header",
           "type": "iocHeader",
-          "layout": { "span": 12 },
+          "layout": {
+            "span": 12
+          },
           "props": {
-            "identity": { "title": "地区明细与独立汇总置顶" },
-            "filterIds": ["period"],
-            "presentation": { "layout": "inline", "density": "normal", "collapse": "none" }
+            "identity": {
+              "title": "管道支撑率与项目汇总看板"
+            },
+            "filterIds": [
+              "mtime",
+              "region"
+            ],
+            "presentation": {
+              "layout": "inline",
+              "density": "normal",
+              "collapse": "none"
+            }
           }
-        },
+        }
+      ]
+    },
+    {
+      "id": "pipeline-agg-section",
+      "container": "plain",
+      "components": [
         {
-          "id": "regional-table",
-          "type": "table",
-          "layout": { "span": 12 },
-          "data": { "main": "regions", "summary": "summary" },
+          "id": "achieve-rate-tabs",
+          "type": "tabContainer",
+          "layout": {
+            "span": 12
+          },
           "props": {
-            "rowKey": "region-id",
-            "rowNumber": { "title": "序号", "width": 60 },
-            "pinnedTop": { "data": "summary" },
-            "pagination": { "mode": "query" },
+            "title": "各代表处目标达成率",
+            "defaultTab": "chart-view",
+            "tabs": [
+              {
+                "id": "chart-view",
+                "label": "柱状图",
+                "components": [
+                  {
+                    "id": "achieve-rate-bar",
+                    "type": "barChart",
+                    "layout": {
+                      "span": 12
+                    },
+                    "data": {
+                      "main": "achieve-rate-chart"
+                    },
+                    "props": {
+                      "categoryField": "office",
+                      "order": {
+                        "field": "rate",
+                        "direction": "desc"
+                      },
+                      "showValueLabels": true,
+                      "categoryLabels": {
+                        "mode": "all",
+                        "rotate": -30
+                      },
+                      "series": [
+                        {
+                          "field": "rate",
+                          "label": "目标达成率",
+                          "unit": "%"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "table-view",
+                "label": "汇总表",
+                "components": [
+                  {
+                    "id": "achieve-rate-table",
+                    "type": "table",
+                    "layout": {
+                      "span": 12
+                    },
+                    "data": {
+                      "main": "achieve-rate-summary"
+                    },
+                    "props": {
+                      "rowKey": "office",
+                      "rowKindField": "row-kind",
+                      "pagination": {
+                        "mode": "none"
+                      },
+                      "toolbar": {
+                        "search": {
+                          "fields": [
+                            "office"
+                          ],
+                          "placeholder": "搜索代表处"
+                        },
+                        "export": {
+                          "format": "xlsx",
+                          "filename": "各代表处目标达成率汇总"
+                        }
+                      },
+                      "columns": [
+                        {
+                          "field": "office",
+                          "title": "代表处",
+                          "fixed": "left",
+                          "width": 160
+                        },
+                        {
+                          "field": {
+                            "field": "target",
+                            "format": "cny-adaptive"
+                          },
+                          "title": "目标额",
+                          "align": "right",
+                          "sortable": true
+                        },
+                        {
+                          "field": {
+                            "field": "actual",
+                            "format": "cny-adaptive"
+                          },
+                          "title": "已实现收入",
+                          "align": "right",
+                          "sortable": true
+                        },
+                        {
+                          "field": {
+                            "field": "rate",
+                            "format": "percent-1"
+                          },
+                          "title": "目标达成率",
+                          "align": "right",
+                          "sortable": true,
+                          "visual": "rateBar",
+                          "emphasis": "strong"
+                        },
+                        {
+                          "field": {
+                            "field": "gap",
+                            "format": "cny-adaptive"
+                          },
+                          "title": "达成缺口",
+                          "align": "right",
+                          "sortable": true,
+                          "colorRule": {
+                            "mode": "sign",
+                            "positive": "green",
+                            "negative": "red"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "main",
+      "container": "card",
+      "components": [
+        {
+          "id": "pinned-orders-table",
+          "type": "table",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "paged-orders",
+            "summary": "summary-total"
+          },
+          "props": {
+            "title": "重点项目签约明细",
+            "rowKey": "project-code",
+            "rowNumber": {
+              "title": "序号",
+              "width": 60,
+              "fixed": "left"
+            },
+            "pinnedTop": {
+              "data": "summary",
+              "followFilters": true
+            },
+            "pagination": {
+              "mode": "query"
+            },
             "toolbar": {
               "search": {
                 "options": [
                   {
-                    "value": "region",
-                    "label": "地区编码",
-                    "field": "region-id",
-                    "placeholder": "输入地区编码搜索"
+                    "value": "project-name",
+                    "label": "项目名称",
+                    "field": "project-name",
+                    "placeholder": "输入项目名称搜索"
+                  },
+                  {
+                    "value": "project-code",
+                    "label": "项目编码",
+                    "field": "project-code",
+                    "placeholder": "输入项目编码搜索"
+                  },
+                  {
+                    "value": "rep-office",
+                    "label": "代表处",
+                    "field": "rep-office",
+                    "placeholder": "输入代表处搜索"
                   }
                 ],
-                "defaultValue": "region"
+                "defaultValue": "project-name"
               },
-              "export": { "format": "xlsx", "filename": "地区与汇总明细" }
+              "export": {
+                "format": "xlsx",
+                "filename": "重点项目签约明细与置顶汇总"
+              }
             },
             "columns": [
               {
-                "field": "region-name",
-                "title": "地区",
+                "field": "project-name",
+                "title": "项目名称",
+                "width": 240,
                 "fixed": "left",
-                "pinnedTop": { "field": { "data": "summary", "field": "scope-name" } }
+                "pinnedTop": {
+                  "text": "全部项目汇总"
+                },
+                "link": true,
+                "navigate": {
+                  "href": "/pages/project-profile",
+                  "query": {
+                    "project-code": {
+                      "source": "row",
+                      "field": "project-code"
+                    }
+                  }
+                }
               },
               {
-                "field": { "data": "main", "field": "target", "format": "cny-adaptive" },
-                "title": "目标金额",
-                "sortable": true,
-                "pinnedTop": { "field": { "data": "summary", "field": "summary-target" } }
+                "field": "project-code",
+                "title": "项目编码",
+                "width": 140
               },
               {
-                "field": { "data": "main", "field": "actual", "format": "cny-adaptive" },
-                "title": "完成金额",
+                "field": "region-dept",
+                "title": "地区部",
+                "width": 120
+              },
+              {
+                "field": "rep-office",
+                "title": "代表处",
+                "width": 120
+              },
+              {
+                "field": "project-stage",
+                "title": "当前阶段",
+                "width": 110
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "bidding-amount",
+                  "format": "cny-adaptive"
+                },
+                "title": "预签金额",
+                "align": "right",
                 "sortable": true,
-                "pinnedTop": { "field": { "data": "summary", "field": "summary-actual" } }
+                "pinnedTop": {
+                  "field": {
+                    "data": "summary",
+                    "field": "summary-amount",
+                    "format": "cny-adaptive"
+                  }
+                }
+              },
+              {
+                "field": {
+                  "data": "main",
+                  "field": "bidding-mom",
+                  "format": "percent-adaptive-signed"
+                },
+                "title": "环比增速",
+                "align": "right",
+                "sortable": true,
+                "colorRule": {
+                  "mode": "sign",
+                  "positive": "green",
+                  "negative": "red"
+                },
+                "pinnedTop": {
+                  "field": {
+                    "data": "summary",
+                    "field": "summary-mom",
+                    "format": "percent-adaptive-signed"
+                  }
+                }
               }
             ]
           }

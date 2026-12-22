@@ -16,6 +16,22 @@ import {
 
 const METRIC_CHANGE_LABEL_RE =
   /(?:同比|环比|较上月|较昨日|较上周|较去年|\byoy\b|\bmom\b|\bdod\b|\bwow\b)/i;
+const COMPOSITE_NON_DATA_CHILD_TYPES = new Set(['filterGroup', 'button', 'text']);
+const TALL_COMPONENT_TYPES = new Set(['barChart', 'lineChart', 'pieChart', 'mapChart', 'table']);
+
+function hasNonEmptyTitle(value: unknown): boolean {
+  if (typeof value === 'string') {
+    return value.trim().length > 0;
+  }
+  if (!isRecord(value)) {
+    return false;
+  }
+  return (
+    typeof value.param === 'string' ||
+    typeof value.filter === 'string' ||
+    (Array.isArray(value.parts) && value.parts.length > 0)
+  );
+}
 
 function resolveRelatedDataSourceId(item: unknown): string | undefined {
   if (typeof item === 'string') {
@@ -255,4 +271,167 @@ export function lintMetricCard(
   lintMetricCardRowActionsAndVisibility(entry, index, warnings);
   lintPrimaryDetailSecondaryChanges(entry, secondaryRows, index.dataSources, warnings);
   lintBareChangeCard(entry, rows, secondaryRows, index.dataSources, warnings);
+}
+
+function lintSectionDuplicateTitle(
+  sec: JsonObject,
+  secIndex: number,
+  components: readonly unknown[],
+  warnings: TableLintFinding[],
+): void {
+  if (!hasNonEmptyTitle(sec.title) || components.length !== 1) {
+    return;
+  }
+  const child = components[0];
+  if (!isRecord(child) || !isRecord(child.props) || !hasNonEmptyTitle(child.props.title)) {
+    return;
+  }
+  warnings.push({
+    severity: 'warning',
+    code: 'SECTION_COMPONENT_DUPLICATE_TITLE',
+    path: `/sections/${secIndex}/components/0/props/title`,
+    relatedPaths: [`/sections/${secIndex}/title`],
+    message: `内容分区 "${asString(sec.id) ?? secIndex}" 声明了标题且仅含 1 个自带 props.title 的组件，会渲染双层重复标题。`,
+    fixOptions: [
+      `移除 /sections/${secIndex}/components/0/props/title，保留内容分区标题`,
+      `或移除 /sections/${secIndex}/title，保留组件自身标题`,
+    ],
+  });
+}
+
+function lintSectionTabInCard(
+  sec: JsonObject,
+  secIndex: number,
+  components: readonly unknown[],
+  warnings: TableLintFinding[],
+): void {
+  if (asString(sec.container) !== 'card') {
+    return;
+  }
+  for (let j = 0; j < components.length; j++) {
+    const comp = components[j];
+    if (!isRecord(comp) || asString(comp.type) !== 'tabContainer') {
+      continue;
+    }
+    warnings.push({
+      severity: 'warning',
+      code: 'TAB_CONTAINER_IN_CARD_SECTION',
+      path: `/sections/${secIndex}/components/${j}`,
+      relatedPaths: [`/sections/${secIndex}/container`],
+      message: `tabContainer 位于 container: "card" 的内容分区 "${asString(sec.id) ?? secIndex}" 内；tabContainer 自带白卡外观，外层套 card 会产生双层白卡与顶部多余留白。`,
+      fixOptions: [
+        `将 /sections/${secIndex}/container 改为 "plain"`,
+        '若该分区包含其他需要卡片底的组件，请将 tabContainer 拆至独立的 container: "plain" 内容分区',
+      ],
+    });
+  }
+}
+
+function lintSectionKpiMixedInCard(
+  isDashboard: boolean,
+  sec: JsonObject,
+  secIndex: number,
+  components: readonly unknown[],
+  warnings: TableLintFinding[],
+): void {
+  if (!isDashboard || asString(sec.container) !== 'card') {
+    return;
+  }
+  const types = components
+    .map((comp): string | undefined => (isRecord(comp) ? asString(comp.type) : undefined))
+    .filter((type): type is string => Boolean(type));
+  if (!types.includes('metricCard')) {
+    return;
+  }
+  const tallTypes = [...new Set(types.filter((type): boolean => TALL_COMPONENT_TYPES.has(type)))];
+  if (tallTypes.length === 0) {
+    return;
+  }
+  warnings.push({
+    severity: 'warning',
+    code: 'KPI_MIXED_WITH_TALL_COMPONENT_IN_CARD',
+    path: `/sections/${secIndex}/components`,
+    relatedPaths: [`/sections/${secIndex}/container`],
+    message: `看板内容分区 "${asString(sec.id) ?? secIndex}" 使用 container: "card" 且同时混排了 metricCard 与高组件（${tallTypes.join(', ')}），会导致指标卡被拉伸出现大块空白。`,
+    fixOptions: [
+      '将 metricCard 拆分为独立的 container: "plain" 指标卡行内容分区，与图表或明细表分区分离',
+    ],
+  });
+}
+
+export function lintSectionLayoutRules(
+  index: PageLintIndex,
+  warnings: TableLintFinding[],
+): void {
+  const sections = Array.isArray(index.document.sections) ? index.document.sections : [];
+  const isDashboard = asString(index.document.layout) === 'dashboard';
+  for (let i = 0; i < sections.length; i++) {
+    const sec: unknown = sections[i];
+    if (!isRecord(sec)) {
+      continue;
+    }
+    const components = Array.isArray(sec.components) ? sec.components : [];
+    lintSectionDuplicateTitle(sec, i, components, warnings);
+    lintSectionTabInCard(sec, i, components, warnings);
+    lintSectionKpiMixedInCard(isDashboard, sec, i, components, warnings);
+  }
+}
+
+export function lintCompositeCard(
+  entry: IndexedComponent,
+  warnings: TableLintFinding[],
+): void {
+  if (!hasNonEmptyTitle(entry.props.title) || !Array.isArray(entry.props.components)) {
+    return;
+  }
+  const dataChildren: Array<{ index: number; child: JsonObject }> = [];
+  for (let i = 0; i < entry.props.components.length; i++) {
+    const child: unknown = entry.props.components[i];
+    if (!isRecord(child)) {
+      continue;
+    }
+    const childType = asString(child.type) ?? '';
+    if (!COMPOSITE_NON_DATA_CHILD_TYPES.has(childType)) {
+      dataChildren.push({ index: i, child });
+    }
+  }
+  if (dataChildren.length !== 1) {
+    return;
+  }
+  const [{ index: childIndex, child }] = dataChildren;
+  if (!isRecord(child.props) || !hasNonEmptyTitle(child.props.title)) {
+    return;
+  }
+  warnings.push({
+    severity: 'warning',
+    code: 'SECTION_COMPONENT_DUPLICATE_TITLE',
+    path: `${entry.path}/props/components/${childIndex}/props/title`,
+    relatedPaths: [`${entry.path}/props/title`],
+    message: `组合卡 "${asString(entry.component.id) ?? entry.path}" 声明了 props.title 且仅含 1 个自带 props.title 的数据呈现子组件，会渲染双层重复标题。`,
+    fixOptions: [
+      `移除 ${entry.path}/props/components/${childIndex}/props/title，保留组合卡标题`,
+      `或移除 ${entry.path}/props/title，保留子组件自身标题`,
+    ],
+  });
+}
+
+export function lintRankingCard(
+  entry: IndexedComponent,
+  index: PageLintIndex,
+  warnings: TableLintFinding[],
+): void {
+  if (asString(index.document.layout) !== 'dashboard') {
+    return;
+  }
+  warnings.push({
+    severity: 'warning',
+    code: 'DASHBOARD_REPORT_ONLY_RANKING_CARD',
+    path: `${entry.path}/type`,
+    relatedPaths: ['/layout'],
+    message: `看板布局形态（layout: "dashboard"）不应使用 "${entry.type}"；rankingCard / rankingDetailCard 为 report 布局形态专属组件。`,
+    fixOptions: [
+      `将 ${entry.path} 改用 table（明细排行）或横向 barChart（Top N 对比）`,
+      '若页面用于一次性分析报告，请将顶层 layout 设为 "report"',
+    ],
+  });
 }

@@ -1,9 +1,8 @@
-# 范式：图表联动、单月/币种切换与多语言（`charts-and-filters`）
+# 范式：商业市场多币种、级联筛选与 CAGR 趋势页（`charts-and-filters`）
 
-- 基线：`golden-dashboard-charts-and-filters`（行权红线配 `golden-ioc-governance-efficiency-board`）。
+- 基线：`golden-dashboard-charts-and-filters`（行权红线柱线双轴配 `golden-ioc-governance-efficiency-board`）。
 - 要点：
-  - 单月截止点 `timePoint(granularity:"month", disableFuture:true)` 绑 `target:"timePoint"`；币种 `display:"tabs"` 单选 + `money(CNY/USD)` + `byFilter` + `numberRange.units(clearOnChangeOf)`。
-  - 双轴柱线图 `barChart(dualAxis:true)`：每系列声明 `kind:"bar"|"line"`、`axis:"primary"|"secondary"`，字段带 `unit`，禁 `order`。
-  - 饼图 `pieChart`：`ring:"55%"`（禁布尔），表格图例 `legend:{type:"table",columns}`。
-  - 条件显隐：维度用 `part:"values"` + `containsAny`，布尔用 `part:"value"` + `eq`；多张 `compositeCard` 各自独立 `filterId`。
-  - 多语言：根级 `i18n:{defaultLocale:"zh-CN",locales:{"en-US":{messages:{...}}}}`。关联 `specs/filters-and-params`、`specs/formats-and-conditions`。
+  - 单月截止点 `timePoint(granularity:"month", disableFuture:true)` 绑 `target:"timePoint"`；币种 `display:"tabs"` 单选 + `money(CNY/USD)` + `byFilter` + `numberRange.units(clearOnChangeOf)`；地区部→代表处动态级联用 `candidateContext(reconcile:"clear")`。
+  - 首排 `plain` 4 张 `metricCard(span:3)`（含 `progress` 进度环、`cagr` 派生增速、`colorRule`），中段默认容器并排 `lineChart(7, dualAxis:true, smooth:true, areaGradient:true)` + `pieChart(5, ring:"58%", legend.type:"table")`。
+  - 底部 `card` 满宽 `table`：`compute:[{op:"cagr"}]` + `defaultSort:[{field:"region-dept",direction:"asc",order:"region-dept"}]` + 币种动态列与红绿趋势箭头。
+  - 条件显隐：布尔用 `part:"value"` + `eq`；多语言在根级声明 `i18n:{defaultLocale:"zh-CN",locales:{"en-US":{messages:{...}}}}`。关联 `specs/filters-and-params`、`specs/formats-and-conditions`。

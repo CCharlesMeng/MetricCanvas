@@ -59,7 +59,12 @@
             ]
           },
           "filterBindings": {
-            "period": { "target": "time", "queryField": "账期", "valueFormat": "datetime" }
+            "period": {
+              "target": "time",
+              "queryField": "账期",
+              "valueFormat": "iso",
+              "periodPolicy": { "kind": "selection", "supportedPeriods": ["year", "quarter", "month"] }
+            }
           }
         }
       }
@@ -105,7 +110,12 @@
             ]
           },
           "filterBindings": {
-            "period": { "target": "time", "queryField": "账期", "valueFormat": "datetime" }
+            "period": {
+              "target": "time",
+              "queryField": "账期",
+              "valueFormat": "iso",
+              "periodPolicy": { "kind": "selection", "supportedPeriods": ["year", "quarter", "month"] }
+            }
           }
         }
       }
@@ -178,7 +188,8 @@
   },
   "sections": [
     {
-      "id": "main",
+      "id": "page-header-section",
+      "container": "plain",
       "components": [
         {
           "id": "page-header",
@@ -189,7 +200,13 @@
             "filterIds": ["period"],
             "presentation": { "layout": "inline", "density": "normal", "collapse": "none" }
           }
-        },
+        }
+      ]
+    },
+    {
+      "id": "main",
+      "container": "card",
+      "components": [
         {
           "id": "contract-table",
           "type": "table",

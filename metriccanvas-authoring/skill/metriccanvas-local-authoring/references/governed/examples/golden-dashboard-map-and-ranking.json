@@ -3,8 +3,8 @@
   "id": "golden-dashboard-map-and-ranking",
   "layout": "dashboard",
   "meta": {
-    "title": "黄金示例：区域地图、独立筛选组、明细表与排行（mapChart + filterGroup + button + table + ranking）",
-    "description": "演示区域地图色阶与提示字段、独立筛选组 filterGroup、按钮交互 button、省市收入明细表 table、排行榜卡 rankingCard 与明细排行榜卡 rankingDetailCard。"
+    "title": "区域经营地图与省市排名看板",
+    "description": "演示中国区域热力地图色阶与悬停提示（legend.bands + tooltipFields）、独立筛选组 filterGroup、跳转按钮 button 与 8:4 并排省市排名表 table（看板排行使用 table 或横向 barChart，不使用 report 专属排行卡）。"
   },
   "filters": [
     {
@@ -40,22 +40,11 @@
           "label": "同比增速",
           "defaultFormat": "percent-adaptive-signed",
           "queryField": "yoy_growth"
-        },
-        "tier": {
-          "type": "string",
-          "role": "dimension",
-          "label": "梯队",
-          "queryField": "region_tier"
-        },
-        "comment": {
-          "type": "string",
-          "role": "dimension",
-          "label": "重点点评",
-          "queryField": "biz_comment"
         }
       },
       "source": {
         "type": "query",
+        "resultScope": "complete",
         "query": {
           "language": "dqe",
           "filterBindings": {
@@ -68,9 +57,7 @@
             "dsl_list": [
               {
                 "output_dims": [
-                  "province_name",
-                  "region_tier",
-                  "biz_comment"
+                  "province_name"
                 ],
                 "output_metrics": [
                   "signed_revenue",
@@ -94,6 +81,7 @@
   "sections": [
     {
       "id": "header-section",
+      "container": "plain",
       "components": [
         {
           "id": "page-header",
@@ -103,7 +91,7 @@
           },
           "props": {
             "identity": {
-              "title": "区域经营地图与排行"
+              "title": "区域经营地图与省市排名"
             },
             "presentation": {
               "layout": "inline",
@@ -157,13 +145,13 @@
     },
     {
       "id": "map-and-ranking-section",
-      "title": "区域热力与排行",
+      "container": "plain",
       "components": [
         {
           "id": "china-revenue-map",
           "type": "mapChart",
           "layout": {
-            "span": 7
+            "span": 8
           },
           "data": {
             "main": "province-metrics"
@@ -205,17 +193,31 @@
           }
         },
         {
-          "id": "province-breakdown",
+          "id": "province-ranking-table",
           "type": "table",
           "layout": {
-            "span": 5
+            "span": 4
           },
           "data": {
             "main": "province-metrics"
           },
           "props": {
-            "title": "省市收入明细",
+            "title": "省市签约收入排名",
             "rowKey": "province",
+            "rowNumber": {
+              "title": "排名",
+              "width": 56
+            },
+            "defaultSort": [
+              {
+                "field": "revenue",
+                "direction": "desc"
+              }
+            ],
+            "pagination": {
+              "mode": "local",
+              "pageSize": 10
+            },
             "columns": [
               {
                 "field": "province",
@@ -227,58 +229,26 @@
                   "format": "cny-adaptive"
                 },
                 "title": "签约收入",
-                "align": "right"
+                "align": "right",
+                "sortable": true
               },
               {
                 "field": "growth",
                 "title": "同比",
-                "align": "right"
+                "align": "right",
+                "sortable": true,
+                "colorRule": {
+                  "mode": "sign",
+                  "positive": "green",
+                  "negative": "red"
+                },
+                "arrowRule": {
+                  "mode": "sign",
+                  "positive": "up",
+                  "negative": "down"
+                }
               }
             ]
-          }
-        },
-        {
-          "id": "province-ranking",
-          "type": "rankingCard",
-          "layout": {
-            "span": 6
-          },
-          "data": {
-            "main": "province-metrics"
-          },
-          "props": {
-            "title": "省市签约排行榜",
-            "nameField": "province",
-            "valueField": {
-              "field": "revenue",
-              "format": "cny-adaptive"
-            },
-            "changeField": "growth"
-          }
-        },
-        {
-          "id": "province-ranking-detail",
-          "type": "rankingDetailCard",
-          "layout": {
-            "span": 6
-          },
-          "data": {
-            "main": "province-metrics"
-          },
-          "props": {
-            "title": "重点省市经营点评",
-            "metricLabel": "签约收入",
-            "tone": "positive",
-            "nameField": "province",
-            "valueField": {
-              "field": "revenue",
-              "format": "cny-adaptive"
-            },
-            "changeField": "growth",
-            "badgeFields": [
-              "tier"
-            ],
-            "descriptionField": "comment"
           }
         }
       ]
