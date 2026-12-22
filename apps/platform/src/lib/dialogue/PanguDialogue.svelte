@@ -13,9 +13,10 @@
   let prevAdapter: DialogueAdapter | undefined;
   $effect((): (() => void) => {
     const currentAdapter = adapter;
-    const initialContext = currentAdapter.updateContext
-      ? untrack((): DialogueMountContext | undefined => context)
-      : context;
+    const trackContext = Boolean(currentAdapter.agent) && !currentAdapter.updateContext;
+    const initialContext = trackContext
+      ? context
+      : untrack((): DialogueMountContext | undefined => context);
     error = '';
     return attachDialogue(
       currentAdapter,

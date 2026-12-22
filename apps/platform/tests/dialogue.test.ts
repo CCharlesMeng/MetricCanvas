@@ -165,4 +165,39 @@ describe('dialogue seam', (): void => {
     expect(updateContext).toHaveBeenCalledTimes(1);
     stop();
   });
+
+  it('serializes back-to-back mounts on the same container so stale cleanup cannot wipe the replacement DOM', async (): Promise<void> => {
+    const order: string[] = [];
+    let resolveFirst!: (cleanup: () => void) => void;
+    let calls = 0;
+    const adapter: DialogueAdapter = {
+      mount: (): Promise<() => void> => {
+        calls += 1;
+        if (calls === 1) {
+          order.push('mount-1');
+          return new Promise<() => void>((resolve): void => {
+            resolveFirst = resolve;
+          });
+        }
+        order.push('mount-2');
+        return Promise.resolve((): void => {
+          order.push('cleanup-2');
+        });
+      },
+    };
+    const { element } = createHost();
+    const stopFirst = attachDialogue(adapter, element, vi.fn());
+    stopFirst();
+    const stopSecond = attachDialogue(adapter, element, vi.fn());
+    expect(order).toEqual(['mount-1']);
+    resolveFirst((): void => {
+      order.push('cleanup-1');
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(order).toEqual(['mount-1', 'cleanup-1', 'mount-2']);
+    stopSecond();
+    expect(order).toEqual(['mount-1', 'cleanup-1', 'mount-2', 'cleanup-2']);
+  });
 });
