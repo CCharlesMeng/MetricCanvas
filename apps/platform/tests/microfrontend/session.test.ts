@@ -41,20 +41,17 @@ describe('platform instance boundary', (): void => {
     b.destroy();
   });
 
-  it('sends requests directly without pre-checking config and triggers requestLogin and login-required on 401', async (): Promise<void> => {
+  it('sends requests directly without pre-checking config and emits login-required on 401', async (): Promise<void> => {
     const events = vi.fn();
-    const requestLogin = vi.fn();
     const fetchImpl = vi.fn(async (): Promise<Response> => new Response(null, { status: 401 }));
     const session = createPlatformSession({
       readConfig: (): null => null,
       fetchImpl,
       onEvent: events,
-      requestLogin,
     });
     expect((await session.fetchImpl('/java')).status).toBe(401);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(events).toHaveBeenCalledWith(expect.objectContaining({ code: 'login-required' }));
-    expect(requestLogin).toHaveBeenCalledTimes(1);
     session.destroy();
   });
 

@@ -19,7 +19,6 @@ export type { PlatformEvent } from './contract';
 export function createPlatformSession(options: {
   readConfig: RuntimeConfigSource;
   onEvent?: (event: PlatformEvent) => void;
-  requestLogin?: () => void;
   fetchImpl?: typeof fetch;
 }): PlatformSession {
   const lifetime = new AbortController();
@@ -56,7 +55,6 @@ export function createPlatformSession(options: {
       const response = await (options.fetchImpl ?? fetch)(input, { ...init, signal });
       if (response.status === 401 || response.status === 419) {
         options.onEvent?.({ code: 'login-required', message: '需要重新登录。' });
-        options.requestLogin?.();
       }
       if (!active) {
         throw new Error('平台实例已卸载，旧请求结果不可用。');

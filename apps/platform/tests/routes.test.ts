@@ -117,4 +117,48 @@ describe('platform route contract', (): void => {
       ).toBe(false);
     }
   });
+
+  it('checks task sessionId when requireSessionId is true on page-only URLs', (): void => {
+    const samePageUrl = url('/mc/create?page=draft-page');
+    const samePageRoute = resolvePlatformRoute(samePageUrl, '/mc').route;
+    const otherPageUrl = url('/mc/create?page=another-page');
+    const otherPageRoute = resolvePlatformRoute(otherPageUrl, '/mc').route;
+    expect(samePageRoute.kind).toBe('create');
+    expect(otherPageRoute.kind).toBe('create');
+    if (samePageRoute.kind === 'create' && otherPageRoute.kind === 'create') {
+      const sessionTasks = [
+        { key: 'session:sess-1', url: '/mc/create?page=draft-page&sessionId=sess-1' },
+      ];
+      expect(
+        isBoundCurrentTask({
+          currentRoute: samePageRoute,
+          currentUrl: samePageUrl,
+          base: '/mc',
+          currentTaskKey: 'session:sess-1',
+          tasks: sessionTasks,
+          requireSessionId: true,
+        }),
+      ).toBe(true);
+      expect(
+        isBoundCurrentTask({
+          currentRoute: otherPageRoute,
+          currentUrl: otherPageUrl,
+          base: '/mc',
+          currentTaskKey: 'session:sess-1',
+          tasks: sessionTasks,
+          requireSessionId: true,
+        }),
+      ).toBe(false);
+      expect(
+        isBoundCurrentTask({
+          currentRoute: samePageRoute,
+          currentUrl: samePageUrl,
+          base: '/mc',
+          currentTaskKey: 'new:task-1',
+          tasks: [{ key: 'new:task-1', url: '/mc/create?page=draft-page&task=task-1' }],
+          requireSessionId: true,
+        }),
+      ).toBe(false);
+    }
+  });
 });

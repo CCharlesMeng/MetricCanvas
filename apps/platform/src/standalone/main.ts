@@ -27,5 +27,6 @@ const instance = await mountPlatform(
 if (import.meta.hot) {
   import.meta.hot.dispose((): void => {
     void instance.destroy();
+    standaloneBootstrap.teardown?.();
   });
 }

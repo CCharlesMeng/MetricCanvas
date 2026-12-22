@@ -202,7 +202,6 @@ it('wires requestLogin into default gateways and pageAssets, and exposes standal
     }),
     fetchImpl: async (): Promise<Response> =>
       Response.json({ retCode: 'UNAUTHENTICATED', retDesc: 'expired' }),
-    requestLogin,
   });
   const platform = createPlatformServices(session, navigation(), {
     embedded: true,
@@ -226,5 +225,44 @@ it('wires requestLogin into default gateways and pageAssets, and exposes standal
     }),
   ).rejects.toMatchObject({ code: 'DQE_ENVELOPE_ERROR' });
   expect(requestLogin).toHaveBeenCalledTimes(2);
+  session.destroy();
+});
+
+it('invokes requestLogin exactly once per HTTP 401 request across pageAssets and dataGateway', async (): Promise<void> => {
+  vi.stubGlobal('location', { origin: 'https://platform.test' });
+  const requestLogin = vi.fn();
+  const events = vi.fn();
+  const session = createPlatformSession({
+    readConfig: (): { dqeEndpoint: string; pageMetadataBaseUrl: string } => ({
+      dqeEndpoint: 'https://platform.test/dqe',
+      pageMetadataBaseUrl: 'https://platform.test/pages',
+    }),
+    onEvent: events,
+    fetchImpl: async (): Promise<Response> => new Response(null, { status: 401 }),
+  });
+  const platform = createPlatformServices(session, navigation(), {
+    embedded: true,
+    requestLogin,
+  });
+
+  await expect(platform.pageAssets.list({ page: 1, pageSize: 10 })).rejects.toMatchObject({
+    code: 'DQE_AUTH_REQUIRED',
+  });
+  expect(requestLogin).toHaveBeenCalledTimes(1);
+
+  await expect(
+    platform.dataGateway.fetchData({
+      language: 'dqe',
+      body: {
+        dsl_list: [
+          { output_metrics: ['m'], output_dims: [], filter: { dims: [], metrics: [] }, order: {} },
+        ],
+      },
+      fieldMappings: { m: { queryField: 'm', type: 'number', role: 'measure' } },
+      filterValues: [],
+    }),
+  ).rejects.toMatchObject({ code: 'DQE_AUTH_REQUIRED' });
+  expect(requestLogin).toHaveBeenCalledTimes(2);
+  expect(events).toHaveBeenCalledTimes(2);
   session.destroy();
 });

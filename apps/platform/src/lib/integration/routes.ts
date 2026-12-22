@@ -303,6 +303,20 @@ export function isBarePageRoute(
   return !current.taskId && !current.sessionId;
 }
 
+function isBoundBarePageTask(
+  currentRoute: CreatePlatformRoute & { pageId: string },
+  currentTaskUrl: string,
+  origin: string,
+  base: string,
+  requireSessionId?: boolean,
+): boolean {
+  const taskRoute = resolvePlatformRoute(new URL(currentTaskUrl, origin), base).route;
+  if (taskRoute.kind !== 'create' || taskRoute.pageId !== currentRoute.pageId) {
+    return false;
+  }
+  return !requireSessionId || Boolean(taskRoute.sessionId);
+}
+
 export function isBoundCurrentTask(input: {
   currentRoute: CreatePlatformRoute;
   currentUrl: URL;
@@ -315,22 +329,24 @@ export function isBoundCurrentTask(input: {
   if (!currentTaskKey || currentRoute.newTask) {
     return false;
   }
-  if (requireSessionId && !currentRoute.sessionId) {
-    return false;
-  }
   const currentTask = tasks.find((task): boolean => task.key === currentTaskKey);
   if (!currentTask) {
+    return false;
+  }
+  if (isBarePageRoute(currentRoute)) {
+    return isBoundBarePageTask(
+      currentRoute,
+      currentTask.url,
+      currentUrl.origin,
+      base,
+      requireSessionId,
+    );
+  }
+  if (requireSessionId && !currentRoute.sessionId) {
     return false;
   }
   const normalized = new URL(currentUrl.href);
   normalized.searchParams.delete('info');
   const canonical = resolvePlatformRoute(normalized, base).url;
-  if (`${canonical.pathname}${canonical.search}` === currentTask.url) {
-    return true;
-  }
-  if (isBarePageRoute(currentRoute)) {
-    const taskRoute = resolvePlatformRoute(new URL(currentTask.url, currentUrl.origin), base).route;
-    return taskRoute.kind === 'create' && taskRoute.pageId === currentRoute.pageId;
-  }
-  return false;
+  return `${canonical.pathname}${canonical.search}` === currentTask.url;
 }
