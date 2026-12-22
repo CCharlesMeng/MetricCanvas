@@ -417,6 +417,13 @@ describe('table-linter', (): void => {
       }
     });
 
+    function requireItem<T>(label: string, value?: T): T {
+      if (value === undefined) {
+        throw new Error(`Expected ${label} to be defined`);
+      }
+      return value;
+    }
+
     it('flags defaultSort under query pagination with relatedPaths and fixOptions', (): void => {
       const doc = readGolden(
         'tools/authoring-governance/dashboard/examples/golden-multi-metric-paged-join.json',
@@ -424,7 +431,10 @@ describe('table-linter', (): void => {
       const sections = doc.sections as Array<{
         components: Array<{ type?: string; props: Record<string, unknown> }>;
       }>;
-      const table = sections.flatMap((s) => s.components).find((c) => c.type === 'table')!;
+      const table = requireItem(
+        'table component',
+        sections.flatMap((s) => s.components).find((c) => c.type === 'table'),
+      );
       table.props.defaultSort = [{ field: 'contract-code', direction: 'desc' }];
 
       const report = lintPageTables(doc);
@@ -447,12 +457,18 @@ describe('table-linter', (): void => {
           props: { columns: Array<Record<string, unknown>> };
         }>;
       }>;
-      const table = sections.flatMap((s) => s.components).find((c) => c.type === 'table')!;
+      const table = requireItem(
+        'table component',
+        sections.flatMap((s) => s.components).find((c) => c.type === 'table'),
+      );
       const flatCols = table.props.columns.flatMap((c) =>
         Array.isArray(c.children) ? (c.children as Array<Record<string, unknown>>) : [c],
       );
       // owner-name belongs to basic member (canSelectPage: false) and is not in sortableFields
-      const ownerCol = flatCols.find((c) => c.field === 'owner-name')!;
+      const ownerCol = requireItem(
+        'owner-name column',
+        flatCols.find((c) => c.field === 'owner-name'),
+      );
       ownerCol.sortable = true;
 
       const report = lintPageTables(doc);
@@ -471,7 +487,10 @@ describe('table-linter', (): void => {
       const sections = doc.sections as Array<{
         components: Array<{ type?: string; props: { toolbar: { search: { fields: string[] } } } }>;
       }>;
-      const table = sections.flatMap((s) => s.components).find((c) => c.type === 'table')!;
+      const table = requireItem(
+        'table component',
+        sections.flatMap((s) => s.components).find((c) => c.type === 'table'),
+      );
       table.props.toolbar.search.fields = ['contract-code', 'owner-name'];
 
       const report = lintPageTables(doc);
@@ -524,12 +543,16 @@ describe('table-linter', (): void => {
           props: Record<string, unknown>;
         }>;
       }>;
-      const composite = sections
-        .flatMap((s) => s.components)
-        .find((c) => c.type === 'compositeCard')!;
-      const bar = (
-        composite.props.components as Array<{ type?: string; props: Record<string, unknown> }>
-      ).find((c) => c.type === 'barChart')!;
+      const composite = requireItem(
+        'compositeCard component',
+        sections.flatMap((s) => s.components).find((c) => c.type === 'compositeCard'),
+      );
+      const bar = requireItem(
+        'barChart component',
+        (
+          composite.props.components as Array<{ type?: string; props: Record<string, unknown> }>
+        ).find((c) => c.type === 'barChart'),
+      );
       bar.props.order = { field: 'orders', direction: 'desc' };
       const ds = (
         doc.dataSources as Record<string, { fields: Record<string, Record<string, unknown>> }>
@@ -584,7 +607,10 @@ describe('table-linter', (): void => {
       const sections = doc.sections as Array<{
         components: Array<{ type?: string; props: Record<string, unknown> }>;
       }>;
-      const tableProps = sections.flatMap((s) => s.components).find((c) => c.type === 'table')!.props;
+      const tableProps = requireItem(
+        'table component',
+        sections.flatMap((s) => s.components).find((c) => c.type === 'table'),
+      ).props;
       tableProps.rowExpansion = {
         mode: 'single',
         data: { type: 'recordList', field: 'stage' },

@@ -26,16 +26,22 @@ describe('currency tabs switcher formatting', (): void => {
       ]),
     ).toBe(false);
     expect(
-      isCurrencyTabsMode('select', [
-        { value: 'CNY', label: '人民币' },
-        { value: 'USD', label: '美元' },
-      ]),
+      isCurrencyTabsMode(
+        [
+          { value: 'CNY', label: '人民币' },
+          { value: 'USD', label: '美元' },
+        ],
+        'select',
+      ),
     ).toBe(false);
     expect(
-      isCurrencyTabsMode('tabs', [
-        { value: 'CNY', label: '人民币' },
-        { value: 'USD', label: '美元' },
-      ]),
+      isCurrencyTabsMode(
+        [
+          { value: 'CNY', label: '人民币' },
+          { value: 'USD', label: '美元' },
+        ],
+        'tabs',
+      ),
     ).toBe(true);
   });
 

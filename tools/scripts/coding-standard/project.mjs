@@ -231,8 +231,15 @@ function emptyType(type, node) {
   return declarations?.some((item) => ts.isTypeLiteralNode(item) && item.members.length === 0);
 }
 
+function hasDirectUndefinedUnion(typeNode) {
+  return (
+    ts.isUnionTypeNode(typeNode) &&
+    typeNode.types.some((t) => t.kind === ts.SyntaxKind.UndefinedKeyword)
+  );
+}
+
 function optionalUndefined(node, ctx) {
-  if (!node.questionToken || !node.type) {
+  if (!node.type) {
     return;
   }
   const options = ctx.program.getCompilerOptions();
@@ -242,13 +249,17 @@ function optionalUndefined(node, ctx) {
   if (!ts.isParameter(node) && options.exactOptionalPropertyTypes) {
     return;
   }
+  if (!node.questionToken) {
+    if (hasDirectUndefinedUnion(node.type)) {
+      ctx.report('optional-undefined', node.type, 'missing-question');
+    }
+    return;
+  }
   const type = ctx.checker.getTypeFromTypeNode(node.type);
   if (!type.isUnion() || !type.types.some((t) => t.flags & ts.TypeFlags.Undefined)) {
     return;
   }
-  const direct =
-    ts.isUnionTypeNode(node.type) &&
-    node.type.types.some((t) => t.kind === ts.SyntaxKind.UndefinedKeyword);
+  const direct = hasDirectUndefinedUnion(node.type);
   const indirect = ts.isTypeReferenceNode(node.type) ? 'alias' : 'derived';
   ctx.report('optional-undefined', node.type, direct ? 'direct' : indirect);
 }
@@ -279,6 +290,46 @@ function returnMode(node, checker) {
   return 'inferred';
 }
 
+function containsReturnThis(node) {
+  let found = false;
+  const visit = (n) => {
+    if (found) {
+      return;
+    }
+    if (ts.isFunctionLike(n) || ts.isClassLike(n)) {
+      return;
+    }
+    if (
+      ts.isReturnStatement(n) &&
+      n.expression &&
+      ts.skipParentheses(n.expression).kind === ts.SyntaxKind.ThisKeyword
+    ) {
+      found = true;
+      return;
+    }
+    ts.forEachChild(n, visit);
+  };
+  ts.forEachChild(node, visit);
+  return found;
+}
+
+function referencesClassName(typeNode, className) {
+  if (!typeNode || !className) {
+    return false;
+  }
+  if (
+    ts.isTypeReferenceNode(typeNode) &&
+    ts.isIdentifier(typeNode.typeName) &&
+    typeNode.typeName.text === className
+  ) {
+    return true;
+  }
+  if (ts.isUnionTypeNode(typeNode)) {
+    return typeNode.types.some((member) => referencesClassName(member, className));
+  }
+  return false;
+}
+
 function returnsThis(node) {
   if (!ts.isMethodDeclaration(node) || !ts.isClassLike(node.parent)) {
     return false;
@@ -290,11 +341,14 @@ function returnsThis(node) {
     return false;
   }
   const statements = node.body.statements;
-  if (statements.length !== 1 || !ts.isReturnStatement(statements[0])) {
-    return false;
+  if (statements.length === 1 && ts.isReturnStatement(statements[0])) {
+    const expression = statements[0].expression;
+    if (expression && ts.skipParentheses(expression).kind === ts.SyntaxKind.ThisKeyword) {
+      return true;
+    }
   }
-  const expression = statements[0].expression;
-  return expression && ts.skipParentheses(expression).kind === ts.SyntaxKind.ThisKeyword;
+  const className = node.parent.name?.text;
+  return referencesClassName(node.type, className) && containsReturnThis(node.body);
 }
 
 function implementation(node, ctx) {

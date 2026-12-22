@@ -9,8 +9,8 @@ export interface AuthoringIntegration {
     | ((controller: ReturnType<typeof createAuthoringLanguage>) => void)
     | ((controller: ReturnType<typeof createAuthoringLanguage>) => () => void);
 }
-declare global {
-  var __METRICCANVAS_AUTHORING__: AuthoringIntegration | undefined;
+interface GlobalWithAuthoring {
+  __METRICCANVAS_AUTHORING__?: AuthoringIntegration;
 }
 function hasValidLanguagePort(language?: Partial<LanguagePort> | null): boolean {
   if (!language) {
@@ -24,7 +24,7 @@ function hasValidLanguagePort(language?: Partial<LanguagePort> | null): boolean 
   );
 }
 export function readAuthoringIntegration(): AuthoringIntegration | undefined {
-  const value = globalThis.__METRICCANVAS_AUTHORING__;
+  const value = (globalThis as GlobalWithAuthoring).__METRICCANVAS_AUTHORING__;
   if (!value) {
     return undefined;
   }

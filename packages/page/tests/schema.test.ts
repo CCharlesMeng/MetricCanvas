@@ -434,9 +434,9 @@ describe('schema-profile', (): void => {
         expect(dashboardDefs).not.toContain(removed);
       }
 
-      type VariantDef = {
+      interface VariantDef {
         properties?: { props?: { properties?: { variant?: { enum?: string[] } } } };
-      };
+      }
       const dashDefMap = (dashboardSchema.definitions as Record<string, VariantDef>) ?? {};
       const repDefMap = (reportSchema.definitions as Record<string, VariantDef>) ?? {};
       expect(dashDefMap.metricCardComponent?.properties?.props?.properties?.variant?.enum).toEqual([

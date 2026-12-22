@@ -13,7 +13,7 @@ class FakeElement {
   readonly nodeType = 1;
   dataset: Record<string, string> = {};
   tabIndex = 0;
-  parentElement: FakeElement | null = null;
+  parentElement: this | null = null;
   children: FakeElement[] = [];
   attrs = new Map<string, string>();
   style = { overflowY: 'visible', position: 'static', top: 'auto' };
@@ -35,7 +35,7 @@ class FakeElement {
 
   constructor(public textContent = '') {}
 
-  append(...nodes: FakeElement[]): void {
+  append(...nodes: this[]): void {
     for (const node of nodes) {
       node.parentElement = this;
       this.children.push(node);
@@ -69,7 +69,7 @@ class FakeElement {
     return this.attrs.get(name) ?? null;
   }
 
-  closest(selector: string): FakeElement | null {
+  closest(selector: string): this | null {
     if (selector !== '[hidden]') {
       return null;
     }

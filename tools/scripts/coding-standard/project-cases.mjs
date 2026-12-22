@@ -914,4 +914,36 @@ function registerComponentCases() {
     assert.equal(failed.status, 2);
     assert.ok(failed.unresolved.some((row) => row.file.endsWith('/main.ts') && row.code === 2554));
   });
+
+  test('v33 无问号显式 undefined 可选形参及多分支 return this 检视', (t) => {
+    const { run } = projectFixture(t, {
+      'main.ts': [
+        'export function check(width: number | undefined): boolean { return width !== undefined; }',
+        'export function ok(width?: number): boolean { return width !== undefined; }',
+        'export class Node {',
+        '  parent: Node | null = null;',
+        '  closest(flag: boolean): Node | null {',
+        '    if (flag) { return this; }',
+        '    return this.parent;',
+        '  }',
+        '  closestOk(flag: boolean): this | null {',
+        '    if (flag) { return this; }',
+        '    return null;',
+        '  }',
+        '}',
+      ].join('\n'),
+    });
+    const result = run();
+    assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+    assert.deepEqual(
+      result.hints
+        .filter((r) => r.rule === 'optional-undefined')
+        .map((r) => [r.line, r.detail]),
+      [[1, 'missing-question']],
+    );
+    assert.deepEqual(
+      result.hints.filter((r) => r.rule === 'return-this').map((r) => r.line),
+      [5],
+    );
+  });
 }

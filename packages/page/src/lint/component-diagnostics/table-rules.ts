@@ -692,7 +692,10 @@ function lintLocalPagedTableHeight(entry: IndexedComponent, warnings: TableLintF
       ? pagination.pageSize
       : 10;
   const height = entry.props.height;
-  if (pageSize < 10 || typeof height !== 'number' || !Number.isFinite(height) || height >= 620) {
+  if (typeof height !== 'number' || !Number.isFinite(height)) {
+    return;
+  }
+  if (pageSize < 10 || height >= 620) {
     return;
   }
   warnings.push({

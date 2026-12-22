@@ -46,7 +46,7 @@ export interface PlatformToast {
   clear: () => void;
 }
 
-function clearTimer(entry: TimerEntry | undefined): void {
+function clearTimer(entry?: TimerEntry): void {
   if (entry?.timer !== null && entry?.timer !== undefined) {
     clearTimeout(entry.timer);
     entry.timer = null;

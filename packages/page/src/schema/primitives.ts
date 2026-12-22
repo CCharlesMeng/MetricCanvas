@@ -4,7 +4,6 @@ import { MAX_DETAIL_RECORDS, MAX_SEMANTIC_HTML_LENGTH, valueFormatPresets } from
 // 页面协议的基础形状：字段契约、字段引用/绑定、布局与数据槽绑定。
 // 这些定义供 `page.ts`（z.infer 推导领域类型）与 `schema.ts`
 // （z.toJSONSchema 生成结构校验）共用，是二者唯一的共同真源。
-
 export const idPattern = '^[a-z0-9][a-z0-9-]*$';
 export const fieldPattern = '^[A-Za-z_][A-Za-z0-9_-]*$';
 

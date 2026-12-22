@@ -20,11 +20,11 @@ type RuleTuple = readonly [
   fixes: readonly string[],
 ];
 
-const QUERY_BINDING_DS_RE = /^\/dataSources\/([^/]+)\/source\/query\/filterBindings(?:\/[^/]+)?$/;
-const QUERY_ROOT_DS_RE = /^\/dataSources\/([^/]+)\/source\/query(?:\/.*)?$/;
-const HEADER_COMPONENTS_RE = /^(.*)\/components$/;
-const COMPONENT_ROWS_RE = /^(.*)\/props\/rows$/;
-const COMPONENT_SHOW_DEF_RE = /^(.*)\/props\/(?:rows|secondaryRows)\/\d+\/showDefinition$/;
+const QUERY_BINDING_DS_RE = /^\/dataSources\/(?<ds>[^/]+)\/source\/query\/filterBindings(?:\/[^/]+)?$/;
+const QUERY_ROOT_DS_RE = /^\/dataSources\/(?<ds>[^/]+)\/source\/query(?:\/.*)?$/;
+const HEADER_COMPONENTS_RE = /^(?<prefix>.*)\/components$/;
+const COMPONENT_ROWS_RE = /^(?<prefix>.*)\/props\/rows$/;
+const COMPONENT_SHOW_DEF_RE = /^(?<prefix>.*)\/props\/(?:rows|secondaryRows)\/\d+\/showDefinition$/;
 const FILTER_DEFAULT_RE = /^\/filters\/\d+\/default$/;
 
 const RULE_TUPLES: readonly RuleTuple[] = [
@@ -164,15 +164,15 @@ const RULE_TUPLES: readonly RuleTuple[] = [
 
 function resolveRelatedPaths(mode: RelatedMode, path: string): readonly string[] {
   if (mode === 'dslTime') {
-    const m = QUERY_BINDING_DS_RE.exec(path);
-    return m ? [`/dataSources/${m[1]}/source/query/body/dsl_list/0/filter/time`] : [];
+    const ds = QUERY_BINDING_DS_RE.exec(path)?.groups?.ds;
+    return ds ? [`/dataSources/${ds}/source/query/body/dsl_list/0/filter/time`] : [];
   }
   if (mode === 'queryRoot') {
-    const m = QUERY_ROOT_DS_RE.exec(path);
-    if (!m) {
+    const ds = QUERY_ROOT_DS_RE.exec(path)?.groups?.ds;
+    if (!ds) {
       return [];
     }
-    const base = `/dataSources/${m[1]}/source/query`;
+    const base = `/dataSources/${ds}/source/query`;
     return [`${base}/body`, `${base}/filterBindings`, `${base}/paramBindings`];
   }
   if (mode === 'filters') {
@@ -190,8 +190,8 @@ function resolveRelatedPaths(mode: RelatedMode, path: string): readonly string[]
     tipCode: [COMPONENT_SHOW_DEF_RE, '/props/tipCode'],
   };
   const sibling = siblingMap[mode];
-  const m = sibling ? sibling[0].exec(path) : null;
-  return m && sibling ? [`${m[1]}${sibling[1]}`] : [];
+  const prefix = sibling ? sibling[0].exec(path)?.groups?.prefix : undefined;
+  return prefix !== undefined && sibling ? [`${prefix}${sibling[1]}`] : [];
 }
 
 export const SEMANTIC_DIAGNOSTIC_CODES: readonly string[] = [

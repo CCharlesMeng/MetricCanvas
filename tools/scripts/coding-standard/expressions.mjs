@@ -14,7 +14,8 @@ export const EXPRESSION_MESSAGES = {
   'string-concat': 'G.TYP.05 字符串与动态值拼接，核实求值顺序和转换',
   'spread-iteration': 'G.TYP.12 展开后直接遍历，确认是否需要独立快照',
   'array-copy-loop': 'G.TYP.11 逐项 push 同一绑定，核实共享、空槽与修改顺序',
-  'optional-access': 'G.AST.03-TS 判真后读取同一变量的属性，先核实假值语义',
+  'optional-access': 'G.AST.03-TS 判真或判空后读取同一变量的成员，优先使用可选链 ?.',
+  'if-condition-expressions': 'G.EXP.07 if 条件逻辑子表达式超过 3 个，提取具名布尔变量或拆分支',
 };
 
 export const TYPE_MESSAGES = {
@@ -242,6 +243,58 @@ function grouping(node, ctx) {
   }
 }
 
+function nullishGuardName(node) {
+  if (ts.isIdentifier(node)) {
+    return node.text;
+  }
+  if (!ts.isBinaryExpression(node)) {
+    return undefined;
+  }
+  const kind = node.operatorToken.kind;
+  if (kind !== S.ExclamationEqualsEqualsToken && kind !== S.ExclamationEqualsToken) {
+    return undefined;
+  }
+  const left = ts.skipParentheses(node.left);
+  const right = ts.skipParentheses(node.right);
+  const isNullish = (n) => n.kind === S.NullKeyword || (ts.isIdentifier(n) && n.text === 'undefined');
+  if (ts.isIdentifier(left) && isNullish(right)) {
+    return left.text;
+  }
+  if (ts.isIdentifier(right) && isNullish(left)) {
+    return right.text;
+  }
+  return undefined;
+}
+
+function accessesGuardedTarget(node, name) {
+  const target = ts.skipParentheses(node);
+  if (ts.isPropertyAccessExpression(target) || ts.isElementAccessExpression(target)) {
+    return (
+      !target.questionDotToken &&
+      ts.isIdentifier(target.expression) &&
+      target.expression.text === name
+    );
+  }
+  if (ts.isBinaryExpression(target) && RELATIONS.has(target.operatorToken.kind)) {
+    return (
+      accessesGuardedTarget(target.left, name) || accessesGuardedTarget(target.right, name)
+    );
+  }
+  return false;
+}
+
+function countConditionExpressions(expr) {
+  const inner = ts.skipParentheses(expr);
+  if (
+    ts.isBinaryExpression(inner) &&
+    (inner.operatorToken.kind === S.AmpersandAmpersandToken ||
+      inner.operatorToken.kind === S.BarBarToken)
+  ) {
+    return countConditionExpressions(inner.left) + countConditionExpressions(inner.right);
+  }
+  return 1;
+}
+
 function binary(node, ctx) {
   const left = ts.skipParentheses(node.left);
   const right = ts.skipParentheses(node.right);
@@ -254,16 +307,9 @@ function binary(node, ctx) {
     concat(left, right, op, ctx);
     return;
   }
-  if (
-    op.kind === S.AmpersandAmpersandToken &&
-    ts.isIdentifier(left) &&
-    ts.isPropertyAccessExpression(right)
-  ) {
-    if (
-      !right.questionDotToken &&
-      ts.isIdentifier(right.expression) &&
-      right.expression.text === left.text
-    ) {
+  if (op.kind === S.AmpersandAmpersandToken) {
+    const guarded = nullishGuardName(left);
+    if (guarded && accessesGuardedTarget(right, guarded)) {
       ctx.report('optional-access', op.getStart(ctx.ast));
     }
   }
@@ -297,6 +343,13 @@ function copyLoop(node, ctx) {
 }
 
 export function expressionReview(node, ctx) {
+  if (ts.isIfStatement(node)) {
+    const count = countConditionExpressions(node.expression);
+    if (count > 3) {
+      ctx.report('if-condition-expressions', node.expression.getStart(ctx.ast), String(count));
+    }
+    return;
+  }
   if (ts.isBinaryExpression(node)) {
     binary(node, ctx);
     grouping(node, ctx);

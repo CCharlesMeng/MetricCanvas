@@ -684,7 +684,10 @@ function comment(match, ctx) {
   if (/^\s*(?:(?:var|let|const)\s+[\w$]+\s*=|(?:return|throw)\s+).+;\s*$/.test(body)) {
     ctx.report('review-code-comment', match.index);
   }
-  if (/^[\p{L}\p{N}_]/u.test(body)) {
+  const needsSpace = match[0].startsWith('/*')
+    ? /^[^\s*!/]/.test(body)
+    : /^[\p{L}\p{N}_]/u.test(body);
+  if (needsSpace) {
     ctx.report('comment-space', match.index);
   }
 }

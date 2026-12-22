@@ -164,7 +164,7 @@ export const CHAT_WIDTH_MIN = 280;
 export const CHAT_WIDTH_MAX = 720;
 export const WORKBENCH_NARROW_BREAKPOINT = 760;
 
-export function isNarrowWorkbenchWidth(width: number | undefined): boolean {
+export function isNarrowWorkbenchWidth(width?: number): boolean {
   return typeof width === 'number' && width > 0 && width <= WORKBENCH_NARROW_BREAKPOINT;
 }
 
