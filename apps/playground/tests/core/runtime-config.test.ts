@@ -97,7 +97,7 @@ describe('运行配置注入面', (): void => {
     }) as typeof fetch);
     await gateway.fetchData(query);
     expect(headers[0].get('cftk')).toBe('configured-browser-cftk');
-    expect(headers[0].get('X-Auth-Token')).toBe('local-dev');
+    expect(headers[0].get('X-Auth-Token')).toBeNull();
   });
 
   it('未启用配置和生产构建不向浏览器请求添加 cftk', async (): Promise<void> => {
@@ -208,23 +208,36 @@ describe('运行配置注入面', (): void => {
     }
   });
 
-  it('缺任一字段视为未注入', (): void => {
+  it('缺少必需的 dqeEndpoint 时视为未注入，空白可选字段被忽略', (): void => {
     installRuntimeConfig({ ...completeConfig, authToken: '   ' });
+    expect(readRuntimeConfig()).toMatchObject({
+      dqeEndpoint: completeConfig.dqeEndpoint,
+      pageMetadataBaseUrl: completeConfig.pageMetadataBaseUrl,
+    });
+    expect(readRuntimeConfig()).not.toHaveProperty('authToken');
+    installRuntimeConfig({ ...completeConfig, dqeEndpoint: '   ' });
     expect(readRuntimeConfig()).toBeNull();
   });
 
-  it('DQE 请求带上现读的端点与三个身份头', async (): Promise<void> => {
-    installRuntimeConfig(completeConfig);
-    const requests: Array<{ input: string; headers: Record<string, string> }> = [];
+  it('DQE 请求带上现读的端点、credentials include 与可选 cftk，不注入旧身份头', async (): Promise<void> => {
+    installRuntimeConfig({ ...completeConfig, cftk: 'cftk-1' });
+    const requests: Array<{
+      input: string;
+      credentials?: RequestCredentials;
+      cftk: string | null;
+      legacyHeaders: Array<string | null>;
+    }> = [];
     const gateway = createInjectedDqeGateway((async (input, init): Promise<Response> => {
       const headers = new Headers(init?.headers);
       requests.push({
         input: String(input),
-        headers: {
-          'x-auth-token': headers.get('X-Auth-Token') ?? '',
-          'x-operator-id': headers.get('X-Operator-Id') ?? '',
-          'x-workspace-id': headers.get('X-Workspace-Id') ?? '',
-        },
+        credentials: init?.credentials,
+        cftk: headers.get('cftk'),
+        legacyHeaders: [
+          headers.get('X-Auth-Token'),
+          headers.get('X-Operator-Id'),
+          headers.get('X-Workspace-Id'),
+        ],
       });
       return successResponse();
     }) as typeof fetch);
@@ -233,27 +246,25 @@ describe('运行配置注入面', (): void => {
     expect(requests).toEqual([
       {
         input: completeConfig.dqeEndpoint,
-        headers: {
-          'x-auth-token': 'token-1',
-          'x-operator-id': 'developer-1',
-          'x-workspace-id': 'ws-1',
-        },
+        credentials: 'include',
+        cftk: 'cftk-1',
+        legacyHeaders: [null, null, null],
       },
     ]);
   });
 
-  it('更换 token 后下一次请求带上新值，不必重建网关', async (): Promise<void> => {
-    installRuntimeConfig(completeConfig);
-    const tokens: string[] = [];
+  it('更换 cftk 后下一次请求带上新值，不必重建网关', async (): Promise<void> => {
+    installRuntimeConfig({ ...completeConfig, cftk: 'cftk-1' });
+    const cftkValues: Array<string | null> = [];
     const gateway = createInjectedDqeGateway((async (_input, init): Promise<Response> => {
-      tokens.push(new Headers(init?.headers).get('X-Auth-Token') ?? '');
+      cftkValues.push(new Headers(init?.headers).get('cftk'));
       return successResponse();
     }) as typeof fetch);
 
     await gateway.fetchData(query);
-    installRuntimeConfig({ ...completeConfig, authToken: 'token-2' });
+    installRuntimeConfig({ ...completeConfig, cftk: 'cftk-2' });
     await gateway.fetchData(query);
-    expect(tokens).toEqual(['token-1', 'token-2']);
+    expect(cftkValues).toEqual(['cftk-1', 'cftk-2']);
   });
 
   it('未注入时取数失败明确说是未注入运行配置，不是传输失败', async (): Promise<void> => {

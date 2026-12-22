@@ -68,6 +68,7 @@ export function efficiencyPage({ page, caseDef }, negative) {
   doc.sections[1].components[0].props.body += '\n注：SDT 决策时长与闭环率统计剔除作废及撤回单据';
   const source = structuredClone(doc.dataSources['rep-office-norms']);
   delete source.fields['rep-office-name'];
+  delete source.rowFilter;
   source.source.query.body.dsl_list = [
     { ...kpi.dsl, filter: { ...kpi.dsl.filter, time: { period: 'month', is_aggregate: true } } },
   ];

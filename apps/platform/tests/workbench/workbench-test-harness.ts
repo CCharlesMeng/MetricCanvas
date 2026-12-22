@@ -270,10 +270,20 @@ export async function installEmptyDqe(page: Page): Promise<void> {
 export async function installAssetRoutes(
   target: Page | BrowserContext,
   options: MockAssetOptions,
-  urlPattern = '**/fixture-assets/user-page-metadata**',
+  urlPattern: string | RegExp = /\/fixture-assets\/(?:user-page-metadata|query-page-metadata-for-edit)/,
 ): Promise<void> {
   await target.route(urlPattern, async (route): Promise<void> => {
     const url = new URL(route.request().url());
+    if (url.pathname.endsWith('/query-page-metadata-for-edit')) {
+      const resource = url.searchParams.get('page_metadata_id') ?? '';
+      const found = options.records.find((item): boolean => item.page_metadata_id === resource);
+      if (found) {
+        await route.fulfill({ json: { retCode: 'CBC.0000', ...found } });
+        return;
+      }
+      await route.fulfill({ status: 404, json: { retCode: 'CBC.404', retMsg: 'not found' } });
+      return;
+    }
     if (url.pathname.endsWith('/history')) {
       const historyResource = url.pathname.split('/').at(-2) ?? '';
       await route.fulfill({

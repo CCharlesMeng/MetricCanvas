@@ -274,17 +274,21 @@ const OM_SUBAPP_ENTRY_JS = `(() => {
 
 async function installAssetApiMock(page: Page): Promise<void> {
   const receipt = buildAssetReceipt();
-  await page.route('**/fixture-assets/user-page-metadata**', async (route): Promise<void> => {
-    const url = route.request().url();
-    if (url.endsWith('/history')) {
-      await route.fulfill({ json: { retCode: 'CBC.0000', history_list: [] } });
-      return;
-    }
-    const payload = url.includes('?')
-      ? { retCode: 'CBC.0000', total: 1, page_metadata_list: [receipt] }
-      : receipt;
-    await route.fulfill({ json: payload });
-  });
+  await page.route(
+    /\/fixture-assets\/(?:user-page-metadata|query-page-metadata-for-edit)/,
+    async (route): Promise<void> => {
+      const url = route.request().url();
+      if (url.endsWith('/history')) {
+        await route.fulfill({ json: { retCode: 'CBC.0000', history_list: [] } });
+        return;
+      }
+      const payload =
+        url.includes('user-page-metadata?') && !url.includes('query-page-metadata-for-edit')
+          ? { retCode: 'CBC.0000', total: 1, page_metadata_list: [receipt] }
+          : receipt;
+      await route.fulfill({ json: payload });
+    },
+  );
 }
 
 let cdnServer: StaticTestServer;
