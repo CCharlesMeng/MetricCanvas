@@ -138,7 +138,7 @@
     --shell-rail-w: 68px;
     --contextbar-h: 46px;
     --analysis-rail-w: 400px;
-    --inspector-rail-w: 280px;
+    --inspector-rail-w: 312px;
     /* 横向顶栏已收敛进竖向导航，工作台继续消费唯一满高 token。 */
     --topbar-h: 0px;
   }

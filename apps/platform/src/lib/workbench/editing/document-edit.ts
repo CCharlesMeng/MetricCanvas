@@ -22,6 +22,7 @@ import {
   type AuthoringDropTarget,
 } from '@metriccanvas/metric-canvas/types';
 import { emitPlatformDiagnostic } from '../../platform-diagnostics';
+import { editorSpecOf } from './component-editor-registry';
 
 export interface ComponentLocator {
   sectionId: string;
@@ -275,6 +276,46 @@ export function editPageTitle(draft: CanvasAuthoringDraft, title: string): Docum
   return projectCanvasDraft(document);
 }
 
+function applyComponentTitleEdit(
+  component: MutableComponent,
+  title: string,
+): DocumentEditResult | null {
+  const titleAccess = editorSpecOf(String(component.type))?.titleAccess ?? 'props.title';
+  if (titleAccess === 'none') {
+    return { ok: false, message: '该组件不支持标题属性，未修改页面。' };
+  }
+  const props = recordOf(component.props) ?? {};
+  const target = titleAccess === 'props.identity.title' ? (recordOf(props.identity) ?? {}) : props;
+  if (title.trim() === '') {
+    delete target.title;
+  } else {
+    target.title = title;
+  }
+  if (titleAccess === 'props.identity.title') {
+    props.identity = target;
+  }
+  component.props = props;
+  return null;
+}
+
+function applyComponentSpanEdit(
+  next: Record<string, unknown>,
+  locator: ComponentLocator,
+  component: MutableComponent,
+  span: number,
+): DocumentEditResult | null {
+  if (component.type === 'iocHeader' && span !== 12) {
+    return { ok: false, message: 'IOC 页头必须占满分区，span 为12' };
+  }
+  const layout = recordOf(component.layout) ?? {};
+  const section = findSection(next, locator.sectionId);
+  const columnCount = Array.isArray(section?.columnTracks) ? section.columnTracks.length : 12;
+  layout.span =
+    component.type === 'iocHeader' ? 12 : Math.min(columnCount, Math.max(1, Math.round(span)));
+  component.layout = layout;
+  return null;
+}
+
 export function editComponent(
   draft: CanvasAuthoringDraft,
   locator: ComponentLocator,
@@ -286,31 +327,16 @@ export function editComponent(
     return { ok: false, message: '选中的组件不在当前文档里' };
   }
   if (edit.title !== undefined) {
-    const props = recordOf(component.props) ?? {};
-    const target = component.type === 'iocHeader' ? (recordOf(props.identity) ?? {}) : props;
-    if (edit.title.trim() === '') {
-      delete target.title;
-    } else {
-      target.title = edit.title;
+    const titleError = applyComponentTitleEdit(component, edit.title);
+    if (titleError) {
+      return titleError;
     }
-    if (component.type === 'iocHeader') {
-      props.identity = target;
-    }
-    component.props = props;
   }
   if (edit.span !== undefined) {
-    if (component.type === 'iocHeader' && edit.span !== 12) {
-      return { ok: false, message: 'IOC 页头必须占满分区，span 为12' };
+    const spanError = applyComponentSpanEdit(next, locator, component, edit.span);
+    if (spanError) {
+      return spanError;
     }
-    const layout = recordOf(component.layout) ?? {};
-    const section = findSection(next, locator.sectionId);
-    const tracks = section?.columnTracks;
-    const columnCount = Array.isArray(tracks) ? tracks.length : 12;
-    layout.span =
-      component.type === 'iocHeader'
-        ? 12
-        : Math.min(columnCount, Math.max(1, Math.round(edit.span)));
-    component.layout = layout;
   }
   return projectCanvasDraft(next);
 }

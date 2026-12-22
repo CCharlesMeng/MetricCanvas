@@ -11,6 +11,9 @@
     busy = false,
     hideTableColumns = false,
     hideConditions = false,
+    hideChartSeries = false,
+    hideMetricRows = false,
+    hideTablePinned = false,
     onEdit,
   }: {
     controls: PropertyControl[];
@@ -18,6 +21,9 @@
     busy?: boolean;
     hideTableColumns?: boolean;
     hideConditions?: boolean;
+    hideChartSeries?: boolean;
+    hideMetricRows?: boolean;
+    hideTablePinned?: boolean;
     onEdit: (edit: PropertyEdit) => string | void;
   } = $props();
 
@@ -56,13 +62,32 @@
     return '已配置高级规则';
   }
 
-  const fields = $derived(
-    controls.filter(
-      (control): boolean =>
-        control.target.kind !== 'presentation' &&
-        (!hideTableColumns || control.target.kind !== 'table-column'),
-    ),
-  );
+  function isHiddenControl(control: PropertyControl): boolean {
+    if (control.target.kind === 'presentation') {
+      return true;
+    }
+    if (hideTableColumns && control.target.kind === 'table-column') {
+      return true;
+    }
+    if (hideTablePinned && control.target.kind === 'table-pinned') {
+      return true;
+    }
+    if (hideMetricRows && control.target.kind === 'metric-row') {
+      return true;
+    }
+    if (
+      hideChartSeries &&
+      (control.target.kind === 'series-label' ||
+        control.target.kind === 'chart-series-add' ||
+        control.target.kind === 'chart-empty' ||
+        control.target.kind === 'chart-value')
+    ) {
+      return true;
+    }
+    return false;
+  }
+
+  const fields = $derived(controls.filter((control): boolean => !isHiddenControl(control)));
   const conditions = $derived(
     controls.filter((control): boolean => control.target.kind === 'presentation'),
   );
@@ -103,41 +128,22 @@
   <section class="prop-section" aria-label="展示属性">
     {#each fields as control (control.id)}
       {#if control.kind === 'boolean'}
-        <div class="switch-field">
-          <span>{control.label}</span>
-          <Switch
-            label={control.label}
-            value={control.value === true}
-            disabled={busy}
-            onchange={(checked): ReturnType<typeof onEdit> => onEdit({ ...control.target, value: checked })}
-          />
+        <div class="prop-row switch-row">
+          <span class="prop-label">{control.label}</span>
+          <div class="row-end">
+            <Switch
+              label={control.label}
+              value={control.value === true}
+              disabled={busy}
+              onchange={(checked): ReturnType<typeof onEdit> =>
+                onEdit({ ...control.target, value: checked })}
+            />
+          </div>
         </div>
-      {:else}
-        <div class="property-field">
-          <span>{control.label}</span>
-          {#if control.kind === 'choice'}
-            <Select
-              label={control.label}
-              disabled={busy}
-              value={control.value === undefined ? '' : String(control.value)}
-              options={[
-                { value: '', label: '默认' },
-                ...(control.choices ?? []).map((choice): { value: string; label: string } => ({
-                  value: choice,
-                  label: CHOICE_LABELS[choice] ?? choice,
-                })),
-              ]}
-              onchange={(value): void => submit(control, value)}
-            />
-          {:else if isSimpleNumericConstant(control)}
-            <Input
-              label={control.label}
-              type="number"
-              disabled={busy}
-              value={valueText(control.value)}
-              oncommit={(value): ReturnType<typeof onEdit> => onEdit({ ...control.target, value: value.trim() === '' ? undefined : Number(value) })}
-            />
-          {:else if control.kind === 'json'}
+      {:else if control.kind === 'tags' || (control.kind === 'json' && !isSimpleNumericConstant(control))}
+        <div class="property-block">
+          <span class="prop-label">{control.label}</span>
+          {#if control.kind === 'json'}
             <details class="advanced-json">
               <summary>{jsonSummary(control)} · 高级配置</summary>
               <div class="advanced-json-body">
@@ -149,29 +155,58 @@
                 />
               </div>
             </details>
-          {:else if control.kind === 'tags'}
+          {:else}
             <Textarea
               label={control.label}
               disabled={busy}
               value={Array.isArray(control.value) ? control.value.map(valueText).join('\n') : ''}
               oncommit={(value): void => submit(control, value)}
             />
-          {:else}
-            <Input
-              label={control.label}
-              type={control.kind === 'number' ? 'number' : 'text'}
-              disabled={busy}
-              value={valueText(control.value)}
-              oncommit={(value): void => submit(control, value)}
-            />
           {/if}
-          {#if control.kind !== 'json' &&
-            control.value &&
-            typeof control.value === 'object' &&
-            (!Array.isArray(control.value) ||
-              control.value.some((item: unknown): unknown => item && typeof item === 'object'))}
-            <small>包含动态引用，编辑后将转为固定文字。</small>
-          {/if}
+        </div>
+      {:else}
+        <div class="prop-row">
+          <span class="prop-label" title={control.label}>{control.label}</span>
+          <div class="prop-control">
+            {#if control.kind === 'choice'}
+              <Select
+                label={control.label}
+                disabled={busy}
+                value={control.value === undefined ? '' : String(control.value)}
+                options={[
+                  { value: '', label: '默认' },
+                  ...(control.choices ?? []).map((choice): { value: string; label: string } => ({
+                    value: choice,
+                    label: CHOICE_LABELS[choice] ?? choice,
+                  })),
+                ]}
+                onchange={(value): void => submit(control, value)}
+              />
+            {:else if isSimpleNumericConstant(control)}
+              <Input
+                label={control.label}
+                type="number"
+                disabled={busy}
+                value={valueText(control.value)}
+                oncommit={(value): ReturnType<typeof onEdit> =>
+                  onEdit({ ...control.target, value: value.trim() === '' ? undefined : Number(value) })}
+              />
+            {:else}
+              <Input
+                label={control.label}
+                type={control.kind === 'number' ? 'number' : 'text'}
+                disabled={busy}
+                value={valueText(control.value)}
+                oncommit={(value): void => submit(control, value)}
+              />
+            {/if}
+            {#if control.value &&
+              typeof control.value === 'object' &&
+              (!Array.isArray(control.value) ||
+                control.value.some((item: unknown): unknown => item && typeof item === 'object'))}
+              <small>包含动态引用，编辑后将转为固定文字。</small>
+            {/if}
+          </div>
         </div>
       {/if}
     {/each}
@@ -185,31 +220,49 @@
 
 <style>
   .prop-section {
-    display: grid;
+    display: flex;
+    flex-direction: column;
     gap: 10px;
   }
-  .switch-field {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    font-size: var(--tv-font-size-sm, 12px);
-    color: var(--tv-color-text, #191919);
-  }
-  .property-field {
+  .prop-row {
     display: grid;
-    gap: 6px;
+    grid-template-columns: 78px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    min-height: 30px;
+  }
+  .switch-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .prop-label {
     font-size: var(--tv-font-size-sm, 12px);
     color: var(--tv-color-text-secondary, #595959);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .prop-control {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+  .row-end {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .property-block {
+    display: grid;
+    gap: 6px;
   }
   small {
     color: var(--tv-color-text-weaken, #808080);
-    font-size: var(--tv-font-size-sm, 12px);
+    font-size: 11px;
   }
   .advanced-json {
     padding: 6px 8px;
     border: 1px solid var(--tv-color-border-divider, #f0f0f0);
-    border-radius: var(--tv-border-radius-sm, 4px);
+    border-radius: 6px;
     background: var(--tv-color-bg, #f5f5f5);
   }
   .advanced-json summary {

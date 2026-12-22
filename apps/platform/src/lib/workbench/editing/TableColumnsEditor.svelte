@@ -41,7 +41,7 @@
   } = $props();
 
   const services = usePlatformServices();
-  let selectedIdx = $state(0);
+  let selectedIdx = $state<number | null>(null);
   let targetPages = $state<Array<{ value: string; label: string }>>([]);
 
   const asObj = (v: unknown): Record<string, unknown> | null =>
@@ -140,7 +140,9 @@
 
   const topColumnCount = $derived(Array.isArray(rawCols) ? rawCols.length : 0);
 
-  const activeCol = $derived(columns[Math.min(selectedIdx, Math.max(0, columns.length - 1))] ?? null);
+  const activeCol = $derived(
+    selectedIdx !== null && selectedIdx < columns.length ? columns[selectedIdx] : null,
+  );
 
   function patchColumn(patch: TableColumnInteractionPatch): void {
     if (!activeCol || busy) {
@@ -159,65 +161,30 @@
     }
     const res = moveTableColumn(draft, locator, col.topIndex, to);
     onApplyDraft(res);
-    if (res.ok) {
+    if (res.ok && selectedIdx !== null) {
       selectedIdx = Math.max(0, Math.min(columns.length - 1, selectedIdx + delta));
     }
   }
 </script>
 
 {#if columns.length > 0}
-  <div class="col-editor">
-    <div class="col-list" role="listbox" aria-label="表格列列表">
-      {#each columns.entries() as [idx, col] (col.indices.join('-'))}
-        <div
-          class="col-row"
-          class:active={activeCol && activeCol.indices.join('-') === col.indices.join('-')}
-          role="option"
-          tabindex="0"
-          aria-selected={activeCol?.indices.join('-') === col.indices.join('-')}
-          onclick={(): number => (selectedIdx = idx)}
-          onkeydown={(e): void => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              selectedIdx = idx;
-            }
-          }}
-        >
-          <span class="col-name">{col.title}</span>
-          {#if col.clickMode !== 'none'}
-            <span class="col-tag">{col.clickMode === 'filter' ? '筛选' : '跳转'}</span>
-          {/if}
-          {#if col.canReorder}
-            <span class="col-moves">
-              <button
-                type="button"
-                class="move-btn"
-                aria-label={`上移 ${col.title}`}
-                disabled={busy || col.topIndex === 0}
-                onclick={(e): void => {
-                  e.stopPropagation();
-                  reorder(col, -1);
-                }}>↑</button>
-              <button
-                type="button"
-                class="move-btn"
-                aria-label={`下移 ${col.title}`}
-                disabled={busy || col.topIndex >= topColumnCount - 1}
-                onclick={(e): void => {
-                  e.stopPropagation();
-                  reorder(col, 1);
-                }}>↓</button>
-            </span>
-          {/if}
-        </div>
-      {/each}
-    </div>
+  {#if activeCol}
+    <div class="col-detail-view">
+      <button
+        type="button"
+        class="drill-back"
+        disabled={busy}
+        onclick={(): void => {
+          selectedIdx = null;
+        }}
+      >
+        <span>‹</span>
+        <span>返回表格列（{columns.length}）</span>
+      </button>
 
-    {#if activeCol}
-      <div class="col-detail">
-        <div class="detail-head">{activeCol.title}</div>
-        <div class="detail-field">
-          <span>列名</span>
+      <div class="prop-rows">
+        <div class="prop-row">
+          <span class="prop-label">列名</span>
           <Input
             label="列名"
             value={activeCol.title}
@@ -225,34 +192,34 @@
             oncommit={(v): void => patchColumn({ title: v })}
           />
         </div>
-        <div class="detail-grid">
-          <div class="detail-field">
-            <span>列宽（px）</span>
-            <Input
-              label="列宽"
-              type="number"
-              value={activeCol.width === undefined ? '' : String(activeCol.width)}
-              disabled={busy}
-              oncommit={(v): void => patchColumn({ width: v.trim() ? Number(v) : undefined })}
-            />
-          </div>
-          <div class="detail-field">
-            <span>对齐</span>
-            <Select
-              label="对齐"
-              value={activeCol.align ?? ''}
-              disabled={busy}
-              options={[
-                { value: '', label: '默认' },
-                { value: 'left', label: '左对齐' },
-                { value: 'right', label: '右对齐' },
-              ]}
-              onchange={(v): void => patchColumn({ align: (v || undefined) as 'left' | 'right' | undefined })}
-            />
-          </div>
+        <div class="prop-row">
+          <span class="prop-label">列宽（px）</span>
+          <Input
+            label="列宽"
+            type="number"
+            value={activeCol.width === undefined ? '' : String(activeCol.width)}
+            placeholder="自动"
+            disabled={busy}
+            oncommit={(v): void => patchColumn({ width: v.trim() ? Number(v) : undefined })}
+          />
         </div>
-        <div class="detail-field">
-          <span>固定列</span>
+        <div class="prop-row">
+          <span class="prop-label">对齐</span>
+          <Select
+            label="对齐"
+            value={activeCol.align ?? ''}
+            disabled={busy}
+            options={[
+              { value: '', label: '默认' },
+              { value: 'left', label: '左对齐' },
+              { value: 'right', label: '右对齐' },
+            ]}
+            onchange={(v): void =>
+              patchColumn({ align: (v || undefined) as 'left' | 'right' | undefined })}
+          />
+        </div>
+        <div class="prop-row">
+          <span class="prop-label">固定列</span>
           <Select
             label="固定列"
             value={activeCol.fixed ?? ''}
@@ -262,20 +229,23 @@
               { value: 'left', label: '固定左侧' },
               { value: 'right', label: '固定右侧' },
             ]}
-            onchange={(v): void => patchColumn({ fixed: (v || undefined) as 'left' | 'right' | undefined })}
+            onchange={(v): void =>
+              patchColumn({ fixed: (v || undefined) as 'left' | 'right' | undefined })}
           />
         </div>
-        <div class="switch-row">
-          <span>点击表头排序</span>
-          <Switch
-            label="点击表头排序"
-            value={activeCol.sortable}
-            disabled={busy}
-            onchange={(checked): void => patchColumn({ sortable: checked })}
-          />
+        <div class="prop-row">
+          <span class="prop-label">点击表头排序</span>
+          <div class="row-end">
+            <Switch
+              label="点击表头排序"
+              value={activeCol.sortable}
+              disabled={busy}
+              onchange={(checked): void => patchColumn({ sortable: checked })}
+            />
+          </div>
         </div>
-        <div class="detail-field click-block">
-          <span>点击此列单元格</span>
+        <div class="prop-row click-sep">
+          <span class="prop-label">点击单元格</span>
           <Select
             label="点击此列单元格"
             value={activeCol.clickMode}
@@ -287,15 +257,24 @@
             ]}
             onchange={(mode): void => {
               if (mode === 'filter') {
-                patchColumn({ clickMode: 'filter', filterId: activeCol.filterId || pageFilters[0]?.value });
+                patchColumn({
+                  clickMode: 'filter',
+                  filterId: activeCol.filterId || pageFilters[0]?.value,
+                });
               } else if (mode === 'navigate') {
-                patchColumn({ clickMode: 'navigate', targetPageId: activeCol.targetPageId || targetPages[0]?.value || '' });
+                patchColumn({
+                  clickMode: 'navigate',
+                  targetPageId: activeCol.targetPageId || targetPages[0]?.value || '',
+                });
               } else {
                 patchColumn({ clickMode: 'none' });
               }
             }}
           />
-          {#if activeCol.clickMode === 'filter' && pageFilters.length > 0}
+        </div>
+        {#if activeCol.clickMode === 'filter' && pageFilters.length > 0}
+          <div class="prop-row">
+            <span class="prop-label">写入筛选</span>
             <Select
               label="写入筛选条件"
               value={activeCol.filterId}
@@ -303,7 +282,10 @@
               options={pageFilters}
               onchange={(fid): void => patchColumn({ clickMode: 'filter', filterId: fid })}
             />
-          {:else if activeCol.clickMode === 'navigate'}
+          </div>
+        {:else if activeCol.clickMode === 'navigate'}
+          <div class="prop-row">
+            <span class="prop-label">目标页面</span>
             {#if targetPages.length > 0}
               <Select
                 label="目标页面"
@@ -320,40 +302,94 @@
                 oncommit={(pid): void => patchColumn({ clickMode: 'navigate', targetPageId: pid })}
               />
             {/if}
-          {/if}
-        </div>
+          </div>
+        {/if}
       </div>
-    {/if}
-  </div>
+    </div>
+  {:else}
+    <div class="col-editor">
+      <div class="section-head">表格列（{columns.length}）</div>
+      <div class="col-list" role="listbox" aria-label="表格列列表">
+        {#each columns.entries() as [idx, col] (col.indices.join('-'))}
+          <div
+            class="col-row"
+            role="option"
+            tabindex="0"
+            aria-selected="false"
+            onclick={(): number => (selectedIdx = idx)}
+            onkeydown={(e): void => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                selectedIdx = idx;
+              }
+            }}
+          >
+            <span class="col-name">{col.title}</span>
+            {#if col.clickMode !== 'none'}
+              <span class="col-tag">{col.clickMode === 'filter' ? '筛选' : '跳转'}</span>
+            {/if}
+            {#if col.canReorder}
+              <span class="col-moves">
+                <button
+                  type="button"
+                  class="move-btn"
+                  aria-label={`上移 ${col.title}`}
+                  disabled={busy || col.topIndex === 0}
+                  onclick={(e): void => {
+                    e.stopPropagation();
+                    reorder(col, -1);
+                  }}>↑</button>
+                <button
+                  type="button"
+                  class="move-btn"
+                  aria-label={`下移 ${col.title}`}
+                  disabled={busy || col.topIndex >= topColumnCount - 1}
+                  onclick={(e): void => {
+                    e.stopPropagation();
+                    reorder(col, 1);
+                  }}>↓</button>
+              </span>
+            {/if}
+            <span class="col-chevron" aria-hidden="true">›</span>
+          </div>
+        {/each}
+      </div>
+    </div>
+  {/if}
 {/if}
 
 <style>
-  .col-editor {
+  .col-editor,
+  .col-detail-view {
     display: flex;
     flex-direction: column;
     gap: 10px;
   }
+  .section-head {
+    font-size: var(--tv-font-size-sm, 12px);
+    color: var(--tv-color-text-weaken, #808080);
+  }
   .col-list {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    max-height: 176px;
-    overflow-y: auto;
+    gap: 2px;
   }
   .col-row {
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 6px 8px;
-    border: 1px solid var(--tv-color-border-divider, #f0f0f0);
-    border-radius: var(--tv-border-radius-sm, 4px);
-    background: var(--tv-color-bg-3, #ffffff);
+    width: calc(100% + 16px);
+    margin: 0 -8px;
+    padding: 7px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
     cursor: pointer;
     font-size: var(--tv-font-size-sm, 12px);
+    transition: background 0.12s ease;
   }
-  .col-row.active {
-    border-color: var(--tv-color-bg-active-control, #1476ff);
-    background: var(--tv-color-bg-active-emphasize-light, #f0f7ff);
+  .col-row:hover {
+    background: rgba(25, 25, 25, 0.045);
   }
   .col-name {
     flex: 1;
@@ -362,18 +398,16 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--tv-color-text, #191919);
+    font-weight: 500;
   }
   .col-tag {
     flex: none;
-    padding: 1px 5px;
-    border-radius: var(--tv-border-radius-xs, 2px);
-    background: var(--tv-color-info-bg-light, #deecff);
-    color: var(--tv-color-bg-active-control, #1476ff);
     font-size: 11px;
+    color: var(--tv-color-bg-active-control, #1476ff);
   }
   .col-moves {
     display: inline-flex;
-    gap: 2px;
+    gap: 1px;
     flex: none;
   }
   .move-btn {
@@ -382,55 +416,66 @@
     border: 0;
     border-radius: 4px;
     background: transparent;
-    color: var(--tv-color-text-secondary, #595959);
+    color: var(--tv-color-text-weaken, #808080);
     cursor: pointer;
     padding: 0;
     font-size: 12px;
   }
   .move-btn:hover:not(:disabled) {
-    background: var(--tv-color-bg-disabled, #f0f0f0);
+    background: rgba(25, 25, 25, 0.08);
     color: var(--tv-color-text, #191919);
   }
   .move-btn:disabled {
-    opacity: 0.3;
+    opacity: 0.28;
     cursor: not-allowed;
   }
-  .col-detail {
+  .col-chevron {
+    flex: none;
+    color: var(--tv-color-text-weaken, #808080);
+  }
+  .drill-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    align-self: flex-start;
+    padding: 2px 0 6px;
+    border: 0;
+    background: transparent;
+    color: var(--tv-color-text-secondary, #595959);
+    font: inherit;
+    font-size: var(--tv-font-size-sm, 12px);
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .drill-back:hover:not(:disabled) {
+    color: var(--tv-color-text, #191919);
+  }
+  .prop-rows {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 10px;
-    border: 1px solid var(--tv-color-border-divider, #f0f0f0);
-    border-radius: var(--tv-border-radius-md, 6px);
-    background: var(--tv-color-bg, #f5f5f5);
   }
-  .detail-head {
-    font-size: var(--tv-font-size-sm, 12px);
-    font-weight: 600;
-    color: var(--tv-color-bg-active-control, #1476ff);
-  }
-  .detail-grid {
+  .prop-row {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
+    grid-template-columns: 78px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    min-height: 30px;
   }
-  .detail-field {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+  .click-sep {
+    margin-top: 6px;
+    padding-top: 10px;
+    border-top: 1px solid var(--tv-color-border-divider, #f0f0f0);
+  }
+  .prop-label {
     font-size: var(--tv-font-size-sm, 12px);
     color: var(--tv-color-text-secondary, #595959);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  .switch-row {
+  .row-end {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: var(--tv-font-size-sm, 12px);
-    color: var(--tv-color-text, #191919);
-  }
-  .click-block {
-    padding-top: 8px;
-    border-top: 1px solid var(--tv-color-border-disabled, #dbdbdb);
-    gap: 6px;
+    justify-content: flex-end;
   }
 </style>
