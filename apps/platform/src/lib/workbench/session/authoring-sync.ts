@@ -94,7 +94,6 @@ class AuthoringSyncController {
   private attempts = 0;
   private retryBlocked = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
-  private identityInvalidated = false;
   private historyBusy = false;
   private status: SyncSnapshot;
   private serial: Promise<unknown> = Promise.resolve();
@@ -112,19 +111,6 @@ class AuthoringSyncController {
     this.durable = options.restoredVersion !== undefined;
     this.online = options.online ?? true;
     this.status = createInitialSyncStatus(this.state, this.durable);
-  }
-
-  private identityMatches(): boolean {
-    const identity = this.options.identity();
-    const hasIdentity = Boolean(identity.actorId && identity.workspaceId);
-    if (
-      !hasIdentity ||
-      identity.actorId !== this.state.scope.actorId ||
-      identity.workspaceId !== this.state.scope.workspaceId
-    ) {
-      this.identityInvalidated = true;
-    }
-    return !this.identityInvalidated;
   }
 
   snapshot(): SyncSnapshot {
@@ -160,10 +146,6 @@ class AuthoringSyncController {
     if (this.disposed) {
       return false;
     }
-    if (!this.identityMatches()) {
-      this.pause('identity-changed', '身份已变化，原队列已停写停发，请重新打开页面。');
-      return false;
-    }
     change();
     this.durable = false;
     this.status.protection = 'pending';
@@ -175,10 +157,6 @@ class AuthoringSyncController {
         structuredClone(this.state),
       );
       if (this.disposed) {
-        return false;
-      }
-      if (!this.identityMatches()) {
-        this.pause('identity-changed', '身份已变化，原记录已保留，请重新打开页面。');
         return false;
       }
       this.durable = true;
@@ -218,7 +196,7 @@ class AuthoringSyncController {
     if (this.disposed || !this.durable || !this.online) {
       return false;
     }
-    return this.state.queue.length > 0 && this.identityMatches();
+    return this.state.queue.length > 0;
   }
 
   private shouldPumpAgain(): boolean {
@@ -232,7 +210,7 @@ class AuthoringSyncController {
     if (this.disposed || this.running) {
       return false;
     }
-    return this.online && this.identityMatches();
+    return this.online;
   }
 
   private canScheduleAutomaticRetry(): boolean {
@@ -248,11 +226,7 @@ class AuthoringSyncController {
     if (!this.options.port.stableSave || !this.state.queue.length) {
       return false;
     }
-    return (
-      this.state.queue[0].outcome?.status !== 'rejected' &&
-      this.identityMatches() &&
-      this.attempts < this.delays.length
-    );
+    return this.state.queue[0].outcome?.status !== 'rejected' && this.attempts < this.delays.length;
   }
 
   private scheduleRetry(): void {
@@ -323,13 +297,11 @@ class AuthoringSyncController {
   }
 
   private async accept(command: DurableSaveCommand, rawOutcome: StrongSaveOutcome): Promise<boolean> {
-    if (!this.identityMatches()) {
-      this.pause('identity-changed', '身份已变化，已停止同步；原工作保留在原用户范围。');
+    if (this.disposed) {
       return false;
     }
     const verifiedOutcome = await this.verifySaveOutcome(command, rawOutcome);
-    if (!this.identityMatches()) {
-      this.pause('identity-changed', '身份已变化，原已发操作等待原身份重新打开后核实。');
+    if (this.disposed) {
       return false;
     }
     const result = projectDeclaredReceipt(command, verifiedOutcome);
@@ -371,7 +343,7 @@ class AuthoringSyncController {
     const protectedCommand = await this.transaction((): void => {
       operation.command = buildSaveCommand(this.state, operation);
     });
-    if (!protectedCommand || this.disposed || !this.identityMatches()) {
+    if (!protectedCommand || this.disposed) {
       return null;
     }
     return operation.command ?? null;
@@ -397,15 +369,11 @@ class AuthoringSyncController {
     if (!this.canPump()) {
       return;
     }
-    if (!this.identityMatches()) {
-      this.pause('identity-changed', '身份已变化，已暂停同步。');
-      return;
-    }
     if (!this.supportsStableDelivery()) {
       this.pause('unavailable', '服务尚未确认稳定幂等保存，工作已在浏览器保护。');
       return;
     }
-    if (this.state.queue[0].outcome || this.status.phase === 'identity-changed') {
+    if (this.state.queue[0].outcome) {
       return;
     }
     this.running = true;
@@ -480,8 +448,7 @@ class AuthoringSyncController {
     retainDimensionValues: boolean,
     { forceOperation = false, intent, clearHistory = false }: EnqueueOptions = {},
   ): Promise<void> {
-    if (!this.identityMatches()) {
-      this.pause('identity-changed', '身份已变化，编辑未写入旧用户记录，请重新打开页面。');
+    if (this.disposed) {
       return;
     }
     const parsed = normalizePageDocument(draft.pageDocument);
@@ -520,8 +487,8 @@ class AuthoringSyncController {
   /** Freeze exactly the protected manual draft only after an explicit Save. */
   async commit(retainDimensionValues = true): Promise<void> {
     await this.serial;
-    if (this.disposed || !this.identityMatches()) {
-      throw Error('工作范围已变化。');
+    if (this.disposed) {
+      throw Error('工作台已关闭。');
     }
     if (!this.options.manualSave || this.state.queue.length) {
       await this.retry();
@@ -558,7 +525,7 @@ class AuthoringSyncController {
   async rebase(revision: PageRevision, draft: CanvasAuthoringDraft): Promise<void> {
     await this.serial;
     const cannotRebase = this.disposed || this.running || this.state.queue.length > 0;
-    if (cannotRebase || !this.identityMatches()) {
+    if (cannotRebase) {
       throw Error('当前工作不能采用外部页面修订。');
     }
     if (revision.pageId !== this.state.scope.pageId || draft.pageDocument.id !== revision.pageId) {
@@ -588,8 +555,8 @@ class AuthoringSyncController {
   }
 
   private assertHistoryReady(label: string): void {
-    if (this.disposed || !this.identityMatches()) {
-      throw Error('身份已变化或工作台已关闭。');
+    if (this.disposed) {
+      throw Error('工作台已关闭。');
     }
     if (!this.durable) {
       throw Error(`本地工作尚未保护，不能${label}。`);
@@ -660,8 +627,8 @@ class AuthoringSyncController {
         retainDimensionValues,
         label,
       });
-      if (this.disposed || !this.identityMatches()) {
-        throw Error('工作范围已变化，原操作已保留。');
+      if (this.disposed) {
+        throw Error('工作台已关闭，原操作已保留。');
       }
       void this.pump();
       return structuredClone(this.state.draft);
@@ -680,8 +647,7 @@ class AuthoringSyncController {
 
   private async lookupAndResolveHead(head: QueuedOperation, command: DurableSaveCommand): Promise<boolean> {
     const result = await this.options.port.lookup(command.context);
-    if (!this.identityMatches()) {
-      this.pause('identity-changed', '身份已变化，已暂停同步。');
+    if (this.disposed) {
       return false;
     }
     if (!matchesOperationLookup(result, head.operationId)) {

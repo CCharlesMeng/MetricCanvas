@@ -9,6 +9,11 @@ import {
   type AssetWriteEvent,
 } from './workbench-test-harness';
 
+function recordTitle(record: { page_id: string; page_metadata_definition: string }): string {
+  const parsed = JSON.parse(record.page_metadata_definition) as { meta?: { title?: string } };
+  return parsed.meta?.title ?? record.page_id;
+}
+
 test('management list filters draft/published assets, edits page info, reads and navigates between views', async ({ page }): Promise<void> => {
   const identity = createTestIdentity('mgmt');
   const gatewayErrors = collectDqeErrors(page);
@@ -36,7 +41,8 @@ test('management list filters draft/published assets, edits page info, reads and
   await page.getByRole('button', { name: '页面状态', exact: true }).click();
   await page.getByRole('option', { name: '草稿', exact: true }).click();
   await expect(page.getByRole('row')).toHaveCount(2);
-  await expect(page.getByText('单源明细宽表')).toBeVisible();
+  const draftTitle = recordTitle(draftRecord);
+  await expect(page.getByText(draftTitle)).toBeVisible();
 
   await page.getByRole('button', { name: '页面状态', exact: true }).click();
   await page.getByRole('option', { name: '已发布', exact: true }).click();
@@ -45,7 +51,7 @@ test('management list filters draft/published assets, edits page info, reads and
   await page.getByRole('option', { name: '全部', exact: true }).click();
   await expect(page.getByRole('row')).toHaveCount(3);
 
-  const firstRow = page.getByRole('row').filter({ hasText: '单源明细宽表' });
+  const firstRow = page.getByRole('row').filter({ hasText: draftTitle });
   await firstRow.getByRole('link', { name: '基本信息', exact: true }).click();
   await expect(page.getByRole('heading', { name: '编辑页面信息', exact: true })).toBeVisible();
   await page.getByLabel('页面标题').fill('已更新页面标题');
@@ -92,7 +98,7 @@ test('management empty state and unknown routes render explicit fallbacks', asyn
   await expect(page.getByRole('alert')).toContainText('页面不存在');
 });
 
-test('java CDI asset adapter sends auth/operator/cftk headers and surfaces 401 errors', async ({ page }): Promise<void> => {
+test('java CDI asset adapter sends cftk without legacy identity headers and surfaces 401 errors', async ({ page }): Promise<void> => {
   const identity = {
     ...createTestIdentity('java'),
     pageMetadataBaseUrl: '/rest/cdi/cdinl2databuilderservice/v1',
@@ -106,44 +112,48 @@ test('java CDI asset adapter sends auth/operator/cftk headers and surfaces 401 e
   let forceUnauthorized = false;
 
   await injectRuntimeConfig(page, identity);
-  await page.route('**/rest/cdi/cdinl2databuilderservice/v1/user-page-metadata**', async (route): Promise<void> => {
-    const req = route.request();
-    capturedHeaders.push({
-      method: req.method(),
-      auth: req.headers()['x-auth-token'] ?? null,
-      op: req.headers()['x-operator-id'] ?? null,
-      cftk: req.headers().cftk ?? null,
-    });
-    if (forceUnauthorized) {
-      await route.fulfill({ status: 401, json: { retCode: 'CBC.401', retMsg: 'unauthorized' } });
-      return;
-    }
-    const url = new URL(req.url());
-    if (req.method() === 'PUT') {
-      const body = req.postDataJSON() as { base_revision_id: string; page_metadata_definition: Record<string, unknown> };
-      expect(body.base_revision_id).toBe(record.revision_id);
-      record.revision_number += 1;
-      record.revision_id = `r${record.revision_number}-${record.page_id}`;
-      record.page_metadata_definition = JSON.stringify(body.page_metadata_definition);
-      await route.fulfill({ json: { retCode: 'CBC.0000', ...record } });
-      return;
-    }
-    if (url.pathname.endsWith('/cdi-res-1')) {
-      await route.fulfill({ json: { retCode: 'CBC.0000', ...record } });
-      return;
-    }
-    await route.fulfill({ json: { retCode: 'CBC.0000', total: 1, page_metadata_list: [record] } });
-  });
+  await page.route(
+    /\/rest\/cdi\/cdinl2databuilderservice\/v1\/(?:user-page-metadata|query-page-metadata-for-edit)/,
+    async (route): Promise<void> => {
+      const req = route.request();
+      capturedHeaders.push({
+        method: req.method(),
+        auth: req.headers()['x-auth-token'] ?? null,
+        op: req.headers()['x-operator-id'] ?? null,
+        cftk: req.headers().cftk ?? null,
+      });
+      if (forceUnauthorized) {
+        await route.fulfill({ status: 401, json: { retCode: 'CBC.401', retMsg: 'unauthorized' } });
+        return;
+      }
+      const url = new URL(req.url());
+      if (req.method() === 'PUT') {
+        const body = req.postDataJSON() as { base_revision_id: string; page_metadata_definition: Record<string, unknown> };
+        expect(body.base_revision_id).toBe(record.revision_id);
+        record.revision_number += 1;
+        record.revision_id = `r${record.revision_number}-${record.page_id}`;
+        record.page_metadata_definition = JSON.stringify(body.page_metadata_definition);
+        await route.fulfill({ json: { retCode: 'CBC.0000', ...record } });
+        return;
+      }
+      if (
+        url.pathname.endsWith('/cdi-res-1') ||
+        (url.pathname.endsWith('/query-page-metadata-for-edit') &&
+          url.searchParams.get('page_metadata_id') === 'cdi-res-1')
+      ) {
+        await route.fulfill({ json: { retCode: 'CBC.0000', ...record } });
+        return;
+      }
+      await route.fulfill({ json: { retCode: 'CBC.0000', total: 1, page_metadata_list: [record] } });
+    },
+  );
 
   await page.goto('/manage');
-  await expect(page.getByText('单源明细宽表')).toBeVisible();
+  await expect(page.getByText(recordTitle(record))).toBeVisible();
   expect(
     capturedHeaders.some(
       (h): boolean =>
-        h.method === 'GET' &&
-        h.auth === 'fixture' &&
-        h.op === identity.operatorId &&
-        h.cftk === 'cftk-token-value',
+        h.method === 'GET' && h.auth === null && h.op === null && h.cftk === 'cftk-token-value',
     ),
   ).toBe(true);
 

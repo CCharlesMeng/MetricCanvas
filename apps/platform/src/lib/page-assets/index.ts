@@ -26,21 +26,12 @@ const REJECTED_STATUS_BY_CODE: Record<string, number> = {
   INVALID_REQUEST: 400,
 };
 
-function missingConfigOutcome(isSessionActive: () => boolean): MutationOutcome<never> {
-  return isSessionActive()
-    ? { status: 'rejected', code: 'CONFIG_UNAVAILABLE', message: MISSING_RUNTIME_CONFIG_MESSAGE }
-    : { status: 'rejected', code: 'IDENTITY_CHANGED', message: '身份或服务目标已变化，未发送保存。' };
-}
-
-type PageAssetServicesOptions = Parameters<typeof createPageAssetsClient>[0] & {
-  isSessionActive?: () => boolean;
-};
+type PageAssetServicesOptions = Parameters<typeof createPageAssetsClient>[0];
 
 export function createPageAssetServices(
   options: PageAssetServicesOptions = {},
 ): PageAssetServices {
   const readConfig = options.readConfig ?? readPageAssetsRuntimeConfig;
-  const isSessionActive = options.isSessionActive ?? ((): boolean => true);
   const javaAssets = createPageAssetsClient(options);
   const actionRecords = createIndexedAuthoringStorage<ActionRecord>();
   const pageAssets = {
@@ -48,25 +39,17 @@ export function createPageAssetServices(
     async save(command: SaveAsset): Promise<MutationOutcome<PageRevision>> {
       const config = readConfig();
       if (!config) {
-        return missingConfigOutcome(isSessionActive);
+        return { status: 'rejected', code: 'CONFIG_UNAVAILABLE', message: MISSING_RUNTIME_CONFIG_MESSAGE };
       }
       if (command.target.kind === 'existing') {
         try {
           const record = await actionRecords.read({
-            actorId: config.operatorId,
-            workspaceId: config.workspaceId,
+            actorId: config.operatorId?.trim() || 'anonymous',
+            workspaceId: config.workspaceId?.trim() || 'default',
             ...command.target.asset,
             channel: 'management',
             serviceTarget: JSON.stringify([config.pageMetadataBaseUrl, config.dqeEndpoint]),
           });
-          const current = readConfig();
-          if (current?.operatorId !== config.operatorId || current?.workspaceId !== config.workspaceId) {
-            return {
-              status: 'rejected',
-              code: 'IDENTITY_CHANGED',
-              message: '身份已变化，未发送保存。',
-            };
-          }
           if (record && ['sending', 'unknown'].includes(record.value.status)) {
             return { status: 'unknown', message: '此页面的管理操作结果未确认，保存已停止。' };
           }

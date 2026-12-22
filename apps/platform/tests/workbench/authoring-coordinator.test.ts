@@ -115,7 +115,7 @@ describe('authoring coordination public boundary', (): void => {
     expect(coordinator.snapshot().draft?.pageDocument.id).toBe('p');
     expect(coordinator.snapshot().ref?.revisionId).toBe('r1');
   });
-  it('pending duplicates and manual edits do not issue another request; identity change leaves an unknown result', async (): Promise<void> => {
+  it('pending duplicates and manual edits do not issue another request; dispose ignores a late receipt', async (): Promise<void> => {
     let resolveSave!: (nextRevision: PageRevision) => void;
     const save = vi.fn(
       (): Promise<PageRevision> =>
@@ -123,7 +123,7 @@ describe('authoring coordination public boundary', (): void => {
           resolveSave = done;
         }),
     );
-    const { coordinator, identity, port } = setup(save);
+    const { coordinator, port } = setup(save);
     await coordinator.load('p');
     const pending = coordinator.save();
     expect(await coordinator.save()).toMatchObject({ status: 'pending' });
@@ -133,9 +133,9 @@ describe('authoring coordination public boundary', (): void => {
     expect(
       coordinator.replaceDraft(requireFixtureValue(coordinator.snapshot().draft, '当前工作副本')),
     ).toBe(false);
-    identity();
+    coordinator.dispose();
     resolveSave(revision('r2'));
-    expect(await pending).toMatchObject({ status: 'unknown' });
+    await pending;
     expect(coordinator.snapshot().ref?.revisionId).toBe('r1');
     expect(save).toHaveBeenCalledTimes(1);
   });
@@ -195,12 +195,12 @@ describe('authoring coordination public boundary', (): void => {
   });
 });
 
-it('does not send a previous identity’s working copy under a new identity', async (): Promise<void> => {
+it('sends save directly without frontend identity pre-check', async (): Promise<void> => {
   const { coordinator, identity, save } = setup();
   await coordinator.load('p');
   identity();
-  expect(await coordinator.save()).toMatchObject({ status: 'rejected', code: 'IDENTITY_CHANGED' });
-  expect(save).not.toHaveBeenCalled();
+  expect(await coordinator.save()).toMatchObject({ status: 'saved', ref: { revisionId: 'r2' } });
+  expect(save).toHaveBeenCalledTimes(1);
 });
 
 it('preserves unsaved work and rejects a notification for a different page', async (): Promise<void> => {
@@ -306,7 +306,7 @@ it('retries an ID after workbench rejection, then deduplicates successful delive
 
 describe('工作副本同步挂接', (): void => {
   it('同步挂接期间拒绝覆盖，保留原稿且不误报身份变化，挂接后允许刷新', async (): Promise<void> => {
-    const { coordinator, port, identity } = setup();
+    const { coordinator, port } = setup();
     await coordinator.load('p');
     const gate = new AbortController();
     const release = new Promise<null>((resolve): void => {
@@ -329,10 +329,6 @@ describe('工作副本同步挂接', (): void => {
       await coordinator.load('p', { refreshCurrent: true });
       expect(port.getLatest).toHaveBeenCalledTimes(2);
       expect(coordinator.snapshot().error).toBe('');
-      identity();
-      await coordinator.load('p', { refreshCurrent: true });
-      expect(classifyPlatformError(coordinator.snapshot().error).kind).toBe('identity-changed');
-      expect(port.getLatest).toHaveBeenCalledTimes(2);
     } finally {
       gate.abort();
       coordinator.dispose();

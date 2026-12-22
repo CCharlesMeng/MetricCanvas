@@ -34,16 +34,16 @@ paths:
       parameters:
         - name: X-Auth-Token
           in: header
-          required: true
+          required: false
           type: string
-          description: 'token'
+          description: '可选兼容字段，浏览器请求默认通过 Cookie/cftk 鉴权'
         - name: X-Operator-Id
           in: header
           type: string
-          required: true
+          required: false
           maxLength: 64
           minLength: 1
-          description: '当前登录用户ID'
+          description: '可选兼容字段，当前登录用户ID'
         - name: pageNo
           in: query
           type: integer
@@ -70,6 +70,14 @@ paths:
           x-allowNull: true
           required: false
           description: '按草稿态过滤：true-仅草稿，false-仅发布；不传查全部'
+        - name: layout
+          in: query
+          type: string
+          enum:
+            - report
+            - dashboard
+          required: false
+          description: '按布局形态过滤：report-报表，dashboard-看板；不传查全部'
       responses:
         200:
           description: resp
@@ -128,6 +136,39 @@ paths:
             $ref: '#/definitions/PageMetadataErrorResponse'
         409:
           description: '|修订冲突|'
+          schema:
+            $ref: '#/definitions/PageMetadataErrorResponse'
+  /rest/cdi/cdinl2databuilderservice/v1/query-page-metadata-for-edit:
+    get:
+      summary: '按编辑视图查询 page metadata 详情'
+      description: '|场景描述：工作台按 page_metadata_id 读取待编辑页面元数据|
+                    |功能描述：返回当前页面修订及完整 page_metadata_definition|'
+      tags:
+        - CDIPageMetadataService
+      operationId: queryPageMetadataForEdit
+      produces:
+        - application/json
+      parameters:
+        - name: page_metadata_id
+          in: query
+          required: true
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: 'page metadata ID'
+      responses:
+        200:
+          description: resp
+          schema:
+            $ref: '#/definitions/PageMetadataResponse'
+        401:
+          description: '|鉴权失败|'
+        403:
+          description: '|无权操作|'
+          schema:
+            $ref: '#/definitions/PageMetadataErrorResponse'
+        404:
+          description: '|page metadata 不存在|'
           schema:
             $ref: '#/definitions/PageMetadataErrorResponse'
   /rest/cdi/cdinl2databuilderservice/v1/user-page-metadata/{page_metadata_id}:

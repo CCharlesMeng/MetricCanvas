@@ -21,6 +21,7 @@ import {
 
 const PAGE_SIZE = 1000;
 const HISTORY_UNAVAILABLE = '当前页面资产接口只支持目录与当前修订，尚未开放历史修订读取。';
+const AUTH_FAILURE_CODES = new Set(['UNAUTHENTICATED', 'DQE_AUTH_REQUIRED', 'AUTH_REQUIRED']);
 
 interface ProviderPageMetadata {
   is_draft?: unknown;
@@ -101,14 +102,31 @@ interface PageAssetsClient extends PageAssets {
   saveRevision: (pageId: string, command: SavePageRevision) => Promise<PageRevision>;
 }
 
+function isAuthFailureCode(payload: Record<string, unknown> | null): boolean {
+  if (!payload) {
+    return false;
+  }
+  const code = typeof payload.code === 'string' ? payload.code : undefined;
+  const retCode = typeof payload.retCode === 'string' ? payload.retCode : undefined;
+  return (
+    (code !== undefined && AUTH_FAILURE_CODES.has(code)) ||
+    (retCode !== undefined && AUTH_FAILURE_CODES.has(retCode))
+  );
+}
+
 function checkedPayload(
   response: Response,
   payload: Record<string, unknown> | null,
+  requestLogin?: () => void,
 ): Record<string, unknown> {
-  if (response.status === 401) {
+  if (response.status === 401 || response.status === 419) {
+    requestLogin?.();
     throw new DqeGatewayError('DQE_AUTH_REQUIRED', '需要登录后才能访问页面资产(401)');
   }
   if (!response.ok) {
+    if (isAuthFailureCode(payload)) {
+      requestLogin?.();
+    }
     throw providerError(payload, response.status);
   }
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
@@ -127,6 +145,9 @@ function checkedPayload(
   }
   // The YAML uses CBC.0000; retain the previously deployed string code during rollout.
   if (payload.retCode !== 'CBC.0000' && payload.retCode !== '0') {
+    if (isAuthFailureCode(payload)) {
+      requestLogin?.();
+    }
     throw providerError(payload, response.status);
   }
   return payload;
@@ -219,16 +240,39 @@ function buildSaveFallback(command: SavePageRevision): SaveReceiptFallback {
   };
 }
 
+function collectionUrl(config: InjectedRuntimeConfig): string {
+  const base = config.pageMetadataBaseUrl.replace(/\/+$/, '');
+  return base.endsWith('/user-page-metadata') ? base : `${base}/user-page-metadata`;
+}
+
+function editLookupUrl(config: InjectedRuntimeConfig, resourceId: string): string {
+  const base = config.pageMetadataBaseUrl.replace(/\/+$/, '');
+  const serviceBase = base.endsWith('/user-page-metadata')
+    ? base.slice(0, -'/user-page-metadata'.length)
+    : base;
+  const query = new URLSearchParams({ page_metadata_id: resourceId });
+  return `${serviceBase}/query-page-metadata-for-edit?${query}`;
+}
+
+function resourceUrl(config: InjectedRuntimeConfig, asset: AssetRef): string {
+  if (!asset.resourceId || !asset.pageId) {
+    throw new PageAssetsError('INVALID_INPUT', '页面资源标识缺失。', 400);
+  }
+  return `${collectionUrl(config)}/${encodeURIComponent(asset.resourceId)}`;
+}
+
 /**
- * 静态平台的页面资产客户端。每次请求现读集成门户注入的基址与用户态身份，
- * 直接消费 CDINL2DataBuilderService 已确认的 user-page-metadata 接口。
+ * 静态平台的页面资产客户端。每次请求现读集成门户注入的基址与可选 cftk，
+ * 直接消费 CDINL2DataBuilderService 已确认的页面元数据接口。
  */
 export function createPageAssetsClient({
   fetchImpl = fetch,
   readConfig = readPageAssetsRuntimeConfig,
+  requestLogin,
 }: {
   fetchImpl?: typeof fetch;
   readConfig?: () => InjectedRuntimeConfig | null;
+  requestLogin?: () => void;
 } = {}): PageAssetsClient {
   function requireConfig(): InjectedRuntimeConfig {
     const config = readConfig();
@@ -236,11 +280,6 @@ export function createPageAssetsClient({
       throw new DqeGatewayError('DQE_CONFIG_ERROR', MISSING_RUNTIME_CONFIG_MESSAGE);
     }
     return config;
-  }
-
-  function collectionUrl(config: InjectedRuntimeConfig): string {
-    const base = config.pageMetadataBaseUrl.replace(/\/+$/, '');
-    return base.endsWith('/user-page-metadata') ? base : `${base}/user-page-metadata`;
   }
 
   async function request(
@@ -251,8 +290,6 @@ export function createPageAssetsClient({
   ): Promise<Record<string, unknown>> {
     const headers = new Headers({
       accept: 'application/json',
-      'X-Auth-Token': config.authToken,
-      'X-Operator-Id': config.operatorId,
     });
     if (config.cftk) {
       headers.set('cftk', config.cftk);
@@ -275,7 +312,7 @@ export function createPageAssetsClient({
       string,
       unknown
     > | null;
-    return checkedPayload(response, payload);
+    return checkedPayload(response, payload, requestLogin);
   }
 
   async function listRecords(
@@ -433,12 +470,6 @@ export function createPageAssetsClient({
       return revisionOf(payload, pageId, metadataId, fallback);
     },
   };
-  const resourceUrl = (config: InjectedRuntimeConfig, asset: AssetRef): string => {
-    if (!asset.resourceId || !asset.pageId) {
-      throw new PageAssetsError('INVALID_INPUT', '页面资源标识缺失。', 400);
-    }
-    return `${collectionUrl(config)}/${encodeURIComponent(asset.resourceId)}`;
-  };
   async function mutate<T>(action: () => Promise<T>): Promise<MutationOutcome<T>> {
     try {
       return { status: 'confirmed', value: await action() };
@@ -457,6 +488,9 @@ export function createPageAssetsClient({
       if (input.state) {
         query.set('isDraft', String(input.state === 'draft'));
       }
+      if (input.layout) {
+        query.set('layout', input.layout);
+      }
       const value = await request('GET', `${collectionUrl(config)}?${query}`, config, { signal });
       const rawList = value.page_metadata_list ?? [];
       if (!Array.isArray(rawList)) {
@@ -474,9 +508,12 @@ export function createPageAssetsClient({
       return { pageId, resourceId: metadataId };
     },
     async read(asset, signal): Promise<PageRevision> {
+      if (!asset.resourceId || !asset.pageId) {
+        throw new PageAssetsError('INVALID_INPUT', '页面资源标识缺失。', 400);
+      }
       const config = requireConfig();
       const revision = revisionOf(
-        await request('GET', resourceUrl(config, asset), config, { signal }),
+        await request('GET', editLookupUrl(config, asset.resourceId), config, { signal }),
         asset.pageId,
         asset.resourceId,
       );

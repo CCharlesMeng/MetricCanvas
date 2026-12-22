@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.143",
+  "schemaVersion": "6.152",
   "id": "governance-compliance",
   "layout": "dashboard",
   "meta": {
@@ -204,7 +204,13 @@
             }
           }
         }
-      }
+      },
+      "rowFilter": [
+        {
+          "field": "region-dept-name",
+          "in": "region-dept"
+        }
+      ]
     },
     "rep-office-norms": {
       "fields": {
@@ -293,7 +299,13 @@
             }
           }
         }
-      }
+      },
+      "rowFilter": [
+        {
+          "field": "rep-office-name",
+          "in": "rep-office"
+        }
+      ]
     },
     "decision-validity-trend": {
       "fields": {

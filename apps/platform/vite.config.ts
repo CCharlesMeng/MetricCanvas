@@ -1,5 +1,6 @@
+import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import basicSsl from '@vitejs/plugin-basic-ssl';
 import { defineConfig, type BuildOptions, type Plugin, type ServerOptions, type UserConfig } from 'vite';
@@ -94,16 +95,85 @@ function resolveBuildConfig(mode: string): BuildOptions {
   return { outDir: 'build', target: 'es2022' };
 }
 
-export default defineConfig((config): UserConfig => {
+interface LocalDevServerContext {
+  appRoot: string;
+  mode: string;
+  localPreview: boolean;
+  micro: boolean;
+  embed: boolean;
+  cloudIoc: ReturnType<typeof readCloudIocDevConfig>;
+  proxy: NonNullable<ServerOptions['proxy']>;
+}
+
+interface LocalDevServerOverride {
+  server?: ServerOptions;
+  disableBasicSsl?: boolean;
+}
+
+type LocalDevServerResolver = (
+  context: LocalDevServerContext,
+) => LocalDevServerOverride | null | undefined | Promise<LocalDevServerOverride | null | undefined>;
+
+async function loadLocalDevServerOverride(
+  context: LocalDevServerContext,
+): Promise<LocalDevServerOverride | null> {
+  const localConfigPath = resolve(context.appRoot, 'vite.local.mjs');
+  if (!existsSync(localConfigPath)) {
+    return null;
+  }
+  const localModule = (await import(pathToFileURL(localConfigPath).href)) as {
+    resolveLocalDevServer?: LocalDevServerResolver;
+  };
+  if (typeof localModule.resolveLocalDevServer !== 'function') {
+    return null;
+  }
+  return (await localModule.resolveLocalDevServer(context)) ?? null;
+}
+
+function resolveModeFlags(config: { command: string; mode: string }): {
+  mode: string;
+  micro: boolean;
+  embed: boolean;
+  debug: boolean;
+  libraryBuild: boolean;
+  localPreview: boolean;
+} {
   const { mode } = config;
   const micro = mode === 'microfrontend' || mode === 'microfrontend-debug';
   const embed = mode === 'workbench-embed' || mode === 'workbench-embed-debug';
   const debug = mode === 'microfrontend-debug' || mode === 'workbench-embed-debug';
   const libraryBuild = micro || embed;
   const localPreview = config.command === 'serve' && mode === 'local-preview';
+  return { mode, micro, embed, debug, libraryBuild, localPreview };
+}
+
+function resolvePlugins(
+  micro: boolean,
+  embed: boolean,
+  localPreview: boolean,
+  disableBasicSsl: boolean,
+): (Plugin | Plugin[])[] {
+  if (micro) {
+    return [svelte(), htmlEntry()];
+  }
+  const sslPlugins = localPreview || embed || disableBasicSsl ? [] : [basicSsl()];
+  return [svelte(), ...sslPlugins];
+}
+
+export default defineConfig(async (config): Promise<UserConfig> => {
+  const { mode, micro, embed, debug, libraryBuild, localPreview } = resolveModeFlags(config);
   const cloudIoc = localPreview ? undefined : readCloudIocDevConfig(config, appRoot, 'platform');
-  const sslPlugins = micro || localPreview || embed ? [] : [basicSsl()];
-  const plugins = [svelte(), ...(micro ? [htmlEntry()] : sslPlugins)];
+  const defaultServer = developmentServer(localPreview, cloudIoc);
+  const localOverride = await loadLocalDevServerOverride({
+    appRoot,
+    mode,
+    localPreview,
+    micro,
+    embed,
+    cloudIoc,
+    proxy: defaultServer.proxy ?? {},
+  });
+  const plugins = resolvePlugins(micro, embed, localPreview, Boolean(localOverride?.disableBasicSsl));
   return {
     // Library mode intentionally leaves NODE_ENV untouched unless explicitly defined.
     define: libraryBuild
@@ -122,6 +192,6 @@ export default defineConfig((config): UserConfig => {
     },
     base: libraryBuild ? './' : process.env.METRICCANVAS_BASE_PATH || '/',
     build: resolveBuildConfig(mode),
-    server: developmentServer(localPreview, cloudIoc),
+    server: localOverride?.server ?? defaultServer,
   };
 });

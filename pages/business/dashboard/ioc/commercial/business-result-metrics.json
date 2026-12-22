@@ -1727,6 +1727,12 @@
         "type": "inline",
         "rows": []
       },
+      "rowFilter": [
+        {
+          "field": "rep-office-name",
+          "in": "rep-office"
+        }
+      ],
       "compute": [
         {
           "op": "unionKeys",

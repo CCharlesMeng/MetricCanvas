@@ -56,19 +56,11 @@ class AuthoringLanguageRecoveryController {
     }
   }
 
-  private identityMatches(): boolean {
-    if (!this.expected) {
-      return false;
-    }
-    const identity = this.options.identity();
-    return identity.actorId === this.expected.actorId && identity.workspaceId === this.expected.workspaceId;
-  }
-
   private isCurrent(signal: AbortSignal, version: number): boolean {
     if (this.disposed || signal.aborted || this.generation !== version) {
       return false;
     }
-    if (!this.expected || !this.identityMatches()) {
+    if (!this.expected) {
       return false;
     }
     return !this.options.currentPageId || this.options.currentPageId() === this.requestedPageId;
@@ -196,9 +188,6 @@ class AuthoringLanguageRecoveryController {
     if (!this.expected) {
       return false;
     }
-    if (!this.identityMatches()) {
-      return true;
-    }
     return Boolean(this.options.currentPageId && this.options.currentPageId() !== this.requestedPageId);
   }
 
@@ -208,7 +197,7 @@ class AuthoringLanguageRecoveryController {
         ...this.state,
         summary: null,
         phase: 'error',
-        message: '身份或页面已变化，请重新打开页面。',
+        message: '页面已变化，请重新打开页面。',
       };
     }
     return structuredClone(this.state);
@@ -243,10 +232,7 @@ class AuthoringLanguageRecoveryController {
       return;
     }
     await this.runRequest(async (signal, version): Promise<void> => {
-      if (
-        ![expected.actorId, expected.workspaceId].every(isRecoveryText) ||
-        (pageId !== null && !isRecoveryText(pageId))
-      ) {
+      if (pageId !== null && !isRecoveryText(pageId)) {
         throw Error('请先打开需要恢复的页面。');
       }
       const result = await this.options.port.loadPending({ ...expected }, signal);

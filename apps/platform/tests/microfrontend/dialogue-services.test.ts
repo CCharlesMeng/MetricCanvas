@@ -2,6 +2,7 @@ import { type Mock, afterEach, describe, expect, it, vi } from 'vitest';
 import { createPlatformServices } from '../../src/lib/integration/services';
 import { createPlatformSession } from '../../src/lib/integration/session';
 import type { PlatformNavigation } from '../../src/lib/integration/navigation';
+import { bootstrapStandaloneDialogue, createDefaultDialogueAdapter } from '../../src/lib/dialogue';
 import type { DialogueAdapter } from '../../src/lib/dialogue/port';
 import type { ReadPanguDeployment } from '../../src/lib/integration/contract';
 import { connectPortal } from '../../src/microfrontend/portal-config';
@@ -185,5 +186,83 @@ it('shares the trusted candidate port with reading and workbench preview gateway
   await services.dataGateway.fetchFilterCandidates(request, { signal });
   await services.workbenchGateway.fetchFilterCandidates(request, { signal });
   expect(fetchFilterCandidates).toHaveBeenCalledTimes(2);
+  session.destroy();
+});
+
+it('wires requestLogin into default gateways and pageAssets, and exposes standalone bootstrap defaults', async (): Promise<void> => {
+  vi.stubGlobal('location', { origin: 'https://platform.test' });
+  expect(bootstrapStandaloneDialogue()).toEqual({});
+  expect(typeof createDefaultDialogueAdapter().mount).toBe('function');
+
+  const requestLogin = vi.fn();
+  const session = createPlatformSession({
+    readConfig: (): { dqeEndpoint: string; pageMetadataBaseUrl: string } => ({
+      dqeEndpoint: 'https://platform.test/dqe',
+      pageMetadataBaseUrl: 'https://platform.test/pages',
+    }),
+    fetchImpl: async (): Promise<Response> =>
+      Response.json({ retCode: 'UNAUTHENTICATED', retDesc: 'expired' }),
+  });
+  const platform = createPlatformServices(session, navigation(), {
+    embedded: true,
+    requestLogin,
+  });
+  await expect(platform.pageAssets.list({ page: 1, pageSize: 10 })).rejects.toMatchObject({
+    code: 'UNAUTHENTICATED',
+  });
+  expect(requestLogin).toHaveBeenCalledTimes(1);
+
+  await expect(
+    platform.dataGateway.fetchData({
+      language: 'dqe',
+      body: {
+        dsl_list: [
+          { output_metrics: ['m'], output_dims: [], filter: { dims: [], metrics: [] }, order: {} },
+        ],
+      },
+      fieldMappings: { m: { queryField: 'm', type: 'number', role: 'measure' } },
+      filterValues: [],
+    }),
+  ).rejects.toMatchObject({ code: 'DQE_ENVELOPE_ERROR' });
+  expect(requestLogin).toHaveBeenCalledTimes(2);
+  session.destroy();
+});
+
+it('invokes requestLogin exactly once per HTTP 401 request across pageAssets and dataGateway', async (): Promise<void> => {
+  vi.stubGlobal('location', { origin: 'https://platform.test' });
+  const requestLogin = vi.fn();
+  const events = vi.fn();
+  const session = createPlatformSession({
+    readConfig: (): { dqeEndpoint: string; pageMetadataBaseUrl: string } => ({
+      dqeEndpoint: 'https://platform.test/dqe',
+      pageMetadataBaseUrl: 'https://platform.test/pages',
+    }),
+    onEvent: events,
+    fetchImpl: async (): Promise<Response> => new Response(null, { status: 401 }),
+  });
+  const platform = createPlatformServices(session, navigation(), {
+    embedded: true,
+    requestLogin,
+  });
+
+  await expect(platform.pageAssets.list({ page: 1, pageSize: 10 })).rejects.toMatchObject({
+    code: 'DQE_AUTH_REQUIRED',
+  });
+  expect(requestLogin).toHaveBeenCalledTimes(1);
+
+  await expect(
+    platform.dataGateway.fetchData({
+      language: 'dqe',
+      body: {
+        dsl_list: [
+          { output_metrics: ['m'], output_dims: [], filter: { dims: [], metrics: [] }, order: {} },
+        ],
+      },
+      fieldMappings: { m: { queryField: 'm', type: 'number', role: 'measure' } },
+      filterValues: [],
+    }),
+  ).rejects.toMatchObject({ code: 'DQE_AUTH_REQUIRED' });
+  expect(requestLogin).toHaveBeenCalledTimes(2);
+  expect(events).toHaveBeenCalledTimes(2);
   session.destroy();
 });

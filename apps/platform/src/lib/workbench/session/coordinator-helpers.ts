@@ -95,7 +95,6 @@ export interface AuthoringCoordinatorOptions {
   storageTarget?: () => string;
   localTaskId?: string;
   identity: () => { actorId: string; workspaceId: string };
-  isSessionActive?: () => boolean;
 }
 
 export type LocalWorkRecord = StoredRecord<DurableAuthoringState>;
@@ -148,6 +147,16 @@ export function resolveDurableFormat(
   return delivery === 'single' ? 2 : 1;
 }
 
+export function normalizeStorageIdentity(identity: {
+  actorId: string;
+  workspaceId: string;
+}): { actorId: string; workspaceId: string } {
+  return {
+    actorId: identity.actorId.trim() || 'anonymous',
+    workspaceId: identity.workspaceId.trim() || 'default',
+  };
+}
+
 export function buildSyncStorageScope(params: {
   identity: { actorId: string; workspaceId: string };
   targetScope: { serviceTarget?: string; taskId?: string };
@@ -158,7 +167,7 @@ export function buildSyncStorageScope(params: {
 }): DurableAuthoringState['scope'] {
   const includeResource = params.hasAssets && !params.localTaskId && !!params.resourceId;
   return {
-    ...params.identity,
+    ...normalizeStorageIdentity(params.identity),
     ...params.targetScope,
     pageId: params.pageId,
     ...(includeResource ? { resourceId: params.resourceId } : {}),
@@ -172,22 +181,12 @@ export function buildLoadStorageScope(params: {
   resourceId?: string;
   localTaskId?: string;
 }): DurableAuthoringState['scope'] {
-  const storageScope: DurableAuthoringState['scope'] = {
-    ...params.identity,
+  return {
+    ...normalizeStorageIdentity(params.identity),
     ...params.targetScope,
     pageId: params.pageId,
     ...(params.resourceId && !params.localTaskId ? { resourceId: params.resourceId } : {}),
   };
-  if (!storageScope.actorId || !storageScope.workspaceId) {
-    throw new Error('身份失效，请重新登录后打开页面。');
-  }
-  return storageScope;
-}
-
-export function assertSyncIdentity(identity: { actorId: string; workspaceId: string }): void {
-  if (!identity.actorId || !identity.workspaceId) {
-    throw new Error('身份失效，原记录已保留，请重新登录后打开页面。');
-  }
 }
 
 export function createFreshSyncState(params: {

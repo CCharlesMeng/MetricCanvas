@@ -48,30 +48,31 @@ DQE HTTP 401、403、419 触发同一页面实例的失效处理：MC 先关闭�
 
 | 字段 | 说明 |
 |---|---|
-| `dqeEndpoint` | DQE 执行地址。相对路径表示同源反代，绝对地址表示 CORS 直连，两种部署形态共用同一份产物 |
-| `pageMetadataBaseUrl` | 页面元数据接口基址（原配置名已更换，门户须同步更新） |
-| `cftk` | 可选，页面元数据请求的 `cftk` 头；空值不发送 |
-| `authToken` | 随请求发出的 `X-Auth-Token`，用户态 token |
-| `operatorId` | 随请求发出的 `X-Operator-Id` |
-| `workspaceId` | 随请求发出的 `X-Workspace-Id` |
+| `dqeEndpoint` | DQE 执行地址（DQE 查询时必填）。相对路径表示同源反代，绝对地址表示 CORS 直连，两种部署形态共用同一份产物 |
+| `pageMetadataBaseUrl` | 页面元数据接口基址（页面资产读写时必填） |
+| `cftk` | 可选，页面元数据与 DQE 请求的 `cftk` 头；每次请求现读，空值不发送 |
+| `authToken` | 可选兼容/元数据字段，不参与前端鉴权校验，不再作为 `X-Auth-Token` 请求头发送 |
+| `operatorId` | 可选兼容/元数据字段（本地工作副本作用域兜底为 `anonymous`），不再作为 `X-Operator-Id` 请求头发送 |
+| `workspaceId` | 可选兼容/元数据字段（本地工作副本作用域兜底为 `default`），不再作为 `X-Workspace-Id` 请求头发送 |
+| `env` / `userNo` / `userId` / `userName` | 可选运行元数据字段，无默认值，不参与前端鉴权校验 |
 | `columnCandidatesMaxRows` | 可选正安全整数，表格列候选原始结果扫描上限，默认1000；更大范围须显式提高 |
 
-归档内 `portal-contract.d.ts` 可直接供门户 TypeScript 使用，不依赖 npm 包或 Svelte 插件；可选可信创作扩展仍须对齐其程序契约；基础部署声明以泛型留出类型位置，当前不把仓内 AuthoringIntegration 深导入当成独立交付方式。AI 接线与完整声明分发需单列验收。微前端 props 的完整正式类型见 [`portal-config.ts`](../apps/platform/src/microfrontend/portal-config.ts)。读取源由门户转换，业务不读取门户变量。独立入口配置更新后派发 `metriccanvas:config-changed`；页面试验场的既有全局读取语义不变。
+归档内 `portal-contract.d.ts` 可直接供门户 TypeScript 使用，不依赖 npm 包或 Svelte 插件；可选可信创作扩展仍须对齐其程序契约；基础部署声明以泛型留出类型位置，当前不把仓内 AuthoringIntegration 深导入当成独立交付方式。AI 接线与完整声明分发需单列验收。微前端 props 的完整正式类型见 [`portal-config.ts`](../apps/platform/src/microfrontend/portal-config.ts)。读取源由门户转换，业务不读取门户变量；页面试验场的既有全局读取语义不变。
 
-- **平台每次请求现读这个对象，不在启动时快照。** 门户刷新 token 后更新读取源并通知订阅者，不需要重新挂载；身份、工作空间、退出登录或服务目标变化须通知订阅者，使旧会话失效后重挂；显式 reload 部署则由整页重载结束旧实例。平台不提供登录界面、不做刷新重试：HTTP 401 按既有语义呈现为需要登录，重登由门户处理（ADR-0069 已定本仓不建登录体系）。
-- **`operatorId` 是门户声明的 actor，不是平台验证过的 actor。** 可信性由同行的 `authToken` 承担，平台不校验二者是否同一人——它解不开 token，也挡不住能改请求头的人改校验代码。服务端应以 token 为准，二者不一致时拒绝。
-- **配置缺失或不完整时平台照常启动**，页面目录与内联页面仍可查看，取数在调用时失败，且错误明确指出是集成应用未注入运行配置，不与网络失败混同。
-- **平台提供 qiankun HTML 微前端及独立入口。** 业务保持实例化，生命周期适配集中在接入层（ADR-0093）。DQE 与 Java 页面资产需允许上述三个身份请求头跨源并允许携带凭据，这是对服务提供方的要求，对账见 #3 / #105。
+- **平台每次请求现读配置，不在前端维护或预检登录态。** `cftk` 与 Cookie 由集成门户与浏览器维护，请求层直接以 `credentials: 'include'` 发出请求（当前 `cftk` 存在时附带 `cftk` 请求头）。当后端返回 HTTP 401/419 或既有鉴权失败错误码时，统一调用集成门户传入的 `requestLogin?.()` 回调（同时保留 `onEvent({ code: 'login-required', ... })` 兼容通知），不做自动登录或刷新重试（ADR-0069 已定本仓不建登录体系）。
+- **微应用仅保留普通卸载清理生命周期 `destroy()`。** 卸载时中止在途请求并级联清理工作会话、对话会话、查询缓存与提示队列，不维护前端身份比对状态机。
+- **配置缺失时平台照常启动**，页面目录与内联页面仍可查看，缺对应服务端点（`dqeEndpoint` 或 `pageMetadataBaseUrl`）时在调用阶段明确报告集成应用未注入运行配置，不与网络失败混同。
+- **平台提供 qiankun HTML 微前端及独立入口。** 业务保持实例化，生命周期适配集中在接入层（ADR-0093）。DQE 与 Java 页面资产需允许 `cftk` 请求头跨源并允许携带凭据，对账见 #3 / #105。
 
 ### 平台页面资产访问
 
-页面元数据请求使用 `credentials: 'include'`（Fetch 对应 XHR 的 `withCredentials: true`），配置了 `cftk` 时同时发送该请求头。Cookie 仍由浏览器按目标域、路径等限制选取；前端不能借此把只属于 `portal.example.com` 的 Cookie 发送给 `api.example.com`。
+页面元数据与 DQE 请求统一使用 `credentials: 'include'`（Fetch 对应 XHR 的 `withCredentials: true`），配置了 `cftk` 时同时发送 `cftk` 请求头，不再发送 `X-Auth-Token`、`X-Operator-Id`、`X-Workspace-Id`。Cookie 仍由浏览器按目标域、路径等限制选取；前端不能借此把只属于 `portal.example.com` 的 Cookie 发送给 `api.example.com`。
 
-从 `https://portal.example.com:443` 直连 `https://api.example.com` 属于跨源请求。服务端需允许实际 Origin `https://portal.example.com`（默认 HTTPS 端口不包含在序列化 Origin 中），返回 `Access-Control-Allow-Credentials: true`，并在 OPTIONS 预检中允许 `cftk`、`X-Auth-Token`、`X-Operator-Id`、`Content-Type` 以及实际请求方法。携带凭据时 `Access-Control-Allow-Origin` 不能是 `*`。仅修改前端凭据设置不保证消除 CORS 错误。
+从 `https://portal.example.com:443` 直连 `https://api.example.com` 属于跨源请求。服务端需允许实际 Origin `https://portal.example.com`（默认 HTTPS 端口不包含在序列化 Origin 中），返回 `Access-Control-Allow-Credentials: true`，并在 OPTIONS 预检中允许 `cftk`、`Content-Type` 以及实际请求方法。携带凭据时 `Access-Control-Allow-Origin` 不能是 `*`。仅修改前端凭据设置不保证消除 CORS 错误。
 
-本地 mock 运行配置：将 `apps/platform/.env.example` 复制为 `.env.local`，填写 `VITE_LOCAL_PAGE_METADATA_BASE_URL`、`VITE_LOCAL_CFTK` 及需要的身份字段，重启开发服务。只在 DEV 入口生效，已有完整门户注入优先；生产仍由门户提供运行配置。本地模拟值可以验证头部发送，不能代替真实服务的有效凭据。现有 `/apply-page` 模拟入口使用内存数据，不发 HTTP 请求；联调请求头应使用普通工作台或页面目录。
+本地 mock 运行配置：将 `apps/platform/.env.example` 复制为 `.env.local`，填写 `VITE_LOCAL_PAGE_METADATA_BASE_URL`、`VITE_LOCAL_CFTK` 及可选本地参数，重启开发服务。只在 DEV 入口生效，已有完整门户注入优先；生产仍由门户提供运行配置。本地模拟值可以验证头部发送，不能代替真实服务的有效凭据。现有 `/apply-page` 模拟入口使用内存数据，不发 HTTP 请求；联调请求头应使用普通工作台或页面目录。
 
-平台的页面目录、页面详情、保存与更新共用当前实例的浏览器页面资产客户端。客户端按每次请求现读 Java 基址和身份字段，不存在 Node 适配器或同源 `/api/pages` 回退。页面资产请求发送 `X-Auth-Token` 与 `X-Operator-Id`；`workspaceId` 仅供 DQE 请求使用。缺少必需配置时以 `DQE_CONFIG_ERROR` 报告「集成应用未注入运行配置」。
+平台的页面目录、页面详情、保存与更新共用当前实例的浏览器页面资产客户端。客户端每次请求现读 `pageMetadataBaseUrl` 与可选 `cftk`，不存在 Node 适配器或同源 `/api/pages` 回退。目录查询支持可选 `layout`（`report` | `dashboard`）参数；编辑态页面读取调用 `/query-page-metadata-for-edit?page_metadata_id=...`（当 `pageMetadataBaseUrl` 以 `/user-page-metadata` 结尾时自动剥离该段再拼接）。缺少 `pageMetadataBaseUrl` 时以 `DQE_CONFIG_ERROR` 报告「集成应用未注入运行配置」。
 
 当指定修订就是接口返回的当前修订时，平台客户端将其交给 `RuntimeView` 就地呈现。已确认接口尚未提供历史修订列表、历史详情或 diff；请求非当前修订时显式返回 `REVISION_NOT_FOUND`，不用当前内容伪装历史修订。Java 路径的 `dataContextVersion`、`createdBy` 或 `contentHash` 未提供时显示「接口未提供」，不在前端伪造。
 
@@ -105,7 +106,8 @@ DQE HTTP 401、403、419 触发同一页面实例的失效处理：MC 先关闭�
 | `readConfig` | 必填，每请求返回当前配置或 null；不得固化初始凭据 |
 | `subscribeConfig` | `(changed) => unsubscribe`，原地身份/配置变化时必填 |
 | `configChanges` | 默认订阅模式；部署保证身份/目标变化整页重载时可显式设为 `reload` 并省略订阅 |
-| `onEvent` | 可选，接收 `{code,message}`；code 为 `ready`、`login-required`、`session-invalidated`，消息不含凭据 |
+| `onEvent` | 可选，接收 `{code,message}`；code 为 `ready`、`login-required`，消息不含凭据 |
+| `requestLogin` | 可选 `() => void`；当 DQE、页面资产或对话后端返回 HTTP 401/419 或既有鉴权失败错误码时触发，由集成门户处理登录恢复 |
 | `registerLeaveGuard` | 可选 `(guard) => unregister`；guard 返回 boolean 或 Promise<boolean>；门户在区域外导航及浏览器后退提交前调用，取消时恢复 URL |
 | `dialogueAdapter` | 可选，沿用 DialogueAdapter：mount(element, context?) 返回实例清理函数，可选 agent 保持真实会话与创作发送；显式注入优先，不能清理门户共享 SDK |
 | `readPanguDeployment` | 可选同步函数，每次默认盘古适配器挂载时读取 `{resourceUrl, version}`；显式 dialogueAdapter 优先。只有未提供函数时才读取旧全局配置；函数返回 null/undefined 或抛错均不回退 |
@@ -451,7 +453,7 @@ const dataGateway = createDqeGateway({
 
 `body` 是标准 `{dsl_list:[固定查询项]}`，应返回完整记录组，不能依赖待初始化的页面筛选或带分页窗口。字段名以实际结果为准；网关映射后的name为字符串、date为YYYY-MM-DD。引擎查询独立超时默认5秒，超时会取消这次请求，保留页面的当前日期回退。自定义 RuntimeDataGateway 可以直接提供同名 `finalizationSource` 配置，继续实现 fetchData；无需新增查询方法。embed 通过既有 dataGateway 输入接入。
 
-Platform 的 `readConfig()` 与独立入口运行配置可提供同形的 finalizationSource；createInjectedDqeGateway 在实例初始化读取定义，凭据仍在每次HTTP请求时现读。身份切换沿既有会话失效流程重新初始化。Node取数入口支持 DqeGatewayConfig.finalizationSource；CLI由部署环境的 `METRICCANVAS_FINALIZATION_SOURCE` JSON 提供，不从页面读取端点或凭据。
+Platform 的 `readConfig()` 与独立入口运行配置可提供同形的 finalizationSource；createInjectedDqeGateway 在每次请求时现读端点与可选 `cftk`，并以 `[dqeEndpoint]` 作为缓存作用域标识。Node取数入口支持 DqeGatewayConfig.finalizationSource；CLI由部署环境的 `METRICCANVAS_FINALIZATION_SOURCE` JSON 提供，不从页面读取端点或凭据。
 
 6.119 及更早页面先取得定稿日期，再应用导航输入或有效执行快照。6.120 起先呈现页面结构，月模式的明确输入在缓存命中或定稿查询返回后校验并应用，其他合法明确期间可先应用。无配置、查询失败或查不到名称时沿用当前日期规则，业务查询根据已应用筛选和当前权限执行。完整声明、期间适配与下钻窗口见[定稿日期默认值](page-metadata/filters.md#定稿日期默认值6104)。
 

@@ -94,7 +94,7 @@ it('blocking candidate stays readable but cannot confirm', async (): Promise<voi
   await f.api.confirmAndPublish();
   expect(f.counts().human).toBe(0);
 });
-it('source edits and identity switch invalidate prior candidate', async (): Promise<void> => {
+it('source edits invalidate prior candidate', async (): Promise<void> => {
   const f = setup();
   await f.api.prepare(true);
   await f.api.preview();
@@ -102,11 +102,8 @@ it('source edits and identity switch invalidate prior candidate', async (): Prom
   await f.api.confirmAndPublish();
   expect(f.counts().publish).toBe(0);
   expect(f.api.snapshot().candidate).toBeNull();
-  await f.api.prepare(true);
-  f.switchIdentity();
-  expect(f.api.snapshot().candidate).toBeNull();
 });
-it('identity changes while proof is pending never submit publish', async (): Promise<void> => {
+it('dispose while proof is pending never submits publish', async (): Promise<void> => {
   const f = setup();
   const confirm = f.human.confirm;
   let resolve!: (v: Awaited<ReturnType<typeof confirm>>) => void;
@@ -118,7 +115,7 @@ it('identity changes while proof is pending never submit publish', async (): Pro
   await f.api.preview();
   const work = f.api.confirmAndPublish();
   await new Promise((r): NodeJS.Timeout => setTimeout(r, 5));
-  f.switchIdentity();
+  f.api.dispose();
   resolve(undefined as never);
   await work;
   expect(f.counts().publish).toBe(0);

@@ -219,10 +219,16 @@ test('manual edits persist in IndexedDB across reload, recover from lost-ack via
   await peer.close();
 });
 
-test('corrupt or incompatible IndexedDB record alerts user and preserves the original entry', async ({
+test('corrupt or incompatible IndexedDB record is skipped cleanly while preserving the original entry', async ({
   page,
 }): Promise<void> => {
   const identity = createTestIdentity('recovery');
+  const warnings: string[] = [];
+  page.on('console', (message): void => {
+    if (message.type() === 'warning') {
+      warnings.push(message.text());
+    }
+  });
   await injectRuntimeConfig(page, identity);
   await installEmptyDqe(page);
   await installAuthoringFixtureRoutes(page);
@@ -280,7 +286,11 @@ test('corrupt or incompatible IndexedDB record alerts user and preserves the ori
   await page.reload();
   await page.getByLabel('嵌入工作台', { exact: true }).check();
   await page.getByRole('button', { name: 'draft-a', exact: true }).click();
-  await expect(page.getByRole('alert').first()).toContainText('校验失败');
+  await expect(page.getByRole('button', { name: '保存草稿', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '展开配置栏', exact: true }).click();
+  await page.locator('[data-order-component]').first().click();
+  await expect(page.getByLabel('组件标题')).not.toHaveValue('待损坏本地记录');
+  await expect.poll((): boolean => warnings.some((text): boolean => text.includes('本地创作记录已损坏或不兼容'))).toBe(true);
 
   const preserved = await page.evaluate(async (): Promise<string> => {
     const req = indexedDB.open('metriccanvas-authoring', 1);

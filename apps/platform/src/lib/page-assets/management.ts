@@ -53,12 +53,8 @@ type ActionPreparation =
   | { scope: StorageScope; actionScope: StorageScope }
   | Extract<MutationOutcome<never>, { status: 'rejected' }>;
 
-function missingIdentityOutcome(
-  isSessionActive: () => boolean,
-): Extract<MutationOutcome<never>, { status: 'rejected' }> {
-  return isSessionActive()
-    ? { status: 'rejected', code: 'CONFIG_UNAVAILABLE', message: MISSING_RUNTIME_CONFIG_MESSAGE }
-    : { status: 'rejected', code: 'IDENTITY_CHANGED', message: '身份或服务目标已变化，未发送操作。' };
+function missingConfigOutcome(): Extract<MutationOutcome<never>, { status: 'rejected' }> {
+  return { status: 'rejected', code: 'CONFIG_UNAVAILABLE', message: MISSING_RUNTIME_CONFIG_MESSAGE };
 }
 
 /** Persist before destructive writes. Reopening never replays an uncertain action. */
@@ -68,7 +64,6 @@ export function createAssetManagement(
   drafts: AuthoringStorage<DurableAuthoringState> = createIndexedAuthoringStorage(),
   readConfig = readPageAssetsRuntimeConfig,
   checkWork?: (asset: AssetRef) => boolean,
-  isSessionActive: () => boolean = (): boolean => true,
 ): AssetManagement {
   let busy = false;
 
@@ -76,14 +71,14 @@ export function createAssetManagement(
     if (busy) {
       return { status: 'rejected', code: 'BUSY', message: '当前操作尚未结束。' };
     }
-    const identity = readConfig();
-    if (!identity) {
-      return missingIdentityOutcome(isSessionActive);
+    const config = readConfig();
+    if (!config) {
+      return missingConfigOutcome();
     }
     const scope = {
-      serviceTarget: JSON.stringify([identity.pageMetadataBaseUrl, identity.dqeEndpoint]),
-      actorId: identity.operatorId,
-      workspaceId: identity.workspaceId,
+      serviceTarget: JSON.stringify([config.pageMetadataBaseUrl, config.dqeEndpoint]),
+      actorId: config.operatorId?.trim() || 'anonymous',
+      workspaceId: config.workspaceId?.trim() || 'default',
       ...asset,
     };
     const actionScope = { ...scope, channel: 'management' as const };
@@ -95,11 +90,6 @@ export function createAssetManagement(
       };
     }
     return { scope, actionScope };
-  }
-
-  function identityChanged(scope: StorageScope): boolean {
-    const current = readConfig();
-    return current?.operatorId !== scope.actorId || current?.workspaceId !== scope.workspaceId;
   }
 
   async function run<T>(
@@ -139,22 +129,11 @@ export function createAssetManagement(
       if (hasUnconfirmedAction(previous)) {
         return { status: 'unknown', message: '上次管理操作结果未确认，已停止再次写入。' };
       }
-      if (identityChanged(scope)) {
-        return { status: 'rejected', code: 'IDENTITY_CHANGED', message: '身份已变化。' };
-      }
       const next = await records.write(actionScope, previous?.version ?? 0, {
         status: 'sending',
         action,
         version,
       });
-      if (identityChanged(scope)) {
-        await records.write(actionScope, next, { status: 'rejected', action, version });
-        return {
-          status: 'rejected',
-          code: 'IDENTITY_CHANGED',
-          message: '身份已变化，未发送操作。',
-        };
-      }
       let outcome: MutationOutcome<T>;
       try {
         outcome = await execute();
@@ -166,12 +145,6 @@ export function createAssetManagement(
         await drafts.write(scope, draft?.version ?? 0, restored);
       }
       await records.write(actionScope, next, { status: outcome.status, action, version });
-      if (identityChanged(scope)) {
-        return {
-          status: 'unknown',
-          message: '身份已变化，操作回执已保存在原工作范围，请重新打开页面。',
-        };
-      }
       return outcome;
     } catch {
       return { status: 'unknown', message: '操作记录未能确认，已停止再次写入，请保留工作并核实。' };

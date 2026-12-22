@@ -38,16 +38,9 @@ it('rejects malformed ports and forwards the canonical request', async (): Promi
   expect(fetchFilterCandidates.mock.calls).toHaveLength(1);
   session.destroy();
 });
-it('cancels and rejects a late receipt after identity invalidation', async (): Promise<void> => {
-  let current = config;
+it('cancels and rejects a late receipt after micro-app destroy', async (): Promise<void> => {
   const session = createPlatformSession({
-    readConfig: (): {
-      operatorId: string;
-      workspaceId: string;
-      dqeEndpoint: string;
-      pageMetadataBaseUrl: string;
-      authToken: string;
-    } => current,
+    readConfig: (): typeof config => config,
   });
   let release!: (value: { kind: 'unconfigured' }) => void;
   let signal: AbortSignal | undefined;
@@ -66,10 +59,8 @@ it('cancels and rejects a late receipt after identity invalidation', async (): P
     ),
     '维度候选网关',
   ).fetchFilterCandidates(request, { signal: new AbortController().signal });
-  current = { ...config, operatorId: 'b' };
-  session.readConfig();
+  session.destroy();
   expect(signal?.aborted).toBe(true);
   release({ kind: 'unconfigured' });
   await expect(pending).rejects.toThrow('失效');
-  session.destroy();
 });

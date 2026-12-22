@@ -96,7 +96,7 @@ function buildProductionHostHtml(adapterMode: boolean): string {
 <header id="portal">Test portal</header><div id="container"></div><script src="/qiankun.js"></script><script>
 window.events=[];window.subscribers=new Set();
 window.config={
-  dqeEndpoint:'',pageMetadataBaseUrl:'/fixture-assets',authToken:'fixture',
+  dqeEndpoint:'',pageMetadataBaseUrl:'/fixture-assets',cftk:'initial-cftk',
   operatorId:'test-user',workspaceId:'test-workspace'
 };
 let approved;
@@ -252,33 +252,39 @@ async function installAssetRouteMocks(
     fixtureRequests.push(route.request().url());
     await route.fulfill({ status: 404 });
   });
-  await page.route('**/fixture-assets/user-page-metadata**', async (route): Promise<void> => {
-    const req = route.request();
-    state.tokens.push(req.headers()['x-auth-token']);
-    if (req.url().endsWith('/history')) {
-      await route.fulfill({ json: { retCode: 'CBC.0000', history_list: [] } });
-      return;
-    }
-    if (req.method() === 'PUT') {
-      const body = req.postDataJSON() as {
-        page_metadata_definition: AssetMockState['doc'];
-        is_draft: boolean;
-      };
-      state.doc = body.page_metadata_definition;
-      state.isDraft = body.is_draft;
-      state.revision++;
-      state.writes++;
-      if (state.delayWrite) {
-        await new Promise<void>((resolveWrite): void => {
-          state.releaseWrite = resolveWrite;
-        });
+  await page.route(
+    /\/fixture-assets\/(?:user-page-metadata|query-page-metadata-for-edit)/,
+    async (route): Promise<void> => {
+      const req = route.request();
+      state.tokens.push(req.headers().cftk);
+      if (req.url().endsWith('/history')) {
+        await route.fulfill({ json: { retCode: 'CBC.0000', history_list: [] } });
+        return;
       }
-    }
-    const payload = req.url().includes('?')
-      ? { retCode: 'CBC.0000', total: 1, page_metadata_list: [formatReceipt(state)] }
-      : formatReceipt(state);
-    await route.fulfill({ json: payload }).catch((): void => {});
-  });
+      if (req.method() === 'PUT') {
+        const body = req.postDataJSON() as {
+          page_metadata_definition: AssetMockState['doc'];
+          is_draft: boolean;
+        };
+        state.doc = body.page_metadata_definition;
+        state.isDraft = body.is_draft;
+        state.revision++;
+        state.writes++;
+        if (state.delayWrite) {
+          await new Promise<void>((resolveWrite): void => {
+            state.releaseWrite = resolveWrite;
+          });
+        }
+      }
+      const isList =
+        req.url().includes('user-page-metadata?') &&
+        !req.url().includes('query-page-metadata-for-edit');
+      const payload = isList
+        ? { retCode: 'CBC.0000', total: 1, page_metadata_list: [formatReceipt(state)] }
+        : formatReceipt(state);
+      await route.fulfill({ json: payload }).catch((): void => {});
+    },
+  );
 }
 
 async function verifyHistoryApplyPageModalAndTokenRotation(
@@ -342,10 +348,7 @@ async function verifyHistoryApplyPageModalAndTokenRotation(
   ).toBe(1);
   await page.evaluate((): void => {
     const api = window as unknown as HostApi;
-    api.config = { ...api.config, authToken: 'rotated' };
-    for (const fn of api.subscribers) {
-      fn();
-    }
+    api.config = { ...api.config, cftk: 'rotated' };
   });
 
   await page.getByRole('link', { name: '页面管理', exact: true }).click();
@@ -402,22 +405,6 @@ async function verifyLeaveGuardAndIdentityInvalidation(
 
   await page.evaluate((): Promise<boolean> => (window as unknown as HostApi).go('/metrics/manage'));
   await expect(page.getByRole('link', { name: /asset-test/ })).toBeVisible();
-  await page.evaluate((): void => {
-    const api = window as unknown as HostApi;
-    api.config = { ...api.config, operatorId: 'other-user' };
-    for (const fn of Array.from(api.subscribers)) {
-      fn();
-    }
-  });
-  await expect(page.getByRole('alert')).toContainText('身份或服务目标已变化');
-  expect(
-    await page.evaluate(
-      (): number =>
-        (window as unknown as HostApi).events.filter(
-          (e): boolean => e.code === 'session-invalidated',
-        ).length,
-    ),
-  ).toBe(1);
 
   await page.evaluate((): Promise<boolean> => (window as unknown as HostApi).go('/metrics-other'));
   await expect(page.locator('[data-testid="platform-app"]')).toHaveCount(0);
@@ -461,20 +448,12 @@ async function verifyCrossPrefixBackAndDurableLogoutRecovery(
   await expect(inspector).toBeVisible();
   await expect(page.getByText('草稿已保存。')).toBeVisible();
 
-  // Keep write #4 in-flight when config drops to null so durable unconfirmed recovery is deterministic.
+  // Keep write #4 in-flight across a full reload so durable unconfirmed recovery is deterministic.
   state.delayWrite = true;
   await inspector.getByLabel('组件标题').fill('发送后退出');
   await inspector.getByLabel('组件标题').press('Tab');
   await page.getByRole('button', { name: '保存草稿', exact: true }).click();
   await expect.poll((): number => state.writes).toBe(4);
-  await page.evaluate((): void => {
-    const api = window as unknown as HostApi;
-    api.config = null;
-    for (const fn of Array.from(api.subscribers)) {
-      fn();
-    }
-  });
-  await expect(page.getByRole('alert')).toContainText('身份或服务目标已变化');
 
   await page.goto(`${origin}/metrics/?page=asset-test&resource=metadata-1`);
   await expect(page.getByTestId('workbench')).toBeVisible();
@@ -484,14 +463,13 @@ async function verifyCrossPrefixBackAndDurableLogoutRecovery(
   expect(state.writes).toBe(4);
   flushDelayedWrite(state);
 
-  await page.evaluate((): void => {
-    const api = window as unknown as HostApi;
-    api.config = null;
-    for (const fn of Array.from(api.subscribers)) {
-      fn();
-    }
-  });
-  await page.evaluate((): Promise<boolean> => (window as unknown as HostApi).go('/outside'));
+  const leavingAfterRecovery = page.evaluate(
+    (): Promise<boolean> => (window as unknown as HostApi).go('/outside'),
+  );
+  const leaveAfterRecoveryDialog = page.getByRole('dialog', { name: '离开当前页面' });
+  await expect(leaveAfterRecoveryDialog).toBeVisible();
+  await leaveAfterRecoveryDialog.getByRole('button', { name: '放弃修改并离开' }).click();
+  expect(await leavingAfterRecovery).toBe(true);
   await expect(page.locator('[data-testid="platform-app"]')).toHaveCount(0);
 
   const failureCleanup = await page.evaluate(

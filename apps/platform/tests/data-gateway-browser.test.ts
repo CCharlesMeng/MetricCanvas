@@ -95,7 +95,8 @@ describe('平台浏览器直连 DQE', (): void => {
     await createInjectedDqeGateway(async (): Promise<Response> => response()).fetchData(query);
     expect(sink).not.toHaveBeenCalled();
   });
-  it('查询与候选值走同一个注入端点，带上三个身份头并归一化结果', async (): Promise<void> => {
+  it('查询与候选值走同一个注入端点，携带 credentials include 与可选 cftk 并归一化结果', async (): Promise<void> => {
+    installRuntimeConfig({ ...config, cftk: 'live-cftk-1' });
     const requests: Array<{ input: string; init?: RequestInit }> = [];
     const gateway = createInjectedDqeGateway(async (input, init): Promise<Response> => {
       requests.push({ input: String(input), init });
@@ -113,10 +114,12 @@ describe('平台浏览器直连 DQE', (): void => {
     for (const request of requests) {
       expect(request.input).toBe(config.dqeEndpoint);
       expect(request.init?.method).toBe('POST');
+      expect(request.init?.credentials).toBe('include');
       const headers = new Headers(request.init?.headers);
-      expect(headers.get('X-Auth-Token')).toBe(config.authToken);
-      expect(headers.get('X-Operator-Id')).toBe(config.operatorId);
-      expect(headers.get('X-Workspace-Id')).toBe(config.workspaceId);
+      expect(headers.get('cftk')).toBe('live-cftk-1');
+      expect(headers.has('X-Auth-Token')).toBe(false);
+      expect(headers.has('X-Operator-Id')).toBe(false);
+      expect(headers.has('X-Workspace-Id')).toBe(false);
     }
     expect(JSON.parse(String(requests[0]?.init?.body))).toEqual(query.body);
     expect(JSON.parse(String(requests[1]?.init?.body))).toEqual({
@@ -124,20 +127,16 @@ describe('平台浏览器直连 DQE', (): void => {
     });
   });
 
-  it('相对地址改成跨源地址并更换身份后，两种请求均使用新配置', async (): Promise<void> => {
+  it('相对地址改成跨源地址并更新 cftk 后，两种请求均使用新配置', async (): Promise<void> => {
     const requests: Array<{
       url: string;
-      token: string | null;
-      actor: string | null;
-      workspace: string | null;
+      cftk: string | null;
     }> = [];
     const gateway = createInjectedDqeGateway(async (input, init): Promise<Response> => {
       const headers = new Headers(init?.headers);
       requests.push({
         url: String(input),
-        token: headers.get('X-Auth-Token'),
-        actor: headers.get('X-Operator-Id'),
-        workspace: headers.get('X-Workspace-Id'),
+        cftk: headers.get('cftk'),
       });
       return response();
     });
@@ -145,32 +144,26 @@ describe('平台浏览器直连 DQE', (): void => {
     installRuntimeConfig({
       ...config,
       dqeEndpoint: 'https://dqe.example/execute',
-      authToken: 'user-token-2',
-      operatorId: 'operator-2',
-      workspaceId: 'workspace-2',
+      cftk: 'cftk-2',
     });
     await gateway.fetchData(query);
     await gateway.fetchDimensionValues('客户级别');
     expect(requests[0]).toEqual({
       url: config.dqeEndpoint,
-      token: config.authToken,
-      actor: config.operatorId,
-      workspace: config.workspaceId,
+      cftk: null,
     });
     expect(requests.slice(1)).toEqual(
       Array(2).fill({
         url: 'https://dqe.example/execute',
-        token: 'user-token-2',
-        actor: 'operator-2',
-        workspace: 'workspace-2',
+        cftk: 'cftk-2',
       }),
     );
   });
 
   it.each(['absent', 'incomplete'] as const)(
-    '%s 配置不阻止创建网关，但取数明确报告配置缺失',
+    '%s 配置不阻止创建网关，但缺 dqeEndpoint 时取数明确报告配置缺失',
     async (kind): Promise<void> => {
-      installRuntimeConfig(kind === 'absent' ? null : { ...config, authToken: ' ' });
+      installRuntimeConfig(kind === 'absent' ? null : { ...config, dqeEndpoint: ' ' });
       const fetchImpl = vi.fn<typeof fetch>();
       const gateway = createInjectedDqeGateway(fetchImpl);
       for (const pending of [gateway.fetchData(query), gateway.fetchDimensionValues('客户级别')]) {

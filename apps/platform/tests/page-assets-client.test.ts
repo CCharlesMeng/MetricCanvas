@@ -154,8 +154,9 @@ describe('静态平台页面资产客户端', (): void => {
     ]);
     for (const { init } of calls) {
       const headers = new Headers(init?.headers);
-      expect(headers.get('X-Auth-Token')).toBe('token-1');
-      expect(headers.get('X-Operator-Id')).toBe('operator-1');
+      expect(headers.get('accept')).toBe('application/json');
+      expect(headers.has('X-Auth-Token')).toBe(false);
+      expect(headers.has('X-Operator-Id')).toBe(false);
       expect(headers.has('X-Workspace-Id')).toBe(false);
     }
   });
@@ -202,7 +203,7 @@ describe('静态平台页面资产客户端', (): void => {
     });
   });
 
-  it('每次请求现读基址与身份，不保留 Node 同源回退', async (): Promise<void> => {
+  it('每次请求现读基址与 cftk，不发送旧身份头且不保留 Node 同源回退', async (): Promise<void> => {
     installRuntimeConfig(config);
     const calls: Array<{ url: string; headers: Headers }> = [];
     const client = createPageAssetsClient({
@@ -215,15 +216,15 @@ describe('静态平台页面资产客户端', (): void => {
     installRuntimeConfig({
       ...config,
       pageMetadataBaseUrl: '/new-assets/user-page-metadata',
-      authToken: 'token-2',
-      operatorId: 'operator-2',
+      cftk: 'cftk-live-2',
     });
     await client.listPages();
     expect(calls[1]?.url).toBe(
       '/new-assets/user-page-metadata?pageNo=1&pageSize=1000&needDefinition=false',
     );
-    expect(calls[1]?.headers.get('X-Auth-Token')).toBe('token-2');
-    expect(calls[1]?.headers.get('X-Operator-Id')).toBe('operator-2');
+    expect(calls[1]?.headers.get('cftk')).toBe('cftk-live-2');
+    expect(calls[1]?.headers.has('X-Auth-Token')).toBe(false);
+    expect(calls[1]?.headers.has('X-Operator-Id')).toBe(false);
   });
 
   it('未注入完整配置时在发网前失败', async (): Promise<void> => {
@@ -254,24 +255,41 @@ describe('静态平台页面资产客户端', (): void => {
     });
   });
 
-  it('HTTP 401 报告需要登录，CommonRsp 业务失败保留返回码', async (): Promise<void> => {
+  it('HTTP 401 与鉴权失败码触发 requestLogin，CommonRsp 业务失败保留返回码', async (): Promise<void> => {
     installRuntimeConfig(config);
+    const requestLogin = vi.fn();
     const unauthorized = createPageAssetsClient({
       fetchImpl: vi
         .fn<typeof fetch>()
         .mockResolvedValue(new Response('unauthorized', { status: 401 })),
+      requestLogin,
     });
     await expect(unauthorized.listPages()).rejects.toMatchObject({
       code: 'DQE_AUTH_REQUIRED',
       message: expect.stringContaining('需要登录'),
     });
+    expect(requestLogin).toHaveBeenCalledTimes(1);
+
+    const authCodeFailed = createPageAssetsClient({
+      fetchImpl: vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(Response.json({ retCode: 'UNAUTHENTICATED', retDesc: '登录已过期' })),
+      requestLogin,
+    });
+    await expect(authCodeFailed.listPages()).rejects.toMatchObject({
+      code: 'UNAUTHENTICATED',
+      message: '登录已过期',
+    });
+    expect(requestLogin).toHaveBeenCalledTimes(2);
 
     const failed = createPageAssetsClient({
       fetchImpl: vi
         .fn<typeof fetch>()
         .mockResolvedValue(Response.json({ retCode: 'E42', retDesc: '服务拒绝' })),
+      requestLogin,
     });
     await expect(failed.listPages()).rejects.toMatchObject({ code: 'E42', message: '服务拒绝' });
+    expect(requestLogin).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -572,6 +590,39 @@ describe('页面资产读取与写入回执', (): void => {
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
+  it('read 使用 query-page-metadata-for-edit 且正确剥离尾部 /user-page-metadata，list 透传 layout 参数', async (): Promise<void> => {
+    const urls: string[] = [];
+    const fetchImpl = vi.fn<typeof fetch>(async (input): Promise<Response> => {
+      const target = String(input);
+      urls.push(target);
+      if (target.includes('query-page-metadata-for-edit')) {
+        return Response.json(record);
+      }
+      return Response.json({ retCode: 'CBC.0000', page_metadata_list: [record], total: 1 });
+    });
+    const service = createPageAssetsClient({
+      fetchImpl,
+      readConfig: (): typeof config => config,
+    });
+    await service.list({ page: 1, pageSize: 20, state: 'draft', layout: 'dashboard' });
+    await service.read(asset);
+
+    const suffixedService = createPageAssetsClient({
+      fetchImpl,
+      readConfig: (): typeof config => ({
+        ...config,
+        pageMetadataBaseUrl: 'https://pages.example/v1/user-page-metadata/',
+      }),
+    });
+    await suffixedService.read(asset);
+
+    expect(urls).toEqual([
+      `${config.pageMetadataBaseUrl}user-page-metadata?pageNo=1&pageSize=20&needDefinition=false&isDraft=true&layout=dashboard`,
+      `${config.pageMetadataBaseUrl}query-page-metadata-for-edit?page_metadata_id=metadata-1`,
+      'https://pages.example/v1/query-page-metadata-for-edit?page_metadata_id=metadata-1',
+    ]);
+  });
+
   describe('工作台资产端口', (): void => {
     afterEach((): void => {
       vi.restoreAllMocks();
@@ -608,7 +659,7 @@ describe('页面资产读取与写入回执', (): void => {
       },
     );
 
-    it('不能核实本地记录或读记录期间身份变化时不投递', async (): Promise<void> => {
+    it('配置缺失或不能核实本地记录时不投递', async (): Promise<void> => {
       const { pageAssets, readConfig, fetchImpl, read } = start();
       readConfig.mockReturnValueOnce(null);
       expect(await pageAssets.save(existing)).toMatchObject({
@@ -621,13 +672,6 @@ describe('页面资产读取与写入回执', (): void => {
         status: 'rejected',
         code: 'STORAGE_UNAVAILABLE',
       });
-      for (const change of [{ workspaceId: 'other' }, { operatorId: 'other' }]) {
-        readConfig.mockReturnValueOnce(config).mockReturnValueOnce({ ...config, ...change });
-        expect(await pageAssets.save(existing)).toMatchObject({
-          status: 'rejected',
-          code: 'IDENTITY_CHANGED',
-        });
-      }
       expect(fetchImpl).not.toHaveBeenCalled();
     });
 

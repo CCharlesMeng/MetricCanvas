@@ -242,7 +242,7 @@ describe('workbench-notices product rules', (): void => {
     expect(unsavedEdit[0].secondaryAction).toMatchObject({ label: '知道了', kind: 'dismiss-edit' });
   });
 
-  it('defers identity error until explicit save when sync attach degraded silently', async (): Promise<void> => {
+  it('allows preview and save without identity pre-check when only pageMetadataBaseUrl drives config', async (): Promise<void> => {
     const doc = {
       schemaVersion: '6.5',
       layout: 'report',
@@ -275,37 +275,16 @@ describe('workbench-notices product rules', (): void => {
       capabilities: confirmedPageAssetCapabilities,
       getLatest: vi.fn(async (): Promise<PageRevision> => revision),
       getRevision: vi.fn(async (): Promise<PageRevision> => revision),
-      saveRevision: vi.fn(async (): Promise<PageRevision> => revision),
+      saveRevision: vi.fn(async (): Promise<never> => {
+        throw new DqeGatewayError('DQE_CONFIG_ERROR', '集成应用未注入运行配置');
+      }),
     };
     const coordinator = createAuthoringCoordinator({
       port,
       manualSave: true,
       identity: (): { actorId: string; workspaceId: string } => ({ actorId: '', workspaceId: '' }),
     });
-    coordinator.enableAutoSync({
-      storage: {
-        async read(): Promise<null> {
-          return null;
-        },
-        async write(): Promise<number> {
-          return 1;
-        },
-      },
-      port: {
-        stableSave: false,
-        async save(): Promise<never> {
-          throw Error('unused');
-        },
-        async lookup(): Promise<never> {
-          throw Error('unused');
-        },
-        async verifySaved(): Promise<false> {
-          return false;
-        },
-      },
-    });
     coordinator.applyPreview(doc);
-    await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 10));
 
     // Before clicking save: no noisy banner is projected.
     expect(
@@ -317,9 +296,9 @@ describe('workbench-notices product rules', (): void => {
       }),
     ).toEqual([]);
 
-    // Clicking save surfaces a clear CONFIG_UNAVAILABLE rejection (not a fake 401) with a refresh action.
+    // Clicking save hits the port directly and surfaces pageMetadataBaseUrl config guidance when missing.
     const outcome = await coordinator.save();
-    expect(outcome).toMatchObject({ status: 'rejected', code: 'CONFIG_UNAVAILABLE' });
+    expect(outcome).toMatchObject({ status: 'rejected', code: 'DQE_CONFIG_ERROR' });
     const afterSave = buildWorkbenchNotices({
       authoring: coordinator.snapshot(),
       saveNotice: '',
@@ -327,31 +306,12 @@ describe('workbench-notices product rules', (): void => {
       editError: '',
     });
     expect(afterSave).toHaveLength(1);
+    expect(afterSave[0].message).toContain('pageMetadataBaseUrl');
     expect(afterSave[0].message).toContain('readConfig');
+    expect(afterSave[0].message).not.toContain('authToken');
     expect(afterSave[0].message).not.toContain('401');
-    expect(afterSave[0].message).not.toContain('登录状态已失效');
     expect(afterSave[0].action).toMatchObject({ label: '刷新页面', kind: 'refresh-window' });
     coordinator.dispose();
-
-    // When the session itself was invalidated, save reports IDENTITY_CHANGED without fabricating 401.
-    const invalidatedCoordinator = createAuthoringCoordinator({
-      port,
-      manualSave: true,
-      identity: (): { actorId: string; workspaceId: string } => ({ actorId: '', workspaceId: '' }),
-      isSessionActive: (): boolean => false,
-    });
-    invalidatedCoordinator.applyPreview(doc);
-    const invalidatedOutcome = await invalidatedCoordinator.save();
-    expect(invalidatedOutcome).toMatchObject({ status: 'rejected', code: 'IDENTITY_CHANGED' });
-    const invalidatedNotices = buildWorkbenchNotices({
-      authoring: invalidatedCoordinator.snapshot(),
-      saveNotice: '',
-      saveError: '',
-      editError: '',
-    });
-    expect(invalidatedNotices[0].message).toContain('已变更');
-    expect(invalidatedNotices[0].message).not.toContain('401');
-    invalidatedCoordinator.dispose();
   });
 
   it('never misclassifies HTTP 500 or incidental 401 digits as login failure, and provides reload action on load errors', async (): Promise<void> => {

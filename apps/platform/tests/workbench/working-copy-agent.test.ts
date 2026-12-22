@@ -290,13 +290,13 @@ it('waits for title confirmation before freezing or sending the page', async ():
   f.coordinator.dispose();
 });
 
-it('rejects a receipt after identity changes and preserves the original page', async (): Promise<void> => {
+it('stops applying a receipt after dispose and preserves the original page', async (): Promise<void> => {
   const f = fixture();
   await f.coordinator.load('p');
   const port: DialogueAgentPort = {
     openSession: vi.fn(),
     send: async (request): Promise<{ requestId: string; status: 'completed' }> => {
-      f.identity.actorId = 'another-user';
+      f.coordinator.dispose();
       return { requestId: request.requestId, status: 'completed' };
     },
   };
@@ -309,7 +309,6 @@ it('rejects a receipt after identity changes and preserves the original page', a
   });
   await agent.start('调整');
   expect(agent.snapshot().phase).toBe('failed');
-  expect(agent.snapshot().message).toContain('身份');
   expect(JSON.stringify(f.coordinator.snapshot().draft)).toContain('服务端旧标题');
   agent.dispose();
   f.coordinator.dispose();

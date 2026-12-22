@@ -581,11 +581,11 @@
     },
     {
       "file": "page/conformance/invalid/dimension-filter-url-opt-out-true.json",
-      "sha256": "073ea0bd04d948b2db0048523a066bf02b1dcfccea9142ab93bf4be746f9bdf6"
+      "sha256": "8656a917659ac98eaebd8c56354057c16617fa4158292c665216b5801473b4af"
     },
     {
       "file": "page/conformance/invalid/dimension-filter-url-opt-out-version.json",
-      "sha256": "dca2ce98bf603408cdb407f5821e43812070fe77505e6b2d4a908fe323c3ee19"
+      "sha256": "4f433d30e92e387f72b7a1ab20e9cd9c5db880ea14b43d09383d954ef1915bb4"
     },
     {
       "file": "page/conformance/invalid/dimension-measure-legacy.json",
@@ -2637,7 +2637,7 @@
     },
     {
       "file": "page/conformance/valid/business-result-metrics.json",
-      "sha256": "4a2f2743398c53c2595ec8976eb2ccc5532326d438324dc1229589cb7e5b5158"
+      "sha256": "fdc21b17a6099bb052a3381383a66a22f308c8bd017736c6f220627f138e4c92"
     },
     {
       "file": "page/conformance/valid/calendar-window-page.json",
@@ -3897,7 +3897,7 @@
     },
     {
       "file": "page/reference/data-sources.md",
-      "sha256": "aba9eb1a35b93eb52f28ca44a8b5b9801cd978e7ddaafdf8564fd2a5c1b7fe5a"
+      "sha256": "336f8e77225fd6bc6690d80a0a9316dba0306ce3c654c17bd29a81f226aa85e3"
     },
     {
       "file": "page/reference/errors/actual-after-captured-month.json",
@@ -4449,7 +4449,7 @@
     },
     {
       "file": "page/reference/errors/dimension-filter-url-opt-out-version.json",
-      "sha256": "741e160b666898d831990e4b7f7bfe17ddba0d75ec405e54e2d4f518755961dc"
+      "sha256": "6a8ee87582697e2cc84361bfef1ba92894067f3f40404c3734b5285144ebd062"
     },
     {
       "file": "page/reference/errors/dimension-measure-legacy.json",
@@ -6481,7 +6481,7 @@
     },
     {
       "file": "page/reference/examples/business-result-metrics.json",
-      "sha256": "4a2f2743398c53c2595ec8976eb2ccc5532326d438324dc1229589cb7e5b5158"
+      "sha256": "fdc21b17a6099bb052a3381383a66a22f308c8bd017736c6f220627f138e4c92"
     },
     {
       "file": "page/reference/examples/calendar-window-page.json",

@@ -69,15 +69,8 @@ class AuthoringLanguageController {
     }
   }
 
-  private identityMatches(context: LanguageContext): boolean {
-    const identity = this.options.identity();
-    return context.actorId === identity.actorId && context.workspaceId === identity.workspaceId;
-  }
-
   private isCurrent(turn: ActiveLanguageTurn): boolean {
-    return (
-      !this.disposed && this.active === turn && turn.lease.current() && this.identityMatches(turn.context)
-    );
+    return !this.disposed && this.active === turn && turn.lease.current();
   }
 
   private finish(turn: ActiveLanguageTurn): void {
@@ -110,7 +103,7 @@ class AuthoringLanguageController {
     signal: AbortSignal,
   ): Promise<SavedDraft> {
     if (!this.isCurrent(turn) || turn.context.binding.access === 'read') {
-      throw Error('语言操作身份、权限或工作范围已变化。');
+      throw Error('语言操作权限或工作范围已变化。');
     }
     const result = await this.options.port.read(draftId, signal);
     return this.validateDeliveryForTurn(turn, draftId, result, signal);
@@ -241,7 +234,6 @@ class AuthoringLanguageController {
     return listenForSavedDrafts({
       target: this.options.target,
       captureScope: this.options.coordinator.scope,
-      captureIdentity: (): string => JSON.stringify(this.options.identity()),
       read: (draftId, signal): Promise<SavedDraft> => this.trustedRead(turn, draftId, signal),
       onpage: (draft): boolean => {
         if (
@@ -315,14 +307,6 @@ class AuthoringLanguageController {
   }
 
   snapshot(): LanguageSnapshot {
-    if (this.active && !this.identityMatches(this.active.context)) {
-      return {
-        phase: 'unknown',
-        message: '身份已变化，请重新打开页面。',
-        operations: [],
-        recovery: null,
-      };
-    }
     return structuredClone(this.state);
   }
 
@@ -426,7 +410,7 @@ class AuthoringLanguageController {
     if (!this.isCurrent(turn)) {
       this.emit({
         phase: 'unknown',
-        message: '身份或工作范围已变化，请重新打开页面。',
+        message: '工作范围已变化，请重新打开页面。',
         operations: [],
         recovery: null,
       });

@@ -192,7 +192,7 @@ describe('Java YAML assets boundary', (): void => {
         const url = String(input);
         calls.push(url);
         return Response.json(
-          url.includes('?')
+          url.includes('/user-page-metadata?')
             ? {
                 retCode: 'CBC.0000',
                 total: 2,
@@ -209,7 +209,7 @@ describe('Java YAML assets boundary', (): void => {
     ).toEqual(['resource/1', 'resource/2']);
     expect(calls[0]).toContain('isDraft=true');
     expect((await api.read(asset)).resourceId).toBe(asset.resourceId);
-    expect(calls[1]).toContain('resource%2F1');
+    expect(calls[1]).toContain('/query-page-metadata-for-edit?page_metadata_id=resource%2F1');
     await expect(api.resolve(document.id)).rejects.toMatchObject({ code: 'AMBIGUOUS_RESOURCE' });
   });
   it('maps publish, history, targeted restore and DELETE 204', async (): Promise<void> => {
@@ -519,25 +519,24 @@ it('keeps uncertain management operations stopped across a new controller', asyn
   expect(remove).toHaveBeenCalledTimes(1);
 });
 
-it('does not send management requests when identity changes during durable claim', async (): Promise<void> => {
+it('executes management requests without frontend identity pre-check when pageMetadataBaseUrl is present', async (): Promise<void> => {
   const { createAssetManagement } = await import('../src/lib/page-assets/management');
-  installRuntimeConfig(config);
+  installRuntimeConfig({ pageMetadataBaseUrl: config.pageMetadataBaseUrl, dqeEndpoint: '' });
   let version = 0;
   const records = {
     read: async (): Promise<null> => null,
-    write: async (): Promise<number> => {
-      installRuntimeConfig({ ...config, operatorId: 'another-user' });
-      return ++version;
-    },
+    write: async (): Promise<number> => ++version,
   };
-  const api = createPageAssetsClient({ fetchImpl: vi.fn() });
+  const api = createPageAssetsClient({
+    fetchImpl: async (): Promise<Response> => new Response(null, { status: 204 }),
+  });
   const remove = vi.spyOn(api, 'remove');
   const result = await createAssetManagement(api, records, {
     read: async (): Promise<null> => null,
     write: async (): Promise<number> => 1,
   }).remove(asset);
-  expect(result).toMatchObject({ status: 'rejected', code: 'IDENTITY_CHANGED' });
-  expect(remove).not.toHaveBeenCalled();
+  expect(result).toMatchObject({ status: 'confirmed' });
+  expect(remove).toHaveBeenCalledTimes(1);
 });
 
 it('keeps Java wire fields inside the adapter', async (): Promise<void> => {

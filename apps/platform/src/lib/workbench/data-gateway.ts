@@ -6,6 +6,7 @@ import { createDqeDevDetail } from './dev-detail';
 export function createWorkbenchDqeGateway(
   fetchImpl: typeof fetch = fetch,
   source?: import('@metriccanvas/application-runtime').RuntimeConfigSource,
+  options?: import('@metriccanvas/application-runtime').InjectedDqeGatewayOptions,
 ): ReturnType<typeof createInjectedDqeGateway> {
   const devDetail =
     import.meta.env.DEV && import.meta.env.VITE_DQE_DEV_DETAIL === '1'
@@ -16,5 +17,5 @@ export function createWorkbenchDqeGateway(
             emitPlatformDiagnostic('debug', '[MetricCanvas DQE dev detail]', record),
         })
       : undefined;
-  return createInjectedDqeGateway(fetchImpl, devDetail, source);
+  return createInjectedDqeGateway(fetchImpl, devDetail, source, options);
 }

@@ -258,10 +258,9 @@ it('restoring an exact old revision saves a new operation against current base a
   await settle();
   // explicit restore is an action even for equal content
   expect(f.port.save).toHaveBeenCalledTimes(2);
-  actorId = 'bob';
+  coordinator.dispose();
   await expect(coordinator.listHistory()).rejects.toThrow();
   await expect(coordinator.restoreRevision(oldRef)).rejects.toThrow();
-  coordinator.dispose();
 });
 it('history rejects unavailable capabilities, wrong resources, changed snapshots and duplicate entries', async (): Promise<void> => {
   const f = setup();
@@ -387,9 +386,8 @@ it('restore waits for unknown save resolution and rejects a mismatched exact rev
   expect(port.getRevision).not.toHaveBeenCalled();
   coordinator.dispose();
 });
-it('identity changes during a paginated history read discard the returned page', async (): Promise<void> => {
+it('disposing during a paginated history read discards the returned page', async (): Promise<void> => {
   const f = setup();
-  let actorId = 'alice';
   let resolve!: (value: Awaited<ReturnType<NonNullable<AuthoringPort['listRevisions']>>>) => void;
   const port: AuthoringPort = {
     capabilities: { ...confirmedPageAssetCapabilities, history: true },
@@ -405,15 +403,14 @@ it('identity changes during a paginated history read discard the returned page',
   };
   const coordinator = createAuthoringCoordinator({
     port,
-    identity: (): { actorId: string; workspaceId: string } => ({ actorId, workspaceId: 'w' }),
+    identity: (): { actorId: string; workspaceId: string } => ({ actorId: 'alice', workspaceId: 'w' }),
   });
   coordinator.enableAutoSync({ storage: f.storage, port: f.port });
   await coordinator.load('p');
   const reading = coordinator.listHistory();
-  actorId = 'bob';
+  coordinator.dispose();
   resolve({ snapshot: ref, revisions: [{ ref }], nextCursor: null });
   await expect(reading).rejects.toThrow(/范围已变化/);
-  coordinator.dispose();
 });
 
 it('undo of a chart type switch restores the exact hidden option tree', async (): Promise<void> => {
@@ -733,9 +730,8 @@ it('拒绝资源标识缺失的标题回执时，不写工作副本也不清除�
   coordinator.dispose();
 });
 
-it('coordinator.redo enforces lease/identity gates and restoreRevision clears undo/redo history', async (): Promise<void> => {
+it('coordinator.redo enforces lease gates and restoreRevision clears undo/redo history', async (): Promise<void> => {
   const f = setup();
-  let actorId = 'alice';
   const old = normalizePageDocument(draft('historical').pageDocument);
   if (!old.ok) {
     throw Error('fixture');
@@ -761,7 +757,7 @@ it('coordinator.redo enforces lease/identity gates and restoreRevision clears un
   const coordinator = createAuthoringCoordinator({
     manualSave: true,
     port,
-    identity: (): { actorId: string; workspaceId: string } => ({ actorId, workspaceId: 'w' }),
+    identity: (): { actorId: string; workspaceId: string } => ({ actorId: 'alice', workspaceId: 'w' }),
   });
   const initialRecord: DurableAuthoringState = {
     ...f.stored().value,
@@ -787,10 +783,6 @@ it('coordinator.redo enforces lease/identity gates and restoreRevision clears un
   const lease = coordinator.beginLanguage(undefined, true);
   await expect(coordinator.redo()).rejects.toThrow(/不能重做/);
   lease.release();
-
-  actorId = 'bob';
-  await expect(coordinator.redo()).rejects.toThrow(/不能重做/);
-  actorId = 'alice';
 
   await coordinator.redo();
   expect(titleOf(coordinator.snapshot().draft)).toBe('second');

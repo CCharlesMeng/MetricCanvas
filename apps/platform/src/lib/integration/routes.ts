@@ -291,3 +291,62 @@ export function samePlatformRoute(left: URL, right: URL, base: string): boolean 
     platformRouteKey(resolvePlatformRoute(right, base).route)
   );
 }
+
+export type CreatePlatformRoute = Extract<PlatformRoute, { kind: 'create' }>;
+
+export function isBarePageRoute(
+  current: CreatePlatformRoute,
+): current is CreatePlatformRoute & { pageId: string } {
+  if (!current.pageId || current.resourceId) {
+    return false;
+  }
+  return !current.taskId && !current.sessionId;
+}
+
+function isBoundBarePageTask(
+  currentRoute: CreatePlatformRoute & { pageId: string },
+  currentTaskUrl: string,
+  origin: string,
+  base: string,
+  requireSessionId?: boolean,
+): boolean {
+  const taskRoute = resolvePlatformRoute(new URL(currentTaskUrl, origin), base).route;
+  if (taskRoute.kind !== 'create' || taskRoute.pageId !== currentRoute.pageId) {
+    return false;
+  }
+  return !requireSessionId || Boolean(taskRoute.sessionId);
+}
+
+export function isBoundCurrentTask(input: {
+  currentRoute: CreatePlatformRoute;
+  currentUrl: URL;
+  base: string;
+  currentTaskKey: string | null;
+  tasks: ReadonlyArray<{ key: string; url: string }>;
+  requireSessionId?: boolean;
+}): boolean {
+  const { currentRoute, currentUrl, base, currentTaskKey, tasks, requireSessionId } = input;
+  if (!currentTaskKey || currentRoute.newTask) {
+    return false;
+  }
+  const currentTask = tasks.find((task): boolean => task.key === currentTaskKey);
+  if (!currentTask) {
+    return false;
+  }
+  if (isBarePageRoute(currentRoute)) {
+    return isBoundBarePageTask(
+      currentRoute,
+      currentTask.url,
+      currentUrl.origin,
+      base,
+      requireSessionId,
+    );
+  }
+  if (requireSessionId && !currentRoute.sessionId) {
+    return false;
+  }
+  const normalized = new URL(currentUrl.href);
+  normalized.searchParams.delete('info');
+  const canonical = resolvePlatformRoute(normalized, base).url;
+  return `${canonical.pathname}${canonical.search}` === currentTask.url;
+}

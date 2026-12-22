@@ -52,6 +52,7 @@ export interface AssetRef {
   pageId: string;
 }
 export type AssetState = 'draft' | 'published' | 'unknown';
+export type AssetLayout = 'report' | 'dashboard';
 export interface AssetSummary extends AssetRef {
   pageUrl?: string | null;
   revisionId: string;
@@ -85,7 +86,7 @@ export interface SaveAsset {
 }
 export interface PageAssets {
   list: (
-    input: { state?: 'draft' | 'published'; page: number; pageSize: number },
+    input: { state?: 'draft' | 'published'; layout?: AssetLayout; page: number; pageSize: number },
     signal?: AbortSignal,
   ) => Promise<{ items: AssetSummary[]; total: number }>;
   read: (asset: AssetRef, signal?: AbortSignal) => Promise<PageRevision>;

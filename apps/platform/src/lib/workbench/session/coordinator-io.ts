@@ -1,7 +1,6 @@
 import { normalizePageDocument } from '@metriccanvas/page';
 import type { PageRevision } from '../../page-assets/contract';
 import { serializePlatformError } from '../../page-assets/error-guidance';
-import { MISSING_RUNTIME_CONFIG_MESSAGE } from '../../runtime-config';
 import { emitPlatformDiagnostic } from '../../platform-diagnostics';
 import { createCanvasAuthoringDraft, type CanvasAuthoringDraft } from '../editing/document-edit';
 import { validateHistoryPage, type RevisionHistoryPage } from './authoring-history';
@@ -10,7 +9,6 @@ import type { AuthoringStorage } from './authoring-storage';
 import { createAuthoringSync, type DurableAuthoringState, type StableSavePort } from './authoring-sync';
 import {
   assertLegacyWorkResolved,
-  assertSyncIdentity,
   type AuthoringCoordinatorOptions,
   type AuthoringSnapshot,
   buildLoadStorageScope,
@@ -23,6 +21,7 @@ import {
   type DraftRef,
   hasPendingLocalWork,
   type LocalWorkRecord,
+  normalizeStorageIdentity,
   type OperationContext,
   preferConfirmedRevision,
   refOf,
@@ -35,6 +34,11 @@ import {
 export interface SyncConfig {
   storage: AuthoringStorage<DurableAuthoringState>;
   port: StableSavePort;
+}
+
+export interface ResolvedSyncRecord {
+  stored: LocalWorkRecord | null;
+  restoredVersion?: number;
 }
 
 export interface CoordinatorIoHost {
@@ -64,7 +68,7 @@ export interface CoordinatorIoHost {
   disposeActiveSync: () => void;
   bindSyncInstance: (active: ReturnType<typeof createAuthoringSync>) => void;
   attachSync: (
-    prepared?: LocalWorkRecord | null,
+    prepared?: LocalWorkRecord | ResolvedSyncRecord | null,
     incoming?: boolean,
     receipt?: PageRevision,
     undoDraft?: CanvasAuthoringDraft,
@@ -81,26 +85,65 @@ export interface CoordinatorIoHost {
 interface SyncRecordInput {
   config: SyncConfig;
   storageScope: DurableAuthoringState['scope'];
-  prepared?: LocalWorkRecord | null;
+  prepared?: LocalWorkRecord | ResolvedSyncRecord | null;
   incoming: boolean;
   receipt?: PageRevision;
   undoDraft?: CanvasAuthoringDraft;
   expected: string;
 }
 
+function isResolvedSyncRecord(value: unknown): value is ResolvedSyncRecord {
+  return Boolean(value && typeof value === 'object' && 'stored' in value);
+}
+
+function rawRecordVersion(raw: unknown): number | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return undefined;
+  }
+  const version = (raw as { version?: unknown }).version;
+  return typeof version === 'number' && Number.isSafeInteger(version) && version >= 0
+    ? version
+    : undefined;
+}
+
+function validateOrSkipRecord(
+  raw: LocalWorkRecord | null,
+  storageScope: DurableAuthoringState['scope'],
+): ResolvedSyncRecord {
+  if (raw === null) {
+    return { stored: null };
+  }
+  try {
+    const stored = validateAuthoringRecord(raw, storageScope);
+    return { stored, restoredVersion: stored.version };
+  } catch (error) {
+    emitPlatformDiagnostic(
+      'warn',
+      '[MetricCanvas][workbench-sync] 本地创作记录已损坏或不兼容，已跳过恢复并沿用存储版本号：',
+      error,
+    );
+    return { stored: null, restoredVersion: rawRecordVersion(raw) };
+  }
+}
+
 async function resolveSyncRecord(
   host: CoordinatorIoHost,
   input: SyncRecordInput,
-): Promise<LocalWorkRecord | null | 'stale'> {
+): Promise<ResolvedSyncRecord | 'stale'> {
   const { config, storageScope, prepared, incoming, receipt, undoDraft, expected } = input;
-  const raw = prepared === undefined ? await config.storage.read(storageScope) : prepared;
+  const resolved = isResolvedSyncRecord(prepared)
+    ? prepared
+    : validateOrSkipRecord(
+        prepared === undefined ? await config.storage.read(storageScope) : prepared,
+        storageScope,
+      );
   const draft = host.state.draft;
   if (!host.currentScopeMatches(expected) || host.syncConfig !== config || !draft) {
     return 'stale';
   }
-  const stored = raw === null ? null : validateAuthoringRecord(raw, storageScope);
+  const { stored } = resolved;
   if (!incoming || !stored || stored.value.queue.length > 0) {
-    return stored;
+    return resolved;
   }
   const value = createIncomingSyncState({
     format: resolveDurableFormat(config.port.delivery, host.options.manualSave),
@@ -116,12 +159,12 @@ async function resolveSyncRecord(
   if (!host.currentScopeMatches(expected)) {
     return 'stale';
   }
-  return { version, value };
+  return { stored: { version, value }, restoredVersion: version };
 }
 
 export async function runCoordinatorAttachSync(
   host: CoordinatorIoHost,
-  prepared?: LocalWorkRecord | null,
+  prepared?: LocalWorkRecord | ResolvedSyncRecord | null,
   incoming = false,
   receipt?: PageRevision,
   undoDraft?: CanvasAuthoringDraft,
@@ -144,8 +187,7 @@ export async function runCoordinatorAttachSync(
   host.patchState({ loading: true, sync: null });
   host.emit();
   try {
-    assertSyncIdentity(identity);
-    const stored = await resolveSyncRecord(host, {
+    const resolved = await resolveSyncRecord(host, {
       config,
       storageScope,
       prepared,
@@ -154,12 +196,13 @@ export async function runCoordinatorAttachSync(
       undoDraft,
       expected,
     });
-    if (stored === 'stale' || host.syncConfig !== config) {
+    if (resolved === 'stale' || host.syncConfig !== config) {
       return;
     }
     if (!host.currentScopeMatches(expected) || !host.state.draft) {
       return;
     }
+    const { stored, restoredVersion } = resolved;
     if (stored) {
       host.patchState({
         draft: stored.value.draft,
@@ -183,7 +226,7 @@ export async function runCoordinatorAttachSync(
       ...config,
       manualSave: host.options.manualSave,
       identity: host.options.identity,
-      restoredVersion: stored?.version,
+      restoredVersion,
       online: host.online,
     });
     host.bindSyncInstance(active);
@@ -221,9 +264,6 @@ function refreshBlockedReason(
   if (!refresh) {
     return undefined;
   }
-  if (host.owner !== null && host.owner !== host.identityKey()) {
-    return '身份已变化，保留当前页面。';
-  }
   if (host.state.ref && host.state.ref.pageId !== pageId) {
     return '通知属于其他页面，保留当前页面。';
   }
@@ -250,12 +290,12 @@ function checkedLoadRecord(
   raw: LocalWorkRecord | null,
   storageScope: DurableAuthoringState['scope'],
   refresh: boolean,
-): LocalWorkRecord | null {
-  const stored = raw === null ? null : validateAuthoringRecord(raw, storageScope);
-  if (refresh && stored && hasPendingLocalWork(stored)) {
+): ResolvedSyncRecord {
+  const resolved = validateOrSkipRecord(raw, storageScope);
+  if (refresh && resolved.stored && hasPendingLocalWork(resolved.stored)) {
     throw new Error('本地仍有未同步修改，保留当前页面。');
   }
-  return stored;
+  return resolved;
 }
 
 function shouldRestoreLocal(
@@ -280,12 +320,9 @@ async function readStoredWorkForLoad(
     signal: AbortSignal;
     expected: string;
   },
-): Promise<LocalWorkRecord | null | 'stale'> {
+): Promise<ResolvedSyncRecord | 'stale'> {
   const { storage, pageId, resourceId, refreshCurrent, signal, expected } = input;
-  const identity = host.options.identity();
-  if (!identity.actorId || !identity.workspaceId) {
-    return null;
-  }
+  const identity = normalizeStorageIdentity(host.options.identity());
   const storageScope = buildLoadStorageScope({
     identity,
     targetScope: buildTargetScope(host.options.storageTarget, host.options.localTaskId),
@@ -325,7 +362,7 @@ async function executeLoadBody(
   if (outdatedLoad(host, signal, expected)) {
     return;
   }
-  let stored: LocalWorkRecord | null = null;
+  let resolved: ResolvedSyncRecord = { stored: null };
   if (host.syncConfig) {
     const loaded = await readStoredWorkForLoad(host, {
       storage: host.syncConfig.storage,
@@ -338,12 +375,16 @@ async function executeLoadBody(
     if (loaded === 'stale') {
       return;
     }
-    stored = loaded;
-    if (shouldRestoreLocal(host, stored, refreshCurrent, optionsForLoad.localOnly)) {
+    resolved = loaded;
+    if (shouldRestoreLocal(host, resolved.stored, refreshCurrent, optionsForLoad.localOnly)) {
       host.setOwnerToCurrentIdentity();
-      host.change(stored.value.draft);
-      host.patchState({ ref: stored.value.base, dirty: hasPendingLocalWork(stored), save: null });
-      await host.attachSync(stored);
+      host.change(resolved.stored.value.draft);
+      host.patchState({
+        ref: resolved.stored.value.base,
+        dirty: hasPendingLocalWork(resolved.stored),
+        save: null,
+      });
+      await host.attachSync(resolved);
       return;
     }
   }
@@ -354,14 +395,14 @@ async function executeLoadBody(
     return;
   }
   const revision = preferConfirmedRevision(
-    stored,
+    resolved.stored,
     await host.options.port.getLatest(pageId, signal, resourceId),
   );
   if (outdatedLoad(host, signal, expected)) {
     return;
   }
   host.adoptLoadedRevision(revision, pageId);
-  await host.attachSync(stored, true);
+  await host.attachSync(resolved, true);
   host.emit();
 }
 
@@ -419,7 +460,7 @@ export async function runCoordinatorListHistory(
   expectedSnapshot?: DraftRef,
   signal?: AbortSignal,
 ): Promise<RevisionHistoryPage> {
-  if (host.disposed || !host.state.ref || host.owner !== host.identityKey()) {
+  if (host.disposed || !host.state.ref) {
     throw Error('当前工作副本不能读取历史。');
   }
   if (!host.options.port.capabilities.history || !host.options.port.listRevisions) {
@@ -498,19 +539,6 @@ async function executeDirectSave(
   }
 }
 
-function missingSaveIdentityOutcome(
-  context: OperationContext,
-  isSessionActive?: () => boolean,
-): SaveOutcome {
-  const invalidated = isSessionActive?.() === false;
-  return {
-    status: 'rejected',
-    context,
-    code: invalidated ? 'IDENTITY_CHANGED' : 'CONFIG_UNAVAILABLE',
-    message: invalidated ? '身份或服务目标已变化，请重新打开页面后保存。' : MISSING_RUNTIME_CONFIG_MESSAGE,
-  };
-}
-
 export async function runCoordinatorSave(
   host: CoordinatorIoHost,
   preparationPermit?: symbol,
@@ -529,29 +557,12 @@ export async function runCoordinatorSave(
   if (host.saveBlockedByReceipt()) {
     return host.state.save;
   }
-  const identity = host.options.identity();
+  const identity = normalizeStorageIdentity(host.options.identity());
   const context: OperationContext = {
     ...identity,
     origin: { kind: 'manual' },
     operationId: host.options.operationId?.() ?? crypto.randomUUID(),
   };
-  if (!identity.actorId || !identity.workspaceId) {
-    const missingOutcome = missingSaveIdentityOutcome(context, host.options.isSessionActive);
-    host.patchState({ save: missingOutcome });
-    host.emit();
-    return missingOutcome;
-  }
-  if (host.owner !== host.identityKey()) {
-    const identityOutcome: SaveOutcome = {
-      status: 'rejected',
-      context,
-      code: 'IDENTITY_CHANGED',
-      message: '身份已变化，请重新打开页面后保存。',
-    };
-    host.patchState({ save: identityOutcome });
-    host.emit();
-    return identityOutcome;
-  }
   const document = structuredClone(host.state.draft.pageDocument);
   const pageId = String(document.id);
   const base = host.state.ref ? structuredClone(host.state.ref) : null;
@@ -566,7 +577,7 @@ export async function runCoordinatorSave(
   let outcome = await executeDirectSave(host, pageId, base, document, context);
   if (!host.disposed) {
     if (host.scope() !== expected) {
-      outcome = { status: 'unknown', context, message: '身份或工作副本已变化，保存结果需核实。' };
+      outcome = { status: 'unknown', context, message: '工作副本已变化，保存结果需核实。' };
     }
     host.patchState({
       save: outcome,

@@ -369,7 +369,7 @@ it('rejects old first notification after cancel â†’ authoritative not-applied â†
   await flush();
   expect(f.language.snapshot().phase).toBe('saved');
 });
-it('isolates changed identity before and after an in-flight exact read', async (): Promise<void> => {
+it('stops accepting an in-flight exact read after dispose', async (): Promise<void> => {
   const f = await setup();
   const run = f.language.start('edit');
   await flush();
@@ -387,12 +387,11 @@ it('isolates changed identity before and after an in-flight exact read', async (
   await f.resolve(saved);
   await run;
   await flush();
-  f.identity();
+  f.language.dispose();
   await vi.waitFor((): void => expect(complete).toBeTypeOf('function'));
   complete();
   await flush();
   expect(f.coordinator.snapshot().ref).toEqual(base);
-  expect(f.language.snapshot()).toMatchObject({ recovery: null, operations: [], phase: 'unknown' });
   await f.language.lookup();
   expect(f.port.lookup).not.toHaveBeenCalled();
 });
@@ -864,7 +863,7 @@ it('latest refuses a resource replacement for the current page', async (): Promi
   expect(f.language.snapshot().message).toContain('RESPONSE_MISMATCH');
   expect(f.coordinator.snapshot().ref).toEqual(base);
 });
-for (const interruption of ['identity', 'cancel'] as const) {
+for (const interruption of ['dispose', 'cancel'] as const) {
   it(`does not send a complete document after ${interruption} during hashing`, async (): Promise<void> => {
     const f = await setup();
     const digest = crypto.subtle.digest.bind(crypto.subtle);
@@ -880,8 +879,8 @@ for (const interruption of ['identity', 'cancel'] as const) {
     try {
       const run = f.language.start('edit');
       await flush();
-      if (interruption === 'identity') {
-        f.identity();
+      if (interruption === 'dispose') {
+        f.language.dispose();
       } else {
         f.language.cancel();
       }

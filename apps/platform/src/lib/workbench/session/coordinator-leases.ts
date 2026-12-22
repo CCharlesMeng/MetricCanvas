@@ -182,20 +182,14 @@ export function createLanguageLease(
 class PreparationLeaseController {
   private readonly host: CoordinatorLeaseHost;
   private readonly token: symbol;
-  private readonly identity: string;
 
-  constructor(host: CoordinatorLeaseHost, token: symbol, identity: string) {
+  constructor(host: CoordinatorLeaseHost, token: symbol) {
     this.host = host;
     this.token = token;
-    this.identity = identity;
   }
 
   current(): boolean {
-    return (
-      !this.host.disposed &&
-      this.host.preparation === this.token &&
-      this.host.identityKey() === this.identity
-    );
+    return !this.host.disposed && this.host.preparation === this.token;
   }
 
   flush(callback: () => void): void {
@@ -350,9 +344,8 @@ class PreparationLeaseController {
 export function createPreparationLease(
   host: CoordinatorLeaseHost,
   token: symbol,
-  identity: string,
 ): PreparationLease {
-  const controller = new PreparationLeaseController(host, token, identity);
+  const controller = new PreparationLeaseController(host, token);
   return {
     current: (): boolean => controller.current(),
     flush: (callback: () => void): void => controller.flush(callback),
