@@ -6,13 +6,16 @@
 import { lintPageTables } from '../../../packages/page/src/lint/table-linter';
 import { validate } from '../../../packages/page/src/validate';
 import { versionPolicy } from '../../../packages/page/src/version';
-import { formatLintDiagnostics, normalizeAuthoringPage } from './authoring-tolerance';
+import {
+  CORE_GOVERNANCE_SELF_TESTS,
+  runCoreGovernanceOperation,
+  type OperationReceipt,
+} from './core-governance';
 import {
   buildDashboardDataSource,
   type DataSourceBuildInput,
   type DataSourceBuildReceipt,
 } from './data-source-build';
-import { bindPageSources } from './source-bind';
 import {
   scaffoldTablePage,
   type TableScaffoldIntent,
@@ -24,6 +27,7 @@ export {
   type PageAdjustment,
   type PageNormalizeReceipt,
 } from './authoring-tolerance';
+export type { OperationReceipt } from './core-governance';
 export {
   buildDashboardDataSource,
   type DataSourceBuildInput,
@@ -31,12 +35,6 @@ export {
   type FieldHint,
 } from './data-source-build';
 export { bindPageSources, type PageBindInput, type PageBindReceipt } from './source-bind';
-
-export interface OperationReceipt {
-  status: 'ok' | 'partial' | 'error';
-  data: Record<string, unknown>;
-  diagnostics: Array<Record<string, unknown>>;
-}
 
 const VALID_SCAFFOLD_KINDS = new Set<TableScaffoldKind>([
   'multi-metric-paged-join',
@@ -92,7 +90,14 @@ export const GOVERNANCE_OPERATIONS = {
     inputSchema: {
       type: 'object',
       properties: {
-        kind: { enum: [...VALID_SCAFFOLD_KINDS] },
+        kind: {
+          enum: [
+            'multi-metric-paged-join',
+            'multi-metric-record-join',
+            'multi-object-paged-union',
+            'pinned-summary',
+          ],
+        },
         pageId: { type: 'string', minLength: 1 },
         title: { type: 'string', minLength: 1 },
         mainObjectType: { type: 'string', minLength: 1 },
@@ -283,28 +288,6 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function runPageLint(input: Record<string, unknown>): OperationReceipt {
-  if (!isObject(input.document)) {
-    return {
-      status: 'error',
-      data: {},
-      diagnostics: [
-        { code: 'INVALID_REQUEST', path: '/document', message: 'Expected a page document object' },
-      ],
-    };
-  }
-  const report = lintPageTables(input.document);
-  return {
-    status: report.ok ? 'ok' : 'partial',
-    data: {
-      ok: report.ok,
-      warnings: report.warnings,
-      runtimePreconditions: report.runtimePreconditions,
-    },
-    diagnostics: formatLintDiagnostics(report.warnings),
-  };
-}
-
 function isValidTableScaffoldInput(kind: unknown, pageId: unknown, title: unknown): boolean {
   if (typeof kind !== 'string' || !VALID_SCAFFOLD_KINDS.has(kind as TableScaffoldKind)) {
     return false;
@@ -360,93 +343,6 @@ function runTableScaffold(input: Record<string, unknown>): OperationReceipt {
   };
 }
 
-function runPageNormalize(input: Record<string, unknown>): OperationReceipt {
-  if (!isObject(input.document)) {
-    return {
-      status: 'error',
-      data: {},
-      diagnostics: [
-        { code: 'INVALID_REQUEST', path: '/document', message: 'Expected a page document object' },
-      ],
-    };
-  }
-  return normalizeAuthoringPage(input.document, {
-    stripInitial: input.stripInitial === true,
-  });
-}
-
-function validateSourceMap(value: unknown): Record<string, string> | null {
-  if (value === undefined) {
-    return {};
-  }
-  if (!isObject(value)) {
-    return null;
-  }
-  const out = new Map<string, string>();
-  for (const [key, mapped] of Object.entries(value)) {
-    if (typeof mapped !== 'string' || mapped.trim().length === 0) {
-      return null;
-    }
-    out.set(key, mapped);
-  }
-  return Object.fromEntries(out);
-}
-
-function runPageBind(input: Record<string, unknown>): OperationReceipt {
-  if (!isObject(input.document)) {
-    return {
-      status: 'error',
-      data: {},
-      diagnostics: [
-        { code: 'INVALID_REQUEST', path: '/document', message: 'Expected a page document object' },
-      ],
-    };
-  }
-  if (!isObject(input.sources)) {
-    return {
-      status: 'error',
-      data: {},
-      diagnostics: [
-        { code: 'INVALID_REQUEST', path: '/sources', message: 'Expected a sources record object' },
-      ],
-    };
-  }
-  const sourceMap = validateSourceMap(input.sourceMap);
-  if (sourceMap === null) {
-    return {
-      status: 'error',
-      data: {},
-      diagnostics: [
-        {
-          code: 'INVALID_REQUEST',
-          path: '/sourceMap',
-          message: 'sourceMap must map template dataSource IDs to non-empty source keys',
-        },
-      ],
-    };
-  }
-  if (input.preserveBindings !== undefined && typeof input.preserveBindings !== 'boolean') {
-    return {
-      status: 'error',
-      data: {},
-      diagnostics: [
-        {
-          code: 'INVALID_REQUEST',
-          path: '/preserveBindings',
-          message: 'preserveBindings must be a boolean',
-        },
-      ],
-    };
-  }
-  return bindPageSources({
-    document: input.document,
-    sources: input.sources,
-    sourceMap,
-    preserveBindings: input.preserveBindings,
-    stripInitial: input.stripInitial === true,
-  });
-}
-
 function runDataSourceBuild(input: Record<string, unknown>): OperationReceipt {
   if (!isObject(input.dsl)) {
     return {
@@ -464,17 +360,11 @@ export function runGovernanceOperation(
   operation: string,
   input: Record<string, unknown>,
 ): OperationReceipt {
-  if (operation === 'page.lint') {
-    return runPageLint(input ?? {});
+  if (operation === 'page.lint' || operation === 'page.normalize' || operation === 'page.bind') {
+    return runCoreGovernanceOperation(operation, input ?? {});
   }
   if (operation === 'table.scaffold') {
     return runTableScaffold(input ?? {});
-  }
-  if (operation === 'page.normalize') {
-    return runPageNormalize(input ?? {});
-  }
-  if (operation === 'page.bind') {
-    return runPageBind(input ?? {});
   }
   if (operation === 'dataSource.build') {
     return runDataSourceBuild(input ?? {});
@@ -488,104 +378,8 @@ export function runGovernanceOperation(
   };
 }
 
-const cleanLintPage = {
-  schemaVersion: versionPolicy.current,
-  id: 'lint-self-test',
-  layout: 'dashboard',
-  dataSources: {},
-  sections: [
-    {
-      id: 's1',
-      components: [{ id: 't1', type: 'text', props: { body: 'ok' }, layout: { span: 12 } }],
-    },
-  ],
-};
-
-const normalizeSelfTestPage = {
-  schemaVersion: versionPolicy.current,
-  id: 'normalize-self-test',
-  layout: 'dashboard',
-  dataSources: {},
-  sections: [
-    { id: 's1', components: [{ id: 't1', type: 'text', props: { body: 'ok', title: null } }] },
-  ],
-};
-
-const bindSelfTestPage = {
-  schemaVersion: versionPolicy.current,
-  id: 'bind-self-test',
-  layout: 'dashboard',
-  dataSources: {
-    result: {
-      fields: {
-        region: { type: 'string', role: 'dimension' },
-        requests: { type: 'number', role: 'measure' },
-      },
-      source: {
-        type: 'inline',
-        rows: [{ region: '华东', requests: 10 }],
-      },
-    },
-  },
-  sections: [
-    {
-      id: 's1',
-      components: [
-        {
-          id: 'tbl1',
-          type: 'table',
-          layout: { span: 12 },
-          data: { main: 'result' },
-          props: {
-            columns: [
-              { field: 'region', title: '区域' },
-              { field: 'requests', title: '请求量' },
-            ],
-          },
-        },
-      ],
-    },
-  ],
-};
-
-const bindSelfTestSources = {
-  result: {
-    fields: {
-      region: { queryField: '区域', type: 'string', role: 'dimension', label: '区域' },
-      requests: {
-        queryField: 'Tokens请求量',
-        type: 'number',
-        role: 'measure',
-        label: 'Tokens请求量',
-      },
-    },
-    source: {
-      type: 'query',
-      query: {
-        language: 'dqe',
-        body: {
-          dsl_list: [
-            {
-              output_dims: ['区域'],
-              output_metrics: ['Tokens请求量'],
-              filter: { dims: [], metrics: [] },
-              order: {},
-            },
-          ],
-        },
-      },
-      initial: {
-        capturedAt: '2026-09-02T00:00:01.000Z',
-        rows: [{ 区域: '华东', Tokens请求量: 18 }],
-        totalCount: 1,
-      },
-    },
-  },
-};
-
 export const GOVERNANCE_SELF_TESTS = [
-  { operation: 'page.lint', input: { document: cleanLintPage }, expectedStatus: 'ok' },
-  { operation: 'page.lint', input: { document: null }, expectedStatus: 'error' },
+  ...CORE_GOVERNANCE_SELF_TESTS,
   {
     operation: 'table.scaffold',
     input: { kind: 'multi-metric-paged-join', pageId: 'self-test-join', title: '自检多指标联查表' },
@@ -644,18 +438,6 @@ export const GOVERNANCE_SELF_TESTS = [
   {
     operation: 'dataSource.build',
     input: { dataSourceId: 'BAD_ID', dsl: {} },
-    expectedStatus: 'error',
-  },
-  { operation: 'page.normalize', input: { document: normalizeSelfTestPage }, expectedStatus: 'ok' },
-  { operation: 'page.normalize', input: { document: null }, expectedStatus: 'error' },
-  {
-    operation: 'page.bind',
-    input: { document: bindSelfTestPage, sources: bindSelfTestSources },
-    expectedStatus: 'ok',
-  },
-  {
-    operation: 'page.bind',
-    input: { document: bindSelfTestPage, sources: null },
     expectedStatus: 'error',
   },
 ];

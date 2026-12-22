@@ -21,7 +21,8 @@
   - `filter.dims[]` 必须用 `{"dim_name": "<维度中文名>", "dim_value_list": ["<值1>"]}`（数组或 `{ param }`），**严禁** `name`/`values`/`value`（报 `FILTER_DIMS_INVALID`）。
   - `filter.metrics[]` 必须用 `{"metric_name": "<指标名>", "operator": ">", "metric_value_list": [0.25]}`（**非空数组，严禁数字/字符串标量**，报 `FILTER_METRICS_INVALID`）。
 - **命名集合行过滤（`6.151` `rowFilter`）**：完整源（`inline` / `resultScope:"complete"`）按需声明 `rowFilter:[{field,in:"region-dept"|"rep-office"|"<valueSetId>"}]`，同源表/图/导出一致；`valueSets` 优先，缺省自动桥接 IOC 页头候选树，失败保留源数据。
-- **单源切口径（`queryModes`）**：用 `queryModes:{filterId,cases:{"商务":{body,filterBindings,fieldMappings},"合同":{...}}}` 复用同源同图。
+- **单源切口径（`queryModes`）**：用 `queryModes:{filterId,cases:{"商务":{body,filterBindings,fieldMappings},"合同":{...}}}` 复用同源同图；**与顶层 `body`/`filterBindings`/`paramBindings` 严格互斥**（`QUERY_MODES_MUTUAL_EXCLUSION`）。
+- **期间绑定退化铁律（高频踩坑）**：凡 `filterBindings` 绑定 `display:"period"` 筛选（如 `mtime`），查询体 `dsl_list[0].filter.time` **严禁残留 `period`/`start`/`end`/`window`/`param`**，必须退化为仅留 `{"is_aggregate":0}`（或 `true`），否则报 `PERIOD_POLICY_TIME_CONFLICT`（`dataSource.build` / `page.normalize` 可自动剥离）。
 
 ```json mc-valid:dataSource
 {"fields":{"region":{"type":"string","role":"dimension","label":"地区部","queryField":"地区部","nullable":false},"norm-rate":{"type":"number","role":"measure","label":"商务申请规范率","defaultFormat":"percent-1","queryField":"商务申请规范率"}},"source":{"type":"query","query":{"language":"dqe","filterBindings":{"period":{"target":"time"},"biz-caliber":{"target":"dimension","queryField":"口径"}},"body":{"dsl_list":[{"output_dims":["地区部"],"output_metrics":["商务申请规范率"],"filter":{"dims":[],"metrics":[],"time":{"is_aggregate":0}},"order":{"order_by_field":"商务申请规范率","type":"desc","offset":0,"limit":20}}]}}}}

@@ -152,14 +152,14 @@ const normalizeInputValidator = compileSchema(
 export const DATA_OPERATIONS = {
   'query.prepare': {
     inputSchema: COMPACT_QUERY_INPUT,
-    outputSchema: structuredClone(OUTPUT_SCHEMA),
-    errorCodes: [...ERROR_CODES],
+    outputSchema: OUTPUT_SCHEMA,
+    errorCodes: ERROR_CODES,
     sideEffects: 'none' as const,
   },
   'results.normalize.v2': {
     inputSchema: COMPACT_NORMALIZE_INPUT,
-    outputSchema: structuredClone(OUTPUT_SCHEMA),
-    errorCodes: [...ERROR_CODES],
+    outputSchema: OUTPUT_SCHEMA,
+    errorCodes: ERROR_CODES,
     sideEffects: 'none' as const,
   },
 };

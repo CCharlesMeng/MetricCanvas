@@ -5,4 +5,4 @@
 - **结构要点**：
   - 顶部 `iocHeader` 负责页标题；局部切换用 `filterGroup` 绑定已声明的顶层 `filters[]`，右侧配 `button` 执行 `navigate` 或 `writeFilter`。
   - 主区按 7:5 并排 `mapChart`（配 `legend.bands` 与 `tooltipFields`）和 `table`；下排 6:6 并排 `rankingCard` 与 `rankingDetailCard`。
-- **边界**：地图区域名必须与底图标准名一致或经 `nameMap` / `mapOverrides` 映射；需多级地理下钻时在 `mapChart` 配 `hierarchyFilter`（指向 `type: "hierarchy"` 筛选器）。
+- **边界与运行前提**：地图区域名必须命中 `protocols/map-regions` 标准名或经 `nameMap`/`mapOverrides` 映射（大区/代表处若无对应底图 feature 不可硬塞地图）；多级地理下钻时 `mapChart.props.hierarchyFilter` 指向顶层 `type: "dimension"` 且含 ≥2 级 `hierarchy` 的筛选器，数据源同步配 `levelQueryFields`。

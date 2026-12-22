@@ -12,6 +12,10 @@ import {
   collectUntrustedDimensionBlockingErrors,
 } from '../../metriccanvas-authoring/core/page/dqe-filter-guards';
 import {
+  dryRunSelfTests,
+  runPageDryRun,
+} from '../../metriccanvas-authoring/core/page/dry-run';
+import {
   GOVERNANCE_SELF_TESTS,
   runGovernanceOperation,
 } from '../../metriccanvas-authoring/core/page/governance-operations';
@@ -130,6 +134,20 @@ function dispatchDashboard(
   if (operation === 'page.validate') {
     return runDashboardValidate(input);
   }
+  if (operation === 'page.dry-run') {
+    return runPageDryRun(input, {
+      profile: 'dashboard',
+      validateDocument: (doc, baseInput): { errors: Array<Record<string, unknown>> } => {
+        const res = runDashboardValidate({
+          document: doc,
+          ...(baseInput.expectedLayout !== undefined ? { expectedLayout: baseInput.expectedLayout } : {}),
+          ...(baseInput.evaluation !== undefined ? { evaluation: baseInput.evaluation } : {}),
+        });
+        const data = res.data as { errors?: Array<Record<string, unknown>> };
+        return { errors: Array.isArray(data.errors) ? data.errors : [] };
+      },
+    }) as OperationResult;
+  }
   return runAuthoringPageOperation(operation, input) as OperationResult;
 }
 
@@ -243,6 +261,7 @@ function dashboardVectors(): SelfTestVector[] {
     ...(PRESENTATION_SELF_TESTS as unknown as SelfTestVector[]),
     ...(GOVERNANCE_SELF_TESTS as unknown as SelfTestVector[]),
     ...(DATA_SELF_TESTS as unknown as SelfTestVector[]),
+    ...dryRunSelfTests('dashboard'),
     ...dashboardGuardSelfTests(),
   ];
 }

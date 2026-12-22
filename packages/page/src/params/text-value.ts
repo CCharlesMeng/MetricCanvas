@@ -11,7 +11,7 @@ import { headerDeclarations } from '../ioc/header-binding';
 import { chartOptionScopes } from '../components/chart-option';
 import type { ValueFormatPreset } from '../fields/field';
 import { isFilterTextValueReference } from '../filters/filter-text-value';
-import { engineUiMessages } from '../i18n/builtin-glossary';
+import { coreTextTokens } from '../i18n/core-text-tokens';
 import {
   isTextValueReference,
   isTextValueComposition,
@@ -235,7 +235,7 @@ export function resolveFilterTextValue(
   resolution: TextValueResolution,
 ): string {
   const selected = resolution.filterValues?.get(reference.filter);
-  const ui = engineUiMessages(resolution.locale);
+  const ui = coreTextTokens(resolution.locale);
   if (selected === undefined) {
     return reference.format === 'period' ? ui.allPeriods : '—';
   }
@@ -292,7 +292,7 @@ export function formatPeriod(
   if (value.start === value.end) {
     return value.start;
   }
-  return `${value.start}${engineUiMessages(locale).rangeTo}${value.end}`;
+  return `${value.start}${coreTextTokens(locale).rangeTo}${value.end}`;
 }
 
 function defaultFormatter(value: PageParamValue, locale?: string): string {
@@ -300,7 +300,7 @@ function defaultFormatter(value: PageParamValue, locale?: string): string {
     return formatPeriod(value, locale);
   }
   if (Array.isArray(value)) {
-    return value.join(engineUiMessages(locale).listSeparator);
+    return value.join(coreTextTokens(locale).listSeparator);
   }
   return String(value);
 }
@@ -324,7 +324,7 @@ function normalizeHeaderIdentity(
   }
   const originalIdentity = original?.identity as Record<string, unknown> | undefined;
   if (originalIdentity?.title !== undefined && !identity.title) {
-    identity.title = engineUiMessages(locale).untitled;
+    identity.title = coreTextTokens(locale).untitled;
   }
   const code = identity.code as { label?: unknown; value?: unknown } | undefined;
   if (code && (!code.value || !code.label)) {

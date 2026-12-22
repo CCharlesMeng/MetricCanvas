@@ -7,6 +7,7 @@
 import { isList, isRecord } from './analysis-types';
 import type { TypedError } from '../../../packages/page/src/errors';
 import { parsePage } from '../../../packages/page/src/validate';
+import { enrichSemanticDiagnostics } from '../../../packages/page/src/validate/semantic-diagnostic-enrichment';
 import { versionPolicy } from '../../../packages/page/src/version';
 import { formatParseErrorDiagnostics, type PageAdjustment } from './authoring-tolerance';
 import { collectDqeDslFilterErrors } from './dqe-filter-guards';
@@ -433,6 +434,67 @@ function buildFieldsAndMap(
   return { fields: Object.fromEntries(fields), fieldMap: Object.fromEntries(fieldMap) };
 }
 
+const FIXED_DSL_TIME_KEYS = ['period', 'start', 'end', 'window', 'param'] as const;
+
+function hasPlainPeriodTimeBinding(filterBindings?: Record<string, unknown>): boolean {
+  if (!filterBindings) {
+    return false;
+  }
+  return Object.values(filterBindings).some(
+    (binding): boolean =>
+      isRecord(binding) &&
+      binding.target === 'time' &&
+      binding.periodComparison === undefined &&
+      binding.queryField === undefined &&
+      binding.valueFormat === undefined &&
+      binding.window === undefined,
+  );
+}
+
+function alignDslTimeForPeriodBinding(
+  dsl: Record<string, unknown>,
+  filterBindings: Record<string, unknown> | undefined,
+  adjustments: PageAdjustment[],
+): void {
+  if (!hasPlainPeriodTimeBinding(filterBindings)) {
+    return;
+  }
+  if (!isRecord(dsl.filter)) {
+    dsl.filter = { dims: [], metrics: [], time: { is_aggregate: 0 } };
+    adjustments.push({
+      code: 'PERIOD_FILTER_TIME_INITIALIZED',
+      path: '/source/query/body/dsl_list/0/filter/time',
+      detail: '绑定期间筛选器时已自动补齐 filter.time: { is_aggregate: 0 }',
+    });
+    return;
+  }
+  if (!isRecord(dsl.filter.time)) {
+    dsl.filter.time = { is_aggregate: 0 };
+    adjustments.push({
+      code: 'PERIOD_FILTER_TIME_INITIALIZED',
+      path: '/source/query/body/dsl_list/0/filter/time',
+      detail: '绑定期间筛选器时已自动补齐 filter.time: { is_aggregate: 0 }',
+    });
+    return;
+  }
+  const timeObj = dsl.filter.time;
+  const removed = FIXED_DSL_TIME_KEYS.filter((key): boolean => key in timeObj);
+  if (removed.length === 0) {
+    return;
+  }
+  for (const key of removed) {
+    delete timeObj[key];
+  }
+  if (!('is_aggregate' in timeObj)) {
+    timeObj.is_aggregate = 0;
+  }
+  adjustments.push({
+    code: 'PERIOD_FILTER_FIXED_TIME_STRIPPED',
+    path: '/source/query/body/dsl_list/0/filter/time',
+    detail: `绑定期间筛选器时已自动剥离查询体 filter.time 中互斥的 ${removed.join('/')}，仅保留 is_aggregate`,
+  });
+}
+
 function assembleQueryDataSource(
   dsl: Record<string, unknown>,
   fields: Record<string, unknown>,
@@ -508,14 +570,16 @@ export function buildDashboardDataSource(input: DataSourceBuildInput): DataSourc
     { paginationMode, pageSize: input.pageSize, requestedScope: input.resultScope },
     adjustments,
   );
+  alignDslTimeForPeriodBinding(dsl, input.filterBindings, adjustments);
   const dataSource = assembleQueryDataSource(dsl, fields, input, resultScope);
 
-  const validationErrors = validateConstructedSource(input.dataSourceId, dataSource, {
+  const rawValidationErrors = validateConstructedSource(input.dataSourceId, dataSource, {
     fields,
     paginationMode,
     filterBindings: input.filterBindings,
     paramBindings: input.paramBindings,
   });
+  const validationErrors = enrichSemanticDiagnostics(rawValidationErrors);
   if (validationErrors.length > 0) {
     return {
       status: 'error',

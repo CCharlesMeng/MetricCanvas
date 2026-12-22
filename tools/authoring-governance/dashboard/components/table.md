@@ -5,7 +5,7 @@
 
 | 能力 | 正确配置 | 常见禁忌 |
 | :--- | :--- | :--- |
-| 列定义与标题 | `columns:[{field:"<id>"\|{field,format},title?}]`；标题用 `title`/`subtitle` | 列头是 `title`（非 `label`）；格式放 `field` 内 |
+| 列定义与标题 | `columns:[{field:"<id>"\|{field,format},title?}]`；下钻列须同时配 `link:true`+`navigate`/`openDetail`（与 `selection` 互斥）；多槽/行展开/下钻表需唯一业务键 `rowKey` | 列头是 `title`（非 `label`）；格式放 `field` 内；漏写 `link:true` 报 `TABLE_COLUMN_ACTION_CONFLICT` |
 | 后端 vs 本地分页 | 后端 `mode:"query"`+`ordering`；本地 `mode:"local",pageSize`+`defaultSort:[{field,direction}]` 或 `[{field,order:"region-dept"}]`（`6.150` 命名序） | `defaultSort` 须数组且后端分页禁写；`sortable` 须在 `sortableFields` 且 `canSelectPage:true` |
 | 搜索与导出 | `toolbar.search.fields` 或 `options`+`defaultValue`；`toolbar.export:{format:"xlsx",filename}` | 仅填 `queryField` 字段；多字段 OR 依赖网关 `encodeSearch` |
 | 筛选与显隐 | `filterable:{mode:"select",showSearch,showSelectAll,defaultValues}`；列 `visibleWhen`；行 `rowVisibleWhen`；页头地区部/代表处白名单过滤配 `dataSource.rowFilter:[{field,in:"region-dept"|"rep-office"}]`（`6.151`，见 `specs/data-sources.md`） | `showSearch`（非 `searchable`）；白名单过滤勿误用 `rowVisibleWhen` |
