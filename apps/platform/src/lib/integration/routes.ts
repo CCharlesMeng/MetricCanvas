@@ -227,7 +227,7 @@ export function workTaskKey(route: Extract<PlatformRoute, { kind: 'create' }>): 
     return `new:${route.taskId}`;
   }
   if (route.pageId) {
-    return JSON.stringify([route.pageId, route.resourceId]);
+    return JSON.stringify(route.pageId);
   }
   return null;
 }

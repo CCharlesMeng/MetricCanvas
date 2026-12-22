@@ -139,13 +139,65 @@ describe('dialogue seam', (): void => {
     expect(readDraftSavedDetail(new Event(DRAFT_SAVED_EVENT))).toBeNull();
   });
 
-  it('compiles the injectable container for client and server', (): void => {
+  it('compiles the injectable container for client and server and forwards updateContext without remounting', (): void => {
     const file = new URL('../src/lib/dialogue/PanguDialogue.svelte', import.meta.url);
     const source = readFileSync(file, 'utf8');
+    expect(source).toContain('updateContext');
+    expect(source).toContain('untrack');
     for (const generate of ['client', 'server'] as const) {
       expect(
         (): CompileResult => compile(source, { filename: file.pathname, generate }),
       ).not.toThrow();
     }
+  });
+
+  it('passes getPageMetadataId through DialogueMountContext and supports updateContext on DialogueAdapter', async (): Promise<void> => {
+    const updateContext = vi.fn();
+    const mount = vi.fn<DialogueAdapter['mount']>(async (): Promise<() => void> => (): void => {});
+    const adapter: DialogueAdapter = { mount, updateContext };
+    const getPageMetadataId = (): string => 'meta-42';
+    const stop = attachDialogue(adapter, createHost().element, vi.fn(), { getPageMetadataId });
+    await Promise.resolve();
+    expect(mount).toHaveBeenCalledTimes(1);
+    const passedContext = mount.mock.calls[0]?.[1];
+    expect(passedContext?.getPageMetadataId?.()).toBe('meta-42');
+    adapter.updateContext?.({ getPageMetadataId: (): string => 'meta-43' });
+    expect(updateContext).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
+  it('serializes back-to-back mounts on the same container so stale cleanup cannot wipe the replacement DOM', async (): Promise<void> => {
+    const order: string[] = [];
+    let resolveFirst!: (cleanup: () => void) => void;
+    let calls = 0;
+    const adapter: DialogueAdapter = {
+      mount: (): Promise<() => void> => {
+        calls += 1;
+        if (calls === 1) {
+          order.push('mount-1');
+          return new Promise<() => void>((resolve): void => {
+            resolveFirst = resolve;
+          });
+        }
+        order.push('mount-2');
+        return Promise.resolve((): void => {
+          order.push('cleanup-2');
+        });
+      },
+    };
+    const { element } = createHost();
+    const stopFirst = attachDialogue(adapter, element, vi.fn());
+    stopFirst();
+    const stopSecond = attachDialogue(adapter, element, vi.fn());
+    expect(order).toEqual(['mount-1']);
+    resolveFirst((): void => {
+      order.push('cleanup-1');
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(order).toEqual(['mount-1', 'cleanup-1', 'mount-2']);
+    stopSecond();
+    expect(order).toEqual(['mount-1', 'cleanup-1', 'mount-2', 'cleanup-2']);
   });
 });

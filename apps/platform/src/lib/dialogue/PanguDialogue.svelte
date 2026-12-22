@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import ToolAction from '../ToolAction.svelte';
   import type { DialogueAdapter, DialogueMountContext } from './port';
   import { attachDialogue } from './lifecycle';
@@ -9,16 +10,31 @@
   }: { adapter: DialogueAdapter; context?: DialogueMountContext; onCollapse?: () => void } = $props();
   let container: HTMLDivElement;
   let error = $state('');
+  let prevAdapter: DialogueAdapter | undefined;
   $effect((): (() => void) => {
+    const currentAdapter = adapter;
+    const trackContext = Boolean(currentAdapter.agent) && !currentAdapter.updateContext;
+    const initialContext = trackContext
+      ? context
+      : untrack((): DialogueMountContext | undefined => context);
     error = '';
     return attachDialogue(
-      adapter,
+      currentAdapter,
       container,
       (cause): void => {
         error = cause instanceof Error ? cause.message : String(cause);
       },
-      context,
+      initialContext,
     );
+  });
+  $effect((): void => {
+    const currentAdapter = adapter;
+    const nextContext = context;
+    if (prevAdapter === currentAdapter) {
+      currentAdapter.updateContext?.(nextContext);
+    } else {
+      prevAdapter = currentAdapter;
+    }
   });
 </script>
 <div class="dialogue" aria-label="盘古对话模块">

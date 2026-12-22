@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { type CompileResult, compile } from 'svelte/compiler';
+import { describe, expect, it, vi } from 'vitest';
+import { confirmRemoveManagedAsset } from '../src/lib/views/management-actions';
 import { formatManagementDate } from '../src/lib/views/management-date';
 import {
   formatStructuredJson,
@@ -63,5 +66,84 @@ describe('页面管理列表时间格式化（UTC+8）', (): void => {
     expect(formatManagementDate('2026-12-16T16:00:00Z')).toBe('2026-12-17 00:00');
     expect(formatManagementDate('2026-12-16T18:05:00+08:00')).toBe('2026-12-16 18:05');
     expect(formatManagementDate('invalid-time')).toBe('invalid-time');
+  });
+});
+
+describe('页面管理列表删除与回退逻辑', (): void => {
+  it('删除确认后清理工作会话并刷新当前页；末页仅剩一条时回退上一页', async (): Promise<void> => {
+    const forgetAsset = vi.fn(async (): Promise<void> => {});
+    const goToPage = vi.fn(async (): Promise<void> => {});
+    const reload = vi.fn(async (): Promise<void> => {});
+    const asset = { pageId: 'sales-board', resourceId: 'res-1' };
+
+    const stayed = await confirmRemoveManagedAsset(
+      asset,
+      { pageNo: 1, currentPageCount: 2 },
+      {
+        remove: vi.fn(async () => ({ status: 'confirmed' as const, value: undefined })),
+        forgetAsset,
+        goToPage,
+        reload,
+      },
+    );
+    expect(stayed).toEqual({ ok: true, error: '' });
+    expect(forgetAsset).toHaveBeenCalledWith(asset);
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(goToPage).not.toHaveBeenCalled();
+
+    const movedBack = await confirmRemoveManagedAsset(
+      asset,
+      { pageNo: 3, currentPageCount: 1 },
+      {
+        remove: vi.fn(async () => ({ status: 'confirmed' as const, value: undefined })),
+        forgetAsset,
+        goToPage,
+        reload,
+      },
+    );
+    expect(movedBack).toEqual({ ok: true, error: '' });
+    expect(goToPage).toHaveBeenCalledWith(2);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('删除被拒绝或结果未确认时返回错误信息且不清理会话或刷新', async (): Promise<void> => {
+    const forgetAsset = vi.fn(async (): Promise<void> => {});
+    const goToPage = vi.fn(async (): Promise<void> => {});
+    const reload = vi.fn(async (): Promise<void> => {});
+    const asset = { pageId: 'sales-board', resourceId: 'res-2' };
+
+    const rejected = await confirmRemoveManagedAsset(
+      asset,
+      { pageNo: 2, currentPageCount: 1 },
+      {
+        remove: vi.fn(async () => ({
+          status: 'rejected' as const,
+          code: 'BUSY',
+          message: '当前页面仍有未完成的编辑保存，暂不能删除。',
+        })),
+        forgetAsset,
+        goToPage,
+        reload,
+      },
+    );
+    expect(rejected).toEqual({
+      ok: false,
+      error: '当前页面仍有未完成的编辑保存，暂不能删除。',
+    });
+    expect(forgetAsset).not.toHaveBeenCalled();
+    expect(goToPage).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('ManagementList.svelte 含删除弹窗且可正常编译为客户端与服务端代码', (): void => {
+    const file = new URL('../src/lib/views/ManagementList.svelte', import.meta.url);
+    const source = readFileSync(file, 'utf8');
+    expect(source).toContain('confirmRemoveManagedAsset');
+    expect(source).toContain('确认删除');
+    for (const generate of ['client', 'server'] as const) {
+      expect(
+        (): CompileResult => compile(source, { filename: file.pathname, generate }),
+      ).not.toThrow();
+    }
   });
 });

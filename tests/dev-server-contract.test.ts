@@ -116,6 +116,7 @@ describe('本地开发服务端口契约', (): void => {
     'Platform 在 %s 使用 localhost 和 5174，端口冲突时禁止静默漂移',
     async (platform): Promise<void> => {
       Object.defineProperty(process, 'platform', { value: platform });
+      vi.stubEnv('METRICCANVAS_IGNORE_LOCAL_VITE', '1');
       vi.stubEnv('PLATFORM_CLOUDIOC', 'false');
       const config = await (typeof platformViteConfig === 'function'
         ? platformViteConfig({
@@ -144,6 +145,7 @@ describe('本地开发服务端口契约', (): void => {
 
   it('Windows 使用 localhost 和普通端口，服务前缀统一代理到 IOC', async (): Promise<void> => {
     Object.defineProperty(process, 'platform', { value: 'win32' });
+    vi.stubEnv('METRICCANVAS_IGNORE_LOCAL_VITE', '1');
     vi.stubEnv('PLATFORM_CLOUDIOC', 'false');
     const config = await (typeof platformViteConfig === 'function'
       ? platformViteConfig({ command: 'serve', mode: 'development' })
@@ -203,6 +205,7 @@ describe.each([
 
   it('仅 gray 代理携带完整 Cookie 和 cftk，Cookie 不注入浏览器', async (): Promise<void> => {
     Object.defineProperty(process, 'platform', { value: 'win32' });
+    vi.stubEnv('METRICCANVAS_IGNORE_LOCAL_VITE', '1');
     vi.stubEnv(prefix, 'true');
     vi.stubEnv(`${prefix}_CFTK`, ' test-cftk ');
     vi.stubEnv(`${prefix}_COOKIE`, ' session=test-session; route=test-route== ');
@@ -238,6 +241,7 @@ describe.each([
 
   it.each(['', '   '])('Cookie 可选且留空不覆盖浏览器 Cookie：%j', async (cookie): Promise<void> => {
     Object.defineProperty(process, 'platform', { value: 'win32' });
+    vi.stubEnv('METRICCANVAS_IGNORE_LOCAL_VITE', '1');
     vi.stubEnv(prefix, 'true');
     vi.stubEnv(`${prefix}_CFTK`, 'test-cftk');
     vi.stubEnv(`${prefix}_COOKIE`, cookie);
@@ -276,6 +280,7 @@ describe.each([
     '忽略非目标环境中的无效凭据：$platform / $command / $enabled / $isPreview',
     async ({ platform, command, enabled, isPreview }): Promise<void> => {
       Object.defineProperty(process, 'platform', { value: platform });
+      vi.stubEnv('METRICCANVAS_IGNORE_LOCAL_VITE', '1');
       vi.stubEnv(prefix, enabled);
       vi.stubEnv(`${prefix}_CFTK`, '');
       vi.stubEnv(`${prefix}_COOKIE`, 'secret\r\n');

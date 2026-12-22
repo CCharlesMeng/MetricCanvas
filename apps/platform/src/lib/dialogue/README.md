@@ -5,7 +5,7 @@
 
 公开类型以归档内的 `portal-contract.d.ts` 为契约，仓内 `port.ts` 复用同一真源；部署不深导入平台源码：
 
-- `DialogueAdapter.mount(element: HTMLElement, context?: DialogueMountContext): Promise<() => void>` 挂载并返回销毁函数。
+- `DialogueAdapter.mount(element: HTMLElement, context?: DialogueMountContext): Promise<() => void>` 挂载并返回销毁函数；可选 `updateContext?(context?: DialogueMountContext): void` 在同 adapter 下就地更新挂载上下文，不触发容器卸载重建。
 - `ReadPanguDeployment` 是同步读取资源 `{resourceUrl, version}` 的函数。通过 `props.readPanguDeployment` 注入后，由默认 adapter 在每次 mount 读取；空值/失败不回退旧全局。未提供时保持 `window.__METRICCANVAS_PANGU__` 兼容。仓内 `createPanguDialogueAdapter` 供服务装配和边界测试使用，不是仓外运行时依赖。
 - `PanguDialogue.svelte` 接收实例必填的 `adapter`；平台服务优先使用门户显式注入的 adapter，缺席时调用 `createDefaultDialogueAdapter({ readPanguDeployment, requestLogin })`（默认回退 `panguDialogueAdapter`），独立入口通过 `bootstrapStandaloneDialogue()` 预留启动挂点；容器负责卸载、adapter 替换及异步挂载失败。默认 adapter 缺少资源配置时明确显示不可用，不伪造对话能力。
 - 在 `window` 上分发 `CustomEvent('metriccanvas:draft-saved', { detail: { draftId } })`。`draftId` 是只读不可变修订的精确草稿引用，载荷只允许这一项；`draftIdOf` 和 `readDraftSavedDetail` 共用非空、无首尾空白、无控制字符、最多 512 字符的校验。
@@ -14,7 +14,7 @@
 
 `stub-adapter.ts` 提供只挂载提示并销毁自身节点的 `stubDialogueAdapter`，可通过 `adapter` prop 显式注入，不加载资源、不伪造保存成功事件。`fixture-adapter.ts` 保留现有交互式事件替身。工作台通过实例服务取得 adapter，不直接读取门户全局 SDK 配置。
 
-内网单例 SDK、身份读取和登录恢复由仓外部署 Adapter 实现，再通过 `props.dialogueAdapter` 注入；它优先于配置读取函数，保留 `mount(element, context?)` 及可选 `agent`。不再修改平台服务或工作台来装配私有实现。`currentUser`、`onLoginRequired` 可以保留为部署内部接口；公开 `DialogueMountContext` 只含 sessionId 与 submit，不混入身份或私有 SDK 形态；内部页面通知仍使用平台所在的 `window`。迁移及同步验收见[内网对话兼容同步方案](../../../../../docs/archive/plan-cleanup-2026-11-30/2026-10-16-intranet-dialogue-sync.md)。接口新增或变更需同步接口清单，未列出的本地实现细节不视为冻结契约。`lifecycle.ts` 是容器内部实现，不要求本地侧复制。
+内网单例 SDK、身份读取和登录恢复由仓外部署 Adapter 实现，再通过 `props.dialogueAdapter` 注入；它优先于配置读取函数，保留 `mount(element, context?)` 及可选 `agent`。不再修改平台服务或工作台来装配私有实现。`currentUser`、`onLoginRequired` 可以保留为部署内部接口；公开 `DialogueMountContext` 只含可选 `sessionId`、`submit` 与 `getPageMetadataId`，不混入身份或私有 SDK 形态；内部页面通知仍使用平台所在的 `window`。迁移及同步验收见[内网对话兼容同步方案](../../../../../docs/archive/plan-cleanup-2026-11-30/2026-10-16-intranet-dialogue-sync.md)。接口新增或变更需同步接口清单，未列出的本地实现细节不视为冻结契约。`lifecycle.ts` 是容器内部实现，不要求本地侧复制。
 
 CI 的 `pnpm test` 自动发现 `apps/platform/tests/dialogue.test.ts` 和 `apps/platform/tests/workbench/dialogue-boundary.test.ts`，覆盖 stub 生命周期、草稿事件及既有 SDK 资源加载边界。`pnpm check` 包含平台模块、Svelte 容器及测试类型检查。测试不需要真实盘古 SDK、内网或凭据；通过检查不代表真实接入已验收。
 

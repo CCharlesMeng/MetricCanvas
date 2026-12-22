@@ -161,4 +161,26 @@ describe('platform route contract', (): void => {
       ).toBe(false);
     }
   });
+
+  it('keeps workTaskKey stable by pageId across resourceId revisions', (): void => {
+    const first = resolvePlatformRoute(url('/mc/create?page=sales&resource=rev-1'), '/mc').route;
+    const second = resolvePlatformRoute(url('/mc/create?page=sales&resource=rev-2'), '/mc').route;
+    const bare = resolvePlatformRoute(url('/mc/create?page=sales'), '/mc').route;
+    const other = resolvePlatformRoute(url('/mc/create?page=ops&resource=rev-1'), '/mc').route;
+    expect(first.kind).toBe('create');
+    expect(second.kind).toBe('create');
+    expect(bare.kind).toBe('create');
+    expect(other.kind).toBe('create');
+    if (
+      first.kind === 'create' &&
+      second.kind === 'create' &&
+      bare.kind === 'create' &&
+      other.kind === 'create'
+    ) {
+      expect(workTaskKey(first)).toBe(JSON.stringify('sales'));
+      expect(workTaskKey(second)).toBe(workTaskKey(first));
+      expect(workTaskKey(bare)).toBe(workTaskKey(first));
+      expect(workTaskKey(other)).not.toBe(workTaskKey(first));
+    }
+  });
 });

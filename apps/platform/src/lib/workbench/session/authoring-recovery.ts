@@ -143,7 +143,7 @@ function validConfirmed(value: unknown, scope: StorageScope): boolean {
   if (!text(value.revisionId) || !Number.isSafeInteger(value.revisionNumber)) {
     return false;
   }
-  return Number(value.revisionNumber) >= 1 && validDocument(value.document, scope.pageId);
+  return Number(value.revisionNumber) >= 0 && validDocument(value.document, scope.pageId);
 }
 
 function restoredDraft(value: unknown, pageId: string): CanvasAuthoringDraft | undefined {

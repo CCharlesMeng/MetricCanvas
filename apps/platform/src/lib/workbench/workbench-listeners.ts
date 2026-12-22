@@ -66,6 +66,7 @@ function setupCloudAgent(
   });
   defer(unsubscribe);
   store.dialogueContext = {
+    ...store.dialogueContext,
     sessionId: cloudSessionId,
     submit: (question): Promise<void> =>
       cloudAgent.start(question, store.coordinator.snapshot().draft ? 'adjust' : 'create'),
@@ -256,6 +257,14 @@ export function setupWorkbenchDialogueAndListeners(
   lifetime: WorkbenchLifetime,
   identity: ReadIdentity,
 ): void {
+  const getPageMetadataId = (): string | undefined =>
+    ctx.store.coordinator.snapshot().ref?.resourceId ??
+    ctx.taskUrl?.searchParams.get('resource') ??
+    undefined;
+  ctx.store.dialogueContext = {
+    ...ctx.store.dialogueContext,
+    getPageMetadataId,
+  };
   const cloudAgent = setupCloudAgent(ctx, lifetime);
   setupAuthoringLanguage(ctx, lifetime, identity);
   const readConfig = ctx.services.session.readConfig;

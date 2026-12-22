@@ -659,3 +659,23 @@ it('a disposed coordinator with an empty protected queue cannot read or accept l
   expect((): DraftRef => coordinator.requireSynchronizedRef()).toThrow();
   expect(f.storage.write).not.toHaveBeenCalled();
 });
+
+it('validateAuthoringRecord accepts single-delivery confirmed revisionNumber 0 and rejects negative values', (): void => {
+  const f = fixture(false);
+  f.value.queue = [];
+  f.value.confirmed = {
+    pageId: 'p',
+    resourceId: 'resource',
+    revisionId: 'r0',
+    revisionNumber: 0,
+    document: f.command.document,
+  };
+  const valid = validateAuthoringRecord({ version: 1, value: f.value }, scope);
+  expect(valid.value.confirmed?.revisionNumber).toBe(0);
+
+  const negative = structuredClone(f.value);
+  negative.confirmed = { ...f.value.confirmed, revisionNumber: -1 };
+  expect((): StoredRecord<DurableAuthoringState> =>
+    validateAuthoringRecord({ version: 1, value: negative }, scope),
+  ).toThrow();
+});

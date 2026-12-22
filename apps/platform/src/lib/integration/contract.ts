@@ -65,13 +65,17 @@ export interface DialogueAgentPort {
   ) => Promise<{ requestId: string; status: 'completed' | 'failed' | 'unknown'; message?: string }>;
 }
 export interface DialogueMountContext {
-  sessionId: string;
+  sessionId?: string;
   /** SDK input must use this entry before sending, including user-typed questions. */
-  submit: (question: string) => Promise<void>;
+  submit?: (question: string) => Promise<void>;
+  /** Returns the persisted page metadata ID (`resourceId`) of the currently open page, if any. */
+  getPageMetadataId?: () => string | undefined;
 }
 export interface PlatformDialogueAdapter {
   agent?: DialogueAgentPort;
   mount: (element: HTMLElement, context?: DialogueMountContext) => Promise<() => void>;
+  /** Updates the mount context in place without tearing down and remounting the SDK container. */
+  updateContext?: (context?: DialogueMountContext) => void;
 }
 export interface PageInfoTarget {
   pageId: string;
