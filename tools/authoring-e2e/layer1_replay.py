@@ -115,12 +115,26 @@ def _build_compose_records(normalized_data: dict, executions: list[dict], spec: 
     return {ds_id: record, f"{ds_id}-prior": record}, ds_id, dim_field, measure_field
 
 
+def _verify_pack_protocols(pack_dir: Path, profile: str) -> int:
+    inv_res = _must_ok(pack_dir, "content.read", {"topic": "protocols", "key": "invariants"}, f"{profile}-inv")
+    inv_json = inv_res["data"].get("json") or {}
+    invariants = inv_json.get("invariants") or []
+    if inv_json.get("format") != "metriccanvas-authoring-invariants/1" or not invariants:
+        raise RuntimeError(f"protocols/invariants invalid for {profile}")
+    if profile == "report" and any(item["id"] == "currency-filter-tabs-required" for item in invariants):
+        raise RuntimeError("report protocols/invariants leaked dashboard-only invariant")
+    if profile == "dashboard":
+        map_res = _must_ok(pack_dir, "content.read", {"topic": "protocols", "key": "map-regions"}, "dash-map-regions")
+        maps = (map_res["data"].get("json") or {}).get("maps") or {}
+        if len(maps.get("china", {}).get("regions") or []) != 31 or len(maps.get("world", {}).get("regions") or []) != 177:
+            raise RuntimeError("dashboard protocols/map-regions count mismatch")
+    return len(invariants)
+
+
 def verify_pack_contract_surface(pack_dir: Path, profile: str) -> dict:
     """Verify tool input schema slices (schemas/spec, schemas/executions) and interface.json integrity."""
-    spec_res = _must_ok(pack_dir, "content.read", {"topic": "schemas", "key": "spec"}, f"{profile}-spec")
-    exec_res = _must_ok(pack_dir, "content.read", {"topic": "schemas", "key": "executions"}, f"{profile}-exec")
-    spec_json = spec_res["data"].get("json") or {}
-    exec_json = exec_res["data"].get("json") or {}
+    spec_json = _must_ok(pack_dir, "content.read", {"topic": "schemas", "key": "spec"}, f"{profile}-spec")["data"].get("json") or {}
+    exec_json = _must_ok(pack_dir, "content.read", {"topic": "schemas", "key": "executions"}, f"{profile}-exec")["data"].get("json") or {}
     unit_props = spec_json.get("$defs", {}).get("unit", {}).get("properties", {})
     intent_enum = unit_props.get("intent", {}).get("enum") or []
     comp_enum = unit_props.get("pinnedComponent", {}).get("enum") or []
@@ -133,13 +147,15 @@ def verify_pack_contract_surface(pack_dir: Path, profile: str) -> dict:
 
     iface = json.loads((pack_dir / "mc-tools" / "interface.json").read_text(encoding="utf-8"))
     norm_exec = iface["operations"]["results.normalize.v2"]["inputSchema"]["properties"]["executions"]
-    if not isinstance(norm_exec.get("items"), dict):
-        raise RuntimeError(f"interface.json stripped executions.items for {profile}")
+    if not isinstance(norm_exec.get("items"), dict) or "page.dry-run" not in iface["operations"]:
+        raise RuntimeError(f"interface.json contract incomplete for {profile}")
+
     return {
         "op": "contract.surface",
         "status": "ok",
         "intentCount": len(intent_enum),
         "componentCount": len(comp_enum),
+        "invariantCount": _verify_pack_protocols(pack_dir, profile),
     }
 
 
@@ -259,16 +275,23 @@ def run_report_chain(report_pack: Path, *, verify_raw_dqe: bool = True) -> dict:
     pres = _must_ok(report_pack, "page.presentation", {"document": final_doc}, "rep-6")
     val = _must_ok(report_pack, "page.validate", {"document": final_doc, "expectedLayout": "report"}, "rep-7")
     lint = _must_ok(report_pack, "page.lint", {"document": final_doc}, "rep-8")
+    dry = _must_ok(
+        report_pack,
+        "page.dry-run",
+        {"document": final_doc, "expectedLayout": "report"},
+        "rep-9",
+    )
     steps.extend(
         [
             {"op": "page.presentation", "status": pres["status"]},
             {"op": "page.validate", "status": val["status"]},
             {"op": "page.lint", "status": lint["status"], "warnings": len(lint["data"]["warnings"])},
+            {"op": "page.dry-run", "status": dry["status"]},
         ]
     )
     return {
         "chain": "report",
-        "ok": val["status"] == "ok" and lint["data"]["ok"] is True,
+        "ok": val["status"] == "ok" and lint["data"]["ok"] is True and dry["data"]["ok"] is True,
         "elapsedMs": round((time.perf_counter() - started) * 1000, 1),
         "steps": steps,
         "pageId": final_doc["id"],
@@ -433,6 +456,18 @@ def path_lint_documents() -> dict:
                     }}}]
                 }},
             ]}],
+        },
+        "map-name-map-invalid": {
+            "sections": [{"components": [{
+                "type": "mapChart",
+                "props": {"map": "world", "nameField": "region", "valueField": "amount", "nameMap": {"亚太区": "Asia-Pacific"}},
+            }]}],
+        },
+        "map-name-map-valid": {
+            "sections": [{"components": [{
+                "type": "mapChart",
+                "props": {"map": "world", "nameField": "country", "valueField": "amount", "nameMap": {"中国": "China", "美国": "United States of America"}},
+            }]}],
         },
         "named-set": {
             "dataSources": {"sales": {"rowFilter": [
@@ -622,15 +657,29 @@ def run_dashboard_chain(dashboard_pack: Path) -> dict:
         }
     )
 
-    # Negative check: defaultSort under pagedJoin must surface TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION
-    broken = json.loads(json.dumps(sample_doc))
-    broken["sections"][0]["components"][1]["props"]["defaultSort"] = [{"field": "item-code", "direction": "desc"}]
-    _, broken_lint = invoke_op(dashboard_pack, "page.lint", {"document": broken}, "dash-lint-neg")
-    codes = [w["code"] for w in broken_lint["data"].get("warnings", [])]
+    # Negative check: page.dry-run with patch adding defaultSort under pagedJoin must surface TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION
+    _, dry_neg = invoke_op(
+        dashboard_pack,
+        "page.dry-run",
+        {
+            "document": sample_doc,
+            "patch": [
+                {
+                    "op": "add",
+                    "path": "/sections/0/components/1/props/defaultSort",
+                    "value": [{"field": "item-code", "direction": "desc"}],
+                }
+            ],
+            "expectedLayout": "dashboard",
+        },
+        "dash-dry-neg",
+    )
+    dry_codes = [f["code"] for f in dry_neg["data"].get("findings", [])]
+    codes = dry_codes
     steps.append(
         {
-            "opsChecked": ["page.scan", "page.project", "page.parameters", "page.presentation", "page.upgrade"],
-            "statuses": [scan["status"], proj["status"], params["status"], pres["status"], upg["status"]],
+            "opsChecked": ["page.scan", "page.project", "page.parameters", "page.presentation", "page.upgrade", "page.dry-run"],
+            "statuses": [scan["status"], proj["status"], params["status"], pres["status"], upg["status"], dry_neg["status"]],
             "negativeLintCaught": "TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION" in codes,
         }
     )

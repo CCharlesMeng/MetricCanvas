@@ -107,7 +107,7 @@
     },
     {
       "file": "references/governed/components/iocHeader.md",
-      "sha256": "b8c7f284d39a2bf8c5bbae79cb80732c768250301d511c11f00b96fa5ecbc93b"
+      "sha256": "9fc41d45e0342f436df1f9d9ecf0c2f360e226694aae268195c4f67da5cc5d4e"
     },
     {
       "file": "references/governed/components/lineChart.md",
@@ -115,11 +115,11 @@
     },
     {
       "file": "references/governed/components/mapChart.md",
-      "sha256": "b36fa23892f028e53b164766044f10a13711ecf91180f6ebf4d856433824be5c"
+      "sha256": "de410e5d29c85464b23d690d8d9379d4fcfeb7e2f58bcbc5e927cfdd7358368c"
     },
     {
       "file": "references/governed/components/metricCard.md",
-      "sha256": "16194a18069421ff40f0c87b2817a9258a5919398a6f821c913fa587bbdf60b4"
+      "sha256": "6d2747881d44eea96b6ef2d2975a0bb215d18192cd4a3492d9e549506c75d9a2"
     },
     {
       "file": "references/governed/components/pieChart.md",
@@ -139,7 +139,7 @@
     },
     {
       "file": "references/governed/components/table.md",
-      "sha256": "74bf44caa1da23c2ab0de98084c2e870d134735ba12b1c5a9daf97d6ec1058d0"
+      "sha256": "79c36b5311b3fa56afd03b6c86ff0ed8d78e8562a86f2c02ebaae7d31df39434"
     },
     {
       "file": "references/governed/components/text.md",
@@ -203,7 +203,7 @@
     },
     {
       "file": "references/governed/mc-content.md",
-      "sha256": "fe1549d77891f29b4b62b129c9affb4452c7df567ca42712bc7c9a68eca7981c"
+      "sha256": "fa9a691306e33c94fc624d8be45e0c3644807fb77a267094850d5b5907ba2b60"
     },
     {
       "file": "references/governed/patterns/charts-and-filters.md",
@@ -235,7 +235,7 @@
     },
     {
       "file": "references/governed/patterns/map-and-ranking.md",
-      "sha256": "67772b729acb7b731d230c9b2f8e6a38410ef32d7c052e7397f4a4ba14c3c02a"
+      "sha256": "934ab2d70f72423845e1ff75a7bdaf0a290b49e12f677be6609c33c4daa61d70"
     },
     {
       "file": "references/governed/patterns/multi-metric-table.md",
@@ -391,11 +391,11 @@
     },
     {
       "file": "references/governed/specs/data-sources.md",
-      "sha256": "2e1fb147702045e3e40b55668b86dc8031d3da392f8108c8e85be1be4b7fe4f9"
+      "sha256": "0af6f4190d33fba89747054eb1412685916b51b247c25853cc4b7851af154241"
     },
     {
       "file": "references/governed/specs/filters-and-params.md",
-      "sha256": "868b65f4356785b34f55c06a6927d97f8681a9ac5f47ae477282d7325a79f937"
+      "sha256": "1d9131dfc9b57294ce19d902bb0137a638e75d2e1567cfd93f408acac4c98e6f"
     },
     {
       "file": "references/governed/specs/formats-and-conditions.md",
@@ -1743,7 +1743,7 @@
     },
     {
       "file": "references/page-metadata/index.json",
-      "sha256": "b7d3ef829bbd566ea76afdacba36691c1f89c7b86335c419952e765ba5fcf342"
+      "sha256": "608ef22d819478c1b808383d87bab6b8032b221655cf27602ce8bd74443f6f37"
     },
     {
       "file": "references/page-metadata/page.md",
@@ -1810,16 +1810,16 @@
       "sha256": "09fbbad26089042afdec70e71dbcdb3cb9db85a95f7d8c7c884779fae66d3897"
     },
     {
-      "file": "scripts/chunk-34TMXQG4.mjs",
-      "sha256": "73a2e48511ea5f2be76f43d6531be6dd6f6203a963628f6f016e1c7142bcd5bd"
+      "file": "scripts/chunk-DYBWZRVP.mjs",
+      "sha256": "4137d5d55a1819fe99a945cf2ad88339c55eb15773e1106c6b15960518b24302"
     },
     {
       "file": "scripts/cli.mjs",
-      "sha256": "466a7c5e70a991b165895200264ddeb7890aec531c8176885639c5d983acebaa"
+      "sha256": "87202f4f2f58f0a9ce34fc1bb4dd5d3d1a5e24b04b7a4bdf2effa31b87bb8e6e"
     },
     {
-      "file": "scripts/local-authoring-cli-core-X3OD5ZT3.mjs",
-      "sha256": "0efd6f35a17cfc31cf8be1967ab21cf799bb3887f026a54b2081eb1029b1cb7e"
+      "file": "scripts/local-authoring-cli-core-2BCLU6Y2.mjs",
+      "sha256": "70e43de6b67118ea1ff13b37ca12606e500fdc6a230d934d3d247c15122fb1b1"
     },
     {
       "file": "scripts/THIRD-PARTY-LICENSES.md",

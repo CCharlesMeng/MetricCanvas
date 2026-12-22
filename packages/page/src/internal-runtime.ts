@@ -36,6 +36,7 @@ export * from './fields/field-selection';
 export { basicNumberFormat } from './fields/number-format';
 export { semanticValueFormat } from './fields/semantic-format';
 export * from './filters/amount-filter';
+export * from './filters/currency-tokens';
 export { independentExclusionFilterIds } from './filters/exclusion-filters';
 export * from './filters/filter';
 export {

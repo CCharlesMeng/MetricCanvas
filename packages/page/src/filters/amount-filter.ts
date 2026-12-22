@@ -5,7 +5,7 @@ import {
   type QuerySelectorValue,
 } from '../query/query-selection';
 import { bindingConditionFilterIds } from '../query/query-binding-when';
-import { engineUiMessages } from '../i18n/builtin-glossary';
+import { coreTextTokens } from '../i18n/core-text-tokens';
 import type { FilterDeclaration, NumberRangeFilterDeclaration, NumberRangeValue } from './filter';
 import type { DqeFilterBinding, DqeQueryDefinition } from '../query/query-primitives';
 
@@ -169,7 +169,7 @@ export function appliedAmountRange(
   const unit = declaration.units
     ? selectedCase(declaration.units.cases, values.get(declaration.units.filterId)?.values)
     : undefined;
-  const ui = engineUiMessages(locale);
+  const ui = coreTextTokens(locale);
   const from = range.from === undefined ? undefined : range.from / (unit?.scale ?? 1);
   const to = range.to === undefined ? undefined : range.to / (unit?.scale ?? 1);
   if (from === undefined && to === undefined) {

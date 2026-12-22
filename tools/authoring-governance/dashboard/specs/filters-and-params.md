@@ -13,7 +13,7 @@
 | `numberRange` | 金额/阈值区间 | `presets`、`constraints`、`units`（须配 `clearOnChangeOf:[currencyFilterId]`） |
 | `search` | 关键词搜索 | 绑定下推 `contains`，显隐 `part:"value"` |
 
-> 注意：`dimension` 键须英文；非层级可见 `dimension` 无 `options`/`candidates` 且未被带 `props.options` 的 `filterGroup` 认领时运行时 `BLOCKED`（`UNTRUSTED_DIMENSION_FILTER_BLOCKS_QUERIES`）；CloudIOC 三级区域树固定 `geo(geo-pc-code)`→`region-dept(region-dept-name)`→`office(rep-office-name)`，`levelQueryFields` 固定 `{"geo":"geo_pc_code","region-dept":"地区部","office":"代表处"}`；重点国代开关（`key-national-only`/`key-rep-only`/`key-office`）由宿主桥自动注入（禁伪造 `是否重点国代`）；`filterIds` 序 `[范围开关, 时间, 其余...]`。
+> 注意：`dimension` 键须英文，`default` 即便单选也须数组（如 `["CNY"]`）；非层级可见 `dimension` 无 `options`/`candidates` 且未被带 `props.options` 的 `filterGroup` 认领时运行时 `BLOCKED`（`UNTRUSTED_DIMENSION_FILTER_BLOCKS_QUERIES`）；CloudIOC 三级区域树固定 `geo(geo-pc-code)`→`region-dept(region-dept-name)`→`office(rep-office-name)`，`levelQueryFields` 固定 `{"geo":"geo_pc_code","region-dept":"地区部","office":"代表处"}`（`world` 仅含国家、`china` 仅含 31 省全称，大区/代表处无映射勿硬塞地图）；重点国代开关（`key-national-only`/`key-rep-only`/`key-office`）由宿主桥自动注入（禁伪造 `是否重点国代`）；`filterIds` 序 `[范围开关, 时间, 其余...]`。
 
 ## 2. 高频筛选器最小合法片段
 
@@ -33,7 +33,7 @@
 {"id":"org-tree","type":"dimension","dimension":"org_tree","label":"组织","hierarchy":[{"id":"geo","dimension":"geo_dept","label":"地区部"},{"id":"office","dimension":"rep_office","label":"代表处"}],"defaultLevel":"geo"}
 ```
 
-- `filterGroup` 极简维度筛选器（禁加 `options`/`selection`/`hierarchy`/`candidates`）与页头币种切换（硬约束：`display:"tabs"`，禁下拉，`CURRENCY_FILTER_DROPDOWN_FORBIDDEN`）：
+- `filterGroup` 极简维度筛选器（禁加 `options`/`selection`/`hierarchy`/`candidates`）与页头币种切换（硬约束：`display:"tabs"`，禁下拉 `CURRENCY_FILTER_DROPDOWN_FORBIDDEN`；运行时固定呈现 `币种 [ ￥ | $ ]`）：
 
 ```json mc-valid:filter
 {"id":"caliber-btn","type":"dimension","dimension":"caliber","label":"口径","default":["商务"]}
@@ -73,7 +73,7 @@
 {"fields":{"region":{"type":"string","role":"dimension","label":"地区部","queryField":"地区部"},"amount":{"type":"number","role":"measure","label":"金额","queryField":"净付费金额"}},"source":{"type":"query","query":{"language":"dqe","filterBindings":{"period":{"target":"time"},"biz-caliber":{"target":"dimension","queryField":"口径"},"region-hierarchy":{"target":"dimension","levelQueryFields":{"geo":"地区部","office":"代表处"}},"key-only":{"target":"boolean","queryField":"是否重点国代","whenTrue":["是"]},"amount-range":{"target":"numberRange","metric":"净付费金额"}},"body":{"dsl_list":[{"output_dims":["地区部"],"output_metrics":["净付费金额"],"filter":{"dims":[],"metrics":[],"time":{"is_aggregate":0}},"order":{}}]}}}}
 ```
 
-- 对象型 DQE 绑时间：`{"target":"time","queryField":"账期","valueFormat":"datetime"}`；指标型写 `{"target":"time"}` 且 `dsl.filter.time` 仅留 `is_aggregate`。
+- 对象型 DQE 绑时间：`{"target":"time","queryField":"账期","valueFormat":"datetime"}`；指标型绑 `display:"period"`（如 `mtime`）写 `{"target":"time"}` 且 `dsl.filter.time` **仅留 `is_aggregate`**（禁写死 `period`/`start`/`end`/`window`/`param`，否则 `PERIOD_POLICY_TIME_CONFLICT`）。
 - 反例（层级漏 `levelQueryFields`）：
 
 ```json mc-invalid:dataSource expect=HIERARCHY_FILTER_MISSING_LEVEL_BINDING

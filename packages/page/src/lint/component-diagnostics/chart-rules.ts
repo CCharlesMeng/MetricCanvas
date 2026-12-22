@@ -3,6 +3,8 @@
  * dual-axis bar/line charts, duplicate axis values, pie table legends,
  * categoryBreakdown swatch pairing, and mapChart hierarchy filters.
  */
+import { escapePointer } from '../../json-pointer';
+import { BUILTIN_MAP_REGION_SETS } from '../map-region-names';
 import {
   asString,
   bindingFieldName,
@@ -249,11 +251,40 @@ export function lintCategoryBreakdown(
   }
 }
 
+function lintMapNameMapTargets(entry: IndexedComponent, warnings: TableLintFinding[]): void {
+  const mapKind = asString(entry.props.map);
+  if (mapKind !== 'china' && mapKind !== 'world') {
+    return;
+  }
+  const nameMap = isRecord(entry.props.nameMap) ? entry.props.nameMap : undefined;
+  if (!nameMap) {
+    return;
+  }
+  const regionSet = BUILTIN_MAP_REGION_SETS[mapKind];
+  for (const [alias, target] of Object.entries(nameMap)) {
+    if (typeof target !== 'string' || regionSet.has(target)) {
+      continue;
+    }
+    warnings.push({
+      severity: 'warning',
+      code: 'MAP_NAME_MAP_UNKNOWN_TARGET',
+      path: `${entry.path}/props/nameMap/${escapePointer(alias)}`,
+      relatedPaths: [`${entry.path}/props/map`],
+      message: `mapChart.props.nameMap["${alias}"] 映射目标 "${target}" 不在 "${mapKind}" 底图标准地名集合中，运行时将无法着色。`,
+      fixOptions: [
+        `通过 content.read(topic="protocols", key="map-regions") 核对 "${mapKind}" 底图标准地名并修正 "${target}"`,
+        '若业务维度粒度为大区/组织片区/代表处而非底图物理层级，请改用 barChart / rankingCard / table 呈现',
+      ],
+    });
+  }
+}
+
 export function lintMapChart(
   entry: IndexedComponent,
   index: PageLintIndex,
   warnings: TableLintFinding[],
 ): void {
+  lintMapNameMapTargets(entry, warnings);
   const hfId = asString(entry.props.hierarchyFilter);
   if (!hfId) {
     return;

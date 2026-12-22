@@ -15,9 +15,13 @@ import {
   collectGroupedFieldsAuthoringErrors,
 } from '../../metriccanvas-authoring/core/page/dqe-filter-guards';
 import {
-  GOVERNANCE_SELF_TESTS,
-  runGovernanceOperation,
-} from '../../metriccanvas-authoring/core/page/governance-operations';
+  dryRunSelfTests,
+  runPageDryRun,
+} from '../../metriccanvas-authoring/core/page/dry-run';
+import {
+  CORE_GOVERNANCE_SELF_TESTS,
+  runCoreGovernanceOperation,
+} from '../../metriccanvas-authoring/core/page/core-governance';
 import { runAuthoringPageOperation } from '../../metriccanvas-authoring/core/page/product';
 import { SELF_TESTS as PAGE_SELF_TESTS } from '../../metriccanvas-authoring/core/page/product-contract';
 import { PRESENTATION_SELF_TESTS } from '../../metriccanvas-authoring/core/presentation/contract';
@@ -60,7 +64,7 @@ function dispatchReport(
     return runMultislotOperation(operation, input);
   }
   if (operation === 'page.lint' || operation === 'page.normalize' || operation === 'page.bind') {
-    return runGovernanceOperation(operation, input) as OperationResult;
+    return runCoreGovernanceOperation(operation, input) as OperationResult;
   }
   if (operation === 'page.presentation') {
     return runPresentationOperation(input) as OperationResult;
@@ -70,6 +74,20 @@ function dispatchReport(
   }
   if (operation === 'page.validate') {
     return runReportValidate(input);
+  }
+  if (operation === 'page.dry-run') {
+    return runPageDryRun(input, {
+      profile: 'report',
+      validateDocument: (doc, baseInput): { errors: Array<Record<string, unknown>> } => {
+        const res = runReportValidate({
+          document: doc,
+          ...(baseInput.expectedLayout !== undefined ? { expectedLayout: baseInput.expectedLayout } : {}),
+          ...(baseInput.evaluation !== undefined ? { evaluation: baseInput.evaluation } : {}),
+        });
+        const data = res.data as { errors?: Array<Record<string, unknown>> };
+        return { errors: Array.isArray(data.errors) ? data.errors : [] };
+      },
+    }) as OperationResult;
   }
   return runAuthoringPageOperation(operation, input) as OperationResult;
 }
@@ -124,9 +142,10 @@ function reportVectors(): SelfTestVector[] {
     ...(PAGE_SELF_TESTS as unknown as SelfTestVector[]),
     ...(extensionSelfTests() as unknown as SelfTestVector[]),
     ...(PRESENTATION_SELF_TESTS as unknown as SelfTestVector[]),
-    ...(GOVERNANCE_SELF_TESTS as unknown as SelfTestVector[]),
+    ...(CORE_GOVERNANCE_SELF_TESTS as unknown as SelfTestVector[]),
     ...(DATA_SELF_TESTS as unknown as SelfTestVector[]),
     ...(MULTISLOT_SELF_TESTS as unknown as SelfTestVector[]),
+    ...dryRunSelfTests('report'),
     {
       operation: 'page.validate',
       input: {

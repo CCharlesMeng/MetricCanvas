@@ -1,4 +1,7 @@
-import mapRegionsJson from '../../../contracts/metriccanvas/page/map-regions.json';
+import {
+  CHINA_MAP_REGIONS,
+  WORLD_MAP_REGIONS,
+} from '../../../packages/page/src/lint/map-region-names';
 import { pageSchema } from '../../../packages/page/src/schema';
 import editSchemaJson from '../../contracts/authored/page-edit-request.schema.json';
 import planSchemaJson from '../../contracts/authored/page-structure-plan.schema.json';
@@ -17,8 +20,10 @@ export function objSchema<T extends JsonRecord>(
 export const PATTERNS = clone(patternsJson);
 export const ANALYSIS_INTENT_MAP: Readonly<Record<string, string>> =
   analysisIntentsJson.visualizationIntentByAnalysisIntent;
-export const MAP_REGIONS: Readonly<Record<string, { regions: readonly string[] }>> =
-  mapRegionsJson.maps;
+export const MAP_REGIONS: Readonly<Record<string, { regions: readonly string[] }>> = {
+  china: { regions: CHINA_MAP_REGIONS },
+  world: { regions: WORLD_MAP_REGIONS },
+};
 
 const rawPlanSchema = stripSchemaMeta(planSchemaJson);
 for (const versionSchema of rawPlanSchema.oneOf) {

@@ -20,6 +20,9 @@ import {
   type TableLintFinding,
   type TableLintReport,
 } from '../src/lint/table-linter';
+import { CHINA_MAP_REGIONS, WORLD_MAP_REGIONS } from '../src/lint/map-region-names';
+import { enrichSemanticDiagnostics } from '../src/validate/semantic-diagnostic-enrichment';
+import { versionPolicy } from '../src/version';
 
 interface WithComponents<T> {
   sections: Array<{ components: T[] }>;
@@ -2019,4 +2022,205 @@ it('round-trips diagnostic keys without decoding a literal ~1 twice', (): void =
     expect(escapePointer(key)).toBe(encoded);
     expect(unescapePointer(encoded)).toBe(key);
   }
+});
+
+describe('structured cross-node validation diagnostics and map nameMap lint', (): void => {
+  it('keeps builtin map region name sets in lockstep with contracts/metriccanvas/page/map-regions.json', (): void => {
+    const contract = JSON.parse(
+      readFileSync(resolve(import.meta.dirname, '../../../contracts/metriccanvas/page/map-regions.json'), 'utf8'),
+    ) as { maps: { china: { regions: string[] }; world: { regions: string[] } } };
+    expect(CHINA_MAP_REGIONS).toEqual(contract.maps.china.regions);
+    expect(WORLD_MAP_REGIONS).toEqual(contract.maps.world.regions);
+  });
+
+  it('flags unknown mapChart nameMap target values while passing valid targets', (): void => {
+    const invalidDoc = {
+      sections: [
+        {
+          components: [
+            {
+              type: 'mapChart',
+              props: {
+                map: 'world',
+                nameField: 'region',
+                valueField: 'amount',
+                nameMap: { 亚太区: 'Asia-Pacific', 中国: 'China' },
+              },
+            },
+          ],
+        },
+      ],
+    };
+    expect(lintPageTables(invalidDoc).warnings).toMatchObject([
+      {
+        code: 'MAP_NAME_MAP_UNKNOWN_TARGET',
+        path: '/sections/0/components/0/props/nameMap/亚太区',
+        relatedPaths: ['/sections/0/components/0/props/map'],
+      },
+    ]);
+
+    const validDoc = {
+      sections: [
+        {
+          components: [
+            {
+              type: 'mapChart',
+              props: {
+                map: 'china',
+                nameField: 'province',
+                valueField: 'amount',
+                nameMap: { 广东: '广东省', 北京: '北京市' },
+              },
+            },
+          ],
+        },
+      ],
+    };
+    expect(lintPageTables(validDoc).warnings).toEqual([]);
+  });
+
+  it('emits structured code, relatedPaths and fixOptions for high-frequency L2/L3 validation errors', (): void => {
+    const mtimeConflictDoc = {
+      schemaVersion: versionPolicy.current,
+      id: 'mtime-conflict-check',
+      layout: 'dashboard',
+      filters: [
+        {
+          id: 'mtime',
+          type: 'timeRange',
+          display: 'period',
+          precision: 'month',
+          label: '期间',
+          required: true,
+          default: { mode: 'month' },
+        },
+      ],
+      dataSources: {
+        ds1: {
+          fields: {
+            region: { type: 'string', role: 'dimension', label: '地区', queryField: '地区' },
+            amt: { type: 'number', role: 'measure', label: '金额', queryField: '金额' },
+          },
+          source: {
+            type: 'query',
+            query: {
+              language: 'dqe',
+              filterBindings: { mtime: { target: 'time' } },
+              body: {
+                dsl_list: [
+                  {
+                    output_dims: ['地区'],
+                    output_metrics: ['金额'],
+                    filter: {
+                      dims: [],
+                      metrics: [],
+                      time: { period: 'month', start: '2026-01', end: '2026-06', is_aggregate: 0 },
+                    },
+                    order: {},
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+      sections: [
+        {
+          id: 's0',
+          components: [
+            {
+              id: 'hdr',
+              type: 'iocHeader',
+              layout: { span: 12 },
+              props: { identity: { title: 'Test' }, filterIds: ['mtime'] },
+            },
+          ],
+        },
+        {
+          id: 's1',
+          components: [
+            {
+              id: 'mc1',
+              type: 'metricCard',
+              layout: { span: 4 },
+              data: { main: 'ds1' },
+              props: {
+                variant: 'primaryDetail',
+                rows: [
+                  { label: '主指标1', valueField: 'amt' },
+                  { label: '主指标2', valueField: 'amt' },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    };
+    const errors = enrichSemanticDiagnostics(validate(mtimeConflictDoc));
+    expect(errors).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: 'PERIOD_POLICY_TIME_CONFLICT',
+          invariantId: 'mtime-binding-vs-dsl-time',
+          path: '/dataSources/ds1/source/query/filterBindings/mtime',
+          relatedPaths: ['/dataSources/ds1/source/query/body/dsl_list/0/filter/time'],
+        }),
+        expect.objectContaining({
+          code: 'METRIC_CARD_PRIMARY_DETAIL_ROWS_COUNT',
+          invariantId: 'metric-card-variant-rows',
+          path: '/sections/1/components/0/props/rows',
+        }),
+      ]),
+    );
+
+    const headerConflictDoc = {
+      schemaVersion: versionPolicy.current,
+      id: 'header-conflict-check',
+      layout: 'dashboard',
+      filters: [
+        {
+          id: 'mtime',
+          type: 'timeRange',
+          display: 'period',
+          precision: 'month',
+          label: '期间',
+          required: true,
+          default: { mode: 'month' },
+        },
+      ],
+      dataSources: {},
+      sections: [
+        {
+          id: 's0',
+          components: [
+            {
+              id: 'hdr',
+              type: 'iocHeader',
+              layout: { span: 12 },
+              props: {
+                identity: { title: 'Test' },
+                filterIds: ['mtime'],
+                components: [{ id: 'p', type: 'periodFilter' }],
+              },
+            },
+          ],
+        },
+      ],
+    };
+    const headerErrors = enrichSemanticDiagnostics(validate(headerConflictDoc));
+    expect(headerErrors).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: 'IOC_HEADER_COMPONENTS_FILTER_IDS_CONFLICT',
+          invariantId: 'ioc-header-components-vs-filter-ids',
+          relatedPaths: ['/sections/0/components/0/props/filterIds'],
+        }),
+        expect.objectContaining({
+          code: 'IOC_HEADER_BUILTIN_FILTER_DUPLICATE',
+          invariantId: 'ioc-header-builtin-no-duplicate',
+          path: '/filters',
+        }),
+      ]),
+    );
+  });
 });

@@ -1,5 +1,6 @@
 import { Ajv, type ValidateFunction } from 'ajv';
 import { parsePage } from '../../../packages/page/src/validate';
+import { enrichSemanticDiagnostics } from '../../../packages/page/src/validate/semantic-diagnostic-enrichment';
 import { fileNameErrors } from '../../../packages/page/src/validate/file-name';
 import { upgradePageDocument } from '../../../packages/page/src/upgrade/upgrade-document';
 import {
@@ -44,7 +45,7 @@ function result(
 
 function validate(input: Input): AuthoringPageResult {
   const parsed = parsePage(input.document, { evaluation: input.evaluation });
-  const errors =
+  const rawErrors =
     parsed.ok && typeof input.fileName === 'string'
       ? fileNameErrors(input.fileName, parsed.page)
       : parsed.errors;
@@ -53,12 +54,13 @@ function validate(input: Input): AuthoringPageResult {
     input.expectedLayout &&
     (parsed.page.layout ?? 'report') !== input.expectedLayout
   ) {
-    errors.push({
+    rawErrors.push({
       type: 'SCHEMA_ERROR',
       path: '/layout',
       message: `布局形态与本次确认不一致：预期 ${input.expectedLayout}，实际 ${parsed.page.layout ?? 'report'}`,
     });
   }
+  const errors = enrichSemanticDiagnostics(rawErrors);
   return result({ ok: errors.length === 0, schemaVersion: versionPolicy.current, errors }, errors);
 }
 

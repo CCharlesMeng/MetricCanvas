@@ -17,7 +17,8 @@
 - `fields` 唯一合法形态为平铺字典 `{ "<fieldId>": { type, role, label, queryField } }`（禁 `{ dimensions, measures }` 分组，`GROUPED_QUERY_FIELDS_FORBIDDEN`）。
 - DQE 过滤硬拦截：`filter.dims[]` 必须 `{"dim_name":"...","dim_value_list":["..."]}`（禁 `name`/`values`/`value`，`FILTER_DIMS_INVALID`）；`filter.metrics[]` 必须 `{"metric_name":"...","operator":">","metric_value_list":[0.25]}`（非空数组禁标量，`FILTER_METRICS_INVALID`）。
 - 命名集合行过滤（`rowFilter`）：完整源写 `rowFilter:[{field,in:"region-dept"|"rep-office"|"<valueSetId>"}]`，同源表/图/导出一致；`valueSets` 优先，缺省自动桥接页头候选树。
-- 单源切口径（`queryModes`：`filterId` 须引固定单选 `filterGroup` 或 `required` 单选封闭枚举；根 `fields` 不写 `queryField`；各 `case.fieldMappings` 须完整映射全部字段）：
+- 期间绑定退化铁律：凡 `filterBindings` 绑定 `display:"period"`（如 `mtime`），`dsl_list[0].filter.time` **严禁残留 `period`/`start`/`end`/`window`/`param`**，仅留 `{"is_aggregate":0}`（否则 `PERIOD_POLICY_TIME_CONFLICT`）。
+- 单源切口径（`queryModes`：`filterId` 须引固定单选 `filterGroup` 或 `required` 单选封闭枚举；**与顶层 `body`/`filterBindings`/`paramBindings` 严格互斥** `QUERY_MODES_MUTUAL_EXCLUSION`；根 `fields` 不写 `queryField`；各 `case.fieldMappings` 须完整映射全部字段）：
 
 ```json
 {"fields":{"region":{"type":"string","role":"dimension","label":"地区部","nullable":false},"orders":{"type":"number","role":"measure","unit":"单","label":"单量"},"days":{"type":"number","role":"measure","unit":"天","label":"时长"}},"source":{"type":"query","resultScope":"complete","query":{"language":"dqe","queryModes":{"filterId":"caliber","cases":{"商务":{"filterBindings":{"period":{"target":"time"}},"fieldMappings":{"region":"地区部","orders":"商审单量","days":"平均时长"},"body":{"dsl_list":[{"output_dims":["地区部"],"output_metrics":["商审单量","平均时长"],"filter":{"dims":[],"metrics":[],"time":{"is_aggregate":1}},"order":{}}]}},"合同":{"filterBindings":{"period":{"target":"time"}},"fieldMappings":{"region":"地区部","orders":"合同单量","days":"合同平均时长"},"body":{"dsl_list":[{"output_dims":["地区部"],"output_metrics":["合同单量","合同平均时长"],"filter":{"dims":[],"metrics":[],"time":{"is_aggregate":1}},"order":{}}]}}}}}}}
