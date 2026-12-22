@@ -23,6 +23,10 @@
   - 按业务层级首选克隆：`golden-ioc-contract-business-overview`（L1 总览）、`golden-ioc-governance-efficiency-board`（L2 专题）、`golden-ioc-rep-office-drilldown`（L3 代表处下钻）、`golden-ioc-project-detail-profile`（L4 项目档案）；多源复杂联表优先调 `table.scaffold` 算子。
 - **组件契约卡（`components/`，1:1 平铺 15 类）**：先查 `components/index.md` 意图路由表，再读 `components/<componentType>.md`。
 - **横切机制卡（`specs/`，封顶 4 张）**：`data-sources`、`filters-and-params`、`formats-and-conditions`、`interactions-and-export`。
+- **机器可读协议真源与跨节点约束（`topic: "protocols"`，通过 `data.json` 读取）**：
+  - `protocols/invariants`：高频 L2/L3 跨节点约束矩阵与错误码根因指引（组装前自查、报错定位与 `page.dry-run` 联动）；
+  - `protocols/map-regions`：`china`（31 省全称）与 `world`（177 英文国名）底图标准名空间清单（配置 `mapChart.nameMap` 必查）；
+  - `protocols/version-policy`：当前协议版本与可读版本范围。
 - **精确 Schema 字典分片（`topic: "schemas"`，通过 `data.json` 读取，覆盖全部嵌套属性与工具入参）**：
   - 工具入参真源切片：`schemas/spec`（`PageBuildSpec` 完整结构、已物化 `intent`/`pinnedComponent` 枚举与样例）、`schemas/executions`（`results.normalize.v2` `executions[]` 规范形态与 DQE 原始单项形态契约与样例）
   - 顶层分区分组与详情视图：`schemas/page-root`（`sectionGroups`、`sectionAnchors`、`detailViews`、`mapOverrides`、`strictURLInputs`）

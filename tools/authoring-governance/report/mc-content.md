@@ -13,6 +13,7 @@
 | **组件契约（12 类）** | `components` | `index` 或具体组件名（如 `aiSummary`、`reportHeader`、`metricCard`、`barChart`、`lineChart`、`pieChart`、`table`、`text`） |
 | **横切机制（2 张）** | `specs` | `data-sources`、`formats-and-conditions` |
 | **L1 黄金示例（2 份）** | `examples` | `golden-report-business-overview`、`golden-report-comparison-ranking` |
+| **协议与约束真源** | `protocols` | `invariants`（跨节点约束与错误码根因指引）、`version-policy` |
 | **目录与裁剪 Schema** | `root` | `catalog`（决策树与选型索引）、`schema.authoring.report`（仅在组件卡信息不足时按需读，避免整份载入） |
 | **全量索引** | `index` | `knowledge`（返回完整 `index.json` 目录树） |
 
@@ -27,4 +28,5 @@
 
 - `page.validate`：`{ "document": <完整页面 JSON 对象>, "expectedLayout": "report" }`
 - `page.lint`：`{ "document": <完整页面 JSON 对象> }`
+- `page.dry-run`：`{ "document": <页面 JSON>, "patch"?: [<RFC6902>], "expectedLayout": "report" }`（仅手工改 JSON 或 Patch 预演时按需调用；走 `page.compose.v2`/`page.edit.v2` 无需重复调用）
 - `page.presentation`：`{ "document": <完整页面 JSON 对象> }`

@@ -1,8 +1,8 @@
 # 组件：IOC 页头（`iocHeader`）
 
 - **唯一规范位置**：放在首 `section` 的首组件（`type: "iocHeader"`），业务属性全部写入 `props`（`identity`、`filterIds`、`filterRows`、`components`、`presentation`、`back`、`readOnly`、`note`）。
-- **标准内置子控件**：`props.components` 支持 `regionFilter`（自动拥有 `region`；同源表/图需仅展示页头候选时配 `dataSource.rowFilter:[{field,in:"region-dept"|"rep-office"}]`）、`periodFilter`（自动拥有 `mtime`，支持 `precision`/`default`/`finalizationName`）与 `keyOfficeFilter`（自动拥有 `key-national-only`）；内置控件禁止在顶层 `filters[]` 重复声明同名 `id`；其他筛选通过 `filterControl` 引用。
-- **筛选器一致性**：`props.filterIds`、`props.filterRows` 与 `filterControl` 引用的筛选器 ID 必须在顶层 `filters[]`（或由内置控件自动注入）中存在。
+- **标准内置子控件**：`props.components` 支持 `regionFilter`（自动拥有 `region`；同源表/图需仅展示页头候选时配 `dataSource.rowFilter:[{field,in:"region-dept"|"rep-office"}]`）、`periodFilter`（自动拥有 `mtime`，支持 `precision`/`default`/`finalizationName`）与 `keyOfficeFilter`（自动拥有 `key-national-only`）；内置控件禁止在顶层 `filters[]` 重复声明同名 `id`（`IOC_HEADER_BUILTIN_FILTER_DUPLICATE`）；其他筛选通过 `filterControl` 引用。
+- **运行前提与互斥约束**：① `props.components` 与 `props.filterIds` **严禁同时声明**（`IOC_HEADER_COMPONENTS_FILTER_IDS_CONFLICT`）；② 页头每个筛选器必须有消费闭环（`filterBindings` / `visibleWhen` / 联动动作，否则 `IOC_HEADER_FILTER_NO_CONSUMER`）；③ 绑定 `periodFilter`（`mtime`）或 `display:"period"` 时，对应查询体 `dsl.filter.time` 禁留 `period/start/end` 仅留 `is_aggregate`；④ 币种筛选必须 `display:"tabs"`（自动呈现 `币种 [ ￥ | $ ]`），禁下拉框。
 - **返回与只读控制**：下钻目标页配 `props.back: "auto"`；禁止返回时配 `props.back: false`；只读态用 `props.readOnly`；标题区域下钻通过 `identity` 声明。
 - **严禁旧写法**：禁止使用已废弃的根级 `iocHeader` 或 `dashboardToolbar`。
 

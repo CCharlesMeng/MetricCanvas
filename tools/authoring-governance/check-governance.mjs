@@ -563,6 +563,64 @@ function runDocSnippetChecks(repoRoot, governanceRoot) {
   }
 }
 
+function collectKnownDiagnosticCodes(repoRoot) {
+  const dirs = [
+    resolve(repoRoot, 'packages/page/src/lint'),
+    resolve(repoRoot, 'packages/page/src/validate'),
+    resolve(repoRoot, 'metriccanvas-authoring/core/page'),
+  ];
+  const codes = new Set();
+  const stack = [...dirs];
+  while (stack.length > 0) {
+    const cur = stack.pop();
+    if (!existsSync(cur)) continue;
+    for (const entry of readdirSync(cur, { withFileTypes: true })) {
+      const abs = join(cur, entry.name);
+      if (entry.isDirectory()) {
+        stack.push(abs);
+      } else if (entry.isFile() && entry.name.endsWith('.ts')) {
+        const text = readFileSync(abs, 'utf8');
+        for (const match of text.matchAll(/['"]([A-Z][A-Z0-9_]{3,})['"]/g)) {
+          codes.add(match[1]);
+        }
+      }
+    }
+  }
+  return codes;
+}
+
+export function checkInvariantsCatalog(repoRoot, governanceRoot) {
+  const filePath = join(governanceRoot, 'invariants.json');
+  const violations = [];
+  if (!existsSync(filePath)) {
+    return { violations: ['INVARIANTS_CATALOG_MISSING: invariants.json'], count: 0 };
+  }
+  const catalog = readJson(filePath);
+  const items = Array.isArray(catalog.invariants) ? catalog.invariants : [];
+  const knownCodes = collectKnownDiagnosticCodes(repoRoot);
+  const seenIds = new Set();
+  for (const item of items) {
+    if (!item?.id || typeof item.id !== 'string') {
+      violations.push('INVARIANTS_ENTRY_MISSING_ID');
+      continue;
+    }
+    if (seenIds.has(item.id)) {
+      violations.push(`INVARIANTS_DUPLICATE_ID: ${item.id}`);
+    }
+    seenIds.add(item.id);
+    if (!Array.isArray(item.errorCodes) || item.errorCodes.length === 0) {
+      violations.push(`INVARIANTS_MISSING_ERROR_CODES: ${item.id}`);
+      continue;
+    }
+    for (const code of item.errorCodes) {
+      if (!knownCodes.has(code)) {
+        violations.push(`INVARIANTS_UNKNOWN_ERROR_CODE(${item.id}): ${code}`);
+      }
+    }
+  }
+  return { violations, count: items.length };
+}
+
 export function runFullGovernanceChecks(repoRoot, governanceRoot, options = {}) {
   const dashboard = runPilotChecks(repoRoot, governanceRoot, options);
   const report = checkReportProfile(repoRoot, governanceRoot, options);
@@ -578,6 +636,7 @@ export function runFullGovernanceChecks(repoRoot, governanceRoot, options = {}) 
   const reportTruth = checkComponentCardTruthReconciliation(repoRoot, governanceRoot, 'report');
   const refDrift = checkComponentReferenceDrift(repoRoot, governanceRoot);
   const docSnippets = runDocSnippetChecks(repoRoot, governanceRoot);
+  const invariants = checkInvariantsCatalog(repoRoot, governanceRoot);
   const violations = [
     ...dashboard.violations,
     ...report.violations,
@@ -593,6 +652,7 @@ export function runFullGovernanceChecks(repoRoot, governanceRoot, options = {}) 
     ...reportTruth,
     ...refDrift,
     ...docSnippets,
+    ...invariants.violations,
   ];
   return {
     ok: violations.length === 0,

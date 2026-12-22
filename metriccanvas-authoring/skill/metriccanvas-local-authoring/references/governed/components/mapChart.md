@@ -1,7 +1,10 @@
 # 组件：区域地图（`mapChart`）
 
 - **必需配置**：`data.main` + `props.map`（`"china"` | `"world"`）+ `props.nameField` + `props.valueField`（或常量 `value`；可选 `title`）。
-- **地名对齐与层级下钻**：区域名须匹配底图标准地名，别名用 `props.nameMap` 或根级 `mapOverrides`；多级下钻用 `hierarchyFilter` + `levelField` / `parentField` / `codeField` / `levelMaps`。
+- **运行前提（底图名空间与粒度对齐）**：
+  - `world` 底图仅含 **177 个英文国家/地区名**，`china` 底图仅含 **31 个省级行政区全称**（如 `"广东省"`/`"北京市"`），精确名单查 `protocols/map-regions.json`；
+  - `nameField`（经 `props.nameMap` / 根级 `mapOverrides` 转换后）必须命中底图标准名，`nameMap` 目标值无效会被 `scripts/cli.mjs lint` 报 `MAP_NAME_MAP_UNKNOWN_TARGET`；**大区/组织片区/代表处若无法一一映射到国家或省级，不可硬塞世界/中国地图**，应改用 `barChart`/`rankingCard`/`table`；
+  - 多级下钻配 `hierarchyFilter`（指向顶层 `type: "dimension"` 且含 ≥2 级 `hierarchy` 的筛选器，对应数据源须配 `levelQueryFields`）+ `levelField` / `parentField` / `codeField` / `levelMaps`。
 - **色阶、置顶摘要与提示**：分段色阶 `legend: { title, bands: [{ label, from }] }`（仅含 `label` 与下限 `from`，禁写 `min`/`max`/`color`）；地图角标汇总用 `pinnedSummary`；悬停提示用 `tooltipFields` / `tooltipRows`；点位标签 `pointLabel`；散点 `scatter: "point"|"effect"`。
 - **铺底层与进阶属性**：`variant: "regionalOverview"` 可配 `layout.layer: "backdrop"`；支持 `actions`、`emptyBehavior`，常量 `value` 分支支持 `format`、`unit`、`currency`、`missingText`（详见 `schemas/components/mapChart`）。
 

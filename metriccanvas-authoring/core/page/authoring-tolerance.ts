@@ -12,6 +12,10 @@ import {
   type TableLintFinding,
 } from '../../../packages/page/src/lint/table-linter';
 import { normalizePageDocument, parsePage } from '../../../packages/page/src/validate';
+import {
+  enrichSemanticDiagnostics,
+  type EnrichedTypedError,
+} from '../../../packages/page/src/validate/semantic-diagnostic-enrichment';
 import { versionPolicy } from '../../../packages/page/src/version';
 
 export interface PageAdjustment {
@@ -258,11 +262,133 @@ export function formatLintDiagnostics(
 export function formatParseErrorDiagnostics(
   errors: readonly TypedError[],
 ): Array<Record<string, unknown>> {
-  return errors.map((error): LintDiagnostic => ({
-    code: error.type,
+  return enrichSemanticDiagnostics(errors).map((error: EnrichedTypedError): LintDiagnostic => ({
+    code: error.code ?? error.type,
     path: error.path,
     message: error.message,
+    ...(error.relatedPaths ? { relatedPaths: [...error.relatedPaths] } : {}),
+    ...(error.fixOptions ? { fixOptions: [...error.fixOptions] } : {}),
+    ...(error.invariantId ? { invariantId: error.invariantId } : {}),
   }));
+}
+
+const FIXED_TIME_KEYS = ['period', 'start', 'end', 'window', 'param'] as const;
+
+function isPlainPeriodTimeBinding(binding: unknown): boolean {
+  if (!isRecord(binding) || binding.target !== 'time') {
+    return false;
+  }
+  return (
+    binding.periodComparison === undefined &&
+    binding.queryField === undefined &&
+    binding.valueFormat === undefined &&
+    binding.window === undefined
+  );
+}
+
+function collectPeriodFilterIds(doc: Record<string, unknown>): Set<string> {
+  const ids = new Set<string>();
+  if (Array.isArray(doc.filters)) {
+    for (const item of doc.filters as readonly unknown[]) {
+      if (
+        isRecord(item) &&
+        typeof item.id === 'string' &&
+        item.type === 'timeRange' &&
+        item.display === 'period'
+      ) {
+        ids.add(item.id);
+      }
+    }
+  }
+  walkDocumentComponents(doc, (component): void => {
+    if (component.type !== 'iocHeader' || !isRecord(component.props)) {
+      return;
+    }
+    const controls = component.props.components;
+    if (Array.isArray(controls) && controls.some((ctrl): boolean => isRecord(ctrl) && ctrl.type === 'periodFilter')) {
+      ids.add('mtime');
+    }
+  });
+  return ids;
+}
+
+function stripFixedTimeKeysFromDsl(
+  dsl: unknown,
+  path: string,
+  adjustments: PageAdjustment[],
+): void {
+  if (!isRecord(dsl) || !isRecord(dsl.filter) || !isRecord(dsl.filter.time)) {
+    return;
+  }
+  const timeObj = dsl.filter.time;
+  const removed = FIXED_TIME_KEYS.filter((key): boolean => key in timeObj);
+  if (removed.length === 0) {
+    return;
+  }
+  for (const key of removed) {
+    delete timeObj[key];
+  }
+  if (!('is_aggregate' in timeObj)) {
+    timeObj.is_aggregate = 0;
+  }
+  adjustments.push({
+    code: 'PERIOD_FILTER_FIXED_TIME_STRIPPED',
+    path,
+    detail: `绑定期间筛选器时已自动移除查询体 filter.time 中互斥的 ${removed.join('/')}，仅保留 is_aggregate`,
+  });
+}
+
+function normalizeDimensionFilterDefaults(
+  doc: Record<string, unknown>,
+  adjustments: PageAdjustment[],
+): void {
+  if (!Array.isArray(doc.filters)) {
+    return;
+  }
+  for (let i = 0; i < doc.filters.length; i++) {
+    const item: unknown = doc.filters[i];
+    if (!isRecord(item) || item.type !== 'dimension') {
+      continue;
+    }
+    if (typeof item.default === 'string' && item.default.trim().length > 0) {
+      item.default = [item.default];
+      adjustments.push({
+        code: 'DIMENSION_FILTER_DEFAULT_WRAPPED',
+        path: `/filters/${i}/default`,
+        detail: '维度筛选器 default 须为字符串数组，已自动包装为单元素数组',
+      });
+    }
+  }
+}
+
+function normalizePeriodBoundQueryTimes(
+  doc: Record<string, unknown>,
+  adjustments: PageAdjustment[],
+): void {
+  const periodIds = collectPeriodFilterIds(doc);
+  if (periodIds.size === 0 || !isRecord(doc.dataSources)) {
+    return;
+  }
+  for (const [sourceId, entry] of Object.entries(doc.dataSources)) {
+    if (!isRecord(entry) || !isRecord(entry.source) || entry.source.type !== 'query') {
+      continue;
+    }
+    const query = entry.source.query;
+    if (!isRecord(query) || !isRecord(query.filterBindings) || !isRecord(query.body)) {
+      continue;
+    }
+    const hasPeriodBinding = Object.entries(query.filterBindings).some(
+      ([filterId, binding]): boolean => periodIds.has(filterId) && isPlainPeriodTimeBinding(binding),
+    );
+    if (!hasPeriodBinding || !Array.isArray(query.body.dsl_list) || query.body.dsl_list.length === 0) {
+      continue;
+    }
+    stripFixedTimeKeysFromDsl(
+      query.body.dsl_list[0],
+      `/dataSources/${encodePointerSegment(sourceId)}/source/query/body/dsl_list/0/filter/time`,
+      adjustments,
+    );
+  }
 }
 
 function stripSourceInitialRows(doc: Record<string, unknown>, adjustments: PageAdjustment[]): void {
@@ -293,11 +419,13 @@ export function normalizeAuthoringPage(
   }
   pruneOptionalNulls(doc, '', adjustments);
   defaultTopLevelLayouts(doc, adjustments);
+  normalizeDimensionFilterDefaults(doc, adjustments);
   normalizeComponentProps(doc, adjustments);
+  normalizePeriodBoundQueryTimes(doc, adjustments);
   doc = applyLegacyNormalization(doc, adjustments);
 
   const parsed = parsePage(doc);
-  const errors = parsed.ok ? [] : parsed.errors;
+  const errors = parsed.ok ? [] : enrichSemanticDiagnostics(parsed.errors);
   const lint = lintPageTables(doc);
   let status: PageNormalizeReceipt['status'];
   if (errors.length > 0) {

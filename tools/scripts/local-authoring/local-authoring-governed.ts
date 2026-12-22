@@ -38,6 +38,8 @@ const LOCAL_MCP_REPLACEMENTS: ReadonlyArray<readonly [RegExp, string]> = [
     '精确 Schema 字典分片（`schemas/*.json`，直接按路径读取，覆盖全部页面嵌套属性）',
   ],
   [/`content\.read\(topic="schemas",\s*key="(?<key>[^"]+)"\)`/g, '`schemas/$<key>.json`'],
+  [/`content\.read\(topic="protocols",\s*key="(?<key>[^"]+)"\)`/g, '`protocols/$<key>.json`'],
+  [/（`dataSource\.build` \/ `page\.normalize` 可自动剥离）/g, '（`page.normalize` 可自动剥离）'],
   [/通过 `content\.read` 读取/g, '直接读取 `examples/` 下'],
   [
     /，以及 `dataSource\.build` \/ `results\.normalize\.v2` 接数路径/g,
