@@ -9,6 +9,11 @@ import {
   type AssetWriteEvent,
 } from './workbench-test-harness';
 
+function recordTitle(record: { page_id: string; page_metadata_definition: string }): string {
+  const parsed = JSON.parse(record.page_metadata_definition) as { meta?: { title?: string } };
+  return parsed.meta?.title ?? record.page_id;
+}
+
 test('management list filters draft/published assets, edits page info, reads and navigates between views', async ({ page }): Promise<void> => {
   const identity = createTestIdentity('mgmt');
   const gatewayErrors = collectDqeErrors(page);
@@ -36,7 +41,8 @@ test('management list filters draft/published assets, edits page info, reads and
   await page.getByRole('button', { name: '页面状态', exact: true }).click();
   await page.getByRole('option', { name: '草稿', exact: true }).click();
   await expect(page.getByRole('row')).toHaveCount(2);
-  await expect(page.getByText('单源明细宽表')).toBeVisible();
+  const draftTitle = recordTitle(draftRecord);
+  await expect(page.getByText(draftTitle)).toBeVisible();
 
   await page.getByRole('button', { name: '页面状态', exact: true }).click();
   await page.getByRole('option', { name: '已发布', exact: true }).click();
@@ -45,7 +51,7 @@ test('management list filters draft/published assets, edits page info, reads and
   await page.getByRole('option', { name: '全部', exact: true }).click();
   await expect(page.getByRole('row')).toHaveCount(3);
 
-  const firstRow = page.getByRole('row').filter({ hasText: '单源明细宽表' });
+  const firstRow = page.getByRole('row').filter({ hasText: draftTitle });
   await firstRow.getByRole('link', { name: '基本信息', exact: true }).click();
   await expect(page.getByRole('heading', { name: '编辑页面信息', exact: true })).toBeVisible();
   await page.getByLabel('页面标题').fill('已更新页面标题');
@@ -143,7 +149,7 @@ test('java CDI asset adapter sends cftk without legacy identity headers and surf
   );
 
   await page.goto('/manage');
-  await expect(page.getByText('单源明细宽表')).toBeVisible();
+  await expect(page.getByText(recordTitle(record))).toBeVisible();
   expect(
     capturedHeaders.some(
       (h): boolean =>
