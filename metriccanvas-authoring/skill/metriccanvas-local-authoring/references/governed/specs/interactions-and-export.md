@@ -11,51 +11,27 @@
 - **正例 1（独立按钮下钻并透传筛选器）**：
 
 ```json
-{
-  "href": "/pages/detail-board",
-  "query": {
-    "caliber": { "source": "filter", "id": "biz-caliber", "part": "value" }
-  }
-}
+{"href":"/pages/detail-board","query":{"caliber":{"source":"filter","id":"biz-caliber","part":"value"}}}
 ```
 
 - **正例 2（表格列行下钻，携带行字段 + 目标页 `iocHeader.props.back:"auto"`）**：
 
 ```json
-{
-  "field": "region",
-  "title": "地区部",
-  "link": true,
-  "navigate": {
-    "href": "/pages/rep-office-drilldown",
-    "query": {
-      "region": { "source": "row", "field": "region" }
-    }
-  }
-}
+{"field":"region","title":"地区部","link":true,"navigate":{"href":"/pages/rep-office-drilldown","query":{"region":{"source":"row","field":"region"}}}}
 ```
 
+- **正例 3（页头 `regionFilter` 选代表处直接跨页跳转）**：在 `iocHeader.props.components[]` 声明 `{"id":"hdr-region","type":"regionFilter","props":{"officeNavigate":{"href":"/pages/rep-detail","query":{"rep":{"source":"filter","id":"region","part":"value"}}}}}`（注意：`iocHeader.props.components` 与 `filterIds` 互斥，不可同时声明）。
 - **多来源合并表（`pagedUnion`）分流下钻**：合并源声明 `sourceField` 并在投影保留原始行键；列配置 `link: true` + `navigateBySource: { field, cases }` 按来源跳不同目标页。
 
-## 2. 页内详情弹窗/抽屉与组件联动动作
+## 2. 页内详情弹窗/抽屉、视角切换与组件联动动作
 
-- **详情视图（`openDetail`）**：根级声明复用 `detailViews[]`；行上下文可用 `{ surface: "drawer"|"modal", fields: [...] }` 或 `{ view: "<detailViewId>" }`；**独立 `button` 没有行上下文，严禁配 `openDetail.fields`**（只能开 `view`）。
+- **详情视图（`openDetail` + 根级 `detailViews`）**：根级声明 `detailViews:[{"id":"trend-modal","mode":"snapshot"|"query","components":[{"id":"modal-line","type":"lineChart","layout":{"span":12},"data":{"main":"sales"},"props":{...}}]}]`（`mode:"snapshot"` 直接复用主源无需 `params`；`mode:"query"` 的 `params` 须引用 `visible:false` 的 `dimension/timePoint/timeRange` 筛选且 `openDetail.bindings` 须全量绑定）；表格列须配 `link:true` + `openDetail:{"surface":"modal"|"drawer","view":"trend-modal","title":"趋势详情"}`；**独立 `button` 无行上下文，严禁 `openDetail.fields`**（仅可用 `view`）。
+- **整页视角切换与锚点**：根级声明 `sectionGroups:[{"id":"biz","label":"经营视角","sectionIds":["hdr","biz-sec"]},{"id":"gov","label":"治理视角","sectionIds":["hdr","gov-sec"]}]` + `defaultSectionGroup:"biz"` + `sectionAnchors:[{"sectionId":"biz-sec","label":"经营概览"}]`。
 - **页内联动动作**：`selectTab`（切换 `tabContainer`）、`filterTable`（同步表格列头筛选）、`writeFilter`（写入维度筛选器）、`scrollToSection` / `selectSectionGroup`。
 - **反例（独立按钮误用行字段详情 `openDetail.fields`）**：
 
 ```json
-{
-  "id": "bad-detail-btn",
-  "type": "button",
-  "layout": { "span": 3 },
-  "props": {
-    "label": "看行详情",
-    "action": {
-      "on": "click",
-      "openDetail": { "surface": "drawer", "fields": [{ "label": "地区部", "field": "region" }] }
-    }
-  }
-}
+{"id":"bad-detail-btn","type":"button","layout":{"span":3},"props":{"label":"看行详情","action":{"on":"click","openDetail":{"surface":"drawer","fields":[{"label":"地区部","field":"region"}]}}}}
 ```
 
 ## 3. 表格导出与互斥边界

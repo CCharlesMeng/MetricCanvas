@@ -2,7 +2,7 @@
 
 > 职责边界：纯步骤与工具顺序，不写 DSL 字段规则。
 
-1. 先读 `patterns/page-assembly.md` 与 `catalog.json` 明确整页输入与布局主线：
+1. 按入口速查表读 `topic:"patterns", key:"page-assembly"` 与 `topic:"root", key:"catalog"`（键名不带 `.md`/`.json` 扩展名），明确整页输入与布局主线：
    - 确认外部传入的全局参数、页头交互筛选器与目标呈现形态；判别信息不足时按 `askIfMissing` 先向用户确认关键业务问题。
 2. 选择最高稳的骨架生成路径（禁止从空白手拼整页大 JSON）：
    - **多源联查/合并/置顶汇总复杂表**：直接调用 ``scripts/cli.mjs scaffold`` 算子生成对齐的完整骨架；

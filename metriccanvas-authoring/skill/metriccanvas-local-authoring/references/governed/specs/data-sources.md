@@ -1,26 +1,39 @@
 # 机制：页面数据源选型与边界（封闭集 1/4）
 
-> 字段字典查 `schemas/data-sources/*`。
 
-## 1. 五种数据源唯一选型矩阵
+## 1. 五种数据源选型矩阵
 
-| 需求特征 | 唯一正确 `source.type` | 关键判据与禁忌 |
+| 需求 | `source.type` | 判据与禁忌 |
 | :--- | :--- | :--- |
-| 静态演示/常量配置 | `inline` | Dashboard 真实接数场景禁止用 `inline` 冒充真实查询 |
-| 单一查询源（指标汇总 / 单对象明细） | `query` | 大结果明细走 `pagination.mode:"query"`；本地排序/全量计算才声明 `resultScope:"complete"`；**Dashboard 创作态已裁剪 `source.initial`，禁止固化静态初始行** |
-| 同行对象按业务键**横向补列**（多指标表） | `pagedJoin` | 优先用 ``scripts/cli.mjs scaffold`` 生成；一对多主记录或补列源不支持部分筛选时必须开 `records` + `notApplicableFilters` |
-| 多来源记录**纵向合并**并全局排序（多对象表） | `pagedUnion` | 优先用 ``scripts/cli.mjs scaffold`` 生成；每成员独立声明 `rowKey` / `rowKeyFields` / `rowKeyGeneration`，统一 `ordering` |
-| 对**已完整读取**的源做派生计算（比率/聚合） | `compute` | 禁止拿当前分页切片当完整输入；需要后端分页按页计算时走 `pagedJoin` 行计算 |
+| 静态演示/常量 | `inline` | Dashboard 真实接数禁 `inline` |
+| 单一查询源 | `query` | 大结果走 `pagination.mode:"query"`；本地排序/全量计算声明 `resultScope:"complete"`；禁 `source.initial` |
+| 同行按业务键横向补列 | `pagedJoin` | 用 ``scripts/cli.mjs scaffold``；一对多/补列豁免开 `records` + `notApplicableFilters` |
+| 多来源纵向合并全局排序 | `pagedUnion` | 用 ``scripts/cli.mjs scaffold``；成员声明 `rowKey`/`rowKeyFields`/`rowKeyGeneration`，统一 `ordering` |
+| 完整源派生计算 | `compute` | 仅完整源；分页按页计算走 `pagedJoin` |
 
-## 2. 最小合法 `query` 数据源正例（平铺 `fields`、零 `initial`）
+## 2. 最小合法 `query` 正例（平铺 `fields`、零 `initial`）
 
 编写查询数据源须遵守：
-- **`fields` 唯一合法形态为平铺字典** `{ "<fieldId>": { type, role, label, queryField } }`——创作态已裁剪 `{ dimensions, measures }` 分组变体，误写将被 `scripts/cli.mjs validate` 报 `GROUPED_QUERY_FIELDS_FORBIDDEN` 拦截。
-- **DQE `filter.dims` / `filter.metrics` 静默失效硬拦截**：错键名或标量会被 DQE 静默忽略并拉回未过滤全量数据，本地校验器均硬拦（若已用错 DSL 查过 DQE，必须修正后重新取数）：
-  - `filter.dims[]` 必须用 `{"dim_name": "<维度中文名>", "dim_value_list": ["<值1>"]}`（数组或 `{ param }`），**严禁** `name`/`values`/`value`（报 `FILTER_DIMS_INVALID`）。
-  - `filter.metrics[]` 必须用 `{"metric_name": "<指标名>", "operator": ">", "metric_value_list": [0.25]}`（**非空数组，严禁数字/字符串标量**，报 `FILTER_METRICS_INVALID`）。
-- **命名集合行过滤（`6.151` `rowFilter`）**：完整源（`inline` / `resultScope:"complete"`）按需声明 `rowFilter:[{field,in:"region-dept"|"rep-office"|"<valueSetId>"}]`，同源表/图/导出一致；`valueSets` 优先，缺省自动桥接 IOC 页头候选树，失败保留源数据。
-- **单源切口径（`queryModes`）**：用 `queryModes:{filterId,cases:{"商务":{body,filterBindings,fieldMappings},"合同":{...}}}` 复用同源同图。
+- `fields` 唯一合法形态为平铺字典 `{ "<fieldId>": { type, role, label, queryField } }`（禁 `{ dimensions, measures }` 分组，`GROUPED_QUERY_FIELDS_FORBIDDEN`）。
+- DQE 过滤硬拦截：`filter.dims[]` 必须 `{"dim_name":"...","dim_value_list":["..."]}`（禁 `name`/`values`/`value`，`FILTER_DIMS_INVALID`）；`filter.metrics[]` 必须 `{"metric_name":"...","operator":">","metric_value_list":[0.25]}`（非空数组禁标量，`FILTER_METRICS_INVALID`）。
+- 命名集合行过滤（`rowFilter`）：完整源写 `rowFilter:[{field,in:"region-dept"|"rep-office"|"<valueSetId>"}]`，同源表/图/导出一致；`valueSets` 优先，缺省自动桥接页头候选树。
+- 单源切口径（`queryModes`：`filterId` 须引固定单选 `filterGroup` 或 `required` 单选封闭枚举；根 `fields` 不写 `queryField`；各 `case.fieldMappings` 须完整映射全部字段）：
+
+```json
+{"fields":{"region":{"type":"string","role":"dimension","label":"地区部","nullable":false},"orders":{"type":"number","role":"measure","unit":"单","label":"单量"},"days":{"type":"number","role":"measure","unit":"天","label":"时长"}},"source":{"type":"query","resultScope":"complete","query":{"language":"dqe","queryModes":{"filterId":"caliber","cases":{"商务":{"filterBindings":{"period":{"target":"time"}},"fieldMappings":{"region":"地区部","orders":"商审单量","days":"平均时长"},"body":{"dsl_list":[{"output_dims":["地区部"],"output_metrics":["商审单量","平均时长"],"filter":{"dims":[],"metrics":[],"time":{"is_aggregate":1}},"order":{}}]}},"合同":{"filterBindings":{"period":{"target":"time"}},"fieldMappings":{"region":"地区部","orders":"合同单量","days":"合同平均时长"},"body":{"dsl_list":[{"output_dims":["地区部"],"output_metrics":["合同单量","合同平均时长"],"filter":{"dims":[],"metrics":[],"time":{"is_aggregate":1}},"order":{}}]}}}}}}}
+```
+
+- 跨源结果集级联（`resultBindings`，非 `queryResultBindings`）+ 多模式时间查询（`timeModes` 各 case `filter.time.period` 分别写 `day`/`week`/`month`）+ 缺口补齐（`timeFill`）：
+
+```json
+{"fields":{"day":{"type":"date","role":"dimension","label":"日期","queryField":"统计日期","nullable":false},"cust":{"type":"string","role":"dimension","label":"客户","queryField":"客户编码","nullable":false},"tokens":{"type":"number","role":"measure","label":"用量","queryField":"Tokens用量"}},"source":{"type":"query","resultScope":"complete","query":{"language":"dqe","resultBindings":[{"source":"top-customers","field":"cust-id","target":"dimension","queryField":"客户编码","maxValues":20}],"timeModes":{"filterId":"time-modes","cases":{"day":{"filterBindings":{"time-modes":{"target":"time"}},"body":{"dsl_list":[{"output_dims":["统计日期","客户编码"],"output_metrics":["Tokens用量"],"filter":{"dims":[],"metrics":[],"time":{"is_aggregate":0,"period":"day"}},"order":{}}]}},"isoWeek":{"filterBindings":{"time-modes":{"target":"time"}},"body":{"dsl_list":[{"output_dims":["统计日期","客户编码"],"output_metrics":["Tokens用量"],"filter":{"dims":[],"metrics":[],"time":{"is_aggregate":0,"period":"week"}},"order":{}}]}},"month":{"filterBindings":{"time-modes":{"target":"time"}},"body":{"dsl_list":[{"output_dims":["统计日期","客户编码"],"output_metrics":["Tokens用量"],"filter":{"dims":[],"metrics":[],"time":{"is_aggregate":0,"period":"month"}},"order":{}}]}}}}}},"compute":[{"op":"timeFill","timeField":"day","granularity":"day","format":"iso","range":{"filter":"time-modes"},"measures":["tokens"],"groupBy":["cust"]}]}
+```
+
+- 完整源 `compute` 算子（仅 `resultScope:"complete"`，输出字段在 `fields` 声明且无 `queryField`）：
+  - `cagr`：`{"op":"cagr","beginning":"start-amt","ending":"end-amt","periods":"n-periods","output":"cagr-rate","scale":100}`
+  - `timeFill`：`{"op":"timeFill","timeField":"day","granularity":"day"|"month","format":"iso"|"compact","range":{"filter":"<id>"}|{"from":"2026-01","to":"2026-06"},"measures":["tokens"],"groupBy":["cust"]}`
+  - 多源横向聚合（须建无行 `source:{"type":"inline","rows":[]}` 派生源，且上游被 `sum` 字段声明 `collapsible:true`）：`unionKeys`（`{"op":"unionKeys","sources":["target-ds","actual-ds"],"keys":["region"]}`）+ `joinAggregate`（`{"op":"joinAggregate","source":"target-ds","keys":[{"local":"region","foreign":"region"}],"values":[{"field":"target","output":"target","aggregate":"sum"}],"onMissing":"null"}`）+ `ratio`（`{"op":"ratio","numerator":"actual","denominator":"target","output":"rate","scale":100,"onZeroDenominator":"null"}`）
+  - 合计行：`{"op":"grandTotal","measures":["amt"],"rowKind":{"field":"row-kind","value":"grandTotal"},"label":{"field":"region","value":"总计"}}`（被折叠字段须 `collapsible:true`）
 
 ```json
 {"fields":{"region":{"type":"string","role":"dimension","label":"地区部","queryField":"地区部","nullable":false},"norm-rate":{"type":"number","role":"measure","label":"商务申请规范率","defaultFormat":"percent-1","queryField":"商务申请规范率"}},"source":{"type":"query","query":{"language":"dqe","filterBindings":{"period":{"target":"time"},"biz-caliber":{"target":"dimension","queryField":"口径"}},"body":{"dsl_list":[{"output_dims":["地区部"],"output_metrics":["商务申请规范率"],"filter":{"dims":[],"metrics":[],"time":{"is_aggregate":0}},"order":{"order_by_field":"商务申请规范率","type":"desc","offset":0,"limit":20}}]}}}}
@@ -28,30 +41,30 @@
 
 ## 3. 分页 / 排序 / 搜索耦合铁律
 
-| 表格分页模式 | 数据源必备配置 | 表格组件约束与禁忌 |
+| 模式 | 数据源配置 | 表格约束与禁忌 |
 | :--- | :--- | :--- |
-| `pagination: { mode: "query" }` | `dsl_list[0].order` 必含 `offset: 0` 与正整数 `limit`；禁 `resultScope: "complete"` | 禁 `pagination.pageSize`（由 `order.limit` 决定）；禁 `table.props.defaultSort`（归 `order`/`ordering`） |
-| `pagination: { mode: "local", pageSize: 20 }` | `query` 必声明 `resultScope: "complete"` 且 `order` 无 `offset`/`limit` | 允许 `table.props.defaultSort: [{ field, direction }]`（数组） |
-| `pagedJoin` / `pagedUnion` | 统一走数据源 `ordering` + `pagination`；默认排序与远程表头默认筛选必须落在 `canSelectPage: true` 成员 | 禁止写 `table.props.defaultSort`；补列源不支持某筛选时走 `records` + `notApplicableFilters` |
-| 全表搜索 | 仅绑定含真实 `queryField` 的字段；多字段 OR 依赖数据网关 `encodeSearch` | 切换器/跨槽单字段搜索用 `toolbar.search.options` |
-| 完整源去重（6.152） | `compute` 写 `{"op":"distinct","keys":["<键>"]}` | 仅完整源；同值合并，冲突报错 |
-| 对象期间范围（6.152） | `queryField`+`valueFormat`（`compact`）+`periodPolicy` | 覆写 `周期类型` + 闭区间 `>=/<=` |
+| `pagination:{mode:"query"}` | `dsl_list[0].order` 含 `offset:0` 与正整数 `limit`；禁 `resultScope:"complete"` | 禁 `pagination.pageSize`；禁 `table.props.defaultSort` |
+| `pagination:{mode:"local",pageSize:20}` | `resultScope:"complete"` 且 `order` 无 `offset`/`limit` | 允许 `table.props.defaultSort:[{field,direction}]` |
+| `pagedJoin` / `pagedUnion` | 走数据源 `ordering` + `pagination`；默认排序/远程筛选落 `canSelectPage:true` 成员 | 禁 `props.defaultSort`；豁免走 `records`+`notApplicableFilters` |
+| 全表搜索 | 仅绑定真实 `queryField`；多字段 OR 依赖 `encodeSearch` | 切换器/跨槽单字段搜索用 `toolbar.search.options` |
+| 完整源去重 | `compute` 写 `{"op":"distinct","keys":["<键>"]}` | 仅完整源；同值合并，冲突报错 |
+| 对象期间范围 | `queryField`+`valueFormat`（`compact`）+`periodPolicy` | 覆写 `周期类型` + 闭区间 `>=/<=` |
 
-## 4. 高频反例（必踩坑对照）
+## 4. 高频反例
 
-- **反例 A（平铺 DSL 缺 `language:"dqe"` 与 `body.dsl_list`）**：
+- 反例 A（缺 `language:"dqe"` 与 `body.dsl_list`）：
 
 ```json
 {"fields":{"region":{"type":"string","role":"dimension","queryField":"地区部"}},"source":{"type":"query","query":{"output_dims":["地区部"],"output_metrics":["商务申请规范率"],"filter":{"dims":[],"metrics":[]}}}}
 ```
 
-- **反例 B（固化 `source.initial`，已被 Profile Schema 裁剪拒绝）**：
+- 反例 B（固化 `source.initial`）：
 
 ```json
 {"fields":{"region":{"type":"string","role":"dimension","queryField":"地区部"}},"source":{"type":"query","query":{"language":"dqe","body":{"dsl_list":[{"output_dims":["地区部"],"output_metrics":[],"filter":{"dims":[],"metrics":[]},"order":{}}]}},"initial":{"capturedAt":"2026-10-01T00:00:00Z","rows":[{"地区部":"华东"}]}}}
 ```
 
-- **其他禁忌**：① `dsl_list` 仅 1 条；② 禁 `source.body` / 多余 `fieldMappings`；③ `target:"time"` 禁写死 `start/end`。
+- 其他禁忌：① `dsl_list` 仅 1 条；② 禁 `source.body`/多余 `fieldMappings`；③ `target:"time"` 禁写死 `start/end`。
 
 ## 5. 接数路径
 
