@@ -28,7 +28,8 @@ node tools/scripts/check-coding-standard.mjs --project packages/page/tsconfig.js
 | 判据 | 执行入口 | 说明 |
 |---|---|---|
 | `no-double-equals`、`no-debugger`、`no-prototype-builtins` | Biome（`pnpm lint`）；本检查补充产品组件、创作源码、JSX、TSX、CTS 等覆盖缺口 | Biome 对测试与脚本同样禁 `debugger`，比本规则更严，保持不变 |
-| `no-var`、`single-declarator`、`decimal-zero`、`no-nested-ternary`、`no-with`、`enum-initializer` | 本检查 | 全部范围 |
+| `style.useBlockStatements`（G.FMT.09）、`style.noNestedTernary`（G.EXP.03）、`style.useNamedCaptureGroup`（G.EXP.06） | Biome（`pnpm lint`）对 JS/TS 全量阻断；本检查保留 Svelte、创作源码等覆盖缺口 | 与远端 CodeArts 整文件扫描对齐，避免本地 `pnpm lint` 漏报 |
+| `no-var`、`single-declarator`、`decimal-zero`、`no-with`、`enum-initializer` | 本检查 | 全部范围 |
 | 函数复杂度、新增 `any`、依赖边界、样式、测试治理 | 既有 `complexity:check`、`architecture:check` 等 | 不重复实现 |
 
 ## 硬规则（新增即失败）
