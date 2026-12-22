@@ -3,10 +3,49 @@
   "id": "golden-dashboard-charts-and-filters",
   "layout": "dashboard",
   "meta": {
-    "title": "黄金示例：IOC 重点国代商务审批图表、区间筛选与多语言（i18n）",
-    "description": "基于 IOC 商务审批场景演示纯 DQE 查询下的仅看重点国代布尔筛选、金额区间筛选、双轴柱线图、饼图表格图例、条件显隐 visibleWhen 与顶层 i18n 中英双语词典。"
+    "title": "黄金示例：商审图表、单月选择、币种按钮切换与多语言（i18n）",
+    "description": "纯 DQE 查询演示单月截止点 timePoint、币种分段按钮 display:tabs + byFilter 真实 CNY/USD 字段切换、金额区间 units 随币种切单位、双轴柱线图、饼图表格图例、visibleWhen 与 i18n。"
   },
   "filters": [
+    {
+      "id": "key-only",
+      "type": "boolean",
+      "label": "仅看重点国代",
+      "default": false
+    },
+    {
+      "id": "report-month",
+      "type": "timePoint",
+      "granularity": "month",
+      "label": "统计月份",
+      "disableFuture": true,
+      "required": true,
+      "default": "2026-08"
+    },
+    {
+      "id": "currency",
+      "type": "dimension",
+      "dimension": "currency_code",
+      "label": "币种",
+      "display": "tabs",
+      "selection": {
+        "mode": "single",
+        "required": true
+      },
+      "options": [
+        {
+          "value": "CNY",
+          "label": "人民币"
+        },
+        {
+          "value": "USD",
+          "label": "美元"
+        }
+      ],
+      "default": [
+        "CNY"
+      ]
+    },
     {
       "id": "cloud-service",
       "type": "dimension",
@@ -25,15 +64,27 @@
       }
     },
     {
-      "id": "key-only",
-      "type": "boolean",
-      "label": "仅看重点国代",
-      "default": false
-    },
-    {
       "id": "amount-range",
       "type": "numberRange",
-      "label": "合同金额区间"
+      "label": "合同金额区间",
+      "clearOnChangeOf": [
+        "currency"
+      ],
+      "units": {
+        "filterId": "currency",
+        "cases": {
+          "CNY": {
+            "currency": "CNY",
+            "label": "万元",
+            "scale": 10000
+          },
+          "USD": {
+            "currency": "USD",
+            "label": "万美元",
+            "scale": 10000
+          }
+        }
+      }
     }
   ],
   "dataSources": {
@@ -104,6 +155,20 @@
           "label": "商审SDT平均决策时长",
           "defaultFormat": "number-1",
           "queryField": "商审SDT平均决策时长"
+        },
+        "amount-cny": {
+          "type": "money",
+          "role": "measure",
+          "currency": "CNY",
+          "label": "签约金额(CNY)",
+          "queryField": "净付费金额_CNY"
+        },
+        "amount-usd": {
+          "type": "money",
+          "role": "measure",
+          "currency": "USD",
+          "label": "签约金额(USD)",
+          "queryField": "净付费金额_USD"
         }
       },
       "source": {
@@ -112,6 +177,11 @@
         "query": {
           "language": "dqe",
           "filterBindings": {
+            "report-month": {
+              "target": "timePoint",
+              "queryField": "统计月份",
+              "valueFormat": "compact"
+            },
             "cloud-service": {
               "target": "dimension",
               "queryField": "云服务类型"
@@ -125,7 +195,13 @@
             },
             "amount-range": {
               "target": "numberRange",
-              "metric": "净付费金额"
+              "metricByFilter": {
+                "filterId": "currency",
+                "cases": {
+                  "CNY": "净付费金额_CNY",
+                  "USD": "净付费金额_USD"
+                }
+              }
             }
           },
           "body": {
@@ -136,11 +212,16 @@
                 ],
                 "output_metrics": [
                   "审批通过商务申请数量",
-                  "商审SDT平均决策时长"
+                  "商审SDT平均决策时长",
+                  "净付费金额_CNY",
+                  "净付费金额_USD"
                 ],
                 "filter": {
                   "dims": [],
-                  "metrics": []
+                  "metrics": [],
+                  "time": {
+                    "is_aggregate": 1
+                  }
                 },
                 "order": {
                   "order_by_field": "审批通过商务申请数量",
@@ -169,6 +250,8 @@
             },
             "filterIds": [
               "key-only",
+              "report-month",
+              "currency",
               "cloud-service",
               "amount-range"
             ],
@@ -234,6 +317,39 @@
           }
         },
         {
+          "id": "amount-kpi",
+          "type": "metricCard",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "line-summary"
+          },
+          "props": {
+            "variant": "primaryDetail",
+            "rows": [
+              {
+                "label": "签约金额",
+                "valueField": {
+                  "byFilter": {
+                    "filterId": "currency",
+                    "cases": {
+                      "CNY": {
+                        "field": "amount-cny",
+                        "format": "cny-adaptive"
+                      },
+                      "USD": {
+                        "field": "amount-usd",
+                        "format": "usd-adaptive"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
           "id": "key-customer-note",
           "type": "text",
           "layout": {
@@ -258,18 +374,17 @@
     "locales": {
       "en-US": {
         "messages": {
-          "商审通过量与SDT决策时长分析": "Commercial Approval Volume & SDT Duration",
-          "云服务类型": "Cloud Service",
-          "业务范围": "Business Scope",
-          "口径与区间": "Scope & Range",
-          "仅看重点国代": "Key Rep Offices Only",
-          "合同金额区间": "Contract Amount Range",
-          "各云服务商审通过量与SDT平均决策时长": "Approved Applications & Avg SDT Duration by Service",
-          "商审申请结构分布": "Approved Applications Breakdown",
-          "商审通过量": "Approved Apps",
+          "商审通过量与SDT决策时长分析": "Commercial Review Volume & SDT Decision Duration",
+          "各云服务商审通过量与SDT平均决策时长": "Approved Reviews & Avg SDT Duration by Cloud Service",
+          "商审申请结构分布": "Review Application Share",
+          "商审通过量": "Approved Reviews",
           "SDT平均决策时长": "Avg SDT Duration",
-          "重点国代口径提示": "Key Rep Office Scope Note",
-          "当前已开启仅看重点国代筛选，不含混合云（HCS）数据。": "Filtered to key representative offices only; excludes HCS data."
+          "签约金额": "Signed Amount",
+          "仅看重点国代": "Key Rep Offices Only",
+          "统计月份": "Month",
+          "币种": "Currency",
+          "云服务类型": "Cloud Service",
+          "合同金额区间": "Contract Amount Range"
         }
       }
     }

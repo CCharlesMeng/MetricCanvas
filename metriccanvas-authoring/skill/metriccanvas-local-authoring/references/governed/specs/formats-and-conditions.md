@@ -20,36 +20,31 @@
 - **正例 1（维度筛选器按口径切显隐 + 组合条件 `all`）**：
 
 ```json
-{
-  "all": [
-    { "filter": "biz-caliber", "part": "values", "op": "containsAny", "values": ["合同"] },
-    { "filter": "region-hierarchy", "part": "level", "op": "eq", "value": "geo" }
-  ]
-}
+{"all":[{"filter":"biz-caliber","part":"values","op":"containsAny","values":["合同"]},{"filter":"region-hierarchy","part":"level","op":"eq","value":"geo"}]}
 ```
 
 - **正例 2（布尔开关筛选器显隐）**：
 
 ```json
-{ "filter": "key-only", "part": "value", "op": "eq", "value": true }
+{"filter":"key-only","part":"value","op":"eq","value":true}
 ```
 
 - **正例 3（表格行上下文条件 `rowVisibleWhen`，仅限完整本地源 + 声明 `rowKey`）**：
 
 ```json
-{ "row": "amount", "op": "gte", "value": 100 }
+{"row":"amount","op":"gte","value":100}
 ```
 
 - **反例 1（维度筛选器误写 `part:"value"` + `op:"eq"`）**：
 
 ```json
-{ "filter": "biz-caliber", "part": "value", "op": "eq", "value": "合同" }
+{"filter":"biz-caliber","part":"value","op":"eq","value":"合同"}
 ```
 
 - **反例 2（`containsAny` 误传标量 `value` 而非数组 `values`）**：
 
 ```json
-{ "filter": "biz-caliber", "part": "values", "op": "containsAny", "value": "合同" }
+{"filter":"biz-caliber","part":"values","op":"containsAny","value":"合同"}
 ```
 
 ## 2. 数值格式与单位
