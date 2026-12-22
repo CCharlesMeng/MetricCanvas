@@ -337,10 +337,13 @@ export async function handleWorkbenchNoticeAction(
   }
 }
 
-/** 画布创作意图分发:选中进检查器,重排与标题/宽度编辑走本地文档改写。 */
+/** 画布创作意图分发:选中进检查器并自动展开配置栏,重排与标题/宽度编辑走本地文档改写。 */
 export function dispatchWorkbenchAuthoringIntent(store: WorkbenchStore, intent: AuthoringIntent): void {
   if (intent.type === 'select_component') {
     store.selectedComponent = intent.locator;
+    if (!store.previewOpen) {
+      store.openInspectorPanel();
+    }
     return;
   }
   const draft = store.currentDraft;

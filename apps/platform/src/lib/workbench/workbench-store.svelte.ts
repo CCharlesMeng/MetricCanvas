@@ -162,6 +162,11 @@ export function readSelectedFieldRows(
 export const CHAT_WIDTH_DEFAULT = 400;
 export const CHAT_WIDTH_MIN = 280;
 export const CHAT_WIDTH_MAX = 720;
+export const WORKBENCH_NARROW_BREAKPOINT = 760;
+
+export function isNarrowWorkbenchWidth(width: number | undefined): boolean {
+  return typeof width === 'number' && width > 0 && width <= WORKBENCH_NARROW_BREAKPOINT;
+}
 
 export function clampChatWidth(width: number, containerWidth?: number): number {
   const dynamicMax =
@@ -335,6 +340,14 @@ export class WorkbenchStore {
 
   toggleInspectorPanel(): void {
     this.inspectorCollapsed = !this.inspectorCollapsed;
+  }
+
+  openInspectorPanel(): void {
+    if (isNarrowWorkbenchWidth(this.workbenchElement?.clientWidth)) {
+      this.mobilePanel = 'inspector';
+    } else {
+      this.inspectorCollapsed = false;
+    }
   }
 
   toggleMobilePanel(panel: 'chat' | 'inspector'): void {
