@@ -915,4 +915,39 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
       vi.useRealTimers();
     }
   });
+
+  it('向 dialogueContext 注入 getPageMetadataId，并在启用 cloudAgent 时保留既有字段', async (): Promise<void> => {
+    createWindowStub();
+    const plainTask = createMountFixture({
+      taskUrl: new URL('https://portal.test/create?task=t-plain&resource=res-plain'),
+    });
+    const cleanupPlain = mountWorkbenchSession(plainTask.ctx);
+    try {
+      expect(plainTask.store.dialogueContext?.sessionId).toBeUndefined();
+      expect(plainTask.store.dialogueContext?.getPageMetadataId?.()).toBe('res-plain');
+    } finally {
+      cleanupPlain();
+    }
+
+    const taskUrl = new URL('https://portal.test/create?resource=res-from-url&sessionId=sess-1');
+    const mounted = createMountFixture({ taskUrl });
+    mounted.ctx.dialogueAdapter = {
+      mount: vi.fn(async (): Promise<() => void> => (): void => {}),
+      agent: {
+        openSession: vi.fn(async (): Promise<{ sessionId: string }> => ({ sessionId: 'sess-1' })),
+        send: vi.fn(async () => ({ requestId: 'req-1', status: 'completed' as const })),
+      },
+    };
+    const cleanup = mountWorkbenchSession(mounted.ctx);
+    try {
+      expect(mounted.store.dialogueContext?.sessionId).toBe('sess-1');
+      expect(typeof mounted.store.dialogueContext?.submit).toBe('function');
+      expect(mounted.store.dialogueContext?.getPageMetadataId?.()).toBe('res-from-url');
+
+      await mounted.coordinator.load(mounted.revision.pageId);
+      expect(mounted.store.dialogueContext?.getPageMetadataId?.()).toBe('res-session-1');
+    } finally {
+      cleanup();
+    }
+  });
 });

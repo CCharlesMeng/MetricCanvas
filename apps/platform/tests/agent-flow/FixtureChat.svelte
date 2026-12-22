@@ -15,7 +15,7 @@
     {/each}
   </div>
   <Textarea label="对话问题" value={question} oninput={(value): string => question = value} />
-  <Button disabled={!context} onclick={(): Promise<void> | undefined => context?.submit(question)}>发送到云宝</Button>
+  <Button disabled={!context?.submit} onclick={(): Promise<void> | undefined => context?.submit?.(question)}>发送到云宝</Button>
 </section>
 <style>
   section {

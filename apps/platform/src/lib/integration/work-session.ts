@@ -82,16 +82,56 @@ function isValidWorkSessionEnvelope(value: WorkSessionState): boolean {
   return value.focus === null || typeof value.focus === 'string';
 }
 
-function migrateStoredTask(task: WorkTask, origin: string, base: string): WorkTask {
+function legacyPageTaskKey(route: Extract<PlatformRoute, { kind: 'create' }>): string | null {
+  if (route.sessionId || route.taskId || !route.pageId) {
+    return null;
+  }
+  return JSON.stringify([route.pageId, route.resourceId]);
+}
+
+function migrateStoredTask(
+  task: WorkTask,
+  origin: string,
+  base: string,
+): { task: WorkTask; legacyKey: string | null } {
   if (typeof task.key !== 'string' || typeof task.url !== 'string') {
     throw Error();
   }
   const { url, route } = parseTaskAddress(task.url, origin, base);
-  if (workTaskKey(route) !== task.key || route.newTask) {
+  const nextKey = workTaskKey(route);
+  const legacyKey = legacyPageTaskKey(route);
+  const matchesCurrent = nextKey !== null && task.key === nextKey;
+  const matchesLegacy = legacyKey !== null && task.key === legacyKey;
+  if ((!matchesCurrent && !matchesLegacy) || route.newTask || !nextKey) {
     throw Error();
   }
   url.searchParams.delete('info');
-  return { key: task.key, url: `${url.pathname}${url.search}` };
+  return {
+    task: { key: nextKey, url: `${url.pathname}${url.search}` },
+    legacyKey: matchesLegacy ? task.key : null,
+  };
+}
+
+function collapseMigratedTasks(
+  entries: ReadonlyArray<{ task: WorkTask; legacyKey: string | null; rawKey: string }>,
+  current: string | null,
+): { tasks: WorkTask[]; current: string | null } {
+  const byKey = new Map<string, { task: WorkTask; preferred: boolean }>();
+  let nextCurrent = current;
+  for (const entry of entries) {
+    const isCurrent = current !== null && entry.rawKey === current;
+    if (isCurrent) {
+      nextCurrent = entry.task.key;
+    }
+    const existing = byKey.get(entry.task.key);
+    if (!existing || isCurrent || !existing.preferred) {
+      byKey.set(entry.task.key, { task: entry.task, preferred: isCurrent });
+    }
+  }
+  return {
+    tasks: [...byKey.values()].map((entry): WorkTask => entry.task),
+    current: nextCurrent,
+  };
 }
 
 function validateAndMigrateSessionState(
@@ -102,15 +142,27 @@ function validateAndMigrateSessionState(
   if (!isValidWorkSessionEnvelope(value)) {
     throw Error();
   }
-  const tasks = value.tasks.map((task): WorkTask => migrateStoredTask(task, origin, base));
+  const rawKeys = value.tasks.map((task): string => task.key);
+  if (new Set(rawKeys).size !== rawKeys.length) {
+    throw Error();
+  }
+  const migratedEntries = value.tasks.map((task): {
+    task: WorkTask;
+    legacyKey: string | null;
+    rawKey: string;
+  } => ({
+    ...migrateStoredTask(task, origin, base),
+    rawKey: task.key,
+  }));
+  const { tasks, current } = collapseMigratedTasks(migratedEntries, value.current);
   const directory = parseSessionUrl(value.directory, origin, base);
-  const uniqueKeys = new Set(tasks.map((task): string => task.key)).size === tasks.length;
-  const validCurrent = value.current === null || tasks.some((task): boolean => task.key === value.current);
-  if (directory.route.kind !== 'management' || !uniqueKeys || !validCurrent) {
+  const validCurrent = current === null || tasks.some((task): boolean => task.key === current);
+  if (directory.route.kind !== 'management' || !validCurrent) {
     throw Error();
   }
   return {
     ...structuredClone(value),
+    current,
     tasks,
     directory: `${directory.url.pathname}${directory.url.search}`,
   };

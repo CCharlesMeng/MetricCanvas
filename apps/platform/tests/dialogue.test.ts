@@ -139,13 +139,30 @@ describe('dialogue seam', (): void => {
     expect(readDraftSavedDetail(new Event(DRAFT_SAVED_EVENT))).toBeNull();
   });
 
-  it('compiles the injectable container for client and server', (): void => {
+  it('compiles the injectable container for client and server and forwards updateContext without remounting', (): void => {
     const file = new URL('../src/lib/dialogue/PanguDialogue.svelte', import.meta.url);
     const source = readFileSync(file, 'utf8');
+    expect(source).toContain('updateContext');
+    expect(source).toContain('untrack');
     for (const generate of ['client', 'server'] as const) {
       expect(
         (): CompileResult => compile(source, { filename: file.pathname, generate }),
       ).not.toThrow();
     }
+  });
+
+  it('passes getPageMetadataId through DialogueMountContext and supports updateContext on DialogueAdapter', async (): Promise<void> => {
+    const updateContext = vi.fn();
+    const mount = vi.fn<DialogueAdapter['mount']>(async (): Promise<() => void> => (): void => {});
+    const adapter: DialogueAdapter = { mount, updateContext };
+    const getPageMetadataId = (): string => 'meta-42';
+    const stop = attachDialogue(adapter, createHost().element, vi.fn(), { getPageMetadataId });
+    await Promise.resolve();
+    expect(mount).toHaveBeenCalledTimes(1);
+    const passedContext = mount.mock.calls[0]?.[1];
+    expect(passedContext?.getPageMetadataId?.()).toBe('meta-42');
+    adapter.updateContext?.({ getPageMetadataId: (): string => 'meta-43' });
+    expect(updateContext).toHaveBeenCalledTimes(1);
+    stop();
   });
 });

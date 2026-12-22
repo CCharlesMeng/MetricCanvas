@@ -2,7 +2,7 @@
   import { onMount, tick } from 'svelte';
   import PrimaryAction from '../PrimaryAction.svelte';
   import type { PageInfoRecord } from '../integration/contract';
-  import { Grid, Input, Pagination, Tag } from '@metriccanvas/ui';
+  import { Alert, Dialog, Grid, Input, Pagination, Tag } from '@metriccanvas/ui';
   import StatusColumnFilter from '../StatusColumnFilter.svelte';
   import {
     createHref,
@@ -15,7 +15,9 @@
   import { usePlatformServices } from '../integration/services';
   import type { AssetSummary } from '../page-assets/contract';
   import { formatAssetViewError } from '../page-assets/error-guidance';
+  import { createAssetManagement } from '../page-assets/management';
   import { emitPlatformDiagnostic } from '../platform-diagnostics';
+  import { confirmRemoveManagedAsset } from './management-actions';
   import { formatManagementDate } from './management-date';
 
   const services = usePlatformServices();
@@ -28,9 +30,19 @@
   let error = $state('');
   let total = $state(0);
   let keyword = $state('');
+  let pendingRemoval = $state<AssetSummary | null>(null);
+  let removing = $state(false);
+  let removalError = $state('');
   const initialRoute = resolvePlatformRoute(initial, services.navigation.base).route;
   const pageNo = initialRoute.kind === 'management' ? initialRoute.page : 1;
   const status = initialRoute.kind === 'management' ? initialRoute.state : '';
+  const recordManager = createAssetManagement(
+    pageAssets,
+    undefined,
+    undefined,
+    services.session.readConfig,
+    services.workSession.canMutate,
+  );
   let list: HTMLElement;
   let request = 0;
   const controller = new AbortController();
@@ -162,6 +174,63 @@
       values.map((value): [string, PageInfoRecord] => [value.resourceId, value]),
     );
   }
+
+  function pageTitle(page: AssetSummary): string {
+    return infoCache[page.resourceId]?.title ?? page.pageId;
+  }
+
+  function askRemove(page: AssetSummary): void {
+    if (removing) {
+      return;
+    }
+    removalError = '';
+    pendingRemoval = page;
+  }
+
+  function cancelRemove(): void {
+    if (removing) {
+      return;
+    }
+    pendingRemoval = null;
+    removalError = '';
+  }
+
+  async function removePage(): Promise<void> {
+    const target = pendingRemoval;
+    if (!target || removing) {
+      return;
+    }
+    removing = true;
+    removalError = '';
+    try {
+      const result = await confirmRemoveManagedAsset(
+        { pageId: target.pageId, resourceId: target.resourceId },
+        { pageNo, currentPageCount: pages.length },
+        {
+          remove: (asset): ReturnType<typeof recordManager.remove> => recordManager.remove(asset),
+          forgetAsset: (asset): Promise<void> => services.workSession.forgetAsset(asset),
+          goToPage: (nextPage): Promise<void> => change(nextPage, status),
+          reload: load,
+        },
+      );
+      if (controller.signal.aborted) {
+        return;
+      }
+      if (!result.ok) {
+        removalError = result.error;
+        return;
+      }
+      pendingRemoval = null;
+    } catch (cause) {
+      if (!controller.signal.aborted) {
+        removalError = formatAssetViewError(cause, 'directory');
+      }
+    } finally {
+      if (!controller.signal.aborted) {
+        removing = false;
+      }
+    }
+  }
 </script>
 
 {#snippet statusHeader()}
@@ -225,6 +294,14 @@
             <a class="row-action" href={settingsHref(services.navigation.base, page.pageId, page.resourceId)}>
               基本信息
             </a>
+            <button
+              type="button"
+              class="row-action row-action-danger"
+              disabled={removing}
+              onclick={(): void => askRemove(page)}
+            >
+              删除
+            </button>
           </div>
         {/if}
       {/snippet}
@@ -234,6 +311,25 @@
       <Pagination page={pageNo} {total} disabled={loading} onchange={(page): Promise<void> => change(page, status)} />
     </div>
   </div>
+  {#if pendingRemoval}
+    {@const targetTitle = pageTitle(pendingRemoval)}
+    <Dialog open title="删除页面" onclose={cancelRemove}>
+      <p class="confirm-copy">
+        确定删除页面「{targetTitle}」吗？删除后将从页面目录移除且不可恢复。
+      </p>
+      {#if removalError}
+        <div class="confirm-error">
+          <Alert type="error" compact role="alert">{removalError}</Alert>
+        </div>
+      {/if}
+      {#snippet footer()}
+        <ToolAction disabled={removing} onclick={cancelRemove}>取消</ToolAction>
+        <PrimaryAction variant="danger" disabled={removing} onclick={removePage}>
+          {removing ? '删除中…' : '确认删除'}
+        </PrimaryAction>
+      {/snippet}
+    </Dialog>
+  {/if}
 </section>
 
 <style>
@@ -248,9 +344,27 @@
   .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
   a { color: #191919; text-decoration: none; overflow-wrap: anywhere; }
   a:hover { text-decoration: underline; }
-  .row-action { display: inline-flex; align-items: center; min-height: 28px; color: #1476ff; font-size: 14px; line-height: 20px; white-space: nowrap; }
+  .row-action {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #1476ff;
+    font: inherit;
+    font-size: 14px;
+    line-height: 20px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
   .row-action:hover { color: #0f5ed4; }
-  a:focus-visible { outline: 2px solid #1476ff; outline-offset: 2px; border-radius: 2px; }
+  .row-action-danger { color: #d93025; }
+  .row-action-danger:hover { color: #b3261e; text-decoration: underline; }
+  .row-action:disabled { opacity: 0.5; cursor: not-allowed; }
+  a:focus-visible, .row-action:focus-visible { outline: 2px solid #1476ff; outline-offset: 2px; border-radius: 2px; }
+  .confirm-copy { margin: 0; color: #191919; }
+  .confirm-error { margin-top: 12px; }
   .pagination { display: flex; justify-content: flex-end; margin-top: 24px; }
   time { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   .directory-description {

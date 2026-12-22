@@ -117,6 +117,9 @@ type LocalDevServerResolver = (
 async function loadLocalDevServerOverride(
   context: LocalDevServerContext,
 ): Promise<LocalDevServerOverride | null> {
+  if (process.env.METRICCANVAS_IGNORE_LOCAL_VITE === '1') {
+    return null;
+  }
   const localConfigPath = resolve(context.appRoot, 'vite.local.mjs');
   if (!existsSync(localConfigPath)) {
     return null;
