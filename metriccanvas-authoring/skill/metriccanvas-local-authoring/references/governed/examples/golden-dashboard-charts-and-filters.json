@@ -262,39 +262,6 @@
           }
         },
         {
-          "id": "amount-kpi",
-          "type": "metricCard",
-          "layout": {
-            "span": 12
-          },
-          "data": {
-            "main": "line-summary"
-          },
-          "props": {
-            "variant": "primaryDetail",
-            "rows": [
-              {
-                "label": "签约金额",
-                "valueField": {
-                  "byFilter": {
-                    "filterId": "currency",
-                    "cases": {
-                      "CNY": {
-                        "field": "amount-cny",
-                        "format": "cny-adaptive"
-                      },
-                      "USD": {
-                        "field": "amount-usd",
-                        "format": "usd-adaptive"
-                      }
-                    }
-                  }
-                }
-              }
-            ]
-          }
-        },
-        {
           "id": "orders-bar",
           "type": "barChart",
           "layout": {
@@ -347,6 +314,39 @@
                 }
               ]
             }
+          }
+        },
+        {
+          "id": "amount-kpi",
+          "type": "metricCard",
+          "layout": {
+            "span": 12
+          },
+          "data": {
+            "main": "line-summary"
+          },
+          "props": {
+            "variant": "primaryDetail",
+            "rows": [
+              {
+                "label": "签约金额",
+                "valueField": {
+                  "byFilter": {
+                    "filterId": "currency",
+                    "cases": {
+                      "CNY": {
+                        "field": "amount-cny",
+                        "format": "cny-adaptive"
+                      },
+                      "USD": {
+                        "field": "amount-usd",
+                        "format": "usd-adaptive"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
           }
         },
         {

@@ -219,17 +219,9 @@
                 }
               },
               {
-                "field": "stage",
-                "title": "机会点阶段",
-                "width": 130,
-                "filterable": {
-                  "mode": "select",
-                  "showSearch": true,
-                  "showSelectAll": true,
-                  "defaultValues": [
-                    "立项"
-                  ]
-                }
+                "field": "opp-id",
+                "title": "机会点编码",
+                "width": 130
               },
               {
                 "kind": "group",
@@ -265,6 +257,19 @@
                     }
                   }
                 ]
+              },
+              {
+                "field": "stage",
+                "title": "机会点阶段",
+                "width": 130,
+                "filterable": {
+                  "mode": "select",
+                  "showSearch": true,
+                  "showSelectAll": true,
+                  "defaultValues": [
+                    "立项"
+                  ]
+                }
               }
             ]
           }

@@ -147,11 +147,11 @@
     },
     {
       "file": "references/governed/examples/golden-dashboard-charts-and-filters.json",
-      "sha256": "75bc99405e5666431f0ac60d1200c70b5967e9ac340e66bf0e3f919b32eb083a"
+      "sha256": "bfdbe577e55605e573b800fe53ca3fc7b59869c1f47d1242ba3809626666d303"
     },
     {
       "file": "references/governed/examples/golden-dashboard-detail-table.json",
-      "sha256": "f568b60b151cbdc2fbf5648b98d54a42b82cac0a9f59c697d96f3d9f956add8d"
+      "sha256": "7f9644f7d499facc7688afae8e147baadf110ae5b31e92c3464ef428499cada3"
     },
     {
       "file": "references/governed/examples/golden-dashboard-ioc-overview.json",
