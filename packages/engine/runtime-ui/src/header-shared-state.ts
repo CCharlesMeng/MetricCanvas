@@ -5,6 +5,7 @@ import {
   IOC_KEY_OFFICE_FILTER_IDS,
   iocHeaderDeclaration,
   iocHeaderFilterIds,
+  isCurrencyTokenOptionSet,
   isIocRegionFilterId,
   type TimeMode,
 } from '@metriccanvas/page/internal';
@@ -228,6 +229,13 @@ export function headerSlotKey(
   if (declaration.type === 'timeRange' || declaration.type === 'timePoint') {
     return 'ioc:period';
   }
+  if (
+    declaration.type === 'dimension' &&
+    declaration.options &&
+    isCurrencyTokenOptionSet(declaration.options)
+  ) {
+    return 'ioc:currency';
+  }
   if (declaration.type === 'dimension') {
     return duplicateDimensions?.has(declaration.dimension)
       ? `dim:${declaration.dimension}:${declaration.id}`
@@ -248,6 +256,9 @@ export function duplicateHeaderDimensions(
       continue;
     }
     if (isIocRegionFilterId(declaration.id) && declaration.hierarchy) {
+      continue;
+    }
+    if (declaration.options && isCurrencyTokenOptionSet(declaration.options)) {
       continue;
     }
     if (seen.has(declaration.dimension)) {

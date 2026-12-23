@@ -1,7 +1,15 @@
 /**
  * Filter, visibility condition, and IOC header cross-node lint rules.
  */
-import { isCurrencyTokenOptionSet } from '../../filters/currency-tokens';
+import {
+  evaluateIocHeaderFilterOrder,
+  isCurrencyOptionList,
+} from '../../ioc/ioc-header-order';
+import {
+  IOC_CURRENCY_FILTER_ID,
+  IOC_KEY_OFFICE_CANONICAL_ID,
+  IOC_PERIOD_FILTER_ID,
+} from '../../ioc/ioc-header-controls';
 import {
   asString,
   conditionFilterRefs,
@@ -14,23 +22,6 @@ import {
 
 const IOC_KEY_OFFICE_FILTER_IDS = new Set(['key-office', 'key-national-only', 'key-rep-only']);
 
-function hasCurrencyOptionPair(options: unknown): boolean {
-  if (!Array.isArray(options) || options.length < 2 || options.length > 3) {
-    return false;
-  }
-  const normalized: Array<{ value: string; label: string }> = [];
-  for (const option of options as readonly unknown[]) {
-    if (!isRecord(option)) {
-      return false;
-    }
-    normalized.push({
-      value: asString(option.value) ?? '',
-      label: asString(option.label) ?? '',
-    });
-  }
-  return isCurrencyTokenOptionSet(normalized);
-}
-
 function isCurrencySwitcherFilter(
   filterId: string,
   filterDef: JsonObject,
@@ -40,7 +31,7 @@ function isCurrencySwitcherFilter(
   if (index.numberRangeUnitFilters.has(filterId)) {
     return true;
   }
-  return hasCurrencyOptionPair(optionsOverride ?? filterDef.options);
+  return isCurrencyOptionList(optionsOverride ?? filterDef.options);
 }
 
 function collectIocHeaderFilterIds(props: JsonObject): string[] {
@@ -145,14 +136,45 @@ function collectFilterRowIds(rows: unknown[]): Set<string> {
   return moved;
 }
 
+function collectDeclaredHeaderIds(props: JsonObject): {
+  readonly ids: string[];
+  readonly key: 'components' | 'filterIds';
+} {
+  if (Array.isArray(props.components)) {
+    const ids: string[] = [];
+    for (const ctrl of props.components as readonly unknown[]) {
+      if (!isRecord(ctrl)) {
+        continue;
+      }
+      if (ctrl.type === 'regionFilter') {
+        ids.push('region');
+      } else if (ctrl.type === 'periodFilter') {
+        ids.push(IOC_PERIOD_FILTER_ID);
+      } else if (ctrl.type === 'keyOfficeFilter') {
+        ids.push(IOC_KEY_OFFICE_CANONICAL_ID);
+      } else if (ctrl.type === 'currencyFilter') {
+        ids.push(IOC_CURRENCY_FILTER_ID);
+      } else if (ctrl.type === 'filterControl' && isRecord(ctrl.props)) {
+        const fid = asString(ctrl.props.filterId);
+        if (fid) {
+          ids.push(fid);
+        }
+      }
+    }
+    return { ids, key: 'components' };
+  }
+  const ids = Array.isArray(props.filterIds)
+    ? props.filterIds.filter((id: unknown): id is string => typeof id === 'string')
+    : [];
+  return { ids, key: 'filterIds' };
+}
+
 function lintIocHeaderFilterRowsPrimary(
   entry: IndexedComponent,
   warnings: TableLintFinding[],
 ): void {
   const props = entry.props;
-  const declaredIds = Array.isArray(props.filterIds)
-    ? props.filterIds.filter((id: unknown): id is string => typeof id === 'string')
-    : [];
+  const { ids: declaredIds, key } = collectDeclaredHeaderIds(props);
   const rows = Array.isArray(props.filterRows) ? props.filterRows : [];
   if (rows.length === 0 || declaredIds.length === 0) {
     return;
@@ -165,12 +187,12 @@ function lintIocHeaderFilterRowsPrimary(
     severity: 'warning',
     code: 'IOC_HEADER_FILTER_ROWS_EMPTY_PRIMARY',
     path: `${entry.path}/props/filterRows`,
-    relatedPaths: [`${entry.path}/props/filterIds`],
+    relatedPaths: [`${entry.path}/props/${key}`],
     message:
-      'iocHeader 的 filterRows 将全部筛选器移出了标题主行，导致筛选栏整体折到标题下方。请将核心主筛选（组织/区域维度 + 时间）留在 filterIds 主行紧跟标题，仅在筛选器过多时把额外次要筛选放入 filterRows。',
+      'iocHeader 的 filterRows 将全部筛选器移出了标题主行，导致筛选栏整体折到标题下方。请将核心主筛选（组织/区域维度 + 时间）留在主行紧跟标题，仅在筛选器过多时把额外次要筛选放入 filterRows。',
     fixOptions: [
-      '常规 1–4 个筛选器直接移除 filterRows，全部放 filterIds 并配合 presentation.layout: "inline" 紧跟标题单行展示',
-      '若确需两行筛选，仅将次要补充筛选放入 filterRows，确保至少 2 个核心主筛选留在 filterIds 主行',
+      `常规 1–4 个筛选器直接移除 filterRows，全部留在 ${key} 并配合 presentation.layout: "inline" 紧跟标题单行展示`,
+      `若确需两行筛选，仅将次要补充筛选放入 filterRows，确保至少 2 个核心主筛选留在 ${key} 主行`,
     ],
   });
 }
@@ -210,78 +232,47 @@ function lintIocHeaderSelectLabels(
   });
 }
 
-function isQueryScopeBoolean(
-  filterId: string,
-  def: JsonObject,
-  queryBoundFilters: ReadonlySet<string>,
-): boolean {
-  if (asString(def.type) !== 'boolean') {
-    return false;
-  }
-  if (IOC_KEY_OFFICE_FILTER_IDS.has(filterId)) {
-    return true;
-  }
-  const label = asString(def.label) ?? '';
-  if (label.includes('重点国代') || /key[-_]?rep|key[-_]?only/i.test(filterId)) {
-    return true;
-  }
-  return queryBoundFilters.has(filterId);
-}
-
-function headerSlotRank(
-  filterId: string,
-  def: JsonObject,
-  queryBoundFilters: ReadonlySet<string>,
-): number {
-  if (isQueryScopeBoolean(filterId, def, queryBoundFilters)) {
-    return 0;
-  }
-  const filterType = asString(def.type);
-  if (filterType === 'timeRange' || filterType === 'timePoint') {
-    return 1;
-  }
-  return 2;
-}
-
 function lintIocHeaderFilterOrder(
   entry: IndexedComponent,
   index: PageLintIndex,
   warnings: TableLintFinding[],
+  advisories?: TableLintFinding[],
 ): void {
-  const declaredIds = Array.isArray(entry.props.filterIds)
-    ? entry.props.filterIds.filter((id: unknown): id is string => typeof id === 'string')
-    : [];
-  const rows = Array.isArray(entry.props.filterRows) ? entry.props.filterRows : [];
-  const moved = collectFilterRowIds(rows);
-  const primary = declaredIds.filter((id): boolean => !moved.has(id));
-  let maxRank = -1;
-  let outOfOrder = false;
-  for (const id of primary) {
-    const def = index.filterMap.get(id);
-    if (!def) {
-      continue;
-    }
-    const rank = headerSlotRank(id, def, index.queryBoundFilters);
-    if (rank < maxRank) {
-      outOfOrder = true;
-      break;
-    }
-    maxRank = rank;
-  }
-  if (!outOfOrder) {
+  const evaluation = evaluateIocHeaderFilterOrder(entry.props, index.filterMap, {
+    queryBoundFilters: index.queryBoundFilters,
+    numberRangeUnitFilters: index.numberRangeUnitFilters,
+  });
+  const targetPath = `${entry.path}/props/${evaluation.sourceKey}`;
+  const orderHint = evaluation.recommendedOrder.join(' -> ');
+
+  if (evaluation.hardOutOfOrder && evaluation.hardViolation) {
+    const { itemLabel, beforeLabel } = evaluation.hardViolation;
+    warnings.push({
+      severity: 'warning',
+      code: 'IOC_HEADER_FILTER_ORDER_MISMATCH',
+      path: targetPath,
+      relatedPaths: ['/filters'],
+      message: `iocHeader 页头主行顺序不符合规范：「${itemLabel}」应排在「${beforeLabel}」之前。标准顺序为：仅看开关 -> 币种 -> 时间 -> 其他筛选。`,
+      fixOptions: [
+        `调整 iocHeader.props.${evaluation.sourceKey} 顺序为：[${orderHint}]（仅看开关 -> 币种 -> 时间 -> 其余筛选）`,
+      ],
+    });
     return;
   }
-  warnings.push({
-    severity: 'warning',
-    code: 'IOC_HEADER_FILTER_ORDER_MISMATCH',
-    path: `${entry.path}/props/filterIds`,
-    relatedPaths: ['/filters'],
-    message:
-      'iocHeader 页头筛选顺序不符合规范：有「仅看重点国代」等范围布尔开关时必须排第 1 格，时间筛选（timeRange/timePoint）紧随其后排第 2 格（无开关时排第 1 格），其余维度/区间筛选统一放后面。',
-    fixOptions: [
-      '调整 iocHeader.props.filterIds 顺序为：[重点国代开关（如有）, 时间筛选（如有）, 其余维度/区间筛选...]',
-    ],
-  });
+
+  if (evaluation.advisoryOutOfOrder && evaluation.advisoryViolation && advisories) {
+    const { itemLabel, beforeLabel } = evaluation.advisoryViolation;
+    advisories.push({
+      severity: 'advisory',
+      code: 'IOC_HEADER_FILTER_ORDER_ADVISORY',
+      path: targetPath,
+      relatedPaths: ['/filters'],
+      message: `页头后半段筛选顺序建议调整：「${itemLabel}」通常排在「${beforeLabel}」之前（默认顺序：产业/区域/客户/行业 -> 业务属性 -> 数值区间 -> 排序/打标 -> 模型/激励/月份多选/模式；如用户明确要求此例外可保留）。`,
+      fixOptions: [
+        `若无明确例外需求，建议调整 iocHeader.props.${evaluation.sourceKey} 顺序为：[${orderHint}]`,
+      ],
+    });
+  }
 }
 
 export function lintComponentVisibility(
@@ -362,6 +353,7 @@ export function lintIocHeader(
   entry: IndexedComponent,
   index: PageLintIndex,
   warnings: TableLintFinding[],
+  advisories?: TableLintFinding[],
 ): void {
   if (entry.path !== '/sections/0/components/0') {
     warnings.push({
@@ -375,7 +367,7 @@ export function lintIocHeader(
   }
   lintIocHeaderFilterRowsPrimary(entry, warnings);
   lintIocHeaderSelectLabels(entry, index.filterMap, warnings);
-  lintIocHeaderFilterOrder(entry, index, warnings);
+  lintIocHeaderFilterOrder(entry, index, warnings, advisories);
   for (const filterId of collectIocHeaderFilterIds(entry.props)) {
     const filterDef = index.filterMap.get(filterId);
     if (!filterDef) {

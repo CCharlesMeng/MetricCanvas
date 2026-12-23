@@ -2,6 +2,7 @@
  * Automated quality & efficiency scorer and comparison report renderer for `mc-relay` evals.
  */
 import { existsSync, readFileSync } from 'node:fs';
+import { evaluateIocHeaderFilterOrder } from '../../../packages/page/src/ioc/ioc-header-order';
 import type { RelayEvalCase } from './cases';
 import { type Attempt, type Evaluation, evaluate, type Observation, type Plan, relayRun } from './evidence';
 import { iocChecks } from './ioc-static.mjs';
@@ -562,48 +563,17 @@ const CRITICAL_WARNING_CODES = new Set([
   'PLAIN_SECTION_BARE_CHART',
 ]);
 
-function collectPrimaryHeaderIds(props: JsonObj): string[] {
-  const filterIds = asArray(props.filterIds).filter((x): x is string => typeof x === 'string');
-  const rows = asArray(props.filterRows);
-  const moved = new Set<string>();
-  for (const r of rows) {
-    if (!isObj(r) || !Array.isArray(r.filterIds)) {
+function collectNumberRangeUnitFilters(fMap: ReadonlyMap<string, JsonObj>): Set<string> {
+  const out = new Set<string>();
+  for (const def of fMap.values()) {
+    if (def.type !== 'numberRange' || !isObj(def.units)) {
       continue;
     }
-    for (const id of asArray(r.filterIds)) {
-      if (typeof id === 'string') {
-        moved.add(id);
-      }
+    if (typeof def.units.filterId === 'string') {
+      out.add(def.units.filterId);
     }
   }
-  return filterIds.filter((id): boolean => !moved.has(id));
-}
-
-function isKeyRepBooleanFilter(
-  id: string,
-  def: JsonObj,
-  consumedInBindings: ReadonlySet<string>,
-): boolean {
-  if (def.type !== 'boolean') {
-    return false;
-  }
-  const label = typeof def.label === 'string' ? def.label : '';
-  return (
-    label.includes('重点国代') ||
-    /key[-_]?rep|key[-_]?only/i.test(id) ||
-    consumedInBindings.has(id)
-  );
-}
-
-function headerSlotRank(id: string, def: JsonObj, consumedInBindings: ReadonlySet<string>): number {
-  const t = typeof def.type === 'string' ? def.type : '';
-  if (isKeyRepBooleanFilter(id, def, consumedInBindings)) {
-    return 0;
-  }
-  if (t === 'timeRange' || t === 'timePoint') {
-    return 1;
-  }
-  return 2;
+  return out;
 }
 
 function checkStrictHeaderOrder(
@@ -615,29 +585,17 @@ function checkStrictHeaderOrder(
   if (!hdr || !isObj(hdr.props)) {
     return false;
   }
-  const primary = collectPrimaryHeaderIds(hdr.props);
-  if (primary.length === 0) {
-    return false;
-  }
   const fMap = new Map<string, JsonObj>();
   for (const f of asArray(doc.filters)) {
     if (isObj(f) && typeof f.id === 'string') {
       fMap.set(f.id, f);
     }
   }
-  let maxRank = -1;
-  for (const id of primary) {
-    const def = fMap.get(id);
-    if (!def) {
-      continue;
-    }
-    const rank = headerSlotRank(id, def, consumedInBindings);
-    if (rank < maxRank) {
-      return false;
-    }
-    maxRank = rank;
-  }
-  return true;
+  const evaluation = evaluateIocHeaderFilterOrder(hdr.props, fMap, {
+    queryBoundFilters: consumedInBindings,
+    numberRangeUnitFilters: collectNumberRangeUnitFilters(fMap),
+  });
+  return evaluation.primaryIds.length > 0 && !evaluation.hardOutOfOrder;
 }
 
 function evaluateCaseChecks(params: {

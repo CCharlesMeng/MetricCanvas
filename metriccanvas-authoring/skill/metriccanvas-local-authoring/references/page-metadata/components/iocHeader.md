@@ -39,22 +39,26 @@ RegionFilter 固定提供可搜索、可清空的单选组织树，层级为 `ge
 
 <a id="ioc-header-standard-filters"></a>
 
-## 内置期间与重点国代控件（6.148）
+## 内置期间、重点国代与币种控件（6.148 / 6.153）
 
-`iocHeader.props.components` 新增两个与 `regionFilter` 对称的标准内置控件，减少跨页命名分裂，存量 `filterControl` 写法完全向后兼容：
+`iocHeader.props.components` 提供与 `regionFilter` 对称的标准内置控件，减少跨页命名分裂，存量 `filterControl` 写法完全向后兼容：
 
-- `periodFilter`：自动注入标准统计期间筛选 `id: "mtime"`（`type: "timeRange"`、`display: "period"`、`required: true`、`precision: "month"`、`default: { mode: "month" }`），可按需覆写 `props.label`、`props.precision`（`"month" | "date"`）、`props.periodModes`、`props.default`（含 `finalizationName`）、`props.min`、`props.max`、`props.disableFuture`、`props.availability`、`props.required`。数据源照常绑定 `filterBindings.mtime`。
-- `keyOfficeFilter`：自动注入标准重点国代布尔筛选 `id: "key-national-only"`（`type: "boolean"`、`label: "仅看重点国代"`、`default: false`），可按需覆写 `props.label`、`props.default`。
+- `keyOfficeFilter`（6.148）：自动注入标准重点国代布尔筛选 `id: "key-national-only"`（`type: "boolean"`、`label: "仅看重点国代"`、`default: false`），可按需覆写 `props.label`、`props.default`。
+- `currencyFilter`（6.153）：自动注入标准币种分段切换筛选 `id: "currency"`（`type: "dimension"`、`dimension: "currency"`、`label: "币种"`、`display: "tabs"`、`selection: { mode: "single", required: true }`、默认 `options: CNY/USD`、`default: ["CNY"]`），运行时自动呈现紧凑符号按钮 `￥ / $`。可按需覆写 `props.label`、`props.options`（须含有效币种选项）与 `props.default`（单值字符串，须命中 `options`）。数据源与 `numberRange.units` 照常引用 `currency`。
+- `periodFilter`（6.148）：自动注入标准统计期间筛选 `id: "mtime"`（`type: "timeRange"`、`display: "period"`、`required: true`、`precision: "month"`、`default: { mode: "month" }`），可按需覆写 `props.label`、`props.precision`（`"month" | "date"`）、`props.periodModes`、`props.default`（含 `finalizationName`）、`props.min`、`props.max`、`props.disableFuture`、`props.availability`、`props.required`。数据源照常绑定 `filterBindings.mtime`。
 
-使用 `periodFilter` 或 `keyOfficeFilter` 时不得在顶层 `filters[]` 重复声明同名 `mtime` 或 `key-national-only`。跨页切换时，引擎默认按语义槽（区域、期间、重点国代及其他页头维度）在内存中无感承接用户主动操作过的页头筛选，并自动处理精度转换与候选回退，不额外触发 `replaceSearch`。
+使用 `keyOfficeFilter`、`currencyFilter` 或 `periodFilter` 时不得在顶层 `filters[]` 重复声明同名 `key-national-only`、`currency` 或 `mtime`。跨页切换时，引擎默认按语义槽（区域、期间、重点国代、币种及其他页头维度）在内存中无感承接用户主动操作过的页头筛选，并自动处理精度转换、币种别名（如 `RMB` / `CNY`）与候选回退，不额外触发 `replaceSearch`。
+
+`identity.description` 在 `presentation: "tooltip"` 形态下紧跟主标题之后、标签之前呈现，行内布局下不强制换行；`presentation: "inline"` 与静态导出保持独立整行说明。
 
 ```json
 {
   "id": "header", "type": "iocHeader", "layout": { "span": 12 },
   "props": {
-    "identity": { "title": "行权规范情况" },
+    "identity": { "title": "经营总览" },
     "components": [
       { "id": "header-key-office", "type": "keyOfficeFilter" },
+      { "id": "header-currency", "type": "currencyFilter", "props": { "default": "CNY" } },
       { "id": "header-period", "type": "periodFilter", "props": { "precision": "month", "default": { "mode": "month", "finalizationName": "行权规范" } } },
       { "id": "header-region", "type": "regionFilter" }
     ]
@@ -142,7 +146,7 @@ RegionFilter 固定提供可搜索、可清空的单选组织树，层级为 `ge
 统计期间使用当前已应用值。近一年显式映射模式值及起止范围，以便目标页恢复同一窗口。目标 URL 键由其实际筛选声明决定。合成入口 `/pages/ioc-header-office-drill-and-title-link` 与 `/pages/navigation-target-capabilities`，操作见 `pages/capabilities/ioc-header/README.md`。
 
 
-页面协议 6.152。结构真源为本册[schema.json](../schema.json)，SHA256 `c3d44385175337ef21ccbed393510ca68103e523cbb6c680778c3c15eb50acc6`。字段表自动生成；可选不等于有默认值。
+页面协议 6.153。结构真源为本册[schema.json](../schema.json)，SHA256 `208d0818f2a938e133c48fc8434fb92c320322965d2650b934f025acac4f4de2`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 
@@ -1357,6 +1361,120 @@ Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/com
 |---|---|---|---|---|
 | "boolean" | 本分支可选 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 作者声明的初始默认；不是运行时随状态变化重新应用的值。 |
 
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f34"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[4]`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/4`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "object" | 独立分支（不合并required） | required=["id","type"]; additionalProperties=false | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f342f70726f706572746965732f6964"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[4].id`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/4/properties/id`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支必填 | pattern="^[a-z0-9][a-z0-9-]*$" | Schema未设默认；装配/运行时默认见语义说明 | 稳定标识符；唯一性范围由所属页面、分区、组件或字段空间决定。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f342f70726f706572746965732f74797065"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[4].type`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/4/properties/type`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支必填 | const="currencyFilter" | Schema未设默认；装配/运行时默认见语义说明 | 选择所属结构的类型分支。 |
+
+| 允许值 | 解释与适用条件 |
+|---|---|
+| "currencyFilter" | 用于选择@iocHeaderComponent.props.components[] · oneOf[4].type分支；同分支其它约束同时成立。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f342f70726f706572746965732f70726f7073"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[4].props`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/4/properties/props`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "object" | 本分支可选 | additionalProperties=false | Schema未设默认；装配/运行时默认见语义说明 | 组件的受控呈现配置。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f342f70726f706572746965732f70726f70732f70726f706572746965732f6c6162656c"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[4].props.label`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/4/properties/props/properties/label`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支可选 | minLength=1 | Schema未设默认；装配/运行时默认见语义说明 | 人类可读标签，不代替稳定id。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f342f70726f706572746965732f70726f70732f70726f706572746965732f6f7074696f6e73"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[4].props.options`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/4/properties/props/properties/options`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "array" | 本分支可选 | minItems=2; maxItems=4 | Schema未设默认；装配/运行时默认见语义说明 | 6.153：内置 currencyFilter 可选币种列表（须含人民币与美元，省略默认 CNY/USD）。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f342f70726f706572746965732f70726f70732f70726f706572746965732f6f7074696f6e732f6974656d73"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[4].props.options[]`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/4/properties/props/properties/options/items`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "object" | 每个数组项 | required=["value","label"]; additionalProperties=false | Schema未设默认；装配/运行时默认见语义说明 | 结合本节用途与所在结构解释；引用节点见目标类型。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f342f70726f706572746965732f70726f70732f70726f706572746965732f6f7074696f6e732f6974656d732f70726f706572746965732f76616c7565"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[4].props.options[].value`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/4/properties/props/properties/options/items/properties/value`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支必填 | minLength=1 | Schema未设默认；装配/运行时默认见语义说明 | 当前分支的固定值或绑定取值。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f342f70726f706572746965732f70726f70732f70726f706572746965732f6f7074696f6e732f6974656d732f70726f706572746965732f6c6162656c"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[4].props.options[].label`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/4/properties/props/properties/options/items/properties/label`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支必填 | minLength=1 | Schema未设默认；装配/运行时默认见语义说明 | 人类可读标签，不代替稳定id。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f342f70726f706572746965732f70726f70732f70726f706572746965732f6f7074696f6e732f6974656d732f70726f706572746965732f64697361626c6564"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[4].props.options[].disabled`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/4/properties/props/properties/options/items/properties/disabled`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "boolean" | 本分支可选 | 无额外结构约束 | Schema未设默认；装配/运行时默认见语义说明 | 6.153：标记该币种选项禁用不可选。 |
+
+<a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f636f6d706f6e656e74732f6974656d732f6f6e654f662f342f70726f706572746965732f70726f70732f70726f706572746965732f64656661756c74"></a>
+
+### `@iocHeaderComponent.props.components[] · oneOf[4].props.default`
+
+Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/4/properties/props/properties/default`。
+
+| 类型 | 必填性 | 允许值与约束 | 缺省行为 | 含义 |
+|---|---|---|---|---|
+| "string" | 本分支可选 | minLength=1 | Schema未设默认；装配/运行时默认见语义说明 | 作者声明的初始默认；不是运行时随状态变化重新应用的值。 |
+
 <a id="schema-232f646566696e6974696f6e732f696f63486561646572436f6d706f6e656e742f70726f706572746965732f70726f70732f70726f706572746965732f66696c746572526f7773"></a>
 
 ### `@iocHeaderComponent.props.filterRows`
@@ -1468,6 +1586,7 @@ Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/pre
 - `ioc-header-component`：首section首组件全宽、唯一且不混写旧根字段。反例：`ioc-component-detail`、`ioc-component-position`、`ioc-component-span`、`ioc-component-mixed`、`ioc-component-count`、`ioc-component-old-version`、`ioc-component-legacy-version`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 - `ioc-header-controls`：页头显式组合控件，RegionFilter 唯一拥有标准 region，旧排列仍可读。反例：`ioc-controls-root-filter`、`ioc-controls-root-region`、`ioc-controls-version`、`ioc-controls-mixed`、`ioc-controls-duplicate-region`、`ioc-controls-unknown-filter`、`ioc-controls-duplicate-id`、`ioc-controls-duplicate-claim`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 - `ioc-header-standard-filters`：IOC 页头内置 periodFilter（mtime）与 keyOfficeFilter（key-national-only）标准控件及防重声明。反例：`ioc-controls-root-period`、`ioc-controls-root-key-office`、`ioc-standard-filters-version`、`ioc-standard-filters-duplicate-period`、`ioc-standard-filters-duplicate-key-office`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
+- `ioc-header-currency-filter`：IOC 页头内置币种切换控件（currencyFilter）及选项/默认值/防重声明校验。反例：`ioc-currency-filter-root`、`ioc-currency-filter-version`、`ioc-currency-filter-duplicate`、`ioc-currency-filter-invalid-options`、`ioc-currency-filter-invalid-default`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 - `ioc-region-office-navigation`：IOC Region 直接下钻自动携带代表处，其他输入复用普通导航。反例：`ioc-office-navigation-version`、`ioc-office-navigation-reserved-key`、`ioc-office-navigation-no-row`、`ioc-office-navigation-legacy-root`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 - `ioc-header-filter-rows`：6.135 IOC 页头的筛选行只引用已认领的筛选且全行唯一。反例：`ioc-filter-rows-version`、`ioc-filter-rows-unclaimed`、`ioc-filter-rows-duplicate`、`ioc-filter-rows-empty`、`ioc-filter-rows-legacy-root`。反例文件给出触发点片段与预期type/path，完整页面见其fullInput指向的契约夹具；修复后须重新完整校验。
 
@@ -1482,6 +1601,7 @@ Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/pre
 - [ioc-component-ioc-header-page](../examples/ioc-component-ioc-header-page.json)：完整合法页面；查询仅为静态契约证据。
 - [ioc-header-controls](../examples/ioc-header-controls.json)：完整合法页面；查询仅为静态契约证据。
 - [ioc-header-standard-filters](../examples/ioc-header-standard-filters.json)：完整合法页面；查询仅为静态契约证据。
+- [ioc-header-currency-filter](../examples/ioc-header-currency-filter.json)：完整合法页面；查询仅为静态契约证据。
 - [ioc-office-drill-overview](../examples/ioc-office-drill-overview.json)：完整合法页面；查询仅为静态契约证据。
 - [ioc-office-drill-detail](../examples/ioc-office-drill-detail.json)：完整合法页面；查询仅为静态契约证据。
 - [ioc-office-navigation-page-param](../examples/ioc-office-navigation-page-param.json)：完整合法页面；查询仅为静态契约证据。
@@ -1521,3 +1641,4 @@ Schema位置：`#/definitions/iocHeaderComponent/properties/props/properties/pre
 - `#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/1/properties/props/properties/officeNavigate/properties/query/additionalProperties/oneOf/2`：[合法完整页面](../examples/business-result-metrics.json)，JSON Pointer `#/sections/0/components/0/props/components/2/props/officeNavigate/query/rep-office-name`。
 - `#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2`：[合法完整页面](../examples/ioc-header-standard-filters.json)，JSON Pointer `#/sections/0/components/0/props/components/1`。
 - `#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/3`：[合法完整页面](../examples/ioc-header-standard-filters.json)，JSON Pointer `#/sections/0/components/0/props/components/0`。
+- `#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/4`：[合法完整页面](../examples/ioc-header-currency-filter.json)，JSON Pointer `#/sections/0/components/0/props/components/1`。

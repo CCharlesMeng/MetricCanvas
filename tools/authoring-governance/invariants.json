@@ -38,7 +38,7 @@
       "scope": "cross-node",
       "profiles": ["dashboard"],
       "paths": ["/sections/0/components/0/props/components", "/filters/*"],
-      "rule": "regionFilter(region)/periodFilter(mtime)/keyOfficeFilter(key-national-only)已自动注入,禁在顶层 filters[] 重复声明",
+      "rule": "regionFilter(region)/periodFilter(mtime)/keyOfficeFilter(key-national-only)/currencyFilter(currency)已自动注入,禁在顶层 filters[] 重复声明",
       "fixExample": { "filters": [] },
       "errorCodes": ["IOC_HEADER_BUILTIN_FILTER_DUPLICATE"]
     },

@@ -96,6 +96,9 @@ export function validatePageFile(
     const lintReport = lintPageTables(document);
     receipt.warnings = lintReport.warnings;
     receipt.runtimePreconditions = lintReport.runtimePreconditions;
+    if (lintReport.advisories?.length) {
+      receipt.advisories = lintReport.advisories;
+    }
   }
   return { failed: errors.length > 0, receipt };
 }

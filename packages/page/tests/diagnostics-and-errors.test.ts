@@ -1166,6 +1166,145 @@ describe('page lint behavior freeze', (): void => {
       },
     ]);
   });
+
+  it('enforces 1B tiered IOC header order across both components and filterIds: currency before time is valid, time before currency blocks, trailing sub-order emits non-blocking advisory', (): void => {
+    const baseDataSources = {
+      q1: {
+        fields: {
+          valCny: { type: 'money', currency: 'CNY', role: 'measure', queryField: 'val_cny' },
+          valUsd: { type: 'money', currency: 'USD', role: 'measure', queryField: 'val_usd' },
+        },
+        source: {
+          type: 'query',
+          query: {
+            language: 'dqe',
+            body: {},
+            filterBindings: {
+              'key-national-only': { target: 'boolean', queryField: '是否重点国代' },
+              mtime: { target: 'time' },
+              region: { target: 'dimension', levelQueryFields: { geo: 'geo_pc_code', 'region-dept': '地区部', office: '代表处' } },
+              'biz-type': { target: 'dimension', queryField: '业务类型' },
+              amount: { target: 'numberRange', metric: '金额' },
+              breakthrough: { target: 'boolean', queryField: '是否突破' },
+            },
+          },
+        },
+      },
+    };
+    const metricCard = {
+      id: 'mc',
+      type: 'metricCard',
+      layout: { span: 12 },
+      data: { main: 'q1' },
+      props: {
+        rows: [
+          {
+            label: '签约额',
+            valueField: { byFilter: { filterId: 'currency', cases: { CNY: 'valCny', USD: 'valUsd' } } },
+          },
+        ],
+      },
+    };
+    const commonFilters = [
+      { id: 'biz-type', type: 'dimension', dimension: 'biz_type', label: '业务类型', emptyLabel: '全部业务类型', options: [{ label: '云', value: 'cloud' }] },
+      { id: 'amount', type: 'numberRange', label: '预签金额' },
+      { id: 'breakthrough', type: 'boolean', label: '是否突破', default: false },
+    ];
+
+    const makeOrderDoc = (
+      components: unknown[],
+      filterRows?: Array<{ title: string; filterIds: string[] }>,
+    ): Record<string, unknown> => ({
+      schemaVersion: '6.153',
+      layout: 'dashboard',
+      filters: commonFilters,
+      dataSources: baseDataSources,
+      sections: [
+        {
+          id: 's0',
+          components: [
+            {
+              id: 'hdr',
+              type: 'iocHeader',
+              layout: { span: 12 },
+              props: {
+                components,
+                ...(filterRows ? { filterRows } : {}),
+              },
+            },
+            metricCard,
+          ],
+        },
+      ],
+    });
+
+    // 1. Valid order using built-in components: keyOfficeFilter -> currencyFilter -> periodFilter -> regionFilter -> biz-type -> amount -> breakthrough
+    const validComponentsDoc = makeOrderDoc([
+      { id: 'c-key', type: 'keyOfficeFilter' },
+      { id: 'c-cur', type: 'currencyFilter' },
+      { id: 'c-per', type: 'periodFilter' },
+      { id: 'c-reg', type: 'regionFilter' },
+      { id: 'c-biz', type: 'filterControl', props: { filterId: 'biz-type' } },
+      { id: 'c-amt', type: 'filterControl', props: { filterId: 'amount' } },
+      { id: 'c-brk', type: 'filterControl', props: { filterId: 'breakthrough' } },
+    ]);
+    const validReport = lintPageTables(validComponentsDoc);
+    expect(validReport.ok).toBe(true);
+    expect(validReport.warnings).toEqual([]);
+    expect(validReport.advisories).toBeUndefined();
+
+    // 2. Hard violation in props.components: periodFilter before currencyFilter blocks ok:false
+    const timeBeforeCurrencyDoc = makeOrderDoc([
+      { id: 'c-key', type: 'keyOfficeFilter' },
+      { id: 'c-per', type: 'periodFilter' },
+      { id: 'c-cur', type: 'currencyFilter' },
+      { id: 'c-reg', type: 'regionFilter' },
+    ]);
+    const hardReport = lintPageTables(timeBeforeCurrencyDoc);
+    expect(hardReport.ok).toBe(false);
+    expect(hardReport.warnings).toContainEqual(
+      expect.objectContaining({
+        code: 'IOC_HEADER_FILTER_ORDER_MISMATCH',
+        path: '/sections/0/components/0/props/components',
+      }),
+    );
+
+    // 3. Soft advisory: amount (numberRange) before biz-type (business attribute) keeps ok:true and emits advisory
+    const advisoryDoc = makeOrderDoc([
+      { id: 'c-key', type: 'keyOfficeFilter' },
+      { id: 'c-cur', type: 'currencyFilter' },
+      { id: 'c-per', type: 'periodFilter' },
+      { id: 'c-reg', type: 'regionFilter' },
+      { id: 'c-amt', type: 'filterControl', props: { filterId: 'amount' } },
+      { id: 'c-biz', type: 'filterControl', props: { filterId: 'biz-type' } },
+    ]);
+    const advisoryReport = lintPageTables(advisoryDoc);
+    expect(advisoryReport.ok).toBe(true);
+    expect(advisoryReport.warnings).toEqual([]);
+    expect(advisoryReport.advisories).toEqual([
+      expect.objectContaining({
+        severity: 'advisory',
+        code: 'IOC_HEADER_FILTER_ORDER_ADVISORY',
+        path: '/sections/0/components/0/props/components',
+      }),
+    ]);
+
+    // 4. filterRows moving all props.components out of primary triggers IOC_HEADER_FILTER_ROWS_EMPTY_PRIMARY
+    const movedAllDoc = makeOrderDoc(
+      [
+        { id: 'c-per', type: 'periodFilter' },
+        { id: 'c-reg', type: 'regionFilter' },
+      ],
+      [{ title: '全部移走', filterIds: ['mtime', 'region'] }],
+    );
+    const movedAllReport = lintPageTables(movedAllDoc);
+    expect(movedAllReport.warnings).toContainEqual(
+      expect.objectContaining({
+        code: 'IOC_HEADER_FILTER_ROWS_EMPTY_PRIMARY',
+        path: '/sections/0/components/0/props/filterRows',
+      }),
+    );
+  });
 });
 
 describe('unvalidated page diagnostics', (): void => {
@@ -1522,12 +1661,14 @@ describe('page lint rule applicability', (): void => {
   });
 
   it('only resolves visibility references supplied by a bound IOC header or explicit filters', (): void => {
-    const components = ['regionFilter', 'periodFilter', 'keyOfficeFilter'].map((type): object => ({
-      type,
-      props: {},
-    }));
+    const components = ['keyOfficeFilter', 'currencyFilter', 'periodFilter', 'regionFilter'].map(
+      (type): object => ({
+        type,
+        props: {},
+      }),
+    );
     const header = { type: 'iocHeader', props: { components } };
-    const keys = ['region', 'mtime', 'key-national-only', 'missing'];
+    const keys = ['region', 'mtime', 'key-national-only', 'currency', 'missing'];
     const visibleWhen = { any: keys.map((filter): typeof leaf => ({ ...leaf, filter })) };
     const text = { type: 'text', props: {}, visibleWhen };
     const columns = [group([{ field: 'id', visibleWhen: { filter: 'region' } }])];
@@ -1539,7 +1680,7 @@ describe('page lint rule applicability', (): void => {
     expect(lintPageTables(doc).warnings).toMatchObject([
       {
         code: 'CONDITION_MISSING_FILTER_REF',
-        path: '/sections/0/components/1/visibleWhen/any/3/filter',
+        path: '/sections/0/components/1/visibleWhen/any/4/filter',
       },
     ]);
     expect(doc).toEqual(snapshot);

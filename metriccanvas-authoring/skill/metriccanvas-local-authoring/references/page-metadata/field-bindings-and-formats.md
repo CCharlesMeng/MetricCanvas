@@ -344,7 +344,7 @@ value:0 是有效常量；null 遵循该图表的缺失行为。常量可同级�
 `/pages/chart-table-unit` 的 inline 合成场景覆盖柱线混合图、饼图图例、分组列、汇总、缩放、百分号、零、负值及缺失；不代表真实 DQE/Relay。
 
 
-页面协议 6.152。结构真源为本册[schema.json](schema.json)，SHA256 `c3d44385175337ef21ccbed393510ca68103e523cbb6c680778c3c15eb50acc6`。字段表自动生成；可选不等于有默认值。
+页面协议 6.153。结构真源为本册[schema.json](schema.json)，SHA256 `208d0818f2a938e133c48fc8434fb92c320322965d2650b934f025acac4f4de2`。字段表自动生成；可选不等于有默认值。
 
 ## 结构与分支（生成）
 

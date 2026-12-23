@@ -56,8 +56,10 @@ export * from './filters/filter-text-value';
 export * from './i18n';
 export * from './ioc/header-binding';
 export {
+  IOC_CURRENCY_FILTER_ID,
   iocHeaderFilterIds,
   iocOfficeNavigation,
+  standardIocCurrencyFilter,
   standardIocRegionFilter,
 } from './ioc/ioc-header-controls';
 export * from './ioc/ioc-region-policy';

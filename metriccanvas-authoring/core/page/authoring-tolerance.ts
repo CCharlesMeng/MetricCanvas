@@ -34,6 +34,7 @@ export interface PageNormalizeReceipt {
     errors: TypedError[];
     warnings: TableLintFinding[];
     runtimePreconditions: TableLintFinding[];
+    advisories?: TableLintFinding[];
   };
   diagnostics: Array<Record<string, unknown>>;
 }
@@ -447,6 +448,7 @@ export function normalizeAuthoringPage(
       errors,
       warnings: lint.warnings,
       runtimePreconditions: lint.runtimePreconditions,
+      ...(lint.advisories?.length ? { advisories: lint.advisories } : {}),
     },
     diagnostics,
   };

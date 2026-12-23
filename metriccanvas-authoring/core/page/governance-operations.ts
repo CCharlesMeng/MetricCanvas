@@ -46,7 +46,7 @@ const VALID_SCAFFOLD_KINDS = new Set<TableScaffoldKind>([
 const FINDING_SCHEMA = {
   type: 'object',
   properties: {
-    severity: { enum: ['warning', 'precondition'] },
+    severity: { enum: ['warning', 'precondition', 'advisory'] },
     code: { type: 'string' },
     path: { type: 'string' },
     message: { type: 'string' },
@@ -80,6 +80,7 @@ export const GOVERNANCE_OPERATIONS = {
         ok: { type: 'boolean' },
         warnings: { type: 'array', items: FINDING_SCHEMA },
         runtimePreconditions: { type: 'array', items: FINDING_SCHEMA },
+        advisories: { type: 'array', items: FINDING_SCHEMA },
       },
       required: ['ok', 'warnings', 'runtimePreconditions'],
     },

@@ -7,6 +7,12 @@ import type { IocHeaderControl, IocHeaderDeclaration } from '../schema/ioc-heade
 
 export const IOC_PERIOD_FILTER_ID = 'mtime' as const;
 export const IOC_KEY_OFFICE_CANONICAL_ID = 'key-national-only' as const;
+export const IOC_CURRENCY_FILTER_ID = 'currency' as const;
+
+const DEFAULT_CURRENCY_OPTIONS = [
+  { value: 'CNY', label: '人民币' },
+  { value: 'USD', label: '美元' },
+] as const;
 
 /** Child identity is independent from the existing public filter identity. */
 export function iocHeaderControlFilterId(control: IocHeaderControl): string {
@@ -18,6 +24,9 @@ export function iocHeaderControlFilterId(control: IocHeaderControl): string {
   }
   if (control.type === 'keyOfficeFilter') {
     return IOC_KEY_OFFICE_CANONICAL_ID;
+  }
+  if (control.type === 'currencyFilter') {
+    return IOC_CURRENCY_FILTER_ID;
   }
   return control.props.filterId;
 }
@@ -87,5 +96,25 @@ export function standardIocKeyOfficeFilter(
     type: 'boolean',
     label: props?.label ?? '仅看重点国代',
     default: props?.default ?? false,
+  };
+}
+
+/** Standard IOC currency switcher injected by `type: "currencyFilter"` in `iocHeader.components`. */
+export function standardIocCurrencyFilter(
+  props?: NonNullable<Extract<IocHeaderControl, { type: 'currencyFilter' }>['props']>,
+): DimensionFilterDeclaration {
+  const options = props?.options?.length
+    ? props.options.map((option) => ({ ...option }))
+    : DEFAULT_CURRENCY_OPTIONS.map((option) => ({ ...option }));
+  const fallbackDefault = options[0]?.value ?? 'CNY';
+  return {
+    id: IOC_CURRENCY_FILTER_ID,
+    type: 'dimension',
+    dimension: IOC_CURRENCY_FILTER_ID,
+    label: props?.label ?? '币种',
+    display: 'tabs',
+    selection: { mode: 'single', required: true },
+    options,
+    default: [props?.default ?? fallbackDefault],
   };
 }

@@ -39,6 +39,7 @@ const DEFAULT_FILTER_LABELS: Record<string, string> = {
   mtime: '统计期间',
   region: '代表处区域',
   'key-national-only': '重点代表处',
+  currency: '币种',
 };
 
 export function activeChildStep(
@@ -116,6 +117,13 @@ function headerControlEntries(component: Extract<Component, { type: 'iocHeader' 
           id: 'key-national-only',
           filterId: 'key-national-only',
           label: ctrl.props?.label ?? DEFAULT_FILTER_LABELS['key-national-only'],
+        };
+      }
+      if (ctrl.type === 'currencyFilter') {
+        return {
+          id: 'currency',
+          filterId: 'currency',
+          label: ctrl.props?.label ?? DEFAULT_FILTER_LABELS.currency,
         };
       }
       return {

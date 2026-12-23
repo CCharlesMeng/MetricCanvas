@@ -18,7 +18,7 @@ import { isRecord } from './analysis-types';
 import { normalizeAuthoringPage, type PageAdjustment } from './authoring-tolerance';
 
 export interface DryRunFinding {
-  severity: 'error' | 'warning' | 'precondition';
+  severity: 'error' | 'warning' | 'advisory' | 'precondition';
   code: string;
   scope: 'single-node' | 'cross-node' | 'runtime-precondition';
   path: string;
@@ -500,8 +500,12 @@ function normalizeValidationFinding(raw: Record<string, unknown>): DryRunFinding
 }
 
 function normalizeLintFinding(item: TableLintFinding): DryRunFinding {
-  const severity: DryRunFinding['severity'] =
-    item.severity === 'precondition' ? 'precondition' : 'warning';
+  let severity: DryRunFinding['severity'] = 'warning';
+  if (item.severity === 'precondition') {
+    severity = 'precondition';
+  } else if (item.severity === 'advisory') {
+    severity = 'advisory';
+  }
   const meta = CODE_META[item.code];
   let scope: DryRunFinding['scope'] = 'single-node';
   if (severity === 'precondition') {
@@ -579,6 +583,7 @@ export function runPageDryRun(
   const findings: DryRunFinding[] = [
     ...val.errors.map(normalizeValidationFinding),
     ...lint.warnings.map(normalizeLintFinding),
+    ...(lint.advisories ?? []).map(normalizeLintFinding),
     ...mapCheck.findings,
     ...lint.runtimePreconditions.map(normalizeLintFinding),
   ];

@@ -1139,8 +1139,8 @@ describe('L2/L3 容错归一与 page.dry-run 写入前预检算子', (): void =>
               props: {
                 identity: { title: '经营总览' },
                 components: [
-                  { id: 'pf', type: 'periodFilter', props: {} },
                   { id: 'cf', type: 'filterControl', props: { filterId: 'currency' } },
+                  { id: 'pf', type: 'periodFilter', props: {} },
                 ],
               },
             },

@@ -1444,6 +1444,7 @@
         "ioc-component-ioc-header-page",
         "ioc-header-controls",
         "ioc-header-standard-filters",
+        "ioc-header-currency-filter",
         "ioc-office-drill-overview",
         "ioc-office-drill-detail",
         "ioc-office-navigation-page-param",
@@ -1457,12 +1458,14 @@
         "packages/page/src/schema/ioc-header.ts",
         "packages/page/src/ioc/ioc-header-controls.ts",
         "packages/page/src/ioc/ioc-header-normalization.ts",
+        "packages/page/src/ioc/ioc-header-order.ts",
         "packages/data-execution/src/ioc/operation-map-region.ts"
       ],
       "rules": [
         "ioc-header-component",
         "ioc-header-controls",
         "ioc-header-standard-filters",
+        "ioc-header-currency-filter",
         "ioc-region-office-navigation",
         "ioc-header-filter-rows"
       ]
@@ -1926,6 +1929,10 @@
     "#/definitions/timeRangeFilter/properties/periodModes": "6.41：自然期间可选模式，非空且不重复；默认和参数初始模式须在列表内；单模式隐藏切换栏。与 display=modes 的日/月/ISO周列表无关。",
     "#/properties/iocHeader/properties/components/items/oneOf/2/properties/props/properties/periodModes": "6.148：内置 periodFilter 允许切换的自然期间模式列表；省略时支持全部自然期间模式。",
     "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/2/properties/props/properties/periodModes": "6.148：内置 periodFilter 允许切换的自然期间模式列表；省略时支持全部自然期间模式。",
+    "#/properties/iocHeader/properties/components/items/oneOf/4/properties/props/properties/options": "6.153：内置 currencyFilter 可选币种列表（须含人民币与美元，省略默认 CNY/USD）。",
+    "#/properties/iocHeader/properties/components/items/oneOf/4/properties/props/properties/options/items/properties/disabled": "6.153：标记该币种选项禁用不可选。",
+    "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/4/properties/props/properties/options": "6.153：内置 currencyFilter 可选币种列表（须含人民币与美元，省略默认 CNY/USD）。",
+    "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/4/properties/props/properties/options/items/properties/disabled": "6.153：标记该币种选项禁用不可选。",
     "#/definitions/tableComponent/properties/props/properties/toolbar/properties/search/anyOf/0/properties/fields": "main数据槽中的1至64个文本标量字段；不得重复，查询搜索要求有效queryField映射。",
     "#/definitions/tableComponent/properties/props/properties/toolbar/properties/search/anyOf/0/properties/placeholder": "搜索输入提示；省略时显示搜索表格，支持文本取值引用。",
     "#/definitions/tableComponent/properties/props/properties/toolbar/properties/search/anyOf/1/properties/options": "页面内静态枚举；1至64项，value唯一，每项声明label、一个main槽文本field及可选placeholder；只做单字段精确匹配，与旧fields分支互斥。",
@@ -2084,6 +2091,7 @@
   },
   "enumNotes": {
     "100": "ratio输出乘100，匹配百分比原值展示。",
+    "#/properties/schemaVersion=\"6.153\"": "IOC 页头新增标准内置币种切换控件 currencyFilter（自动拥有 currency，display:tabs 单选必填）；同步对齐运行时标题 tooltip 位置与创作期两级页头筛选顺序诊断。",
     "#/properties/schemaVersion=\"6.152\"": "完整数据源 compute 支持按声明键严格去重（distinct）；对象查询显式日期范围绑定（queryField + valueFormat）支持组合 periodPolicy 同步覆写周期类型并下推日历闭区间。",
     "#/properties/schemaVersion=\"6.151\"": "完整本地结果数据源支持 rowFilter 命名白名单行过滤（集成应用 valueSets 注入或自动桥接 IOC region 候选树，同时作用于表格、地图与导出，候选失败时安全保留源数据）。",
     "#/properties/schemaVersion=\"6.150\"": "本地表格 props.defaultSort[] 支持命名自定义排序表 order（集成应用 sortOrders 注入或自动桥接 IOC region 候选树顺序），作为基线行序不点亮列头箭头并在清空列排序后恢复。",
@@ -2758,6 +2766,12 @@
       "case": "ioc-controls-root-key-office",
       "rule": "ioc-header-standard-filters",
       "reason": "旧根级 iocHeader 仅兼容历史属性；新增 keyOfficeFilter 子控件必须位于首 section 的页头组件中。",
+      "source": "packages/page/src/ioc/ioc-header-normalization.ts"
+    },
+    "#/properties/iocHeader/properties/components/items/oneOf/4": {
+      "case": "ioc-currency-filter-root",
+      "rule": "ioc-header-currency-filter",
+      "reason": "旧根级 iocHeader 仅兼容历史属性；新增 currencyFilter 子控件必须位于首 section 的页头组件中。",
       "source": "packages/page/src/ioc/ioc-header-normalization.ts"
     }
   },
@@ -3890,7 +3904,7 @@
     ],
     "components/iocHeader.md": [
       "页头子控件（6.91）",
-      "内置期间与重点国代控件（6.148）",
+      "内置期间、重点国代与币种控件（6.148 / 6.153）",
       "标题跳转（6.115）",
       "页头筛选行（6.135）",
       "代表处跨页下钻（6.121）"

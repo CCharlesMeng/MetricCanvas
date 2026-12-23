@@ -95,11 +95,13 @@ export type ResolvedAuthoringNode =
 export const IOC_PERIOD_FILTER_ID = 'mtime';
 export const IOC_REGION_FILTER_ID = 'region';
 export const IOC_KEY_OFFICE_FILTER_ID = 'key-national-only';
+export const IOC_CURRENCY_FILTER_ID = 'currency';
 
 const HEADER_KIND_LABELS: Record<string, string> = {
   periodFilter: '期间筛选',
   regionFilter: '区域层级',
   keyOfficeFilter: '重点代表处',
+  currencyFilter: '币种切换',
   filterControl: '页面筛选',
 };
 
@@ -107,6 +109,7 @@ const HEADER_DEFAULT_LABELS: Record<string, string> = {
   periodFilter: '统计期间',
   regionFilter: '代表处区域',
   keyOfficeFilter: '仅看重点国代',
+  currencyFilter: '币种',
 };
 
 function asObject(value: unknown): Record<string, unknown> | null {
@@ -227,6 +230,9 @@ export function headerControlFilterId(control: Record<string, unknown>): string 
   }
   if (type === 'keyOfficeFilter') {
     return IOC_KEY_OFFICE_FILTER_ID;
+  }
+  if (type === 'currencyFilter') {
+    return IOC_CURRENCY_FILTER_ID;
   }
   const props = asObject(control.props);
   return typeof props?.filterId === 'string' ? props.filterId : '';

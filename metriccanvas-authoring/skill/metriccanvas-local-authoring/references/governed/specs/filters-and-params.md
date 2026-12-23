@@ -12,7 +12,7 @@
 | `numberRange` | 金额/阈值区间 | `presets`、`constraints`、`units`（须配 `clearOnChangeOf:[currencyFilterId]`） |
 | `search` | 关键词搜索 | 绑定下推 `contains`，显隐 `part:"value"` |
 
-> 注意：`dimension` 键须英文，`default` 即便单选也须数组（如 `["CNY"]`）；非层级可见 `dimension` 无 `options`/`candidates` 且未被带 `props.options` 的 `filterGroup` 认领时运行时 `BLOCKED`（`UNTRUSTED_DIMENSION_FILTER_BLOCKS_QUERIES`）；CloudIOC 三级区域树固定 `geo(geo-pc-code)`→`region-dept(region-dept-name)`→`office(rep-office-name)`，`levelQueryFields` 固定 `{"geo":"geo_pc_code","region-dept":"地区部","office":"代表处"}`（`world` 仅含国家、`china` 仅含 31 省全称，大区/代表处无映射勿硬塞地图）；重点国代开关（`key-national-only`/`key-rep-only`/`key-office`）由宿主桥自动注入（禁伪造 `是否重点国代`）；`filterIds` 序 `[范围开关, 时间, 其余...]`。
+> 注意：`dimension` 键须英文，`default` 即便单选也须数组（如 `["CNY"]`）；非层级可见 `dimension` 无 `options`/`candidates` 且未被带 `props.options` 的 `filterGroup` 认领时运行时 `BLOCKED`（`UNTRUSTED_DIMENSION_FILTER_BLOCKS_QUERIES`）；CloudIOC 三级区域树固定 `geo(geo-pc-code)`→`region-dept(region-dept-name)`→`office(rep-office-name)`，`levelQueryFields` 固定 `{"geo":"geo_pc_code","region-dept":"地区部","office":"代表处"}`（`world` 仅含国家、`china` 仅含 31 省全称，大区/代表处无映射勿硬塞地图）；重点国代开关（`key-national-only`/`key-rep-only`/`key-office`）由宿主桥自动注入（禁伪造 `是否重点国代`）；页头主行顺序强制 `[仅看开关, 币种, 时间, 其余...]`，其余默认按 `组织/客户/行业 → 业务属性 → 数值区间 → 排序/打标 → 模型/激励/月份多选/模式` 排（后半段允许明确例外）。
 
 ## 2. 高频筛选器最小合法片段
 
