@@ -17,6 +17,12 @@ import {
   type DataSourceBuildReceipt,
 } from './data-source-build';
 import {
+  scaffoldDashboardPage,
+  validatePageScaffoldSpec,
+  validateScaffoldOutput,
+  type PageScaffoldSpec,
+} from './page-scaffold';
+import {
   scaffoldTablePage,
   type TableScaffoldIntent,
   type TableScaffoldKind,
@@ -70,7 +76,29 @@ export const GOVERNANCE_OPERATIONS = {
   'page.lint': {
     inputSchema: {
       type: 'object',
-      properties: { document: {} },
+      properties: {
+        document: {},
+        intentCheck: {
+          type: 'object',
+          properties: {
+            requiredTypes: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  type: { type: 'string', minLength: 1 },
+                  minCount: { type: 'integer', minimum: 1 },
+                },
+                required: ['type'],
+                additionalProperties: false,
+              },
+            },
+            forbiddenTypes: { type: 'array', items: { type: 'string', minLength: 1 } },
+            pendingSlots: { type: 'array', items: { type: 'string', minLength: 1 } },
+          },
+          additionalProperties: false,
+        },
+      },
       required: ['document'],
       additionalProperties: false,
     },
@@ -85,6 +113,82 @@ export const GOVERNANCE_OPERATIONS = {
       required: ['ok', 'warnings', 'runtimePreconditions'],
     },
     errorCodes: ['INVALID_REQUEST', 'PAGE_LINT_WARNING'],
+    sideEffects: 'none' as const,
+  },
+  'page.scaffold': {
+    inputSchema: {
+      type: 'object',
+      properties: {
+        archetype: {
+          enum: ['overview', 'topic', 'detail', 'profile', 'custom'],
+          description: 'IOC 标准页面范式：overview(总览页)/topic(专题页)/detail(下钻详情页)/profile(单对象档案页)/custom(自定义)',
+        },
+        pageId: { type: 'string', minLength: 1, description: '小写字母数字连字符页面ID' },
+        title: { type: 'string', minLength: 1, description: '页面标题' },
+        notice: { type: 'string', description: '可选顶部口径说明文字' },
+        header: {
+          type: 'object',
+          properties: {
+            back: { anyOf: [{ type: 'boolean' }, { const: 'auto' }] },
+            filters: {
+              type: 'array',
+              items: { enum: ['keyOffice', 'period', 'region', 'currency', 'monthPoint'] },
+              description: '页头筛选预设字符串数组，自动按 IOC 标准序排列',
+            },
+          },
+          additionalProperties: false,
+        },
+        slots: {
+          type: 'object',
+          description:
+            '按需填充的组件槽位（不填就不生成，0 残留）。槽位直接填真实业务字段名即可一步直出合法 DQE 数据源（0 占位槽）；同排多张 metricCard 自动合并为 1 个共享 KPI 源 ds-kpi-strip。支持字段：metricCard(metric,progressMetric,extraMetrics:[{label,metric}]), mapChart/pieChart(dim,metric), barChart/lineChart(dim,metric 或 metrics:[{label?,metric,kind?,axis?,unit?,format?}]), table(dims:[],metrics:[]), fieldText(dim)。未填业务字段时优雅退化为占位槽进入 pendingSlots。',
+          properties: {
+            kpiStrip: { type: 'array', items: { type: 'object' } },
+            primarySplit: {
+              type: 'object',
+              properties: {
+                left: { type: 'object' },
+                right: { type: 'object' },
+                leftSpan: { type: 'integer', minimum: 1, maximum: 11 },
+              },
+              required: ['left', 'right'],
+            },
+            charts: { type: 'array', items: { type: 'object' } },
+            tables: { type: 'array', items: { type: 'object' } },
+            tabs: { type: 'array', items: { type: 'object' } },
+            narratives: { type: 'array', items: { type: 'object' } },
+            detailArea: { type: 'object' },
+          },
+        },
+        sections: { type: 'array', items: { type: 'object' } },
+      },
+      required: ['archetype', 'pageId', 'title'],
+      additionalProperties: false,
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        ok: { const: true },
+        schemaVersion: { type: 'string' },
+        archetype: { type: 'string' },
+        document: { type: 'object' },
+        pendingSlots: { type: 'array', items: { type: 'object' } },
+        intentSummary: { type: 'object' },
+        warnings: { type: 'array', items: FINDING_SCHEMA },
+        runtimePreconditions: { type: 'array', items: FINDING_SCHEMA },
+      },
+      required: [
+        'ok',
+        'schemaVersion',
+        'archetype',
+        'document',
+        'pendingSlots',
+        'intentSummary',
+        'warnings',
+        'runtimePreconditions',
+      ],
+    },
+    errorCodes: ['INVALID_REQUEST', 'SCAFFOLD_VALIDATION_FAILED'],
     sideEffects: 'none' as const,
   },
   'table.scaffold': {
@@ -344,6 +448,56 @@ function runTableScaffold(input: Record<string, unknown>): OperationReceipt {
   };
 }
 
+function runPageScaffold(input: Record<string, unknown>): OperationReceipt {
+  const specErrors = validatePageScaffoldSpec(input);
+  if (specErrors.length > 0) {
+    return {
+      status: 'error',
+      data: {},
+      diagnostics: specErrors.map((e) => ({
+        code: 'INVALID_REQUEST',
+        path: e.path,
+        message: e.message,
+      })),
+    };
+  }
+  const spec = input as unknown as PageScaffoldSpec;
+  const { document, pendingSlots, intentSummary } = scaffoldDashboardPage(spec);
+  const { errors, lint } = validateScaffoldOutput(document);
+  if (errors.length > 0 || !lint.ok) {
+    return {
+      status: 'error',
+      data: { document, errors, warnings: lint.warnings },
+      diagnostics: [
+        ...errors.map((err) => ({
+          code: 'SCAFFOLD_VALIDATION_FAILED',
+          path: err.path,
+          message: err.message,
+        })),
+        ...lint.warnings.map((w) => ({
+          code: w.code,
+          path: w.path,
+          message: w.message,
+        })),
+      ],
+    };
+  }
+  return {
+    status: 'ok',
+    data: {
+      ok: true,
+      schemaVersion: versionPolicy.current,
+      archetype: spec.archetype,
+      document,
+      pendingSlots,
+      intentSummary,
+      warnings: lint.warnings,
+      runtimePreconditions: lint.runtimePreconditions,
+    },
+    diagnostics: [],
+  };
+}
+
 function runDataSourceBuild(input: Record<string, unknown>): OperationReceipt {
   if (!isObject(input.dsl)) {
     return {
@@ -364,6 +518,9 @@ export function runGovernanceOperation(
   if (operation === 'page.lint' || operation === 'page.normalize' || operation === 'page.bind') {
     return runCoreGovernanceOperation(operation, input ?? {});
   }
+  if (operation === 'page.scaffold') {
+    return runPageScaffold(input ?? {});
+  }
   if (operation === 'table.scaffold') {
     return runTableScaffold(input ?? {});
   }
@@ -381,6 +538,64 @@ export function runGovernanceOperation(
 
 export const GOVERNANCE_SELF_TESTS = [
   ...CORE_GOVERNANCE_SELF_TESTS,
+  {
+    operation: 'page.scaffold',
+    input: {
+      archetype: 'overview',
+      pageId: 'self-test-overview',
+      title: '自检经营总览',
+      header: { filters: ['keyOffice', 'period', 'region'] },
+      slots: {
+        kpiStrip: [{ type: 'metricCard', title: '签约额', withProgress: true }],
+        primarySplit: {
+          left: { type: 'mapChart', map: 'china' },
+          right: { type: 'pieChart', donut: true },
+        },
+        detailArea: {
+          type: 'tabContainer',
+          tabs: [{ label: '明细', components: [{ type: 'table' }] }],
+        },
+      },
+    },
+    expectedStatus: 'ok',
+  },
+  {
+    operation: 'page.scaffold',
+    input: {
+      archetype: 'overview',
+      pageId: 'self-test-direct-dqe',
+      title: '自检一步编译总览',
+      header: { filters: ['keyOffice', 'period', 'region'] },
+      slots: {
+        kpiStrip: [
+          { type: 'metricCard', title: '指标A', metric: '指标A', progressMetric: '指标A达成率' },
+          { type: 'metricCard', title: '指标B', metric: '指标B', extraMetrics: [{ label: '子项', metric: '指标B子项' }] },
+        ],
+        charts: [
+          {
+            type: 'barChart',
+            dim: '分类',
+            metrics: [
+              { metric: '指标A', kind: 'bar', axis: 'primary', unit: '万元' },
+              { metric: '指标A达成率', kind: 'line', axis: 'secondary', unit: '%' },
+            ],
+          },
+        ],
+        tables: [{ type: 'table', dims: ['地区部'], metrics: ['指标A', '指标B'] }],
+      },
+    },
+    expectedStatus: 'ok',
+  },
+  {
+    operation: 'page.scaffold',
+    input: {
+      archetype: 'overview',
+      pageId: 'self-test-forbidden',
+      title: '非法排行卡自检',
+      slots: { kpiStrip: [{ type: 'rankingCard', title: '非法排行' }] },
+    },
+    expectedStatus: 'error',
+  },
   {
     operation: 'table.scaffold',
     input: { kind: 'multi-metric-paged-join', pageId: 'self-test-join', title: '自检多指标联查表' },

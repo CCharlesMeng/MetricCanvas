@@ -187,6 +187,16 @@ function checkStandaloneTools(tmp: string, reportOut: string, dashOut: string): 
     readFileSync(join(reportOut, 'mc-tools/interface.json'), 'utf8'),
   );
   expect(reportIface.operations['table.scaffold']).toBeUndefined();
+  expect(reportIface.operations['page.scaffold']).toBeUndefined();
+
+  const dashIface: { operations: Record<string, ToolOperation> } = JSON.parse(
+    readFileSync(join(dashOut, 'mc-tools/interface.json'), 'utf8'),
+  );
+  expect(dashIface.operations['page.scaffold']).toBeDefined();
+
+  const dashToolsGuide = readFileSync(join(dashOut, 'mc-tools.md'), 'utf8');
+  expect(dashToolsGuide).toContain('pendingSlots: []');
+  expect(dashToolsGuide).toContain('无需再重复把整页 JSON 传给');
 }
 
 function checkInterfaces(tmp: string, reportOut: string, dashOut: string): void {

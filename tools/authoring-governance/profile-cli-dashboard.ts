@@ -82,6 +82,7 @@ const GOVERNANCE_OPS = new Set([
   'page.normalize',
   'page.bind',
   'dataSource.build',
+  'page.scaffold',
   'table.scaffold',
 ]);
 

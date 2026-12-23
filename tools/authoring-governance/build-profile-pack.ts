@@ -54,6 +54,7 @@ export const PROFILE_OPERATION_NAMES: Readonly<Record<AuthoringProfile, readonly
     'page.upgrade',
     'page.lint',
     'page.dry-run',
+    'page.scaffold',
     'table.scaffold',
   ],
   report: [
@@ -305,6 +306,12 @@ const OPERATOR_GUIDE_MAP: Readonly<Record<string, OperatorGuideEntry>> = {
     keyOutputs: '`document`、`presentation`',
     commonErrors: '`INPUT_INVALID`、`EDIT_TARGET_MISSING`',
   },
+  'page.scaffold': {
+    purpose: '一站式看板页面编译器：直填业务字段一步编译完整 DQE 页（同排 kpiStrip 自动合源为 ds-kpi-strip、0 占位槽），缺省退化为占位槽（Dashboard）',
+    keyInputs: '`archetype`、`pageId`、`title`、`header.filters`、`slots`（含 `dim`/`dims`/`metric`/`metrics`/`progressMetric`/`extraMetrics`）或 `sections`',
+    keyOutputs: '`document`、`pendingSlots`（填满业务字段为 `[]`）、`intentSummary`、`warnings`',
+    commonErrors: '`INVALID_REQUEST`、`SCAFFOLD_VALIDATION_FAILED`',
+  },
   'table.scaffold': {
     purpose: '生成零告警多源联表或置顶汇总表看板脚手架（仅 Dashboard 档位）',
     keyInputs: '`kind`（4 种枚举）、`pageId`、`title`、可选 `joinKey`/`recordKey`',
@@ -415,28 +422,42 @@ function renderOperatorTable(ops: readonly string[]): string[] {
   return [...header, ...rows];
 }
 
+function buildDashboardGuideWorkflowSection(): string[] {
+  return [
+    '## 3. 端到端链路实战（Dashboard 双快车道）',
+    '',
+    '### 快车道 A：常规新建看板（1 跳闭环，强烈首选）',
+    '',
+    [
+      '1. **一步编译完整真实 DQE 页面（`page.scaffold`）**：将审批范式（`overview`/`topic`/`detail`/`profile`/`custom`）、`header.filters`（字符串数组 `["keyOffice","period","region","currency","monthPoint"]`）',
+      '与各槽位组件及真实业务字段名一次传入：同排多张 `metricCard` 自动合源为单 KPI 源 `ds-kpi-strip`，支持扁平业务字段 `metricCard(metric,progressMetric,extraMetrics)`、`mapChart/pieChart(dim,metric)`、`barChart/lineChart(dim,metric|metrics)`、`table(dims,metrics)`、`fieldText(dim)`。',
+      '单次调用直接产出真实 DQE `document`（`pendingSlots: []`）与 `intentSummary`，**无需反复 `content.read` 读组件卡、无需克隆黄金示例、也无需再调 `dataSource.build`/`page.bind`**。',
+    ].join(''),
+    '',
+    '```json',
+    '{"format":"metriccanvas-mc-request/1","requestId":"step-1-scaffold","input":{"archetype":"overview","pageId":"my-board","title":"经营总览","header":{"filters":["keyOffice","period","region"]},"slots":{"kpiStrip":[{"type":"metricCard","title":"指标A","metric":"指标A","progressMetric":"达成率"},{"type":"metricCard","title":"指标B","metric":"指标B"}],"primarySplit":{"left":{"type":"mapChart","map":"china","dim":"省份","metric":"指标A"},"right":{"type":"pieChart","donut":true,"dim":"分类","metric":"指标A"}},"tables":[{"type":"table","title":"明细","dims":["地区部"],"metrics":["指标A","指标B"]}]}}}',
+    '```',
+    '',
+    [
+      '2. **免重复校验直交付 / 按需双门禁**：当 `page.scaffold` 返回 `ok: true` 且 `pendingSlots: []` 且未做二次手改时，其内部已完成完整 `validate` + `lint`，无需再重复把整页 JSON 传给 `page.validate` / `page.lint`，可直接交付；',
+      '仅在二次修改或仍有 `pendingSlots` 需补接时，再调 `page.validate` + `page.lint`（透传 `intentSummary` 作为 `intentCheck`）验收。',
+    ].join(''),
+    '',
+    '### 快车道 B：复杂多源表、高阶特性或已有页编辑',
+    '',
+    '- **复杂多源表（`pagedJoin`/`pagedUnion`/`pinnedTop`）**：直接调 `table.scaffold`；高阶特性（`queryModes`/`timeModes`/`compute`）或已有页修改按需只读 1 张对应 `specs/` 或参考示例。',
+    '- **占位槽补接 / 独立造源 / 容错归一**：自由 DQE 调 `dataSource.build`（零 `source.initial`）再经 `page.bind`（`{ document, sources, sourceMap?, preserveBindings: true }`）替换；有标准 `DataContext` 时走 `query.prepare` → DQE → `results.normalize.v2`（契约见 `schemas/spec` 与 `schemas/executions`）；局部手改草稿后调 `page.normalize` 清洗。',
+    '',
+  ];
+}
+
 function buildToolsGuideAssemblyStep(profile: AuthoringProfile): string[] {
   if (profile === 'dashboard') {
-    return [
-      '### 阶段 4：页面装配与确定性收敛（Dashboard）',
-      '',
-      '- 优先按 `mc-content.md` 克隆最接近的黄金示例（`content.read(topic="examples", key="...")`），或对多源联表调用 `table.scaffold` 生成零告警基线。',
-      [
-        '- **自由 DQE 零 `initial` 构造数据源（`dataSource.build`）**：若无标准 `DataContext`，直接把单条 DQE `dsl` ',
-        '与可选 `sampleRows` 传给 `dataSource.build`，确定性产出不含 `source.initial` 的合规 `data.sources` 与分页提示 `tableHints`。',
-      ].join(''),
-      [
-        '- **确定性接数（`page.bind`）**：将 `dataSource.build` 或 `results.normalize.v2` 返回的 `data.sources` 与模板文档直接传给 ',
-        '`page.bind`（`{ document, sources, sourceMap?, preserveBindings: true }`），确定性合并 `fields` 与 `query`',
-        '（Dashboard 档位默认省略 `source.initial`，由运行时实时查数）并列出待对齐组件字段与候选键。',
-      ].join(''),
-      [
-        '- **创作期容错归一（`page.normalize`）**：对编辑后的工作副本调用 `page.normalize`（`{ document }`），',
-        '自动清理可选 `null`、补齐缺省 `layout: { span: 12 }`、包装单对象 `defaultSort` 并返回透明 `adjustments[]` 与联动校验结果。',
-      ].join(''),
-    ];
+    return buildDashboardGuideWorkflowSection();
   }
   return [
+    ...buildToolsGuidePrepareAndExecuteSection(),
+    ...buildToolsGuideNormalizeSection(),
     '### 阶段 4：页面装配与确定性收敛（Report）',
     '',
     '- 调用 `page.compose.v2`（首次装配）或 `page.edit.v2`（增量编辑），把阶段 3 产出的 `sources` 与执行结果整理为 `resultRecords` 传入，确定性产出带冻结采集快照的报告文档。',
@@ -492,58 +513,12 @@ function buildToolsGuidePrepareAndExecuteSection(): string[] {
     '',
     '### 阶段 1：`query.prepare`（页面构建规格 → DQE 查询定义）',
     '',
-    '请求信封（含普通指标与 `formula` 临时指标）：',
-    '',
     '```json',
-    '{',
-    '  "format": "metriccanvas-mc-request/1",',
-    '  "requestId": "step-1-prepare",',
-    '  "input": {',
-    '    "spec": {',
-    '      "question": "2026年8月各区域 Tokens 请求量对比",',
-    '      "dataContextVersion": "2026.09.01",',
-    '      "units": [',
-    '        {',
-    '          "dataSourceId": "region-tokens",',
-    '          "businessDomain": "运营分析",',
-    '          "metrics": [',
-    '            { "kind": "metric", "name": "Tokens请求量" },',
-    '            { "kind": "formula", "expression": "Tokens请求量 / 请求次数", "label": "单次平均Tokens", "unit": "Tokens/次" }',
-    '          ],',
-    '          "groupBy": ["区域"],',
-    '          "filters": [{ "dimension": "区域", "values": ["华东", "华南"] }],',
-    '          "time": { "granularity": "month", "start": "2026-08", "end": "2026-08", "providedBy": "user" },',
-    '          "title": "各区域 Tokens 请求量",',
-    '          "intent": "comparison",',
-    '          "pinnedComponent": "barChart"',
-    '        }',
-    '      ]',
-    '    },',
-    '    "dataContext": { "version": "2026.09.01", "...": "完整数据上下文快照" }',
-    '  }',
-    '}',
-    '```',
+    '// 请求信封（含普通指标与 formula 临时指标）',
+    '{"format":"metriccanvas-mc-request/1","requestId":"step-1-prepare","input":{"spec":{"question":"2026年8月各区域 Tokens 请求量对比","dataContextVersion":"2026.09.01","units":[{"dataSourceId":"region-tokens","businessDomain":"运营分析","metrics":[{"kind":"metric","name":"Tokens请求量"},{"kind":"formula","expression":"Tokens请求量 / 请求次数","label":"单次平均Tokens","unit":"Tokens/次"}],"groupBy":["区域"],"filters":[{"dimension":"区域","values":["华东","华南"]}],"time":{"granularity":"month","start":"2026-08","end":"2026-08","providedBy":"user"},"title":"各区域 Tokens 请求量","intent":"comparison","pinnedComponent":"barChart"}]},"dataContext":{"version":"2026.09.01","...":"完整数据上下文快照"}}}',
     '',
-    '成功响应（`data.units[i].query.body` 直接提交给数据网关 / DQE 执行）：',
-    '',
-    '```json',
-    '{',
-    '  "format": "metriccanvas-mc-result/1",',
-    '  "requestId": "step-1-prepare",',
-    '  "status": "ok",',
-    '  "data": {',
-    '    "execution": "not-run",',
-    '    "dataContextVersion": "2026.09.01",',
-    '    "units": [',
-    '      {',
-    '        "dataSourceId": "region-tokens",',
-    '        "query": { "language": "dqe", "body": { "dsl_list": [{ "output_dims": ["区域"], "output_metrics": ["Tokens请求量"] }] } },',
-    '        "fields": { "region": { "type": "string", "role": "dimension", "queryField": "区域" } }',
-    '      }',
-    '    ]',
-    '  },',
-    '  "diagnostics": []',
-    '}',
+    '// 成功响应（data.units[i].query.body 直接提交给数据网关 / DQE 执行）',
+    '{"format":"metriccanvas-mc-result/1","requestId":"step-1-prepare","status":"ok","data":{"execution":"not-run","dataContextVersion":"2026.09.01","units":[{"dataSourceId":"region-tokens","query":{"language":"dqe","body":{"dsl_list":[{"output_dims":["区域"],"output_metrics":["Tokens请求量"]}]}},"fields":{"region":{"type":"string","role":"dimension","queryField":"区域"}}}]},"diagnostics":[]}',
     '```',
     '',
     '### 阶段 2：数据网关 / DQE 执行',
@@ -630,30 +605,16 @@ function buildToolsGuide(profile: AuthoringProfile, interfaceVersion: string): s
     '固定离线入口：`node mc-tools/cli.mjs <command>`（100% 纯 Node.js 22+ 零外部依赖、零 Python、零网络副作用）。',
     '',
     ...buildToolsGuideCommandSection(),
-    ...buildToolsGuidePrepareAndExecuteSection(),
-    ...buildToolsGuideNormalizeSection(),
     ...buildToolsGuideAssemblyStep(profile),
     '',
-    '### 阶段 5：交付前双门禁（`page.validate` + `page.lint`）',
+    '### 交付前双门禁（`page.validate` + `page.lint`）',
     '',
     '```json',
     '// 1) page.validate（含相对时间或 disableFuture 时须同时传 evaluation）',
-    '{',
-    '  "format": "metriccanvas-mc-request/1",',
-    '  "requestId": "step-5-validate",',
-    '  "input": {',
-    `    "document": { "schemaVersion": "${versionPolicy.current}", "id": "demo-page", "layout": "${layoutName}", "...": "..." },`,
-    `    "expectedLayout": "${layoutName}",`,
-    '    "evaluation": { "instant": "2026-09-02T00:00:00Z", "timeZone": "Asia/Shanghai" }',
-    '  }',
-    '}',
+    `{"format":"metriccanvas-mc-request/1","requestId":"step-5-validate","input":{"document":{"schemaVersion":"${versionPolicy.current}","id":"demo-page","layout":"${layoutName}","...":"..."},"expectedLayout":"${layoutName}","evaluation":{"instant":"2026-09-02T00:00:00Z","timeZone":"Asia/Shanghai"}}}`,
     '',
-    '// 2) page.lint（检查表格分页/排序互斥、多源约束与网关前提）',
-    '{',
-    '  "format": "metriccanvas-mc-request/1",',
-    '  "requestId": "step-5-lint",',
-    '  "input": { "document": { "...": "同一份页面文档" } }',
-    '}',
+    '// 2) page.lint（可透传 page.scaffold 返回的 intentSummary 作为 intentCheck）',
+    '{"format":"metriccanvas-mc-request/1","requestId":"step-5-lint","input":{"document":{"...":"同一份页面文档"}}}',
     '```',
     '',
     '预期通过结果：`page.validate` 返回 `status: "ok"` 且 `data.errors` 为空；`page.lint` 返回 `status: "ok"` 且 `data.warnings` 为空（`data.runtimePreconditions` 需按需向集成方确认）。',
@@ -822,18 +783,18 @@ function writeLeanContent(repoRoot: string, profile: AuthoringProfile, outputDir
   );
 }
 
-function createSlimZodShim(repoRoot: string): { dir: string; entry: string } {
+function createSlimShims(repoRoot: string): { dir: string; zodEntry: string; uriEntry: string } {
   const pageReq = createRequire(resolve(repoRoot, 'packages/page/package.json'));
   const zodRoot = dirname(pageReq.resolve('zod/package.json'));
   const p = (rel: string): string => JSON.stringify(join(zodRoot, rel));
   const dir = mkdtempSync(join(tmpdir(), 'mc-zod-shim-'));
   const ext = join(dir, 'external.mjs');
-  const entry = join(dir, 'index.mjs');
+  const zodEntry = join(dir, 'index.mjs');
+  const uriEntry = join(dir, 'fast-uri.mjs');
   writeFileSync(
     ext,
     [
-      `export * from ${p('v4/classic/schemas.js')};`,
-      `export * from ${p('v4/classic/errors.js')};`,
+      `export { ZodArray, ZodObject, ZodUnion, array, boolean, discriminatedUnion, enum, int, lazy, literal, never, null, number, object, record, string, tuple, union, unknown } from ${p('v4/classic/schemas.js')};`,
       `import { config } from ${p('v4/core/core.js')};`,
       `import en from ${p('v4/locales/en.js')};`,
       'config(en());',
@@ -843,15 +804,37 @@ function createSlimZodShim(repoRoot: string): { dir: string; entry: string } {
     ].join('\n'),
   );
   writeFileSync(
-    entry,
+    zodEntry,
     `import * as z from './external.mjs';\nexport * from './external.mjs';\nexport { z };\nexport default z;\n`,
   );
-  return { dir, entry };
+  writeFileSync(
+    uriEntry,
+    [
+      'const SCHEME = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;',
+      'export function parse(uri = "") {',
+      '  const i = uri.indexOf("#");',
+      '  return i >= 0 ? { base: uri.slice(0, i), fragment: uri.slice(i + 1) } : { base: uri };',
+      '}',
+      'export function serialize(p) {',
+      '  return p.fragment !== undefined ? p.base + "#" + p.fragment : p.base;',
+      '}',
+      'export function resolve(base, ref) {',
+      '  if (!ref) return base.split("#")[0];',
+      '  if (ref[0] === "#") return base.split("#")[0] + ref;',
+      '  if (SCHEME.test(ref)) return ref;',
+      '  if (SCHEME.test(base)) return new URL(ref, base).href;',
+      '  const u = new URL(ref, "http://x/" + base.replace(/^\\/+/, ""));',
+      '  return (base.startsWith("/") ? u.pathname : u.pathname.slice(1)) + u.search + u.hash;',
+      '}',
+      'export default { parse, serialize, resolve };',
+    ].join('\n'),
+  );
+  return { dir, zodEntry, uriEntry };
 }
 
 function bundleProfileCli(repoRoot: string, profile: AuthoringProfile, toolsDir: string): void {
   const entryFile = profile === 'dashboard' ? 'profile-cli-dashboard.ts' : 'profile-cli-report.ts';
-  const zodShim = createSlimZodShim(repoRoot);
+  const shims = createSlimShims(repoRoot);
   try {
     buildSync({
       absWorkingDir: repoRoot,
@@ -867,13 +850,13 @@ function bundleProfileCli(repoRoot: string, profile: AuthoringProfile, toolsDir:
       charset: 'utf8',
       minify: true,
       legalComments: 'none',
-      alias: { zod: zodShim.entry },
+      alias: { zod: shims.zodEntry, 'fast-uri': shims.uriEntry },
       banner: {
         js: 'import {createRequire as __mcCreateRequire} from "node:module"; const require = __mcCreateRequire(import.meta.url);',
       },
     });
   } finally {
-    rmSync(zodShim.dir, { recursive: true, force: true });
+    rmSync(shims.dir, { recursive: true, force: true });
   }
   const licenseSrc = resolve(
     repoRoot,

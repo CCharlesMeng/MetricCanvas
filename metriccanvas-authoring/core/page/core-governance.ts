@@ -6,6 +6,7 @@
 import { lintPageTables } from '../../../packages/page/src/lint/table-linter';
 import { versionPolicy } from '../../../packages/page/src/version';
 import { formatLintDiagnostics, normalizeAuthoringPage } from './authoring-tolerance';
+import { lintPageIntent, type PageIntentCheck } from './intent-lint';
 import { bindPageSources } from './source-bind';
 
 export interface OperationReceipt {
@@ -29,15 +30,20 @@ function runPageLint(input: Record<string, unknown>): OperationReceipt {
     };
   }
   const report = lintPageTables(input.document);
+  const intentWarnings = isObject(input.intentCheck)
+    ? lintPageIntent(input.document, input.intentCheck as unknown as PageIntentCheck)
+    : [];
+  const allWarnings = [...report.warnings, ...intentWarnings];
+  const ok = report.ok && intentWarnings.length === 0;
   return {
-    status: report.ok ? 'ok' : 'partial',
+    status: ok ? 'ok' : 'partial',
     data: {
-      ok: report.ok,
-      warnings: report.warnings,
+      ok,
+      warnings: allWarnings,
       runtimePreconditions: report.runtimePreconditions,
       ...(report.advisories?.length ? { advisories: report.advisories } : {}),
     },
-    diagnostics: formatLintDiagnostics(report.warnings),
+    diagnostics: formatLintDiagnostics(allWarnings),
   };
 }
 

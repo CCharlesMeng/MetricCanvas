@@ -68,6 +68,18 @@ const LOCAL_MCP_REPLACEMENTS: ReadonlyArray<readonly [RegExp, string]> = [
     /（自由 DQE 优先用 `dataSource\.build` \+ `page\.bind` 生成零 `initial` 的真实查询契约；具备标准 `DataContext` 时走 `results\.normalize\.v2` \+ `page\.bind`）/g,
     '（按真实数据契约或本地指标说明生成查询数据源与平铺 `fields`，本地静态演示可保留 `inline`）',
   ],
+  [
+    /无需反复 `content\.read` 读组件卡、无需克隆黄金示例、也无需再逐个调 `dataSource\.build`\/`page\.bind`/g,
+    '无需反复查阅组件卡、无需克隆黄金示例、也无需逐个手工拼装数据源',
+  ],
+  [
+    /无需反复 `content\.read` 读组件卡、无需克隆黄金示例、也无需再逐个手工拼源/g,
+    '无需反复查阅组件卡、无需克隆黄金示例、也无需再逐个手工拼源',
+  ],
+  [
+    /使用 `dataSource\.build`（自由 DQE）或 `results\.normalize\.v2`（具备标准数据上下文）生成数据源，再经 `page\.bind` 确定性替换占位槽/g,
+    '按真实数据契约或本地指标说明生成查询数据源并替换占位槽',
+  ],
   [/\btable\.scaffold\b/g, '`scripts/cli.mjs scaffold`'],
   [
     /`page\.validate`、`page\.lint` 与 `page\.presentation`/g,

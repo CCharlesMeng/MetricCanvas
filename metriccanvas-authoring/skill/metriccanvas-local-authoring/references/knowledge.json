@@ -195,7 +195,7 @@
     },
     {
       "file": "references/governed/mc-content.md",
-      "sha256": "39a333e734ab5ac521f41dfe194445ac08a08f82aedd29c6ecbe036e02f2f94b"
+      "sha256": "e6b0af70019795f1ccb506d8489f32448ca0da853d59510bb49b7ee0b993adc2"
     },
     {
       "file": "references/governed/patterns/charts-and-filters.md",
@@ -403,7 +403,7 @@
     },
     {
       "file": "references/governed/workflows/new-page.md",
-      "sha256": "b01edb316e9f9409fb7d89f70ff387cabb46a6892dbac495f85bdd16eae72496"
+      "sha256": "c2f58b9198e95398c2cf71749f28884131ea497164507ca27cba44e9dc0a5dd7"
     },
     {
       "file": "references/i18n-glossary.json",
