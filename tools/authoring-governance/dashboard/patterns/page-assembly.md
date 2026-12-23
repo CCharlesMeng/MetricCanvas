@@ -8,7 +8,7 @@
 | :--- | :--- | :--- |
 | L1 总览 | `plain` 页头→口径条→6 张 `metricCard`→`8:4` 地图与地区部排名表 | `golden-ioc-contract-business-overview` |
 | L2 专题 | `plain` 页头→口径条→`card` 两级表头表（`modal`）→`card` `compositeCard`（`queryModes`+红线柱线图） | `golden-ioc-governance-efficiency-board` |
-| L2 多币种 | `plain` 页头（`timePoint`+币种 `tabs`+级联+`numberRange.units`）→2 张 `metricCard`→并排双图→`card` 明细表（`i18n`） | `golden-dashboard-charts-and-filters` |
+| L2 多币种 | `plain` 页头（币种 `currencyFilter`/`tabs`+`timePoint`+级联+`numberRange.units`）→2 张 `metricCard`→并排双图→`card` 明细表（`i18n`） | `golden-dashboard-charts-and-filters` |
 | L3 下钻 | `plain` 返回页头→口径条→4 张 `metricCard`（`selectTab`/`filterTable`）→`plain` `tabContainer` | `golden-ioc-rep-office-drilldown` |
 | L4 明细/档案 | `pagedJoin`/`pagedUnion`/`pinnedTop` 宽表，或无筛页头+`primaryDetail`/`compactStrip`+档案/预测表+三栏 `fieldText` | `table.scaffold` / `golden-ioc-project-detail-profile` |
 
@@ -22,7 +22,7 @@
 
 ## 3. 页头、输入与嵌套
 
-- 页头：`iocHeader(presentation:{layout:"inline",collapse:"none"})`，`filterIds` 序 `[范围开关,时间,其余...]`，多下拉配 `emptyLabel`。
+- 页头：`iocHeader(presentation:{layout:"inline",collapse:"none"})`，主行顺序强制 `[仅看开关, 币种, 时间, 其余...]`（其余默认按 `组织/客户/行业 → 业务属性 → 数值区间 → 排序/打标 → 尾部控件` 排，允许明确例外），多下拉配 `emptyLabel`。
 - 输入：`params.query.dimensions`（`dim_value_list`）+ `params.display`（`value`）；局部切换放 `compositeCard` 内 `filterGroup`（`filterId` 整页唯一）。
 - 仅 4 类嵌套：`sections[].components`、`compositeCard.props.components`、`tabContainer.props.tabs[].components`、`table.props.rowExpansion.table`。
 - 禁忌：禁静态 `inline`；`pieChart.ring` 禁填布尔；`table` 禁同开 `rowExpansion` 与 `toolbar.export`；后端分页表禁 `props.defaultSort`。

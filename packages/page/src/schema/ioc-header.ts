@@ -29,6 +29,22 @@ const keyOfficeFilterPropsZ = z
   })
   .strict();
 
+const currencyFilterOptionZ = z
+  .object({
+    value: z.string().min(1),
+    label: z.string().min(1),
+    disabled: z.boolean().optional(),
+  })
+  .strict();
+
+const currencyFilterPropsZ = z
+  .object({
+    label: z.string().min(1).optional(),
+    options: z.array(currencyFilterOptionZ).min(2).max(4).optional(),
+    default: z.string().min(1).optional(),
+  })
+  .strict();
+
 export const iocHeaderControlZ = z.discriminatedUnion('type', [
   z
     .object({
@@ -52,6 +68,13 @@ export const iocHeaderControlZ = z.discriminatedUnion('type', [
       id: idZ,
       type: z.literal('keyOfficeFilter'),
       props: keyOfficeFilterPropsZ.optional(),
+    })
+    .strict(),
+  z
+    .object({
+      id: idZ,
+      type: z.literal('currencyFilter'),
+      props: currencyFilterPropsZ.optional(),
     })
     .strict(),
 ]);

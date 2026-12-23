@@ -268,6 +268,7 @@ function handleDirectValidate(fileArg?: string): number {
     errors,
     warnings: lint.warnings,
     runtimePreconditions: lint.runtimePreconditions,
+    ...(lint.advisories?.length ? { advisories: lint.advisories } : {}),
   });
   return ok ? 0 : 2;
 }

@@ -1,6 +1,6 @@
 # 页面诊断（`packages/page/src/lint/`）
 
-面向页面元数据的静态跨节点语义诊断，区分可修 JSON 配置风险（`warnings`，阻断 `ok: false`）与需部署侧/上游核验的外部前置条件（`runtimePreconditions`，不阻断 `ok`）。结构校验（Schema 与字段契约错误）由 `../validate/` 负责，不在此层重复实现。
+面向页面元数据的静态跨节点语义诊断，区分可修 JSON 配置风险（`warnings`，阻断 `ok: false`）、非阻断排布建议（`advisories`，仅非空时输出且不阻断 `ok`，用于允许明确例外的页头后半段筛选顺序建议）与需部署侧/上游核验的外部前置条件（`runtimePreconditions`，不阻断 `ok`）。结构校验（Schema 与字段契约错误）由 `../validate/` 负责，不在此层重复实现。
 
 页签内图表的静态诊断从 [组件规则](component-diagnostics/chart-rules.ts) 读取字段索引。结构校验使用 `validate/`，跨节点语义诊断与兼容入口共用下列索引和遍历顺序。
 

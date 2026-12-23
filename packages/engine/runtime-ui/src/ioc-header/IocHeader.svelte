@@ -50,6 +50,9 @@
   const uid = $props.id();
   const displayedIds = $derived(staticView ? [...filterIds, ...overflowIds] : filterIds);
   const showBack = $derived(!staticView && !!backAction);
+  const showTitleTip = $derived(
+    !!model.description && !staticView && model.description.presentation === 'tooltip',
+  );
   const hasIdentity = $derived(
     !!(
       model.title ||
@@ -152,7 +155,7 @@
             aria-label={model.legacyBack ? ui.back : (returnContext?.label ?? ui.backToPrevious)}
             onclick={backAction}
           >{flow ? '<' : '←'}</button>{/if}
-          {#if model.title}<h1 data-ioc-title>{#if titleLink && !staticView && !titleLink.disabled}<a
+          {#if model.title}<h1 data-ioc-title class:has-tip={showTitleTip}>{#if titleLink && !staticView && !titleLink.disabled}<a
             href={titleLink.href}
             role={titleLink.href ? undefined : 'link'}
             aria-disabled={titleLink.href ? undefined : true}
@@ -160,12 +163,12 @@
             onkeydown={activateTitleLink}
             onclick={titleLink.onclick}
           >{model.title}</a>{:else}<span aria-disabled={titleLink?.disabled || undefined}>{model.title}</span>{/if}</h1>{/if}
+          {#if showTitleTip && model.description}<details class="description title-tip" data-ioc-title-tip data-mc-view-control><summary aria-label={ui.viewPageDescription}>{ui.info}</summary><p>{model.description.text}</p></details>{/if}
           {#each model.tags as tag (tag.id)}<span data-ioc-tag={tag.id} data-tone={tag.tone} class="tag">{tag.text}</span>{/each}
         </div>
         {#if model.code}<div class="code" data-ioc-code><span>{model.code.label}{ui.colon}</span><span>{model.code.value}</span></div>{/if}
-        {#if model.description}
-          {#if !staticView && model.description.presentation === 'tooltip'}<details class="description" data-mc-view-control><summary aria-label={ui.viewPageDescription}>{ui.info}</summary><p>{model.description.text}</p></details>
-          {:else}<p class="description">{model.description.text}</p>{/if}
+        {#if model.description && !showTitleTip}
+          <p class="description">{model.description.text}</p>
         {/if}
         {#if model.facts.length}<dl>{#each model.facts as fact (fact.id)}<div data-ioc-fact={fact.id}><dt>{fact.label}{ui.colon}</dt><dd>{fact.value}</dd></div>{/each}</dl>{/if}
       </div>
@@ -229,11 +232,17 @@
   header { box-shadow: rgba(0, 0, 0, 0.2) 0px 3px 5px 0px; }
   .identity{margin-bottom:16px;min-width:0;}.heading{display:flex;gap:0;align-items:center;flex-wrap:wrap;min-width:0;}
   h1{font-size:24px;line-height:33px;font-weight:700;margin:0 40px 0 0;overflow-wrap:anywhere;max-width:100%;}
+  h1.has-tip{margin-right:8px;}
   h1 a{color:inherit;font:inherit;text-decoration:none;}h1 a:hover{text-decoration:underline;}h1 a:focus-visible{outline:2px solid #1476ff;outline-offset:2px;}
   .back{border:0;background:transparent;font-size:20px;font-weight:400;width:20px;min-height:32px;margin:0 4px 0 0;padding:0;cursor:pointer;flex:none;}
   .tag{margin-right:12px;padding:3px 8px;background:#f4f4f5;color:#52525b;border-radius:4px;overflow-wrap:anywhere;max-width:100%;}
   [data-tone=info]{background:#e8f1ff;color:#1476ff;}[data-tone=success]{background:#eef8e8;color:#397b16;}[data-tone=warning]{background:#fff5df;color:#905800;}[data-tone=danger]{background:#fff0f0;color:#b91c1c;}
   .code,.description,dl{margin:8px 0 0;color:#71717a;overflow-wrap:anywhere;}.code{display:flex;flex-wrap:wrap;gap:4px;}
+  .title-tip{position:relative;flex:none;margin:0 16px 0 0;display:inline-flex;align-items:center;}
+  .title-tip summary{cursor:pointer;color:#71717a;font-size:13px;line-height:20px;list-style:none;padding:2px 6px;border-radius:4px;}
+  .title-tip summary::-webkit-details-marker{display:none;}
+  .title-tip summary:hover,.title-tip summary:focus-visible{color:#1476ff;background:#eef3ff;outline:none;}
+  .title-tip p{position:absolute;top:calc(100% + 6px);left:0;z-index:70;min-width:220px;max-width:min(420px,calc(100cqi - 48px));margin:0;padding:8px 12px;background:#fff;color:#52525b;border:1px solid var(--mc-color-border,#e4e4e7);border-radius:6px;box-shadow:0 8px 24px rgb(15 23 42 / .14);font-size:13px;line-height:20px;}
   dl{display:flex;flex-wrap:wrap;gap:8px 24px;}dl>div{display:flex;flex-wrap:wrap;}dt,dd{margin:0;}
   .filter-region{display:flex;align-items:flex-start;gap:16px;min-width:0;}.filters{position:relative;display:flex;flex-wrap:wrap;align-items:flex-start;gap:5px 16px;min-width:0;flex:1;}
   .filter{min-width:0;max-width:100%;}.concealed{visibility:hidden;}.collapsed{overflow:visible;}
@@ -258,7 +267,8 @@
   header.inline{display:flex;flex-wrap:wrap;align-items:center;gap:12px 0;background:var(--mc-color-surface,#fff);}
   .inline .identity,.inline .heading{display:contents;}
   .inline h1{margin-right:16px;white-space:normal;color:var(--mc-page-title-color,#191919);max-width:100%;}
-  .inline .code,.inline .description,.inline dl{flex-basis:100%;}
+  .inline h1.has-tip{margin-right:8px;}
+  .inline .code,.inline .description:not(.title-tip),.inline dl{flex-basis:100%;}
   .inline .filter-region{flex:1 1 240px;flex-wrap:wrap;align-items:center;}.inline .filters{gap:16px;align-items:center;}
   .inline:not(.flow) .filter-region{flex-basis:max-content;}
   .inline .filter{--mc-filter-label-display:none;}

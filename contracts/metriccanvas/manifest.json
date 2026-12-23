@@ -1,6 +1,6 @@
 {
   "productContractVersion": "1.0.0-rc.4",
-  "pageSchemaVersion": "6.152",
+  "pageSchemaVersion": "6.153",
   "source": "TypeScript/Zod single-way export",
   "files": [
     {
@@ -9,7 +9,7 @@
     },
     {
       "file": "authoring/publication.schema.json",
-      "sha256": "c811f4e4408b5ae93269e07b6ea830166540cc5eb75803feee8b86fc614afd50"
+      "sha256": "a7ca2fccb86ecd4ead210a476645ca8db1fa44f9bf4a4f2f1d06d850223cc48c"
     },
     {
       "file": "data-context/rest-services-dataset-detail.yaml",
@@ -25,7 +25,7 @@
     },
     {
       "file": "page/conformance/coverage.json",
-      "sha256": "f6d7b0f96ef372c7731fe12d5d4ce96d8800a4f7e208f967ab284233c6762dee"
+      "sha256": "32f74ed8ebee37eaf8c0dac2c009325d3cf3f9371060abb17b6b0211690fb98f"
     },
     {
       "file": "page/conformance/grouped-params.json",
@@ -33,7 +33,7 @@
     },
     {
       "file": "page/conformance/inline-params.json",
-      "sha256": "cbadf7e0720530b8a2072aa6201b9f019d79755466162b9e127669db93f48fed"
+      "sha256": "111214648af44c8e1c7fcdf9718ed2151e50555473dbf412d1680b841dff1639"
     },
     {
       "file": "page/conformance/invalid/actual-after-captured-month.json",
@@ -785,7 +785,7 @@
     },
     {
       "file": "page/conformance/invalid/independent-exclusion-version-ahead.json",
-      "sha256": "cf69e2c3c3ac0bf32e4faa77f55e662a657c7e1c65c748c320f535047652cc0e"
+      "sha256": "f5dc6332cb34c3ed370ff12fbbc499e908541eab1bc470f106d1c6e660bea56d"
     },
     {
       "file": "page/conformance/invalid/initial-row-date-object.json",
@@ -964,6 +964,26 @@
       "sha256": "1985964721ba20dbf77d46b6b2a0e4bfa325a11921207a3164f0bbc50d439c4e"
     },
     {
+      "file": "page/conformance/invalid/ioc-currency-filter-duplicate.json",
+      "sha256": "6c2d675e60c7e3f79c356938e241d33a0b2df6efab44d761107c9a011b628718"
+    },
+    {
+      "file": "page/conformance/invalid/ioc-currency-filter-invalid-default.json",
+      "sha256": "7d3419c07e45d7987c78b5dd83784fa82f3824764d0ae19e93240d58352bd9bc"
+    },
+    {
+      "file": "page/conformance/invalid/ioc-currency-filter-invalid-options.json",
+      "sha256": "aba120a5c7ab9f377b9858bd41427d3ce9e9869871bbd403c94ea8440494de2a"
+    },
+    {
+      "file": "page/conformance/invalid/ioc-currency-filter-root.json",
+      "sha256": "40ae081d37cb171c9a195f6b35828e8b6013c2eb582db855b446810ec7e20785"
+    },
+    {
+      "file": "page/conformance/invalid/ioc-currency-filter-version.json",
+      "sha256": "8684b9f6dbf1b9c96eaa7ead87838497951f8810713d8c0eaa528e33af701609"
+    },
+    {
       "file": "page/conformance/invalid/ioc-filter-rows-duplicate.json",
       "sha256": "4d1e5e218f4d098e388d281cb140d7c067356ba2b70d5d13a5103380b56ab3e3"
     },
@@ -1081,7 +1101,7 @@
     },
     {
       "file": "page/conformance/invalid/layout-before-6.1.json",
-      "sha256": "b83d27cf05154d1afb433494f6924477d1a73f7f8a65306b198d2c3aae4a09a5"
+      "sha256": "d275b1fb04c797f01667309faf9069b1378afe24b09580cdd5fc8c551879bbb9"
     },
     {
       "file": "page/conformance/invalid/layout-dual-conflict.json",
@@ -1365,7 +1385,7 @@
     },
     {
       "file": "page/conformance/invalid/missing-schema-version.json",
-      "sha256": "3868f7a947f8fa8b14d5478de765ce1ff3146d7d6045198993bed84f4c84e350"
+      "sha256": "4581f69dc6ab17979c5df92f7018c1a7233ff28ce55c2374ff2bbdc4d428913e"
     },
     {
       "file": "page/conformance/invalid/navigation-clicked-slot-missing-field.json",
@@ -2557,7 +2577,7 @@
     },
     {
       "file": "page/conformance/invalid/unrestricted-filter-clear-version-ahead.json",
-      "sha256": "ef4cdb733b42b73ad84b8ff2fd0a648f9ac63b757a916280af8d4c5163050c3e"
+      "sha256": "ee96bf41b4943db961860f66ac7db3ac32c6fecd4eda81004a103d36b1f3b3c3"
     },
     {
       "file": "page/conformance/invalid/value-label-bar-conflict.json",
@@ -2569,11 +2589,11 @@
     },
     {
       "file": "page/conformance/invalid/version-major-unsupported.json",
-      "sha256": "0a390e40b3c2fed11a2158cdcecfa7495c49611fd802d26c1ee5eb82a3e23a0e"
+      "sha256": "01f960bfa14d27c536d6b58d6012458083e08c9b19a45f07bb02634d258d2e97"
     },
     {
       "file": "page/conformance/invalid/version-minor-ahead.json",
-      "sha256": "eaee9e67ab443c86b63ee86c5388ab6a89d9eb05ed0bdac60995cec014aa1d5e"
+      "sha256": "c7de2625c33de1c21d9e7af51028973b0c6e77da9d16dc36e2494792c4fc4c1e"
     },
     {
       "file": "page/conformance/invalid/write-filter-non-dimension.json",
@@ -2589,11 +2609,11 @@
     },
     {
       "file": "page/conformance/layout-compatibility.json",
-      "sha256": "dd25431417b81e0519f4de9b891ee6474d3325a3511760eee02fe7f07ccc7bde"
+      "sha256": "81a1901e16181341446c617b5a0c6466e15ce5018697a68f2d613f2c3571e00c"
     },
     {
       "file": "page/conformance/param-bindings.json",
-      "sha256": "a3182df777e1b6fbb89a011384c29be12ebf2d6a8a354918aba8fcf5651f8b56"
+      "sha256": "7d230981bba1ba741eab1998430a90c7b7a6a46afe31033554d7916cbabc7352"
     },
     {
       "file": "page/conformance/parameter-extraction.json",
@@ -2605,7 +2625,7 @@
     },
     {
       "file": "page/conformance/time-param-bindings.json",
-      "sha256": "785d4f9c916b7f5bb19c6dc97bd1f36a4c62a41ae740649984ef7a0e473a6202"
+      "sha256": "549c181b26e5594efeb0269b78727edfae0d0a4b4494f200b83ab83507c15b14"
     },
     {
       "file": "page/conformance/valid/authoring-analysis-rebind.json",
@@ -2861,191 +2881,191 @@
     },
     {
       "file": "page/conformance/valid/ioc-component-availability-page.json",
-      "sha256": "f3052f902db9058695c947ce29caadbcd4acd896badc6d73d29117f8a6e4e98b"
+      "sha256": "bcc258072928328951b5979f7c13a56f49836f8a534937735eaf2e0e16bbc173"
     },
     {
       "file": "page/conformance/valid/ioc-component-business-filter-page.json",
-      "sha256": "0829ae45bfba7a684fbc95506d21e15b5656ce6f3ac6864cf6aba8f946f4decc"
+      "sha256": "e80dc359aca36e7546ec34729da0f26e0b8a1d0d848956d24bc000fdfe478bc3"
     },
     {
       "file": "page/conformance/valid/ioc-component-calendar-window-page.json",
-      "sha256": "7e81e2e22f0c32d9b7ddebcea875f78e68cfc119cf9238ee8b4ba6afbe194a53"
+      "sha256": "d00cb57110e71197fd440b2613cf50617730b792bb6340f48f066a5eb7679d42"
     },
     {
       "file": "page/conformance/valid/ioc-component-currency-selection-page.json",
-      "sha256": "b526a85e15f944573d5bf1a158c41d35c1479da48fcd0a2c5181257b1910ba1a"
+      "sha256": "6de7bfbb7b105c2b7b8eb78846748a157fc3c05fc8b283b0fdf809c2f07c0e05"
     },
     {
       "file": "page/conformance/valid/ioc-component-dual-axis-alignment.json",
-      "sha256": "f59e09f99421f256f9e61340bf33aee567b759d39eae748f34a3e49b9c0b180a"
+      "sha256": "bbeb4681b914747061559bb6cd314c27d5334760054ef80f68bf3e993b608508"
     },
     {
       "file": "page/conformance/valid/ioc-component-ioc-auto-back-legacy-root.json",
-      "sha256": "259383ec83ebbe65b472512d83085aa9e8f3c80f3e8544e13b80c8235e4c29bd"
+      "sha256": "4aa62d9fae2e4fae99707a9fe9afe67cb2cd5f2ead0fddd4cb443d5e0b5166bd"
     },
     {
       "file": "page/conformance/valid/ioc-component-ioc-header-business.json",
-      "sha256": "3f83d8ec0946d60a29cca9b4b702184b76066c7d5e74e8c11e74c85f22968d93"
+      "sha256": "12076da2fd62477cb215510330ebf96a7f419ff9ff1823faad685807c3b7698b"
     },
     {
       "file": "page/conformance/valid/ioc-component-ioc-header-currency.json",
-      "sha256": "80e852a25445ca371ac51082d9fa607143710f9e4a36e51e04233bd806057c57"
+      "sha256": "45cdd35607a74d0ce300685160a72564fbffc698921874ca85b79898fd6f3335"
     },
     {
       "file": "page/conformance/valid/ioc-component-ioc-header-dense.json",
-      "sha256": "0823911cd7fc2ca5dba9ef378abde87eb5a5a27bd5d73206223a1250de00ae82"
+      "sha256": "38cb72eeba8dd15139de39cd501c8ed1c319d908d9c2b637425fa22929e38f91"
     },
     {
       "file": "page/conformance/valid/ioc-component-ioc-header-detail.json",
-      "sha256": "c6794f00524b6d7ea424e2eee4da21fce6973f89ebb809c0d25804d3c7a46122"
+      "sha256": "b721e85bd9d822569bba242f57d17a825cac0d160cff74ebbf7e196196bcdb5a"
     },
     {
       "file": "page/conformance/valid/ioc-component-ioc-header-groups.json",
-      "sha256": "8bf0be5c8490d335e0ec4bb140366d90fffb0ac6ce74753b9f7034073b192443"
+      "sha256": "8264ad14e02d4aca1e5aaa9cfd4708ee58c0d9c66f00a9c56bf09b9033482ddc"
     },
     {
       "file": "page/conformance/valid/ioc-component-ioc-header-incentives.json",
-      "sha256": "01ec184400d61c731853c20af2f81654f057a8b1fe2dad7edfe35990554d4dcf"
+      "sha256": "1b03cc1ebc48e37ab8dafb321a60550c2416f7731fa837d7c1d55925482b86c5"
     },
     {
       "file": "page/conformance/valid/ioc-component-ioc-header-inputs.json",
-      "sha256": "72a0abfce6559bb4f4a7b154f44640d2015b928728887b448a176e2c7da6e4c7"
+      "sha256": "430108983ae4a9f1168803173dca0726ca053a406ce8a2a078eb9d28d394fe3f"
     },
     {
       "file": "page/conformance/valid/ioc-component-ioc-header-models.json",
-      "sha256": "ff9c1699d5de8e8a3b0a982fd824895837f2fe602f18cfad0586c79e403b364b"
+      "sha256": "9c2fb2cd4ae2d1002a841518a42b378c50cda5c3f261f693d03cb3cf00d69782"
     },
     {
       "file": "page/conformance/valid/ioc-component-ioc-header-months.json",
-      "sha256": "e6a8da3f476d0e0c8abcacfd62d496d44e27717757c11b9cca0a1b92223dfaf2"
+      "sha256": "2f2a522e7566c91eaa48e6473b2a5dc2e3b11cbcb945eea052f6cb0487591bce"
     },
     {
       "file": "page/conformance/valid/ioc-component-ioc-header-page.json",
-      "sha256": "7b02244b45ba3d73ec2cce0265108da50629bd609c4b7b6db8ac58677d73d446"
+      "sha256": "1d607319d36520c4afda5f934346ed48ffbb335aa967719d03ebf087a1ceb2ea"
     },
     {
       "file": "page/conformance/valid/ioc-component-ioc-header-standard.json",
-      "sha256": "44fafd036f54203bd57a2ea6ecc6633d74622b8e43164dd8b5df50833dd8a7ea"
+      "sha256": "8c334bb5b66fa05949ab1cb572335f2f7d0cece59b883fad3dd4cf29f52f6109"
     },
     {
       "file": "page/conformance/valid/ioc-component-ioc-header-time.json",
-      "sha256": "27575914372ff8e48d01dcbbf803915c345c076dabb233fc61676211c46f934b"
+      "sha256": "209f01b976ca0f99cb8ffe8d310427755e52712f09bb16237e2fd8e4a10dab28"
     },
     {
       "file": "page/conformance/valid/ioc-component-ioc-header-title-link-legacy.json",
-      "sha256": "7740296ea68eec36fc3d4527b10197629964f0cd049e52a34de8d2130194da73"
+      "sha256": "a903271b2680eda5f1571750ae89941277a0e329d7ca7ce5cbe273475f523a3d"
     },
     {
       "file": "page/conformance/valid/ioc-component-ioc-header-unconfigured.json",
-      "sha256": "a01bd79d5493083fde8bfb0c5fd15a3a02a5aa34a46a08acd4f56d0cc63d0193"
+      "sha256": "414f2899f16d03fadc198af43387a0322539633008784040bfba3723fcf6e2bf"
     },
     {
       "file": "page/conformance/valid/ioc-component-ioc-region-url-demo.json",
-      "sha256": "c9a3cb507b4cddffaf02b9428f08fc9f58d48fbe7b77f782f159de1c9aa903da"
+      "sha256": "f773b179d3bf3f89751601f16c528782a277899a9e4e4f722e0b9e52a35a4e81"
     },
     {
       "file": "page/conformance/valid/ioc-component-key-office-filter-demo.json",
-      "sha256": "88ae87ad891747a71e7f2081e8bcd8e7b8a76c03e6363fc7027e9690fb71a9eb"
+      "sha256": "e5364b0bb321bfe5c2de6f3ddab990fc0c556cd146c26d6b5878b7482b33253f"
     },
     {
       "file": "page/conformance/valid/ioc-component-key-office-filter-target.json",
-      "sha256": "53b979ea887d94543c62d985a4cfdb6a87bc04d86231aa9ad1d49718ee2ccb96"
+      "sha256": "6ea12cc7dde039732ab6c553bdc182a67c5981f57216581f03ac465b99336c79"
     },
     {
       "file": "page/conformance/valid/ioc-component-key-office-priority-demo.json",
-      "sha256": "7c4f27b96b9f041b6aeb83d421ed622d0930058559cd679dd41e0e7ab0cb56f1"
+      "sha256": "6f13ad6b04772d716c0288dd4c774d67cc66b503ae6ead90f08ee246771dd262"
     },
     {
       "file": "page/conformance/valid/ioc-component-key-office-priority-target.json",
-      "sha256": "0be0c9c4bb7e081172f4cd730c501f237948160031bc5ecd3eb1f3bea6445e02"
+      "sha256": "9fec940e4dd2c1049cbe0494155c10c4ca8b499216b363726f2bff94ac963f42"
     },
     {
       "file": "page/conformance/valid/ioc-component-navigation-detail-page.json",
-      "sha256": "217fa55829d5bb876f0aa644946f94976870767b87837f7b85b757e99243ac70"
+      "sha256": "3e9d6f342b1196af688a316ecd282fbba34a41c70aa2ee61c347d32c6d0b83e3"
     },
     {
       "file": "page/conformance/valid/ioc-component-navigation-list-page.json",
-      "sha256": "85c8900fcfcdd70943311e2235bbcaa0fe6eee81ad243b145f3b099b665f6341"
+      "sha256": "2df0961f5dba0fc3f198287cac8711af253dbac2e621827dd66a2d4fed6ee92b"
     },
     {
       "file": "page/conformance/valid/ioc-component-navigation-source-page.json",
-      "sha256": "9e0dc97cd50719b314f5c76e8f069b873a51085ca7206f74d408457d0f092331"
+      "sha256": "5ab144016c141a4f27591f50152082c56f697aacb65ad37a49d3ef72f967291c"
     },
     {
       "file": "page/conformance/valid/ioc-component-paged-union-branches.json",
-      "sha256": "006f6e1c097c516890aecfda318da5d791d1694765169ad4315e2315b14bf258"
+      "sha256": "887f6fb1022be60163cb355323a93e893c7bc95c7046142fbc8bbee698e51025"
     },
     {
       "file": "page/conformance/valid/ioc-component-paged-union-composite-branches.json",
-      "sha256": "3b2feb38949b9d5106623592092531cd802bc217926e34b95ecc4f7057501327"
+      "sha256": "601752048e89b858cfbc7679144989cf47d90d3506cebc2d621e73e012e03fcc"
     },
     {
       "file": "page/conformance/valid/ioc-component-paged-union-composite-key.json",
-      "sha256": "be088efe19c64501e686fd82f3668264be7f767497919d84808358645ed6ac35"
+      "sha256": "295ad2125ef35f78009e591e889be70ab4052822342a5ba2966598936e9a3c3e"
     },
     {
       "file": "page/conformance/valid/ioc-component-paged-union-generated-key.json",
-      "sha256": "d0ca9daf9d3d78b05429ccd289428bbc0b88682426ed96e5af3bd47fb21369bd"
+      "sha256": "744920c578cc24f951b51e04a0613f8e543e68e3ad86028dfa36d33baa6057c0"
     },
     {
       "file": "page/conformance/valid/ioc-component-paged-union-page.json",
-      "sha256": "8f8bdbfbec71e7a5b1083f512387c23eb9484d3fc24c902c1dd1602ba8f74ee0"
+      "sha256": "89ca73a6e97317c08e81eee4d5b153a20c24fbcf418d55520f3a1c90be72ac0d"
     },
     {
       "file": "page/conformance/valid/ioc-component-period-comparison-demo.json",
-      "sha256": "023a40483418070671fcff89cad876b9d410c1fd866fa0d6a6e5e5ef904cbbce"
+      "sha256": "cd563e7db8137305b6e9dec5c49fba58f526b9d2f49bf6e139a1b1d96ea1354c"
     },
     {
       "file": "page/conformance/valid/ioc-component-period-comparison-query-page.json",
-      "sha256": "27321357861a9bd818fe790adc428053d47bbcdfe95db3f61110d47b5a71be89"
+      "sha256": "89a365ecf83aa9595bd0885936fc7198eaa0796190f02d0e23b5ad5594e27cae"
     },
     {
       "file": "page/conformance/valid/ioc-component-period-query-branches.json",
-      "sha256": "820f5071e10fbdd7e9418e2a74b054d7c37342929cdedae01ba0d5cd88fc1829"
+      "sha256": "827fc47490a1a4215ace078eadb1b0895be181e31f12b8c74fcf0e810ec01a9f"
     },
     {
       "file": "page/conformance/valid/ioc-component-period-query-columns-demo.json",
-      "sha256": "15d7d81a309ce8c901854adc00976deff13a08504591a3fdeb388d1c0b603c78"
+      "sha256": "b71e51cde9575c6f18cd47075a5ef25bb77ef3f545d345d91096b7814ede704b"
     },
     {
       "file": "page/conformance/valid/ioc-component-pie-table-legend.json",
-      "sha256": "fc1e12b7f045e0239c1cba4d75620f3116ee4bf2001e27a2eb21fb7b154b468e"
+      "sha256": "5e1614054c23bc33467542a4bdab0b4baac45e523a16ca894150273f441bd662"
     },
     {
       "file": "page/conformance/valid/ioc-component-query-mode-binding-branches-page.json",
-      "sha256": "cfa7d5548fe63024c8fe245fa725072934d76c98b897fec50da43e0492c835ea"
+      "sha256": "9873c942b53878af2866f0a95de2bd8a9c1be6278e39c140df89d4815191c880"
     },
     {
       "file": "page/conformance/valid/ioc-component-relay-multislot-presentation.json",
-      "sha256": "406ae2a14a87cd64494ef69bfb7c83f7c2f50cdfaf47eadfb1aaef4fdbdd0fbb"
+      "sha256": "c4d414e400db58f22d34bc00471a0db5282c82a1a352018ffd33852f271b4884"
     },
     {
       "file": "page/conformance/valid/ioc-component-table-hierarchy-lookup-param.json",
-      "sha256": "a22a8fe418888a19ee653115b304aad8df8bc07d2d22195575126c463533853c"
+      "sha256": "20993d62b810af72a2218387328a08e83f6920ac63e261e2c9d675dd8cd1227e"
     },
     {
       "file": "page/conformance/valid/ioc-component-table-hierarchy-selection.json",
-      "sha256": "388e677bda0c931d56e27be04dd52d7ff0b20eeb8e89b6a48eb1743d688920cb"
+      "sha256": "0e91fed0f3bcbdc94f6c50f4710585a7ad14b5faa2fbc0c96ecc1af5a8942253"
     },
     {
       "file": "page/conformance/valid/ioc-component-time-binding-branches-page.json",
-      "sha256": "54daf038c419cba8bec334973aec28aaeb76ce9a3a5ed6e2b5c4019efd5d85e4"
+      "sha256": "8aa29823df5557680eb47812e83f7fc8812c7327df64d2450b436037ce2a4630"
     },
     {
       "file": "page/conformance/valid/ioc-component-time-modes-page.json",
-      "sha256": "38017d450e48a40fbf0f711e91e6b306d66a41e17911ec25e2cddf456b02b589"
+      "sha256": "065d67596738fc5cf9937dda5d913ae3872fe1553b879e0d52137d45216b4e19"
     },
     {
       "file": "page/conformance/valid/ioc-component-time-presets-page.json",
-      "sha256": "29dc24d5f9fb3ba69925def8ad056a3af30954810d404e6508b7da268da6f23a"
+      "sha256": "31cf0ad18a4945fc51b1d8a7448afc3edb3f1f6d57a9a22ed1d654afb2d3a386"
     },
     {
       "file": "page/conformance/valid/ioc-component-unified-overflow-header.json",
-      "sha256": "a3ae0a738ec0123e3bc7dd3ee775bea87900b5d7e298ab29ec04a8f8a6ab62aa"
+      "sha256": "ee9e2a78b933d99274becbe516d17d2189949e2c7f4db173d44fbf126ff07d0b"
     },
     {
       "file": "page/conformance/valid/ioc-component-unified-year-header.json",
-      "sha256": "4888411f416e0071307e4925c63c3e04eef43f64c0d20424418e4c41993139c4"
+      "sha256": "21d24eb0b614447ccfa1b9ccb5ff1cebad349ff0163b661509fb8a86acf1d799"
     },
     {
       "file": "page/conformance/valid/ioc-header-business.json",
@@ -3054,6 +3074,10 @@
     {
       "file": "page/conformance/valid/ioc-header-controls.json",
       "sha256": "59af827ce8ea7abd6ca9108b7d7e018bc50851914c396f250526c36e444b0f27"
+    },
+    {
+      "file": "page/conformance/valid/ioc-header-currency-filter.json",
+      "sha256": "c57f4be1a9e47c50754767fbd1bc453350cf6c866e5b16496070cc76215a55b6"
     },
     {
       "file": "page/conformance/valid/ioc-header-currency.json",
@@ -3789,83 +3813,83 @@
     },
     {
       "file": "page/reference/actions-and-navigation.md",
-      "sha256": "8bbbac5ab4028626877ba97e3908aa7ba7807f1dee8c07e23b45a99c0cb63ba4"
+      "sha256": "6d0159614114daf38b2138da5a68be84578cedf06298136dd94bb0659dba150a"
     },
     {
       "file": "page/reference/authoring-analysis-rebind.md",
-      "sha256": "7887cdf507b945019ce6b65c1e88c76eb4736ad465381e4d1fa5ebfdfb035c3e"
+      "sha256": "ed53e846c66d0a70fbe4d3177f2d5bd02021832a2ca6bfee73632a19226733f8"
     },
     {
       "file": "page/reference/authoring-presentation.md",
-      "sha256": "2296ed46e9bdac08c43db213f9eb282a1e4316c2ea5c0fb048e95219a61b878a"
+      "sha256": "ca2fa4d1c04971147e628071df37ff5e604d7b4c953526f6f53795cf7db004bc"
     },
     {
       "file": "page/reference/chart-option.md",
-      "sha256": "8d84c7cde9a5dbfb9db783706e372d8caf37b92f274c2af3901b4092fd92a461"
+      "sha256": "9d8b54ed5f655d0bcbeb174b8f87aa65e3338028e6f646e58bda6ee83db3fb65"
     },
     {
       "file": "page/reference/components/aiSummary.md",
-      "sha256": "7c1102c8133e3cb53e6107fe6df76e4fc4bf433c4c01161aba1a835e27562e77"
+      "sha256": "cd85f6d1ee17b7f22e6fe1a584a80f33eb44307df3d505be59fc65eed270bda5"
     },
     {
       "file": "page/reference/components/barChart.md",
-      "sha256": "ec85aa049e7ba43a18ac25bf871d5578510282772995138c081411440426cace"
+      "sha256": "c6b96fbd4279c356868fc79c69526f46a4aa97a4efb012d5b7f39e68022a4bb7"
     },
     {
       "file": "page/reference/components/button.md",
-      "sha256": "e287af4bb1a038b51599eed3c55ae545226fb6bada9791bf1cc3627eefca42d8"
+      "sha256": "27d74d5a6f51ba30eb663933136b46cef7ad11bc2e2793678656c311e1983b6c"
     },
     {
       "file": "page/reference/components/categoryBreakdown.md",
-      "sha256": "6e441b65f77b7a529a1cfd7a3af670131cc9505e0aa64c2e89e2ac4b4f053b65"
+      "sha256": "8509b22a67cd86bf4052054babce4e3cc59e9f9683b5823d34d265f7b6f52d9b"
     },
     {
       "file": "page/reference/components/compositeCard.md",
-      "sha256": "4ba140e6a31ad3f28a840b2b2ce336eacce103a6e74f48371a9fe7a8ffb5c06f"
+      "sha256": "2c83cd7be8e729e8c3282a4fdeb0437f904f0093f39aeb97972c6bd55ebc1c82"
     },
     {
       "file": "page/reference/components/fieldText.md",
-      "sha256": "65fc073c3f2d5ebb2c869332234b89d4cf254f58d7ea9dfdf5c0b83022c37faa"
+      "sha256": "6497ea46831653841c28d97c4df739a4c1d3f7abb2af7aa21b827dc9b07b1cc0"
     },
     {
       "file": "page/reference/components/filterGroup.md",
-      "sha256": "30eb15a1039d5b97c66d5442da55552b6a22b97d948c652b73895c7f50c5a0a5"
+      "sha256": "0627126d5b914ae6ebda1af247c1113df4a1c123e630bded97a4295b17d1ae12"
     },
     {
       "file": "page/reference/components/gauge.md",
-      "sha256": "33730f6eb12f22d2a8b0a323be8c4de2e58b04821b455bd846c07d0479b387a9"
+      "sha256": "948c8e0a4d2503b01608facb9fd511e20c78c111cb8aaccb79a823e43bf4a04e"
     },
     {
       "file": "page/reference/components/iocHeader.md",
-      "sha256": "c95d628f8043616106b80e5351b15be7f8ce74c6e0d3fc4e20df0343f8f3a69b"
+      "sha256": "a9d8eac81200fe0b51ec0f5cfa2e3f5ee382360a48675b581a36f457077c4229"
     },
     {
       "file": "page/reference/components/keyValuePanel.md",
-      "sha256": "b2d50fde1d808bf619b1981f58ca8c37a60c11355ab1d72b57e02efd5238720c"
+      "sha256": "503b2fac829c8bf9de21485e6c6c133779aa21bb3d76f0cbf8774e21332a52b8"
     },
     {
       "file": "page/reference/components/lineChart.md",
-      "sha256": "2eeea5c54bafaff52a6c658d1ce07cdf8c2b1f8999d2bdfddca5211b0f8a3079"
+      "sha256": "6c3d4b4e4ee608bfd0f74d0be5e623a43879b431ee49cc99b94b6e8bb25b03c3"
     },
     {
       "file": "page/reference/components/mapChart.md",
-      "sha256": "11c3c966a9b7f0a9300afd796a252269ffce0f73a4f46032da6c62c51caf2651"
+      "sha256": "c2de71f9d4e51d9fafa4a5ccacadfee8a82f54ca78c13f0b07aabdcd19b58fb2"
     },
     {
       "file": "page/reference/components/metricCard.md",
-      "sha256": "963c14451667e634da46f2ef202cc352ff028ddb8c2c2628a0398d8b82451dc8"
+      "sha256": "50743712760ec332f64917408b4ee724adec75fbb73c74acfcb06571879905ef"
     },
     {
       "file": "page/reference/components/pieChart.md",
-      "sha256": "b44e31857f76b8504be1d74a07569f09dd18137dfe6d41c75bfcfce70e684942"
+      "sha256": "88919acc59a8989f8ae7bc51f841a61ddfe53c55fd6a0e14da05928226c11d96"
     },
     {
       "file": "page/reference/components/rankingCard.md",
-      "sha256": "2c45fabb973fb9d425900c29714e344d8c4549ef2317286151190f50d096ea0f"
+      "sha256": "9011fb8748adbab21106f4dea06f3cde66875b73feac71b4db599ac084aece9b"
     },
     {
       "file": "page/reference/components/rankingDetailCard.md",
-      "sha256": "a6b179e734974758c6bba2d9ddda589bab9ef67788a4b9cc82d76836b0b83128"
+      "sha256": "df55436797e7f9eb98d3a81bc851d9669e56ba9e3c3b00e1bb9792e8f48dac52"
     },
     {
       "file": "page/reference/components/README.md",
@@ -3873,31 +3897,31 @@
     },
     {
       "file": "page/reference/components/reportHeader.md",
-      "sha256": "2497a7ee61e568886f8df63d4efea56dc9620ae5a1094a1d81d6467b489c4374"
+      "sha256": "87cd253c700b11e3e22cc66979fd90a7ff2bc3b22536ecf0a6892d17e82dd677"
     },
     {
       "file": "page/reference/components/tabContainer.md",
-      "sha256": "eba7b41ef3c50fb8ac75f69fc15ecdcaa2c5802a6261e172ffb0900ad0a89fc5"
+      "sha256": "9a74f179c13456428bad140ea5ef31eef8e7b08ea80853f2b56a3c7408b108de"
     },
     {
       "file": "page/reference/components/table.md",
-      "sha256": "6d706cd5e5e5996a76336b9acc6c556c9047ba952e0ac7a64f51ea3c2d9b8fec"
+      "sha256": "566683881df8e5414b6a45aa01e8bef3e9185189c75af3030643f7346b829951"
     },
     {
       "file": "page/reference/components/text.md",
-      "sha256": "3de1f0c1fef7e3ec79035933d2ab3d27f47528ffb15a9b41acb64877f86d4be1"
+      "sha256": "d0d3c9237d94cfe83d21785ea812b84f6c423fd1c8ae86151ea65c3a8353af1b"
     },
     {
       "file": "page/reference/compute.md",
-      "sha256": "38b8ab7df9474538f9acbc2ee9d571897bf6edb1e23dd21d7a0d46ff95e663de"
+      "sha256": "06e59792bb0517be8b1dc5d4312e46c6aaeed800fb9f4a40bf1c471b9a7ce45b"
     },
     {
       "file": "page/reference/conditions.md",
-      "sha256": "f50983c21d3873a677138ef616b0881cdf3c75dc9936eeed92b1f54fd3dba842"
+      "sha256": "54a9f4cae80055caf30e2c4caf1d65b7290e06a753bc5ca329a89736a67063b0"
     },
     {
       "file": "page/reference/data-sources.md",
-      "sha256": "336f8e77225fd6bc6690d80a0a9316dba0306ce3c654c17bd29a81f226aa85e3"
+      "sha256": "a2b42d6618788d26aeb5d5ee30efa5ed0e883919078d2e618cd33346f2bc3682"
     },
     {
       "file": "page/reference/errors/actual-after-captured-month.json",
@@ -4649,7 +4673,7 @@
     },
     {
       "file": "page/reference/errors/independent-exclusion-version-ahead.json",
-      "sha256": "5af4df313d41b2885d988e0b4fbdac1e21a4c47690362fc0fdde7c2f3ab47cd0"
+      "sha256": "a5d63994db9bd665560cd9b1e381ba03711d1fc99167a186e0e3ec629ce364d5"
     },
     {
       "file": "page/reference/errors/initial-row-date-object.json",
@@ -4828,6 +4852,26 @@
       "sha256": "1e8b2529b3083d046fb4cf0e1c71fb3701f786c92e5970bbe71f13fd578e6e8c"
     },
     {
+      "file": "page/reference/errors/ioc-currency-filter-duplicate.json",
+      "sha256": "a7927af6a34e9131703dc12bd7ad44a5d3261e0a748f1cd57f5e05c418956f8b"
+    },
+    {
+      "file": "page/reference/errors/ioc-currency-filter-invalid-default.json",
+      "sha256": "9af532f6d2d59d4382fe8d8d0efe86c36c67071e35921184da88852e2af88e5d"
+    },
+    {
+      "file": "page/reference/errors/ioc-currency-filter-invalid-options.json",
+      "sha256": "8f613c7fcf8a36be264c66e6aa9c468c0083f7c60aab58c71e28fcf08f28a0f7"
+    },
+    {
+      "file": "page/reference/errors/ioc-currency-filter-root.json",
+      "sha256": "c838b88acba049e276fcec2dda7aaef4d9f7dac0976e2452d7617c22fd31c30b"
+    },
+    {
+      "file": "page/reference/errors/ioc-currency-filter-version.json",
+      "sha256": "16560ff69d603ac01c3a1631d4b0c6ada5bd80ab8d0ad182fdf2871a50d13224"
+    },
+    {
       "file": "page/reference/errors/ioc-filter-rows-duplicate.json",
       "sha256": "a49d4a5221329c750762af102e71a59c8f26eea3f69032ef746130cd11e446fc"
     },
@@ -4945,7 +4989,7 @@
     },
     {
       "file": "page/reference/errors/layout-before-6.1.json",
-      "sha256": "09a6a071996ca789b5e6355215732743df43f4570a2402c81bd540a865c4b752"
+      "sha256": "3ebec7ecf87cc8750c20ef8f6b38b09a9f4a32415d672f9fa69aaebdf627a738"
     },
     {
       "file": "page/reference/errors/layout-dual-conflict.json",
@@ -6421,7 +6465,7 @@
     },
     {
       "file": "page/reference/errors/unrestricted-filter-clear-version-ahead.json",
-      "sha256": "2f335d111e22461757207d178683e60252f8eb861736fe72a41b4892656c5e5d"
+      "sha256": "d69219ac0ee2128743e307622fb9d144bdcd6b8f52987afcb888db5394f90df6"
     },
     {
       "file": "page/reference/errors/value-label-bar-conflict.json",
@@ -6433,11 +6477,11 @@
     },
     {
       "file": "page/reference/errors/version-major-unsupported.json",
-      "sha256": "072e1aeebd2644d5935ab8dcdda256ffaf7d2b71adb58ad6eec499e0aa92b17f"
+      "sha256": "739dff3312c9b9cd53b63c0a811a6a996fe26df51aa96c067e6d22acec0d4b88"
     },
     {
       "file": "page/reference/errors/version-minor-ahead.json",
-      "sha256": "22d34d56604ae5ecc8d50f134c193a726357ba5c50afa1fa39364d46442e32db"
+      "sha256": "aa4957f401a47d50b611cb23b232cb349f275f8d54a99c155102517947dc1097"
     },
     {
       "file": "page/reference/errors/write-filter-non-dimension.json",
@@ -6930,6 +6974,10 @@
     {
       "file": "page/reference/examples/ioc-header-controls.json",
       "sha256": "59af827ce8ea7abd6ca9108b7d7e018bc50851914c396f250526c36e444b0f27"
+    },
+    {
+      "file": "page/reference/examples/ioc-header-currency-filter.json",
+      "sha256": "c57f4be1a9e47c50754767fbd1bc453350cf6c866e5b16496070cc76215a55b6"
     },
     {
       "file": "page/reference/examples/ioc-header-currency.json",
@@ -7601,31 +7649,31 @@
     },
     {
       "file": "page/reference/field-bindings-and-formats.md",
-      "sha256": "c4f8200ec88ea6cda78ea92113d599a5ab6e1e651cdca29f880eeefa447fd908"
+      "sha256": "6fb9e00010049ba7902be4171c8e799b4a5a0027808d209b84b5648166744e71"
     },
     {
       "file": "page/reference/fields.md",
-      "sha256": "08dfb7cbabb99635d6a7baeba7bfa81d41348ea4329ff50041fd4f796ffa18c7"
+      "sha256": "879c9e0f534a0a9b9d00f69fdf7cf929adf34ac1cfd66932e155fa4b51827790"
     },
     {
       "file": "page/reference/filters.md",
-      "sha256": "9edb8be3ff2e9ecfa39b4b553d6450a62159783cd4e468e0e54ef853915723ea"
+      "sha256": "d0dadfe2c67397d55fb8d9c82c15ba75bc7433de4dd8ee9abc722d68fbda1045"
     },
     {
       "file": "page/reference/index.json",
-      "sha256": "1b363bf516fce523ed6a1b892e30ab6f589163d0115e04f8e1ec367aae9d8869"
+      "sha256": "33ff853ab7ceb095e2d41f5c520ff77642ffb9e63292d58ed2fff5fe85f04257"
     },
     {
       "file": "page/reference/page.md",
-      "sha256": "ee0a02492117e0bb5f5fed31f8aedf3535011c032ed199049885fc83153d3510"
+      "sha256": "0b9fe3405f963757ec9306d3804727be0b68eda9476838159ef47c286d95c04d"
     },
     {
       "file": "page/reference/params-and-text-values.md",
-      "sha256": "2f3e8c75be8fb617321f7e0bedcf0ef962d22c2d50ade5dc6ff0384f86515c25"
+      "sha256": "e1a4320cb29c84ca4981fa5f0dd1bb1a962a9fdf5d5bcad8b353f653333356f9"
     },
     {
       "file": "page/reference/queries-and-bindings.md",
-      "sha256": "21249e735c53ee1c8dccc6b1e3c08a1a778a73762ae9a39f620f78240cb08eed"
+      "sha256": "bbf93943b1923b2533591ba11c07ad317e81d7f18c8a3856eb5dfcd6cf93a5ce"
     },
     {
       "file": "page/reference/README.md",
@@ -7633,31 +7681,31 @@
     },
     {
       "file": "page/reference/rules.json",
-      "sha256": "f6d7b0f96ef372c7731fe12d5d4ce96d8800a4f7e208f967ab284233c6762dee"
+      "sha256": "32f74ed8ebee37eaf8c0dac2c009325d3cf3f9371060abb17b6b0211690fb98f"
     },
     {
       "file": "page/reference/schema.json",
-      "sha256": "c3d44385175337ef21ccbed393510ca68103e523cbb6c680778c3c15eb50acc6"
+      "sha256": "208d0818f2a938e133c48fc8434fb92c320322965d2650b934f025acac4f4de2"
     },
     {
       "file": "page/reference/sections-and-layout.md",
-      "sha256": "e48a2a17d67335e57f2ec96244aa65542713cc567b5c2bb0925957cfb9af337b"
+      "sha256": "28c015d595e6d19e58b461e8b684bbb8567a296addc3c071ecfe2eb7441b43c2"
     },
     {
       "file": "page/reference/semantic-html.md",
-      "sha256": "78a4e437ef30eec7feec30cd449a770879cd477ec0f066a15a051290d46a5b51"
+      "sha256": "0acbdec464ed3a3c44cc2a6ed40b57135b2c9fb74eed64a6d3f37046c45d6b8a"
     },
     {
       "file": "page/reference/validation.md",
-      "sha256": "4c97abb91831b4d90885ae57d605299dd78928a0847bc8a701c98cddd8b18482"
+      "sha256": "af0c432b9cff30a389db259ff6fda0c1156ae204399d78f7ce7de317f0877621"
     },
     {
       "file": "page/schema.authoring.json",
-      "sha256": "694c6873d21b800d7776803188bf054f55ff5eb0096050761735a221ed314f0a"
+      "sha256": "a6b7c5dbb9b8dd910a85be99619b8125d503989a4d87b33ad745f9c74a1ccd80"
     },
     {
       "file": "page/schema.json",
-      "sha256": "c3d44385175337ef21ccbed393510ca68103e523cbb6c680778c3c15eb50acc6"
+      "sha256": "208d0818f2a938e133c48fc8434fb92c320322965d2650b934f025acac4f4de2"
     },
     {
       "file": "query/error-codes.json",

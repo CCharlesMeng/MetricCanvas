@@ -1,0 +1,63 @@
+{
+  "schemaVersion": "6.153",
+  "id": "ioc-header-currency-filter",
+  "layout": "dashboard",
+  "meta": {
+    "title": "IOC 页头内置币种控件示例",
+    "description": "演示 iocHeader.props.components 中 keyOfficeFilter、currencyFilter、periodFilter 与 regionFilter 按标准顺序声明。"
+  },
+  "dataSources": {
+    "summary": {
+      "fields": {
+        "region-name": { "type": "string", "role": "dimension", "label": "区域" },
+        "amount-cny": { "type": "money", "currency": "CNY", "role": "measure", "label": "签约额(CNY)" },
+        "amount-usd": { "type": "money", "currency": "USD", "role": "measure", "label": "签约额(USD)" }
+      },
+      "source": {
+        "type": "inline",
+        "rows": [{ "region-name": "中国地区部", "amount-cny": 120000, "amount-usd": 16800 }]
+      }
+    }
+  },
+  "sections": [
+    {
+      "id": "main-section",
+      "components": [
+        {
+          "id": "page-header",
+          "type": "iocHeader",
+          "layout": { "span": 12 },
+          "props": {
+            "identity": { "title": "多币种经营总览" },
+            "presentation": { "layout": "inline", "collapse": "none" },
+            "components": [
+              { "id": "header-key-office", "type": "keyOfficeFilter" },
+              { "id": "header-currency", "type": "currencyFilter", "props": { "default": "CNY" } },
+              { "id": "header-period", "type": "periodFilter", "props": { "precision": "month", "default": { "mode": "month" } } },
+              { "id": "header-region", "type": "regionFilter" }
+            ]
+          }
+        },
+        {
+          "id": "summary-card",
+          "type": "metricCard",
+          "layout": { "span": 12 },
+          "data": { "main": "summary" },
+          "props": {
+            "rows": [
+              {
+                "label": "签约额",
+                "valueField": {
+                  "byFilter": {
+                    "filterId": "currency",
+                    "cases": { "CNY": "amount-cny", "USD": "amount-usd" }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

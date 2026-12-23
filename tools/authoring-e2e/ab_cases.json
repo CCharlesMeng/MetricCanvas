@@ -136,7 +136,7 @@
         "warnings": [
           [
             "CONDITION_MISSING_FILTER_REF",
-            "/sections/0/components/1/visibleWhen/any/3/filter"
+            "/sections/0/components/1/visibleWhen/any/4/filter"
           ]
         ],
         "runtimePreconditions": []
@@ -162,6 +162,10 @@
           ],
           [
             "CONDITION_MISSING_FILTER_REF",
+            "/sections/0/components/0/visibleWhen/any/4/filter"
+          ],
+          [
+            "CONDITION_MISSING_FILTER_REF",
             "/sections/0/components/1/visibleWhen/filter"
           ]
         ],
@@ -181,6 +185,43 @@
         "ok": true,
         "warnings": [],
         "runtimePreconditions": []
+      },
+      "header-order-currency-before-time-valid": {
+        "ok": true,
+        "warnings": [],
+        "runtimePreconditions": [],
+        "advisories": []
+      },
+      "header-order-time-before-currency-invalid": {
+        "ok": false,
+        "warnings": [
+          [
+            "IOC_HEADER_FILTER_ORDER_MISMATCH",
+            "/sections/0/components/0/props/components"
+          ]
+        ],
+        "runtimePreconditions": []
+      },
+      "header-order-components-invalid": {
+        "ok": false,
+        "warnings": [
+          [
+            "IOC_HEADER_FILTER_ORDER_MISMATCH",
+            "/sections/0/components/0/props/components"
+          ]
+        ],
+        "runtimePreconditions": []
+      },
+      "header-order-trailing-advisory-ok": {
+        "ok": true,
+        "warnings": [],
+        "runtimePreconditions": [],
+        "advisories": [
+          [
+            "IOC_HEADER_FILTER_ORDER_ADVISORY",
+            "/sections/0/components/0/props/components"
+          ]
+        ]
       },
       "currency-group-select": {
         "ok": false,

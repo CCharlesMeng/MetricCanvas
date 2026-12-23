@@ -1,6 +1,6 @@
 {
-  "schemaVersion": "6.152",
-  "schemaSha256": "c3d44385175337ef21ccbed393510ca68103e523cbb6c680778c3c15eb50acc6",
+  "schemaVersion": "6.153",
+  "schemaSha256": "208d0818f2a938e133c48fc8434fb92c320322965d2650b934f025acac4f4de2",
   "modules": {
     "page.md": {
       "title": "页面、版本与布局",
@@ -1177,6 +1177,7 @@
         "ioc-component-ioc-header-page",
         "ioc-header-controls",
         "ioc-header-standard-filters",
+        "ioc-header-currency-filter",
         "ioc-office-drill-overview",
         "ioc-office-drill-detail",
         "ioc-office-navigation-page-param",
@@ -1186,6 +1187,7 @@
         "ioc-header-component",
         "ioc-header-controls",
         "ioc-header-standard-filters",
+        "ioc-header-currency-filter",
         "ioc-region-office-navigation",
         "ioc-header-filter-rows"
       ]
@@ -1457,7 +1459,8 @@
         "6.149",
         "6.150",
         "6.151",
-        "6.152"
+        "6.152",
+        "6.153"
       ]
     },
     {
@@ -3172,6 +3175,73 @@
     {
       "pointer": "#/properties/iocHeader/properties/components/items/oneOf/3/properties/props/properties/default",
       "path": "$.iocHeader.components[] · oneOf[3].props.default",
+      "required": "本分支可选",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/4",
+      "path": "$.iocHeader.components[] · oneOf[4]",
+      "required": "独立分支（不合并required）",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/4/properties/id",
+      "path": "$.iocHeader.components[] · oneOf[4].id",
+      "required": "本分支必填",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/4/properties/type",
+      "path": "$.iocHeader.components[] · oneOf[4].type",
+      "required": "本分支必填",
+      "module": "page.md",
+      "const": "currencyFilter"
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/4/properties/props",
+      "path": "$.iocHeader.components[] · oneOf[4].props",
+      "required": "本分支可选",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/4/properties/props/properties/label",
+      "path": "$.iocHeader.components[] · oneOf[4].props.label",
+      "required": "本分支可选",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/4/properties/props/properties/options",
+      "path": "$.iocHeader.components[] · oneOf[4].props.options",
+      "required": "本分支可选",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/4/properties/props/properties/options/items",
+      "path": "$.iocHeader.components[] · oneOf[4].props.options[]",
+      "required": "每个数组项",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/4/properties/props/properties/options/items/properties/value",
+      "path": "$.iocHeader.components[] · oneOf[4].props.options[].value",
+      "required": "本分支必填",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/4/properties/props/properties/options/items/properties/label",
+      "path": "$.iocHeader.components[] · oneOf[4].props.options[].label",
+      "required": "本分支必填",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/4/properties/props/properties/options/items/properties/disabled",
+      "path": "$.iocHeader.components[] · oneOf[4].props.options[].disabled",
+      "required": "本分支可选",
+      "module": "page.md"
+    },
+    {
+      "pointer": "#/properties/iocHeader/properties/components/items/oneOf/4/properties/props/properties/default",
+      "path": "$.iocHeader.components[] · oneOf[4].props.default",
       "required": "本分支可选",
       "module": "page.md"
     },
@@ -21514,6 +21584,73 @@
       "module": "components/iocHeader.md"
     },
     {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/4",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[4]",
+      "required": "独立分支（不合并required）",
+      "module": "components/iocHeader.md"
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/4/properties/id",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[4].id",
+      "required": "本分支必填",
+      "module": "components/iocHeader.md"
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/4/properties/type",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[4].type",
+      "required": "本分支必填",
+      "module": "components/iocHeader.md",
+      "const": "currencyFilter"
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/4/properties/props",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[4].props",
+      "required": "本分支可选",
+      "module": "components/iocHeader.md"
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/4/properties/props/properties/label",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[4].props.label",
+      "required": "本分支可选",
+      "module": "components/iocHeader.md"
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/4/properties/props/properties/options",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[4].props.options",
+      "required": "本分支可选",
+      "module": "components/iocHeader.md"
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/4/properties/props/properties/options/items",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[4].props.options[]",
+      "required": "每个数组项",
+      "module": "components/iocHeader.md"
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/4/properties/props/properties/options/items/properties/value",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[4].props.options[].value",
+      "required": "本分支必填",
+      "module": "components/iocHeader.md"
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/4/properties/props/properties/options/items/properties/label",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[4].props.options[].label",
+      "required": "本分支必填",
+      "module": "components/iocHeader.md"
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/4/properties/props/properties/options/items/properties/disabled",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[4].props.options[].disabled",
+      "required": "本分支可选",
+      "module": "components/iocHeader.md"
+    },
+    {
+      "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/4/properties/props/properties/default",
+      "path": "@iocHeaderComponent.props.components[] · oneOf[4].props.default",
+      "required": "本分支可选",
+      "module": "components/iocHeader.md"
+    },
+    {
       "pointer": "#/definitions/iocHeaderComponent/properties/props/properties/filterRows",
       "path": "@iocHeaderComponent.props.filterRows",
       "required": "本分支可选",
@@ -22839,6 +22976,10 @@
     },
     {
       "schemaPointer": "#/properties/iocHeader/properties/components/items/oneOf/3",
+      "module": "page.md"
+    },
+    {
+      "schemaPointer": "#/properties/iocHeader/properties/components/items/oneOf/4",
       "module": "page.md"
     },
     {
@@ -24980,6 +25121,12 @@
       "pointer": "#/sections/0/components/0/props/components/0"
     },
     {
+      "schemaPointer": "#/definitions/iocHeaderComponent/properties/props/properties/components/items/oneOf/4",
+      "module": "components/iocHeader.md",
+      "file": "examples/ioc-header-currency-filter.json",
+      "pointer": "#/sections/0/components/0/props/components/1"
+    },
+    {
       "schemaPointer": "#/definitions/mapGeographyEntry/properties/point/anyOf/0",
       "module": "components/mapChart.md",
       "file": "examples/ioc-region-map-demo.json",
@@ -25118,5 +25265,5 @@
     "examples": [],
     "branches": []
   },
-  "semanticSourceDigest": "887c8c66d6a6c6f5566f476ee4f12c562d919ba7ba090925492896d8d234b75e"
+  "semanticSourceDigest": "c8ab6fc16f9af5381d4072bb3edc430de59f2226e9c9c9cbe7da568e41b4dfc0"
 }

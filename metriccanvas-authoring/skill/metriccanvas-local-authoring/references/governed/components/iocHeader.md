@@ -1,8 +1,11 @@
 # 组件：IOC 页头（`iocHeader`）
 
 - **唯一规范位置**：放在首 `section` 的首组件（`type: "iocHeader"`），业务属性全部写入 `props`（`identity`、`filterIds`、`filterRows`、`components`、`presentation`、`back`、`readOnly`、`note`）。
-- **标准内置子控件**：`props.components` 支持 `regionFilter`（自动拥有 `region`；同源表/图需仅展示页头候选时配 `dataSource.rowFilter:[{field,in:"region-dept"|"rep-office"}]`）、`periodFilter`（自动拥有 `mtime`，支持 `precision`/`default`/`finalizationName`）与 `keyOfficeFilter`（自动拥有 `key-national-only`）；内置控件禁止在顶层 `filters[]` 重复声明同名 `id`（`IOC_HEADER_BUILTIN_FILTER_DUPLICATE`）；其他筛选通过 `filterControl` 引用。
-- **运行前提与互斥约束**：① `props.components` 与 `props.filterIds` **严禁同时声明**（`IOC_HEADER_COMPONENTS_FILTER_IDS_CONFLICT`）；② 页头每个筛选器必须有消费闭环（`filterBindings` / `visibleWhen` / 联动动作，否则 `IOC_HEADER_FILTER_NO_CONSUMER`）；③ 绑定 `periodFilter`（`mtime`）或 `display:"period"` 时，对应查询体 `dsl.filter.time` 禁留 `period/start/end` 仅留 `is_aggregate`；④ 币种筛选必须 `display:"tabs"`（自动呈现 `币种 [ ￥ | $ ]`），禁下拉框。
+- **标准内置子控件**：`props.components` 支持 `keyOfficeFilter`（自动拥有 `key-national-only`）、`currencyFilter`（自动拥有 `currency`，`display:"tabs"` 单选必填，默认 `CNY`/`USD`，自动渲染 `币种 [ ￥ | $ ]`）、`periodFilter`（自动拥有 `mtime`，支持 `precision`/`default`/`finalizationName`）与 `regionFilter`（自动拥有 `region`；同源表/图需仅展示页头候选时配 `dataSource.rowFilter:[{field,in:"region-dept"|"rep-office"}]`）；内置控件禁止在顶层 `filters[]` 重复声明同名 `id`（`IOC_HEADER_BUILTIN_FILTER_DUPLICATE`）；其他筛选通过 `filterControl` 引用。
+- **主行筛选顺序（`components` / `filterIds` 均受检）**：
+  - **强制顺序**（违背报 `IOC_HEADER_FILTER_ORDER_MISMATCH`）：`仅看开关 → 币种 → 时间 → 其他筛选`（币种必须排在时间之前）。
+  - **推荐顺序**（违背给出非阻断 `IOC_HEADER_FILTER_ORDER_ADVISORY`，无明确例外须按建议排顺，用户明确要求例外可保留）：`产业/区域/客户分类/行业/拓展部/父子客户 → 活动/业务类型/跨BG/项目级别/超期/阶段 → 数值区间 → 客户排序/是否突破/是否上量 → 模型/激励/月份多选/模式切换`。
+- **运行前提与互斥约束**：① `props.components` 与 `props.filterIds` **严禁同时声明**（`IOC_HEADER_COMPONENTS_FILTER_IDS_CONFLICT`）；② 页头每个筛选器必须有消费闭环（`filterBindings` / `visibleWhen` / 联动动作，否则 `IOC_HEADER_FILTER_NO_CONSUMER`）；③ 绑定 `periodFilter`（`mtime`）或 `display:"period"` 时，对应查询体 `dsl.filter.time` 禁留 `period/start/end` 仅留 `is_aggregate`；④ 币种筛选优先用 `currencyFilter`，手写时必须 `display:"tabs"`，禁下拉框（`CURRENCY_FILTER_DROPDOWN_FORBIDDEN`）。
 - **返回与只读控制**：下钻目标页配 `props.back: "auto"`；禁止返回时配 `props.back: false`；只读态用 `props.readOnly`；标题区域下钻通过 `identity` 声明。
 - **严禁旧写法**：禁止使用已废弃的根级 `iocHeader` 或 `dashboardToolbar`。
 
@@ -42,8 +45,8 @@
 | 属性 | 必填 | 类型与合法枚举 |
 | :--- | :--- | :--- |
 | `id` | 是 | string |
-| `type` | 是 | "filterControl" \| "regionFilter" \| "periodFilter" \| "keyOfficeFilter" |
-| `props` | 条件 | object { filterId } \| object { officeNavigate } \| object { label, precision, periodModes, required, … } \| object { label, default } |
+| `type` | 是 | "filterControl" \| "regionFilter" \| "periodFilter" \| "keyOfficeFilter" \| "currencyFilter" |
+| `props` | 条件 | object { filterId } \| object { officeNavigate } \| object { label, precision, periodModes, required, … } \| object { label, default } \| object { label, options, default } |
 
 #### `props.filterRows[]`
 

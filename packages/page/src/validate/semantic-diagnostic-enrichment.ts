@@ -113,7 +113,9 @@ const RULE_TUPLES: readonly RuleTuple[] = [
     'ioc-header-builtin-no-duplicate',
     ['筛选，不能再声明 filters.'],
     'headerComps',
-    ['从顶层 /filters 移除与 regionFilter(region) / periodFilter(mtime) / keyOfficeFilter 重名的声明'],
+    [
+      '从顶层 /filters 移除与 regionFilter(region) / periodFilter(mtime) / keyOfficeFilter(key-national-only) / currencyFilter(currency) 重名的声明',
+    ],
   ],
   [
     'IOC_HEADER_FILTER_GROUP_DUPLICATE',

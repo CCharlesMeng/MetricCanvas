@@ -68,3 +68,17 @@ it('legacy readonly and note remain compatible while explicit header controls re
   page.iocHeader.back = true;
   expect(documentUsesRuntimeBackToolbar(page)).toBe(true);
 });
+
+it('renders tooltip description directly after title and before tags without forcing inline wrap', (): void => {
+  const source = readFileSync(
+    new URL('../../src/ioc-header/IocHeader.svelte', import.meta.url),
+    'utf8',
+  );
+  const titlePos = source.indexOf('data-ioc-title');
+  const tipPos = source.indexOf('data-ioc-title-tip');
+  const tagPos = source.indexOf('data-ioc-tag={tag.id}');
+  expect(titlePos).toBeGreaterThan(-1);
+  expect(tipPos).toBeGreaterThan(titlePos);
+  expect(tagPos).toBeGreaterThan(tipPos);
+  expect(source).toContain('.inline .description:not(.title-tip)');
+});

@@ -604,4 +604,71 @@ describe('cross-page header slots at the destination filter boundary', (): void 
       level: 'dept',
     });
   });
+
+  it('shares currency selection across legacy currency_code filters and built-in currencyFilter controls', (): void => {
+    const legacyPage = makeIocPage(
+      'legacy-currency-page',
+      [
+        {
+          id: 'cur',
+          type: 'dimension',
+          dimension: 'currency_code',
+          label: '币种',
+          display: 'tabs',
+          selection: { mode: 'single', required: true },
+          options: [
+            { value: 'RMB', label: '人民币' },
+            { value: 'USD', label: '美元' },
+          ],
+          default: ['RMB'],
+        },
+      ],
+      [{ id: 'c-cur', type: 'filterControl', props: { filterId: 'cur' } }],
+      '6.153',
+    );
+    const builtinPage = makeIocPage(
+      'builtin-currency-page',
+      [],
+      [{ id: 'c-cur', type: 'currencyFilter' }],
+      '6.153',
+    );
+    const store = createHeaderSharedState();
+    const values = new Map<string, FilterValue>([
+      ['cur', { type: 'dimension', dimension: 'currency_code', values: ['USD'] }],
+    ]);
+    recordHeaderFilterValues(store, legacyPage, {
+      declarations: legacyPage.filters ?? [],
+      values,
+      changedIds: new Set(['cur']),
+    });
+    expect(store.get('ioc:currency')).toEqual({ kind: 'dimension', values: ['USD'] });
+
+    const adapted = adaptSharedHeaderFilters(
+      store,
+      builtinPage,
+      builtinPage.filters ?? [],
+      new Set(),
+      { clock },
+    );
+    expect(adapted.values.get('currency')).toEqual({
+      type: 'dimension',
+      dimension: 'currency',
+      values: ['USD'],
+    });
+
+    // Also verifies RMB -> CNY canonical token equivalence across pages
+    store.set('ioc:currency', { kind: 'dimension', values: ['RMB'] });
+    const adaptedRmb = adaptSharedHeaderFilters(
+      store,
+      builtinPage,
+      builtinPage.filters ?? [],
+      new Set(),
+      { clock },
+    );
+    expect(adaptedRmb.values.get('currency')).toEqual({
+      type: 'dimension',
+      dimension: 'currency',
+      values: ['CNY'],
+    });
+  });
 });

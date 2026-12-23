@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.152",
+  "schemaVersion": "6.153",
   "id": "golden-dashboard-charts-and-filters",
   "layout": "dashboard",
   "meta": {
@@ -8,12 +8,6 @@
   },
   "filters": [
     {
-      "id": "key-national-only",
-      "type": "boolean",
-      "label": "仅看重点国代",
-      "default": false
-    },
-    {
       "id": "month",
       "type": "timePoint",
       "granularity": "month",
@@ -21,30 +15,6 @@
       "disableFuture": true,
       "required": true,
       "default": "2026-08"
-    },
-    {
-      "id": "currency",
-      "type": "dimension",
-      "dimension": "currency_code",
-      "label": "币种",
-      "display": "tabs",
-      "selection": {
-        "mode": "single",
-        "required": true
-      },
-      "options": [
-        {
-          "value": "CNY",
-          "label": "人民币"
-        },
-        {
-          "value": "USD",
-          "label": "美元"
-        }
-      ],
-      "default": [
-        "CNY"
-      ]
     },
     {
       "id": "region-dept",
@@ -593,13 +563,46 @@
             "identity": {
               "title": "商业市场多币种与趋势分析"
             },
-            "filterIds": [
-              "key-national-only",
-              "month",
-              "currency",
-              "region-dept",
-              "rep-office",
-              "amt-range"
+            "components": [
+              {
+                "id": "header-key-office",
+                "type": "keyOfficeFilter"
+              },
+              {
+                "id": "header-currency",
+                "type": "currencyFilter",
+                "props": {
+                  "default": "CNY"
+                }
+              },
+              {
+                "id": "header-month",
+                "type": "filterControl",
+                "props": {
+                  "filterId": "month"
+                }
+              },
+              {
+                "id": "header-region-dept",
+                "type": "filterControl",
+                "props": {
+                  "filterId": "region-dept"
+                }
+              },
+              {
+                "id": "header-rep-office",
+                "type": "filterControl",
+                "props": {
+                  "filterId": "rep-office"
+                }
+              },
+              {
+                "id": "header-amt-range",
+                "type": "filterControl",
+                "props": {
+                  "filterId": "amt-range"
+                }
+              }
             ],
             "presentation": {
               "layout": "inline",

@@ -386,15 +386,41 @@ def path_lint_documents() -> dict:
         return document({"type": "table", "data": {"main": "s"}, "props": props}, paged)
 
     def ioc(include_header):
-        filters = ("region", "mtime", "key-national-only", "missing")
+        filters = ("region", "mtime", "key-national-only", "currency", "missing")
         conditions = [{"filter": key, "op": "eq", "value": True} for key in filters]
         header = {"type": "iocHeader", "props": {"components": [
-            {"type": kind, "props": {}} for kind in ("regionFilter", "periodFilter", "keyOfficeFilter")
+            {"type": kind, "props": {}}
+            for kind in ("keyOfficeFilter", "currencyFilter", "periodFilter", "regionFilter")
         ]}}
         components = [header] if include_header else []
         components.extend({"type": "text", "visibleWhen": when, "props": {}}
                           for when in ({"any": conditions}, conditions[0]))
         return {"sections": [{"components": components}]}
+
+    def header_order_doc(controls):
+        return {
+            "filters": [
+                {"id": "biz-type", "type": "dimension", "dimension": "biz_type", "label": "业务类型",
+                 "emptyLabel": "全部业务类型", "options": [{"label": "云", "value": "cloud"}]},
+                {"id": "amount", "type": "numberRange", "label": "预签金额"},
+            ],
+            "dataSources": {
+                "q1": {
+                    "fields": {"val": {"type": "number", "role": "measure", "queryField": "val"}},
+                    "source": {"type": "query", "query": {"language": "dqe", "body": {}, "filterBindings": {
+                        "mtime": {"target": "time"},
+                        "region": {"target": "dimension", "levelQueryFields": {
+                            "geo": "geo_pc_code", "region-dept": "地区部", "office": "代表处"
+                        }},
+                        "biz-type": {"target": "dimension", "queryField": "业务类型"},
+                        "amount": {"target": "numberRange", "metric": "金额"},
+                    }}},
+                }
+            },
+            "sections": [{"components": [
+                {"type": "iocHeader", "props": {"components": controls}},
+            ]}],
+        }
 
     def currency_header(display):
         flt = {
@@ -442,6 +468,28 @@ def path_lint_documents() -> dict:
         "ioc-missing": ioc(False),
         "currency-header-dropdown": currency_header(None),
         "currency-header-tabs": currency_header("tabs"),
+        "header-order-currency-before-time-valid": header_order_doc([
+            {"type": "keyOfficeFilter"},
+            {"type": "currencyFilter"},
+            {"type": "periodFilter"},
+            {"type": "regionFilter"},
+        ]),
+        "header-order-time-before-currency-invalid": header_order_doc([
+            {"type": "keyOfficeFilter"},
+            {"type": "periodFilter"},
+            {"type": "currencyFilter"},
+            {"type": "regionFilter"},
+        ]),
+        "header-order-components-invalid": header_order_doc([
+            {"type": "regionFilter"},
+            {"type": "periodFilter"},
+        ]),
+        "header-order-trailing-advisory-ok": header_order_doc([
+            {"type": "periodFilter"},
+            {"type": "regionFilter"},
+            {"type": "filterControl", "props": {"filterId": "amount"}},
+            {"type": "filterControl", "props": {"filterId": "biz-type"}},
+        ]),
         "currency-group-select": {
             "filters": [{"id": "currency", "type": "dimension", "dimension": "currency_code", "default": ["CNY"]}],
             "sections": [{"components": [
@@ -497,8 +545,15 @@ def verify_lint_paths(pack: Path, controls: dict) -> dict:
         target = expected[name]
         data = result.get("data") or {}
         status = "ok" if target["ok"] else "partial"
+        advisories_ok = (
+            [[item["code"], item["path"]] for item in data.get("advisories", [])]
+            == target["advisories"]
+            if "advisories" in target
+            else True
+        )
         results[name] = (
             code == 0 and result.get("status") == status and data.get("ok") is target["ok"]
+            and advisories_ok
             and all([[item["code"], item["path"]] for item in data[key]] == target[key]
                     for key in ("warnings", "runtimePreconditions"))
         )

@@ -151,7 +151,11 @@ GroupedPageParams
 GroupedQueryDataSource
 GroupedQueryFields
 HeaderBinding
+HeaderOrderContext
+HeaderOrderEvaluation
+HeaderOrderItem
 INDEPENDENT_EXCLUSION_CANDIDATES_MINOR
+IOC_CURRENCY_FILTER_ID
 IOC_GLOBAL_REGION_VALUE
 IOC_KEY_OFFICE_DIMENSION
 IOC_KEY_OFFICE_FILTER_IDS
@@ -451,10 +455,12 @@ dqeRecord
 engineUiMessages
 enumSelector
 evaluateCondition
+evaluateIocHeaderFilterOrder
 exhaustiveCases
 expansionRowKey
 extractPageI18n
 extractPartsTemplate
+extractPrimaryHeaderItems
 extractSemanticDataValues
 fieldBindingLeaves
 fieldContractViolations
@@ -500,6 +506,8 @@ hasRowFilter
 hasTimeConstraints
 headerDeclarations
 headerDefaultValues
+headerHardOrderRank
+headerSoftSubRank
 hierarchyLevelOf
 independentExclusionFilterIds
 initialFilterTextValues
@@ -694,6 +702,7 @@ snapshotCellFallbacks
 sourceCandidateErrors
 sourceFilterIds
 stableRowQuery
+standardIocCurrencyFilter
 standardIocRegionFilter
 staticFieldBinding
 suggestBuiltinNamedSetId

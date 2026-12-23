@@ -133,6 +133,73 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
     ],
   },
   {
+    id: 'ioc-header-currency-filter',
+    description: 'IOC 页头内置币种切换控件（currencyFilter）及选项/默认值/防重声明校验',
+    valid: ['ioc-header-currency-filter'],
+    cases: [
+      {
+        case: 'ioc-currency-filter-root',
+        base: 'ioc-header-currency-filter',
+        expect: /必须声明在首 section/,
+        mutate: (d): void => {
+          d.iocHeader = { components: [arrayAt(componentProps(d), 'components')[1]] };
+          arrayAt(d, 'sections', 0, 'components').shift();
+        },
+      },
+      {
+        case: 'ioc-currency-filter-version',
+        base: 'ioc-header-currency-filter',
+        expect: /由 6.153 引入/,
+        mutate: (d): void => {
+          d.schemaVersion = '6.152';
+        },
+      },
+      {
+        case: 'ioc-currency-filter-duplicate',
+        base: 'ioc-header-currency-filter',
+        expect: /不能再声明/,
+        mutate: (d): void => {
+          d.filters = [
+            {
+              id: 'currency',
+              type: 'dimension',
+              dimension: 'currency',
+              display: 'tabs',
+              options: [
+                { value: 'CNY', label: '人民币' },
+                { value: 'USD', label: '美元' },
+              ],
+              default: ['CNY'],
+            },
+          ];
+        },
+      },
+      {
+        case: 'ioc-currency-filter-invalid-options',
+        base: 'ioc-header-currency-filter',
+        expect: /有效币种选项/,
+        mutate: (d): void => {
+          const ctrl = arrayAt(componentProps(d), 'components')[1] as Record<string, unknown>;
+          ctrl.props = {
+            options: [
+              { value: 'A', label: '甲' },
+              { value: 'B', label: '乙' },
+            ],
+          };
+        },
+      },
+      {
+        case: 'ioc-currency-filter-invalid-default',
+        base: 'ioc-header-currency-filter',
+        expect: /必须命中可选币种/,
+        mutate: (d): void => {
+          const ctrl = arrayAt(componentProps(d), 'components')[1] as Record<string, unknown>;
+          ctrl.props = { default: 'JPY' };
+        },
+      },
+    ],
+  },
+  {
     id: 'ioc-header-standard-filters',
     description:
       'IOC 页头内置 periodFilter（mtime）与 keyOfficeFilter（key-national-only）标准控件及防重声明',
