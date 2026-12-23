@@ -22,11 +22,20 @@ import {
   type AuthoringDropTarget,
 } from '@metriccanvas/metric-canvas/types';
 import { emitPlatformDiagnostic } from '../../platform-diagnostics';
+import {
+  activeChildStep,
+  resolveAuthoringNode,
+  type AuthoringChildStep,
+  type ResolvedAuthoringNode,
+} from './child-locator';
 import { editorSpecOf } from './component-editor-registry';
+
+export type { AuthoringChildStep };
 
 export interface ComponentLocator {
   sectionId: string;
   componentId: string;
+  childPath?: readonly AuthoringChildStep[];
 }
 
 export type ComponentDropTarget = AuthoringDropTarget;
@@ -327,13 +336,172 @@ function applyComponentSpanEdit(
   if (component.type === 'iocHeader' && span !== 12) {
     return { ok: false, message: 'IOC 页头必须占满分区，span 为12' };
   }
+  const resolved = resolveAuthoringNode(next, locator);
+  if (resolved?.kind === 'tab-child' && resolved.contentLayout !== 'grid') {
+    return { ok: false, message: '标签页非栅格排布时不支持调整子组件宽度' };
+  }
   const layout = recordOf(component.layout) ?? {};
-  const section = findSection(next, locator.sectionId);
-  const columnCount = Array.isArray(section?.columnTracks) ? section.columnTracks.length : 12;
+  let columnCount = 12;
+  if (!activeChildStep(locator)) {
+    const section = findSection(next, locator.sectionId);
+    columnCount = Array.isArray(section?.columnTracks) ? section.columnTracks.length : 12;
+  }
   layout.span =
     component.type === 'iocHeader' ? 12 : Math.min(columnCount, Math.max(1, Math.round(span)));
   component.layout = layout;
   return null;
+}
+
+function reorderArrayItem(list: unknown[], fromIndex: number, toIndex: number): boolean {
+  if (fromIndex < 0 || fromIndex >= list.length || toIndex < 0 || toIndex >= list.length) {
+    return false;
+  }
+  if (fromIndex === toIndex) {
+    return false;
+  }
+  const [moved] = list.splice(fromIndex, 1);
+  list.splice(toIndex, 0, moved);
+  return true;
+}
+
+function ensureMutableTabComponents(tab: Record<string, unknown>): unknown[] {
+  if (Array.isArray(tab.components)) {
+    return tab.components;
+  }
+  const single = recordOf(tab.component);
+  const next = single ? [single] : [];
+  tab.components = next;
+  delete tab.component;
+  return next;
+}
+
+function resolveMoveList(
+  resolved: Exclude<ResolvedAuthoringNode, { kind: 'component' }>,
+  toIndex: number,
+): { ok: true; list: unknown[]; fromIndex: number } | { ok: false; message: string } {
+  if (resolved.kind === 'header-control') {
+    const props = recordOf(resolved.parent.props);
+    const list = resolved.mode === 'components' ? props?.components : props?.filterIds;
+    return Array.isArray(list)
+      ? { ok: true, list, fromIndex: resolved.index }
+      : { ok: false, message: '页头控件列表不可用，未调整顺序。' };
+  }
+  if (resolved.kind === 'composite-child') {
+    if (toIndex < resolved.groupStart || toIndex >= resolved.groupEnd) {
+      return { ok: false, message: '顶栏筛选控件与主体子组件需在各自区域内调整顺序。' };
+    }
+    const list = recordOf(resolved.parent.props)?.components;
+    return Array.isArray(list)
+      ? { ok: true, list, fromIndex: resolved.index }
+      : { ok: false, message: '复合卡片子组件列表不可用。' };
+  }
+  if (resolved.kind === 'tab') {
+    const tabs = recordOf(resolved.parent.props)?.tabs;
+    return Array.isArray(tabs)
+      ? { ok: true, list: tabs, fromIndex: resolved.index }
+      : { ok: false, message: '标签页列表不可用。' };
+  }
+  return { ok: true, list: ensureMutableTabComponents(resolved.tab), fromIndex: resolved.index };
+}
+
+/** 调整容器内子项顺序：支持页头控件、复合卡片子组件（遵守顶栏筛选分组边界）、页签与页签内子组件。 */
+export function moveChildItem(
+  draft: CanvasAuthoringDraft,
+  locator: ComponentLocator,
+  toIndex: number,
+): DocumentEditResult {
+  const next = jsonClone(draft.canvasDocument);
+  const resolved = resolveAuthoringNode(next, locator);
+  if (!resolved || resolved.kind === 'component') {
+    return { ok: false, message: '未找到目标子项，未调整顺序。' };
+  }
+  const target = resolveMoveList(resolved, toIndex);
+  if (!target.ok) {
+    return target;
+  }
+  return reorderArrayItem(target.list, target.fromIndex, toIndex)
+    ? projectCanvasDraft(next)
+    : { ok: true, draft };
+}
+
+function deleteHeaderControl(
+  parentProps: Record<string, unknown>,
+  mode: 'components' | 'filterIds',
+  index: number,
+): boolean {
+  const key = mode === 'components' ? 'components' : 'filterIds';
+  const list = parentProps[key];
+  if (!Array.isArray(list) || index < 0 || index >= list.length) {
+    return false;
+  }
+  list.splice(index, 1);
+  if (list.length === 0) {
+    delete parentProps[key];
+  }
+  return true;
+}
+
+function deleteTabFromContainer(
+  props: Record<string, unknown> | null,
+  tabId: string,
+  index: number,
+): string | null {
+  const tabs = props?.tabs;
+  if (!Array.isArray(tabs) || tabs.length <= 1) {
+    return '标签页容器至少保留一个页签，无法删除最后一个。';
+  }
+  tabs.splice(index, 1);
+  if (props && props.defaultTab === tabId) {
+    const nextDefault = recordOf(tabs[0])?.id;
+    if (typeof nextDefault === 'string') {
+      props.defaultTab = nextDefault;
+    } else {
+      delete props.defaultTab;
+    }
+  }
+  return null;
+}
+
+function applyDeleteResolvedChild(
+  resolved: Exclude<ResolvedAuthoringNode, { kind: 'component' }>,
+): string | null {
+  if (resolved.kind === 'header-control') {
+    const props = recordOf(resolved.parent.props);
+    return props && deleteHeaderControl(props, resolved.mode, resolved.index)
+      ? null
+      : '未找到要移除的页头控件。';
+  }
+  if (resolved.kind === 'composite-child') {
+    const list = recordOf(resolved.parent.props)?.components;
+    if (!Array.isArray(list) || list.length <= 1) {
+      return '复合卡片至少保留一个子组件，无法删除最后一个。';
+    }
+    list.splice(resolved.index, 1);
+    return null;
+  }
+  if (resolved.kind === 'tab') {
+    return deleteTabFromContainer(recordOf(resolved.parent.props), resolved.tabId, resolved.index);
+  }
+  const tabList = ensureMutableTabComponents(resolved.tab);
+  if (tabList.length <= 1) {
+    return '页签至少保留一个子组件，无法删除最后一个。';
+  }
+  tabList.splice(resolved.index, 1);
+  return null;
+}
+
+/** 删除容器内单个子项，严格遵守复合卡片、页签与页签子组件至少保留一项的协议约束。 */
+export function deleteChildItem(
+  draft: CanvasAuthoringDraft,
+  locator: ComponentLocator,
+): DocumentEditResult {
+  const next = jsonClone(draft.canvasDocument);
+  const resolved = resolveAuthoringNode(next, locator);
+  if (!resolved || resolved.kind === 'component') {
+    return { ok: false, message: '未找到目标子项，未修改页面。' };
+  }
+  const error = applyDeleteResolvedChild(resolved);
+  return error ? { ok: false, message: error } : projectCanvasDraft(next);
 }
 
 export function editComponent(
@@ -505,20 +673,19 @@ function componentIndex(section: Record<string, unknown>, componentId: string): 
   );
 }
 
-/** 按分区和组件双重标识定位。写入方须传入自己的文档副本。 */
+/** 按分区、组件及可选子路径定位组件节点（顶层组件、compositeCard 子组件或 tabContainer 页签子组件）。 */
 export function findComponent(
   document: Record<string, unknown>,
   locator: ComponentLocator,
 ): MutableComponent | null {
-  const section = findSection(document, locator.sectionId);
-  if (!section) {
+  const resolved = resolveAuthoringNode(document, locator);
+  if (!resolved) {
     return null;
   }
-  const index = componentIndex(section, locator.componentId);
-  if (index < 0) {
-    return null;
+  if (resolved.kind === 'component' || resolved.kind === 'composite-child' || resolved.kind === 'tab-child') {
+    return resolved.component;
   }
-  return (section.components as unknown[])[index] as MutableComponent;
+  return null;
 }
 
 /** 检查器、页头与表格列面板共用草稿中的组件属性。 */

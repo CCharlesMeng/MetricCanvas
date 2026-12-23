@@ -1,4 +1,6 @@
 import { tick } from 'svelte';
+import { activeChildStep, sameComponentLocator } from './editing/child-locator';
+import type { ComponentLocator } from './editing/document-edit';
 import type { WorkbenchStore } from './workbench-store.svelte';
 
 export type WorkbenchDomStore = Pick<WorkbenchStore, 'workbenchElement' | 'flushingInput'>;
@@ -48,9 +50,9 @@ export function flushWorkbenchActiveInput(
   }
 }
 
-export function scrollComponentIntoView(
+export function scrollLocatorIntoView(
   store: WorkbenchScrollStore,
-  componentId: string,
+  locator: ComponentLocator,
   options?: { isDisposed?: () => boolean },
 ): void {
   void tick().then((): void => {
@@ -58,13 +60,35 @@ export function scrollComponentIntoView(
       return;
     }
     const selected = store.selectedComponent;
-    if (selected?.componentId !== componentId) {
+    if (!sameComponentLocator(selected, locator)) {
       return;
     }
     const cells = store.workbenchElement?.querySelectorAll<HTMLElement>('[data-component]');
     const cell = Array.from(cells ?? []).find(
-      (node): boolean => node.getAttribute('data-component') === `${selected.sectionId}/${componentId}`,
+      (node): boolean =>
+        node.getAttribute('data-component') === `${locator.sectionId}/${locator.componentId}`,
     );
-    cell?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    if (!cell) {
+      return;
+    }
+    const step = activeChildStep(locator);
+    let target: HTMLElement | null = null;
+    if (step?.kind === 'composite-child' || step?.kind === 'tab-child') {
+      target = Array.from(cell.querySelectorAll<HTMLElement>('[data-component-id]')).find(
+        (node): boolean => node.getAttribute('data-component-id') === step.id,
+      ) ?? null;
+    }
+    (target ?? cell).scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
   });
+}
+
+export function scrollComponentIntoView(
+  store: WorkbenchScrollStore,
+  componentId: string,
+  options?: { isDisposed?: () => boolean },
+): void {
+  const selected = store.selectedComponent;
+  if (selected?.componentId === componentId) {
+    scrollLocatorIntoView(store, selected, options);
+  }
 }

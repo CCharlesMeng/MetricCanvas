@@ -1,5 +1,6 @@
 import { versionPolicy } from '@metriccanvas/page';
 import { walkDocumentComponents } from '../../page-bridge';
+import { activeTargetComponentId } from '../editing/child-locator';
 import {
   projectCanvasDraft,
   type CanvasAuthoringDraft,
@@ -118,11 +119,12 @@ export function componentDataSlots(
   draft: CanvasAuthoringDraft | null,
   locator: ComponentLocator | null,
 ): ComponentDataSlotInfo[] {
-  if (!draft || !locator) {
+  const targetId = activeTargetComponentId(locator);
+  if (!draft || !targetId) {
     return [];
   }
   const doc = draft.pageDocument as Record<string, unknown>;
-  const target = findComponentById(doc, locator.componentId);
+  const target = findComponentById(doc, targetId);
   const data = asObject(target?.data);
   if (!data) {
     return [];
@@ -134,7 +136,7 @@ export function componentDataSlots(
       continue;
     }
     const sharedWith = collectConsumers(doc, dsId).filter(
-      (c): boolean => c.componentId !== locator.componentId,
+      (c): boolean => c.componentId !== targetId,
     );
     slots.push({
       slot,
@@ -520,7 +522,11 @@ export function detachDataSourceForComponent(
     return { result: { ok: false, message: '页面缺少数据源定义。' } };
   }
 
-  const target = findComponentById(next, locator.componentId);
+  const targetId = activeTargetComponentId(locator);
+  if (!targetId) {
+    return { result: { ok: false, message: '当前选中项不支持拆分数据源。' } };
+  }
+  const target = findComponentById(next, targetId);
   const data = asObject(target?.data);
   const oldRef = data?.[slot];
   const oldId = slotSourceId(oldRef);
@@ -528,10 +534,10 @@ export function detachDataSourceForComponent(
     return { result: { ok: false, message: '未找到要拆分的原数据源。' } };
   }
 
-  let candidate = `${oldId}-${locator.componentId}`.replace(/[^a-zA-Z0-9_-]/g, '-');
+  let candidate = `${oldId}-${targetId}`.replace(/[^a-zA-Z0-9_-]/g, '-');
   let suffix = 2;
   while (dataSources[candidate]) {
-    candidate = `${oldId}-${locator.componentId}-${suffix++}`.replace(/[^a-zA-Z0-9_-]/g, '-');
+    candidate = `${oldId}-${targetId}-${suffix++}`.replace(/[^a-zA-Z0-9_-]/g, '-');
   }
   dataSources[candidate] = JSON.parse(JSON.stringify(dataSources[oldId]));
   if (typeof oldRef === 'string') {

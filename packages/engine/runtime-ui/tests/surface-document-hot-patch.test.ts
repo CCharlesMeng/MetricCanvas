@@ -1,4 +1,4 @@
-import { type Page, type PageDocument, supportedVersions } from '@metriccanvas/page';
+import { type Page, type PageDocument, supportedVersions, validate } from '@metriccanvas/page';
 import type { DataSnapshot, EffectiveQuery, TableComponent } from '@metriccanvas/page/internal';
 import { type Mock, describe, expect, it, vi } from 'vitest';
 import type {
@@ -612,6 +612,94 @@ describe('surface/document-hot-patch', (): void => {
     applyDocument(h.lifecycle, invalidDoc, gateway, emit);
     await expect.poll((): SurfaceLifecycleSnapshot['pageState']['phase'] => h.getState().pageState.phase).toBe('invalid');
     expect(h.events.some((event): boolean => event.type === 'invalid')).toBe(true);
+
+    h.lifecycle.dispose();
+  });
+
+  it('reordering iocHeader controls and tabContainer tabs hot-patches without extra DQE queries', async (): Promise<void> => {
+    const h = createHarness();
+    const { gateway, queries } = createCountingGateway();
+    const baseDoc = createQueryDocument();
+    const { sectionGroups: _unusedGroups, ...baseWithoutGroups } = baseDoc;
+    const withHeader: PageDocument = {
+      ...baseWithoutGroups,
+      filters: [
+        {
+          id: 'biz-area',
+          type: 'dimension',
+          dimension: 'region',
+          label: '业务片区',
+          default: ['华北'],
+        },
+      ],
+      dataSources: {
+        ...baseWithoutGroups.dataSources,
+        orders: {
+          ...baseWithoutGroups.dataSources.orders,
+          source: {
+            ...baseWithoutGroups.dataSources.orders.source,
+            query: {
+              ...baseWithoutGroups.dataSources.orders.source.query,
+              filterBindings: { 'biz-area': { target: 'dimension', queryField: 'region' } },
+            },
+          },
+        },
+        summary: {
+          ...baseWithoutGroups.dataSources.summary,
+          source: {
+            ...baseWithoutGroups.dataSources.summary.source,
+            query: {
+              ...baseWithoutGroups.dataSources.summary.source.query,
+              filterBindings: { 'biz-area': { target: 'dimension', queryField: 'region' } },
+            },
+          },
+        },
+      },
+      sections: [
+        {
+          id: 'header-sec',
+          container: 'plain',
+          components: [
+            {
+              id: 'main-header',
+              type: 'iocHeader',
+              layout: { span: 12 },
+              props: {
+                identity: { title: '热更新页头' },
+                components: [
+                  { id: 'ctrl-period', type: 'periodFilter' },
+                  { id: 'ctrl-area', type: 'filterControl', props: { filterId: 'biz-area' } },
+                  { id: 'ctrl-key', type: 'keyOfficeFilter' },
+                ],
+              },
+            },
+          ],
+        },
+        ...baseDoc.sections,
+      ],
+    };
+    expect(validate(withHeader)).toEqual([]);
+    const emit = (event: RuntimeViewEvent): number => h.events.push(event);
+    applyDocument(h.lifecycle, withHeader, gateway, emit);
+    await waitUntilReady(h.getState);
+    const initialSession = h.lifecycle.currentSession;
+    const initialQueryCount = queries.length;
+
+    const reordered = structuredClone(withHeader) as unknown as {
+      sections: Array<{ components: Array<{ props: Record<string, unknown> }> }>;
+    };
+    const headerComps = reordered.sections[0].components[0].props.components as unknown[];
+    reordered.sections[0].components[0].props.components = [
+      headerComps[1],
+      headerComps[2],
+      headerComps[0],
+    ];
+    const tabs = reordered.sections[1].components[1].props.tabs as unknown[];
+    reordered.sections[1].components[1].props.tabs = [tabs[1], tabs[0]];
+
+    applyDocument(h.lifecycle, reordered as unknown as PageDocument, gateway, emit);
+    expect(h.lifecycle.currentSession).toBe(initialSession);
+    expect(queries.length).toBe(initialQueryCount);
 
     h.lifecycle.dispose();
   });

@@ -1,6 +1,13 @@
 <script lang="ts">
   import { Input, Switch } from '@metriccanvas/ui';
   import {
+    outlineChildrenOf,
+    resolveAuthoringNode,
+    type OutlineChildNode,
+  } from './child-locator';
+  import {
+    deleteChildItem,
+    moveChildItem,
     readCanvasComponentProps,
     type CanvasAuthoringDraft,
     type ComponentLocator,
@@ -14,12 +21,18 @@
     section = 'all',
     busy = false,
     onApplyDraft,
+    onSelectLocator,
+    onMoveChild,
+    onDeleteChild,
   }: {
     draft: CanvasAuthoringDraft;
     locator: ComponentLocator;
     section?: 'all' | 'style' | 'controls';
     busy?: boolean;
     onApplyDraft: (result: DocumentEditResult) => void;
+    onSelectLocator?: (locator: ComponentLocator) => void;
+    onMoveChild?: (locator: ComponentLocator, toIndex: number) => void;
+    onDeleteChild?: (locator: ComponentLocator) => void;
   } = $props();
 
   const asObj = (v: unknown): Record<string, unknown> | null =>
@@ -33,6 +46,14 @@
   const backEnabled = $derived(headerProps?.back === true || headerProps?.back === 'auto');
   const readOnlyEnabled = $derived(headerProps?.readOnly === true);
 
+  const orderedControls = $derived.by((): OutlineChildNode[] => {
+    const resolved = resolveAuthoringNode(draft.canvasDocument, locator);
+    if (!resolved || resolved.kind !== 'component') {
+      return [];
+    }
+    return outlineChildrenOf(draft.canvasDocument, locator.sectionId, resolved.component);
+  });
+
   const rawControls = $derived(
     Array.isArray(headerProps?.components)
       ? headerProps.components
@@ -41,12 +62,18 @@
       : [],
   );
 
-  const activeFilterIds = $derived(
-    rawControls
-      .filter((c): boolean => c.type === 'filterControl')
-      .map((c): string => String(asObj(c.props)?.filterId ?? ''))
-      .filter(Boolean),
-  );
+  const activeFilterIds = $derived.by((): string[] => {
+    if (Array.isArray(headerProps?.components)) {
+      return rawControls
+        .filter((c): boolean => c.type === 'filterControl')
+        .map((c): string => String(asObj(c.props)?.filterId ?? ''))
+        .filter(Boolean);
+    }
+    if (Array.isArray(headerProps?.filterIds)) {
+      return headerProps.filterIds.filter((item: unknown): item is string => typeof item === 'string');
+    }
+    return [];
+  });
 
   const activeBuiltins = $derived(
     new Set(
@@ -86,6 +113,22 @@
 
   function toggleBuiltin(type: IocHeaderBuiltinControlType, enabled: boolean): void {
     onApplyDraft(editIocHeader(draft, locator, { builtinControl: { type, enabled } }));
+  }
+
+  function handleMoveControl(childLocator: ComponentLocator, toIndex: number): void {
+    if (onMoveChild) {
+      onMoveChild(childLocator, toIndex);
+    } else {
+      onApplyDraft(moveChildItem(draft, childLocator, toIndex));
+    }
+  }
+
+  function handleDeleteControl(childLocator: ComponentLocator): void {
+    if (onDeleteChild) {
+      onDeleteChild(childLocator);
+    } else {
+      onApplyDraft(deleteChildItem(draft, childLocator));
+    }
   }
 </script>
 
@@ -167,7 +210,49 @@
 
 {#if section === 'all' || section === 'controls'}
   <div class="header-controls-section">
-    <div class="group-caption">内建顶栏控件</div>
+    {#if orderedControls.length > 0}
+      <div class="group-caption">当前控件顺序（{orderedControls.length}）</div>
+      <div class="ordered-list" data-testid="ioc-header-ordered-controls">
+        {#each orderedControls as ctrl (ctrl.key)}
+          <div class="ordered-row">
+            <button
+              type="button"
+              class="ordered-select"
+              disabled={busy || !onSelectLocator}
+              onclick={(): void => onSelectLocator?.(ctrl.locator)}
+            >
+              <b>{ctrl.label}</b>
+              <small>{ctrl.kindLabel}</small>
+            </button>
+            <div class="ordered-actions">
+              <button
+                type="button"
+                class="move-btn"
+                aria-label={`前移 ${ctrl.label}`}
+                disabled={busy || ctrl.index <= 0}
+                onclick={(): void => handleMoveControl(ctrl.locator, ctrl.index - 1)}
+              >↑</button>
+              <button
+                type="button"
+                class="move-btn"
+                aria-label={`后移 ${ctrl.label}`}
+                disabled={busy || ctrl.index >= orderedControls.length - 1}
+                onclick={(): void => handleMoveControl(ctrl.locator, ctrl.index + 1)}
+              >↓</button>
+              <button
+                type="button"
+                class="move-btn danger"
+                aria-label={`移除 ${ctrl.label}`}
+                disabled={busy}
+                onclick={(): void => handleDeleteControl(ctrl.locator)}
+              >×</button>
+            </div>
+          </div>
+        {/each}
+      </div>
+    {/if}
+
+    <div class="group-caption" class:filter-caption={orderedControls.length > 0}>内建顶栏控件</div>
     <div class="control-list">
       {#each BUILTIN_CONTROLS as item (item.type)}
         <div class="control-item">
@@ -307,5 +392,77 @@
   .control-meta span {
     font-size: 11px;
     color: var(--tv-color-text-weaken, #808080);
+  }
+  .ordered-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .ordered-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border: 1px solid #eceef2;
+    border-radius: 6px;
+    background: #fafbfc;
+  }
+  .ordered-select {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+  }
+  .ordered-select:disabled {
+    cursor: default;
+  }
+  .ordered-select b {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--tv-color-text, #191919);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ordered-select small {
+    font-size: 11px;
+    color: var(--tv-color-text-weaken, #808080);
+  }
+  .ordered-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex: none;
+  }
+  .move-btn {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid #e2e5ea;
+    border-radius: 4px;
+    background: #ffffff;
+    color: var(--tv-color-text-secondary, #595959);
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .move-btn:hover:not(:disabled) {
+    background: #f0f2f5;
+    color: var(--tv-color-text, #191919);
+  }
+  .move-btn.danger:hover:not(:disabled) {
+    border-color: #f3c4c4;
+    background: #fff5f5;
+    color: #c7000b;
+  }
+  .move-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
   }
 </style>

@@ -8,6 +8,7 @@ import {
   type PresentationTarget,
 } from '../../page-bridge';
 import { versionPolicy, parsePage } from '@metriccanvas/page';
+import { activeTargetComponentId } from './child-locator';
 import {
   findComponent,
   projectCanvasDraft,
@@ -251,6 +252,9 @@ export function propertyControls(
     currentDraft: CanvasAuthoringDraft,
     currentLocator: ComponentLocator,
   ): void {
+    if (currentLocator.childPath?.length) {
+      return;
+    }
     if (
       type === 'metricCard' &&
       (currentDraft.canvasDocument.layout ?? currentDraft.canvasDocument.layoutForm) === 'dashboard'
@@ -287,11 +291,14 @@ export function propertyControls(
       }
     }
   }
+  const targetId = activeTargetComponentId(locator);
   return [
     ...controls,
     ...presentationControls(draft).filter(
       (control): boolean =>
-        control.target.kind === 'presentation' && control.target.target.id === locator.componentId,
+        control.target.kind === 'presentation' &&
+        targetId !== null &&
+        control.target.target.id === targetId,
     ),
   ];
 }
