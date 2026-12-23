@@ -115,7 +115,7 @@
     },
     {
       "file": "references/governed/components/mapChart.md",
-      "sha256": "80013b4800488a1a85ade6ab0f06e9b3f0fcb47376213d5689577856b73fca3f"
+      "sha256": "27d767a312311ef4a863263121d4a6478d90e301cce740d7d70eb041373d577d"
     },
     {
       "file": "references/governed/components/metricCard.md",
@@ -403,7 +403,7 @@
     },
     {
       "file": "references/governed/workflows/new-page.md",
-      "sha256": "b72072698761b1be32af752e52e26f0270d9c2e5f1f42d83662fc2773e78b792"
+      "sha256": "b01edb316e9f9409fb7d89f70ff387cabb46a6892dbac495f85bdd16eae72496"
     },
     {
       "file": "references/i18n-glossary.json",
@@ -1803,11 +1803,11 @@
     },
     {
       "file": "scripts/cli.mjs",
-      "sha256": "7b428b0dbb12ee0e3f21d58d74584a1c69d8fcb82347ccb00cf1bfa2758f776d"
+      "sha256": "a0a82f828783ef322f62ed4e0c36aa3b890d9da6e2a8e7323b3c6ccfd1e38b37"
     },
     {
-      "file": "scripts/local-authoring-cli-core-STPB5UZ2.mjs",
-      "sha256": "631d40170416ca529c7996a6412d9bcbc8a25b7b4f3a83a5bf3ace45b4315f08"
+      "file": "scripts/local-authoring-cli-core-SGYEXSC7.mjs",
+      "sha256": "20c8dda64871d980f1d0b1f06219ee8470124a95a5b32b82e35eafe0bf3dee81"
     },
     {
       "file": "scripts/THIRD-PARTY-LICENSES.md",

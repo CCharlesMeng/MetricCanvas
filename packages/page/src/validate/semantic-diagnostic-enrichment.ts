@@ -209,7 +209,8 @@ function matchFilterDefaultArray(error: TypedError): EnrichedTypedError | undefi
   if (!FILTER_DEFAULT_RE.test(error.path)) {
     return undefined;
   }
-  if (error.code !== 'TYPE_MISMATCH' && !error.message.includes('array')) {
+  const expectsArray = error.expected === 'array' || error.message.includes('array');
+  if (!expectsArray) {
     return undefined;
   }
   return {
@@ -219,6 +220,18 @@ function matchFilterDefaultArray(error: TypedError): EnrichedTypedError | undefi
     ...(error.fixOptions
       ? {}
       : { fixOptions: ['维度筛选器 default 单选也须为字符串数组（如 ["CNY"]），或用 page.normalize 自动包装'] }),
+  };
+}
+
+function matchQueryMappingFix(error: TypedError): EnrichedTypedError | undefined {
+  if (error.type !== 'QUERY_MAPPING_ERROR' || (error.fixOptions && error.fixOptions.length > 0)) {
+    return undefined;
+  }
+  return {
+    ...error,
+    fixOptions: [
+      '核对 fields.<id>.queryField 与 dsl_list[0].output_dims / output_metrics 一一对应且 role（dimension/measure）匹配；若使用 queryModes，请改在各 cases.<k>.fieldMappings 声明映射',
+    ],
   };
 }
 
@@ -241,7 +254,7 @@ export function enrichSemanticDiagnostic(error: TypedError): EnrichedTypedError 
       ...(error.fixOptions ? {} : { fixOptions: fixes.map((f): string => f.replaceAll('$T', target)) }),
     };
   }
-  return error;
+  return matchQueryMappingFix(error) ?? error;
 }
 
 export function enrichSemanticDiagnostics(errors: readonly TypedError[]): EnrichedTypedError[] {
