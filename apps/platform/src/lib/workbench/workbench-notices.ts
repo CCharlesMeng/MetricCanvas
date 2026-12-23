@@ -246,16 +246,29 @@ function buildSyncFailureNotice(
   stableSaveDelivery?: NonNullable<StableSavePort['delivery']>,
 ): WorkbenchNotice | null {
   if (sync.protection === 'failed') {
-    if (!isCorruptedLocalRecord(sync.message)) {
+    if (isCorruptedLocalRecord(sync.message)) {
+      return {
+        id: 'sync-corrupted',
+        type: 'warning',
+        role: 'alert',
+        message:
+          '检测到本地浏览器缓存的草稿记录校验失败，已保留原记录未覆盖。请点击「加载最新版本」从服务器重新载入后再编辑。',
+        action: { label: '加载最新版本', kind: 'reload-latest', primary: true },
+        secondaryAction: { label: '刷新页面', kind: 'refresh-window' },
+      };
+    }
+    if (sync.pending === 0) {
       return null;
     }
+    const detail = meaningfulErrorDetail(classifyPlatformError(sync.message));
     return {
-      id: 'sync-corrupted',
+      id: 'sync-storage-failed',
       type: 'warning',
       role: 'alert',
-      message:
-        '检测到本地浏览器缓存的草稿记录校验失败，已保留原记录未覆盖。请点击「加载最新版本」从服务器重新载入后再编辑。',
-      action: { label: '加载最新版本', kind: 'reload-latest', primary: true },
+      message: detail
+        ? `本地浏览器草稿保护失败（${detail}），本次保存尚未提交到服务器，当前修改仍保留在页面中。请点击「重试保存」或刷新页面后重试。`
+        : '本地浏览器草稿保护失败，本次保存尚未提交到服务器，当前修改仍保留在页面中。请点击「重试保存」或刷新页面后重试。',
+      action: { label: '重试保存', kind: 'retry-sync', primary: true },
       secondaryAction: { label: '刷新页面', kind: 'refresh-window' },
     };
   }
@@ -317,6 +330,9 @@ function buildSyncNotice(
     return failure;
   }
   if (sync.pending > 0 && sync.phase !== 'saving') {
+    if (sync.phase === 'idle' && sync.protection === 'pending') {
+      return null;
+    }
     const unavailable = sync.phase === 'unavailable';
     return {
       id: 'sync-pending',

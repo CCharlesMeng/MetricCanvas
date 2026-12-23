@@ -185,6 +185,21 @@ class AuthoringSyncController {
     return !!this.options.port.stableSave || this.options.port.delivery === 'single';
   }
 
+  private canStartSavingHead(): boolean {
+    return (
+      this.online &&
+      this.supportsStableDelivery() &&
+      this.state.queue.length > 0 &&
+      !this.state.queue[0].outcome
+    );
+  }
+
+  private markSavingIfReady(): void {
+    if (this.canStartSavingHead() && this.status.phase === 'idle') {
+      this.status = { ...this.status, phase: 'saving', message: '正在同步…', code: undefined };
+    }
+  }
+
   private canPump(): boolean {
     if (this.running || this.disposed || !this.durable) {
       return false;
@@ -325,7 +340,9 @@ class AuthoringSyncController {
       return false;
     }
     if (result.status === 'saved') {
-      this.pause('idle', '');
+      if (this.state.queue.length === 0 || !this.online) {
+        this.pause('idle', '');
+      }
       return true;
     }
     this.pause(
@@ -351,7 +368,9 @@ class AuthoringSyncController {
 
   private async sendOperation(operationId: string, frozen: DurableSaveCommand): Promise<boolean> {
     const command = structuredClone(frozen);
-    this.pause('saving', '正在同步…');
+    if (this.status.phase !== 'saving' || this.status.message !== '正在同步…') {
+      this.pause('saving', '正在同步…');
+    }
     let outcome: StrongSaveOutcome;
     try {
       outcome = await this.options.port.save(command);
@@ -367,6 +386,9 @@ class AuthoringSyncController {
 
   private async pump(): Promise<void> {
     if (!this.canPump()) {
+      if (!this.online && this.status.phase === 'saving') {
+        this.pause('idle', '');
+      }
       return;
     }
     if (!this.supportsStableDelivery()) {
@@ -377,6 +399,9 @@ class AuthoringSyncController {
       return;
     }
     this.running = true;
+    if (this.status.phase !== 'saving' || this.status.message !== '正在同步…') {
+      this.pause('saving', '正在同步…');
+    }
     try {
       while (this.canContinue()) {
         const operation = this.state.queue[0];
@@ -393,6 +418,9 @@ class AuthoringSyncController {
       if (this.shouldPumpAgain()) {
         queueMicrotask((): undefined => void this.pump());
       } else {
+        if (this.status.phase === 'saving') {
+          this.pause('idle', '');
+        }
         this.scheduleRetry();
       }
     }
@@ -421,9 +449,14 @@ class AuthoringSyncController {
   setOnline(value: boolean): void {
     const reconnect = !this.online && value;
     this.online = value;
-    if (!value && this.timer) {
-      clearTimeout(this.timer);
-      this.timer = null;
+    if (!value) {
+      if (this.timer) {
+        clearTimeout(this.timer);
+        this.timer = null;
+      }
+      if (!this.running && this.status.phase === 'saving') {
+        this.pause('idle', '');
+      }
     }
     if (reconnect) {
       this.attempts = 0;
@@ -477,6 +510,7 @@ class AuthoringSyncController {
           retainDimensionValues,
           ...(intent ? { intent } : {}),
         });
+        this.markSavingIfReady();
       }
     });
     if (persisted) {
@@ -510,6 +544,7 @@ class AuthoringSyncController {
         intent: 'saveDraft',
       });
       this.state.localDirty = false;
+      this.markSavingIfReady();
     });
     if (persisted) {
       await this.pump();
@@ -589,6 +624,7 @@ class AuthoringSyncController {
           description: direction === 'undo' ? '撤销上一步完整操作' : '重做上一步完整操作',
           retainDimensionValues,
         });
+        this.markSavingIfReady();
       }
     });
   }
