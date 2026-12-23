@@ -13,6 +13,7 @@ import {
 import {
   createCanvasAuthoringDraft,
   editComponent,
+  editSectionTitle,
 } from '../../src/lib/workbench/editing/document-edit';
 import { editProperty, propertyControls } from '../../src/lib/workbench/editing/property-edit';
 import {
@@ -25,9 +26,11 @@ import {
   applySchemaScalarEdit,
   componentSchemaProps,
   editIocHeader,
+  editTabLabel,
   editTableColumn,
   inspectComponentSchema,
   migrateLegacyHeaderInDraft,
+  moveTabItem,
   moveTableColumn,
   projectInspectorScalars,
 } from '../../src/lib/workbench/editing/schema-editor';
@@ -676,5 +679,90 @@ describe('20 类组件编辑器静态契约、往返与覆盖矩阵防线', (): 
       componentType: 'iocHeader',
       title: '旧版根级页头',
     });
+  });
+
+  it('支持编辑与清空分区标题，以及编辑与重排 tabContainer 页签标题', (): void => {
+    const doc: Record<string, unknown> = {
+      schemaVersion: versionPolicy.current,
+      id: 'section-and-tab-title-demo',
+      layout: 'dashboard',
+      meta: { title: '原始页面标题' },
+      dataSources: {},
+      sections: [
+        {
+          id: 'main-sec',
+          title: '原始分区标题',
+          components: [
+            {
+              id: 'tabs-1',
+              type: 'tabContainer',
+              layout: { span: 12 },
+              props: {
+                title: '明细容器',
+                tabs: [
+                  {
+                    id: 'tab-a',
+                    label: '总览',
+                    components: [
+                      { id: 't1', type: 'text', layout: { span: 12 }, props: { body: '内容 A' } },
+                    ],
+                  },
+                  {
+                    id: 'tab-b',
+                    label: '详情',
+                    components: [
+                      { id: 't2', type: 'text', layout: { span: 12 }, props: { body: '内容 B' } },
+                    ],
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    };
+    const created = createCanvasAuthoringDraft(doc);
+    expect(created.ok).toBe(true);
+    if (!created.ok) {
+      return;
+    }
+
+    const secUpdated = editSectionTitle(created.draft, 'main-sec', '经营概览分区');
+    expect(secUpdated.ok).toBe(true);
+    if (!secUpdated.ok) {
+      return;
+    }
+    expect(secUpdated.draft.authoringSections[0]?.title).toBe('经营概览分区');
+
+    const secCleared = editSectionTitle(secUpdated.draft, 'main-sec', '   ');
+    expect(secCleared.ok).toBe(true);
+    if (!secCleared.ok) {
+      return;
+    }
+    expect(secCleared.draft.authoringSections[0]?.title).toBeUndefined();
+    expect(editSectionTitle(secCleared.draft, 'missing', 'x')).toMatchObject({ ok: false });
+
+    const locator = { sectionId: 'main-sec', componentId: 'tabs-1' };
+    expect(editTabLabel(created.draft, locator, 0, '  ')).toMatchObject({ ok: false });
+
+    const labelEdited = editTabLabel(created.draft, locator, 0, '经营总览');
+    expect(labelEdited.ok).toBe(true);
+    if (!labelEdited.ok) {
+      return;
+    }
+    const moved = moveTabItem(labelEdited.draft, locator, 0, 1);
+    expect(moved.ok).toBe(true);
+    if (!moved.ok) {
+      return;
+    }
+    const tabs = (
+      (
+        moved.draft.pageDocument.sections as Array<{
+          components: Array<{ props: { tabs: Array<{ id: string; label: string }> } }>;
+        }>
+      )[0].components[0].props.tabs
+    );
+    expect(tabs.map((item): string => item.label)).toEqual(['详情', '经营总览']);
+    expect(validate(moved.draft.pageDocument)).toEqual([]);
   });
 });

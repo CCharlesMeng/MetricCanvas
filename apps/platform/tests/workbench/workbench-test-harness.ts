@@ -52,7 +52,7 @@ export interface MockAssetOptions {
   failPut?: () => boolean;
   failRollback?: () => boolean;
   onWrite?: (event: AssetWriteEvent) => void;
-  onList?: (state: string | null) => void;
+  onList?: (state: string | null, layout: string | null) => void;
 }
 
 export function createTestIdentity(prefix: string): TestRuntimeIdentity {
@@ -304,7 +304,8 @@ export async function installAssetRoutes(
       return;
     }
     const state = url.searchParams.get('isDraft');
-    options.onList?.(state);
+    const layout = url.searchParams.get('layout');
+    options.onList?.(state, layout);
     const visible = options.records.filter(
       (item): boolean => state === null || item.is_draft === (state === 'true'),
     );

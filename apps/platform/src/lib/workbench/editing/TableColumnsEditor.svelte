@@ -183,8 +183,8 @@
       </button>
 
       <div class="prop-rows">
-        <div class="prop-row">
-          <span class="prop-label">列名</span>
+        <div class="field-group">
+          <span class="field-label">列标题</span>
           <Input
             label="列名"
             value={activeCol.title}
@@ -192,8 +192,8 @@
             oncommit={(v): void => patchColumn({ title: v })}
           />
         </div>
-        <div class="prop-row">
-          <span class="prop-label">列宽（px）</span>
+        <div class="field-group">
+          <span class="field-label">列宽（px）</span>
           <Input
             label="列宽"
             type="number"
@@ -203,8 +203,8 @@
             oncommit={(v): void => patchColumn({ width: v.trim() ? Number(v) : undefined })}
           />
         </div>
-        <div class="prop-row">
-          <span class="prop-label">对齐</span>
+        <div class="field-group">
+          <span class="field-label">对齐方式</span>
           <Select
             label="对齐"
             value={activeCol.align ?? ''}
@@ -218,8 +218,8 @@
               patchColumn({ align: (v || undefined) as 'left' | 'right' | undefined })}
           />
         </div>
-        <div class="prop-row">
-          <span class="prop-label">固定列</span>
+        <div class="field-group">
+          <span class="field-label">固定列</span>
           <Select
             label="固定列"
             value={activeCol.fixed ?? ''}
@@ -233,19 +233,17 @@
               patchColumn({ fixed: (v || undefined) as 'left' | 'right' | undefined })}
           />
         </div>
-        <div class="prop-row">
-          <span class="prop-label">点击表头排序</span>
-          <div class="row-end">
-            <Switch
-              label="点击表头排序"
-              value={activeCol.sortable}
-              disabled={busy}
-              onchange={(checked): void => patchColumn({ sortable: checked })}
-            />
-          </div>
+        <div class="switch-row">
+          <span class="field-label">点击表头排序</span>
+          <Switch
+            label="点击表头排序"
+            value={activeCol.sortable}
+            disabled={busy}
+            onchange={(checked): void => patchColumn({ sortable: checked })}
+          />
         </div>
-        <div class="prop-row click-sep">
-          <span class="prop-label">点击单元格</span>
+        <div class="field-group click-sep">
+          <span class="field-label">点击单元格</span>
           <Select
             label="点击此列单元格"
             value={activeCol.clickMode}
@@ -273,8 +271,8 @@
           />
         </div>
         {#if activeCol.clickMode === 'filter' && pageFilters.length > 0}
-          <div class="prop-row">
-            <span class="prop-label">写入筛选</span>
+          <div class="field-group">
+            <span class="field-label">写入筛选</span>
             <Select
               label="写入筛选条件"
               value={activeCol.filterId}
@@ -284,8 +282,8 @@
             />
           </div>
         {:else if activeCol.clickMode === 'navigate'}
-          <div class="prop-row">
-            <span class="prop-label">目标页面</span>
+          <div class="field-group">
+            <span class="field-label">目标页面</span>
             {#if targetPages.length > 0}
               <Select
                 label="目标页面"
@@ -453,29 +451,29 @@
   .prop-rows {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
   }
-  .prop-row {
-    display: grid;
-    grid-template-columns: 78px minmax(0, 1fr);
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .switch-row {
+    display: flex;
     align-items: center;
-    gap: 10px;
+    justify-content: space-between;
+    gap: 12px;
     min-height: 30px;
   }
   .click-sep {
-    margin-top: 6px;
-    padding-top: 10px;
+    margin-top: 2px;
+    padding-top: 12px;
     border-top: 1px solid var(--tv-color-border-divider, #f0f0f0);
   }
-  .prop-label {
+  .field-label {
     font-size: var(--tv-font-size-sm, 12px);
+    font-weight: 500;
     color: var(--tv-color-text-secondary, #595959);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .row-end {
-    display: flex;
-    justify-content: flex-end;
+    line-height: 1.4;
   }
 </style>

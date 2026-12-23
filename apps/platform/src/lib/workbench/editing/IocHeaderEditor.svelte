@@ -91,8 +91,8 @@
 
 {#if section === 'all' || section === 'style'}
   <div class="header-style-rows">
-    <div class="prop-row">
-      <span class="prop-label">副说明</span>
+    <div class="field-group">
+      <span class="field-label">副说明 / 页头备注</span>
       <Input
         label="页头备注"
         value={noteText}
@@ -101,8 +101,8 @@
         oncommit={(val): void => onApplyDraft(editIocHeader(draft, locator, { note: val }))}
       />
     </div>
-    <div class="prop-row">
-      <span class="prop-label">排版</span>
+    <div class="field-group">
+      <span class="field-label">页头排版</span>
       <div class="seg" role="group" aria-label="页头排版">
         <button
           type="button"
@@ -122,8 +122,8 @@
         >双行</button>
       </div>
     </div>
-    <div class="prop-row">
-      <span class="prop-label">密度</span>
+    <div class="field-group">
+      <span class="field-label">页头密度</span>
       <div class="seg" role="group" aria-label="页头密度">
         <button
           type="button"
@@ -143,28 +143,24 @@
         >紧凑</button>
       </div>
     </div>
-    <div class="prop-row">
-      <span class="prop-label">返回按钮</span>
-      <div class="row-end">
-        <Switch
-          label="显示返回按钮"
-          value={backEnabled}
-          disabled={busy}
-          onchange={(checked): void =>
-            onApplyDraft(editIocHeader(draft, locator, { back: checked ? 'auto' : false }))}
-        />
-      </div>
+    <div class="switch-row">
+      <span class="field-label">显示返回按钮</span>
+      <Switch
+        label="显示返回按钮"
+        value={backEnabled}
+        disabled={busy}
+        onchange={(checked): void =>
+          onApplyDraft(editIocHeader(draft, locator, { back: checked ? 'auto' : false }))}
+      />
     </div>
-    <div class="prop-row">
-      <span class="prop-label">只读筛选</span>
-      <div class="row-end">
-        <Switch
-          label="只读模式"
-          value={readOnlyEnabled}
-          disabled={busy}
-          onchange={(checked): void => onApplyDraft(editIocHeader(draft, locator, { readOnly: checked }))}
-        />
-      </div>
+    <div class="switch-row">
+      <span class="field-label">只读筛选模式</span>
+      <Switch
+        label="只读模式"
+        value={readOnlyEnabled}
+        disabled={busy}
+        onchange={(checked): void => onApplyDraft(editIocHeader(draft, locator, { readOnly: checked }))}
+      />
     </div>
   </div>
 {/if}
@@ -214,25 +210,25 @@
   .header-style-rows {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
   }
-  .prop-row {
-    display: grid;
-    grid-template-columns: 78px minmax(0, 1fr);
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .switch-row {
+    display: flex;
     align-items: center;
-    gap: 10px;
+    justify-content: space-between;
+    gap: 12px;
     min-height: 30px;
   }
-  .prop-label {
+  .field-label {
     font-size: var(--tv-font-size-sm, 12px);
+    font-weight: 500;
     color: var(--tv-color-text-secondary, #595959);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .row-end {
-    display: flex;
-    justify-content: flex-end;
+    line-height: 1.4;
   }
   .seg {
     display: grid;
@@ -241,7 +237,7 @@
     gap: 2px;
     padding: 2px;
     border-radius: 6px;
-    background: rgba(25, 25, 25, 0.05);
+    background: #f2f3f5;
   }
   .seg button {
     height: 26px;

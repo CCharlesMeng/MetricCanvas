@@ -6,7 +6,7 @@
 
 | 修改目标 | 实现位置 | 需要保持的行为 |
 | --- | --- | --- |
-| 工作副本双投影、移动、删除与基础编辑 | `document-edit.ts` | 每次改写先深克隆，出口统一过滤空内容分区并过 `validate`；`section.title` 允许合法 `TextValue`（字符串、参数/筛选引用或 `parts` 组合）。双投影比对复用 `@metriccanvas/page` 的 `canonicalizeJson`。 |
+| 工作副本双投影、移动、删除与基础编辑 | `document-edit.ts` | 每次改写先深克隆，出口统一过滤空内容分区并过 `validate`；支持页面标题（`editPageTitle`）与内容分区标题（`editSectionTitle`）编辑，`section.title` 允许合法 `TextValue`（字符串、参数/筛选引用或 `parts` 组合）。双投影比对复用 `@metriccanvas/page` 的 `canonicalizeJson`。 |
 | 20 类组件编辑规格与标题/旧页头识别 | `component-editor-registry.ts` | `COMPONENT_EDITOR_REGISTRY` 以 `Record<Component['type'], ComponentEditorSpec>` 编译期穷尽 20 类组件；统一定义 `titleAccess`（`props.title` / `props.identity.title` / `none`）、`resizable`、`dataTab` 与隐藏/去重键。 |
 | 组件推荐与单组件形态切换 | `component-selection.ts`、`component-building.ts`、`chart-value-conversion.ts` | 仅局部推导目标组件 `type`/`props`，保留组件 `id`、宽度、数据槽与兼容图表常量；不运行整页装配器。 |
 | 通用属性与 Schema 驱动表单编辑 | `property-edit.ts`、`schema-editor.ts`、`schema-editor-labels.ts`、`ComponentProperties.svelte`、`InspectorStyleTab.svelte`、`InspectorDataTab.svelte` | 在副本上通过 `findComponent` 按分区+组件双重定位；`projectInspectorScalars` 过滤 `const` 伪下拉与重复键，确保 0 裸英文 Key 泄漏。 |
@@ -36,7 +36,7 @@
 | `text` | `props.title` | 是 | 无 | `partial` | 文本标题/正文/风格/最大行宽 + 富文本片段保护（静态门禁 + 往返单测） |
 | `fieldText` | `props.title` | 是 | 数据 | `partial` | 字段文本标题/展示风格 + 字段绑定保护（静态门禁 + 往返单测） |
 | `aiSummary` | `props.title` | 是 | 无 | `partial` | 智能总结标题/模式/正文/提示词 + 关联范围保护（静态门禁 + 往返单测） |
-| `tabContainer` | `props.title` | 是 | 无 | `partial` | 标签页容器标题/风格/默认标签 + 子标签结构保护（静态门禁 + 往返单测） |
+| `tabContainer` | `props.title` | 是 | 无 | `partial` | 标签页容器标题/风格/默认标签 + 页签标题与顺序编辑 + 子组件结构保护（静态门禁 + 往返单测） |
 | `compositeCard` | `props.title` | 是 | 无 | `partial` | 复合卡片标题/图标/样式/分隔线 + 嵌套子组件保护（静态门禁 + 往返单测） |
 | `keyValuePanel` | `props.title` | 是 | 数据 | `partial` | 键值对面板标题/风格 + 条目定义保护（静态门禁 + 往返单测） |
 | `categoryBreakdown` | `props.title` | 是 | 数据 | `partial` | 分类占比卡标题/色块开关 + 字段绑定保护（静态门禁 + 往返单测） |

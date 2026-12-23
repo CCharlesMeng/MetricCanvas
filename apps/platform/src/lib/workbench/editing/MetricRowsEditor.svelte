@@ -103,8 +103,8 @@
 
     <div class="prop-rows">
       {#each activeControls as control (control.id)}
-        <div class="prop-row">
-          <span class="prop-label">{fieldLabel(control)}</span>
+        <div class="field-group">
+          <span class="field-label">{fieldLabel(control)}</span>
           <Input
             label={control.label}
             value={textOf(control.value)}
@@ -204,17 +204,17 @@
   .prop-rows {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
   }
-  .prop-row {
-    display: grid;
-    grid-template-columns: 78px minmax(0, 1fr);
-    align-items: center;
-    gap: 10px;
-    min-height: 30px;
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
   }
-  .prop-label {
+  .field-label {
     font-size: var(--tv-font-size-sm, 12px);
+    font-weight: 500;
     color: var(--tv-color-text-secondary, #595959);
+    line-height: 1.4;
   }
 </style>

@@ -135,11 +135,12 @@ describe('页面管理列表删除与回退逻辑', (): void => {
     expect(reload).not.toHaveBeenCalled();
   });
 
-  it('ManagementList.svelte 含删除弹窗且可正常编译为客户端与服务端代码', (): void => {
+  it('ManagementList.svelte 含删除弹窗、请求携带 layout=dashboard 且可正常编译为客户端与服务端代码', (): void => {
     const file = new URL('../src/lib/views/ManagementList.svelte', import.meta.url);
     const source = readFileSync(file, 'utf8');
     expect(source).toContain('confirmRemoveManagedAsset');
     expect(source).toContain('确认删除');
+    expect(source).toMatch(/layout:\s*['"]dashboard['"]/);
     for (const generate of ['client', 'server'] as const) {
       expect(
         (): CompileResult => compile(source, { filename: file.pathname, generate }),

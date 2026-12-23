@@ -152,8 +152,8 @@
 
     <div class="prop-rows">
       {#each activeControls as control (control.id)}
-        <div class="prop-row">
-          <span class="prop-label">{shortLabel(control)}</span>
+        <div class="field-group">
+          <span class="field-label">{shortLabel(control)}</span>
           {#if control.target.kind === 'chart-value' && control.target.key === 'source'}
             <div class="seg" role="group" aria-label={control.label}>
               <button
@@ -235,17 +235,15 @@
     </div>
 
     {#if emptyControl}
-      <div class="prop-row empty-switch">
-        <span class="prop-label">无数据时显示常量</span>
-        <div class="row-end">
-          <Switch
-            label={emptyControl.label}
-            value={emptyControl.value === true}
-            disabled={busy}
-            onchange={(checked): ReturnType<typeof onEdit> =>
-              onEdit({ ...emptyControl.target, value: checked })}
-          />
-        </div>
+      <div class="switch-row empty-switch">
+        <span class="field-label">无数据时显示常量</span>
+        <Switch
+          label={emptyControl.label}
+          value={emptyControl.value === true}
+          disabled={busy}
+          onchange={(checked): ReturnType<typeof onEdit> =>
+            onEdit({ ...emptyControl.target, value: checked })}
+        />
       </div>
     {/if}
   </div>
@@ -334,28 +332,30 @@
   .prop-rows {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
   }
-  .prop-row {
-    display: grid;
-    grid-template-columns: 78px minmax(0, 1fr);
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .switch-row {
+    display: flex;
     align-items: center;
-    gap: 10px;
+    justify-content: space-between;
+    gap: 12px;
     min-height: 30px;
   }
   .empty-switch {
-    grid-template-columns: minmax(0, 1fr) auto;
-    margin-top: 6px;
+    margin-top: 4px;
     padding-top: 10px;
     border-top: 1px solid var(--tv-color-border-divider, #f0f0f0);
   }
-  .prop-label {
+  .field-label {
     font-size: var(--tv-font-size-sm, 12px);
+    font-weight: 500;
     color: var(--tv-color-text-secondary, #595959);
-  }
-  .row-end {
-    display: flex;
-    justify-content: flex-end;
+    line-height: 1.4;
   }
   .seg {
     display: grid;
@@ -364,7 +364,7 @@
     gap: 2px;
     padding: 2px;
     border-radius: 6px;
-    background: rgba(25, 25, 25, 0.05);
+    background: #f2f3f5;
   }
   .seg button {
     height: 26px;
