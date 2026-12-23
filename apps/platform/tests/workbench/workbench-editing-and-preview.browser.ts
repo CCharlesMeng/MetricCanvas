@@ -739,3 +739,126 @@ test('inspector verifies iocHeader title/controls, drill-in sub-editors, non-tit
   expect(savedKpi.layout.span).toBe(6);
   expect((savedKpi.props.rows as Array<{ label: string }>)[0].label).toBe('累计签约额');
 });
+
+test('inspector outline tree drills into iocHeader controls and compositeCard children with reordering and breadcrumbs', async ({
+  page,
+}): Promise<void> => {
+  const identity = createTestIdentity('parent-child-sidebar');
+  const fixtureWithComposite: Record<string, unknown> = structuredClone(inspectorAuditFixture);
+  const sections = fixtureWithComposite.sections as Array<Record<string, unknown>>;
+  const headerProps = (sections[0].components as Array<{ props: Record<string, unknown> }>)[0].props;
+  headerProps.components = [
+    { id: 'ctrl-period', type: 'periodFilter', props: { label: '统计期间' } },
+    { id: 'ctrl-key', type: 'keyOfficeFilter', props: { label: '重点代表处' } },
+  ];
+  sections.push({
+    id: 'sec-composite',
+    title: '复合分析区',
+    components: [
+      {
+        id: 'biz-composite',
+        type: 'compositeCard',
+        layout: { span: 12 },
+        props: {
+          title: '综合卡片',
+          components: [
+            {
+              id: 'nested-note-a',
+              type: 'metricCard',
+              layout: { span: 6 },
+              data: { main: 'ds-summary' },
+              props: {
+                title: '子说明 A',
+                rows: [{ label: '指标 A', valueField: 'amount' }],
+              },
+            },
+            {
+              id: 'nested-note-b',
+              type: 'metricCard',
+              layout: { span: 6 },
+              data: { main: 'ds-summary' },
+              props: {
+                title: '子说明 B',
+                rows: [{ label: '指标 B', valueField: 'amount' }],
+              },
+            },
+          ],
+        },
+      },
+    ],
+  });
+
+  const record = buildAssetRecord(fixtureWithComposite, {
+    resourceId: 'res-parent-child-1',
+    revisionNumber: 1,
+    isDraft: true,
+  });
+  const writes: AssetWriteEvent[] = [];
+
+  await injectRuntimeConfig(page, identity);
+  await installEmptyDqe(page);
+  await installAssetRoutes(page, {
+    records: [record],
+    onWrite: (event): number => writes.push(event),
+  });
+
+  await page.goto(
+    `/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`,
+  );
+  await page.getByRole('button', { name: '展开配置栏', exact: true }).click();
+
+  // 1. Outline tree shows expanded iocHeader controls; clicking drills into IocHeaderControlEditor.
+  const periodNode = page.locator(
+    '[data-outline-child="header-sec/main-header/header-control:ctrl-period"]',
+  );
+  await expect(periodNode).toBeVisible();
+  await periodNode.click();
+  await expect(page.getByTestId('inspector-breadcrumb')).toContainText('经营总览驾驶舱');
+  await expect(page.getByTestId('ioc-header-control-editor')).toBeVisible();
+
+  // Reorder periodFilter to the right and rename its label.
+  await page.getByRole('button', { name: '右移控件', exact: true }).click();
+  const ctrlLabelInput = page.getByLabel('控件显示标签');
+  await ctrlLabelInput.fill('财报周期');
+  await ctrlLabelInput.press('Enter');
+
+  // Verify DOM filter order in canvas updated immediately (key-national-only before mtime).
+  const domFilterOrder = await page
+    .locator('article[data-component-id="main-header"] [data-ioc-filter]')
+    .evaluateAll((nodes): string[] =>
+      nodes.map((node): string => node.getAttribute('data-ioc-filter') ?? ''),
+    );
+  expect(domFilterOrder).toEqual(['key-national-only', 'mtime']);
+
+  // Breadcrumb back to root outline and drill into compositeCard nested child.
+  await page.getByTestId('inspector-breadcrumb').getByRole('button', { name: '全部组件' }).click();
+  const nestedNodeA = page.locator(
+    '[data-outline-child="sec-composite/biz-composite/composite-child:nested-note-a"]',
+  );
+  await expect(nestedNodeA).toBeVisible();
+  await nestedNodeA.click();
+  await expect(page.getByTestId('inspector-breadcrumb')).toContainText('综合卡片');
+  await expect(page.getByTestId('child-sibling-order-bar')).toBeVisible();
+
+  const childTitleInput = page.getByLabel('组件标题');
+  await expect(childTitleInput).toHaveValue('子说明 A');
+  await childTitleInput.fill('核心结论卡');
+  await childTitleInput.press('Enter');
+  await page.getByRole('button', { name: '后移子组件', exact: true }).click();
+
+  await page.getByRole('button', { name: '保存草稿', exact: true }).click();
+  await expect.poll((): number => writes.length).toBeGreaterThan(0);
+
+  const savedSections = writes.at(-1)?.definition?.sections as Array<{
+    id: string;
+    components: Array<{ id: string; props: { components?: Array<Record<string, unknown>> } }>;
+  }>;
+  const savedHeaderControls = savedSections[0].components[0].props.components ?? [];
+  expect(savedHeaderControls.map((c): unknown => c.id)).toEqual(['ctrl-key', 'ctrl-period']);
+  expect((savedHeaderControls[1].props as { label?: string }).label).toBe('财报周期');
+
+  const savedComposite = savedSections.find((s): boolean => s.id === 'sec-composite')?.components[0];
+  const savedNested = savedComposite?.props.components ?? [];
+  expect(savedNested.map((c): unknown => c.id)).toEqual(['nested-note-b', 'nested-note-a']);
+  expect((savedNested[1].props as { title?: string }).title).toBe('核心结论卡');
+});

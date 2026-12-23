@@ -67,9 +67,15 @@ function iocHeaderSemanticSignature(header?: IocHeaderDeclaration): HeaderSignat
   }
   return {
     readOnly: header.readOnly ?? null,
-    filterIds: header.filterIds ?? null,
-    components: header.components ?? null,
-    filterRows: header.filterRows?.map((row): string[] => row.filterIds) ?? null,
+    filterIds: header.filterIds ? [...header.filterIds].sort() : null,
+    components: header.components
+      ? [...header.components].sort((left, right): number => left.id.localeCompare(right.id))
+      : null,
+    filterRows: header.filterRows
+      ? header.filterRows
+          .map((row): string[] => [...row.filterIds].sort())
+          .sort((left, right): number => left.join(',').localeCompare(right.join(',')))
+      : null,
   };
 }
 
@@ -256,16 +262,16 @@ function tabContainerPropsSemanticSignature(
   return {
     defaultTab: component.props.defaultTab ?? null,
     initialTabUrlParam: component.props.initialTabUrlParam ?? null,
-    tabs: component.props.tabs.map(
-      (tab): { id: string; visibleWhen: Condition | null; childIds: string[] } => ({
+    tabs: component.props.tabs
+      .map((tab): { id: string; visibleWhen: Condition | null; childIds: string[] } => ({
         id: tab.id,
         visibleWhen: tab.visibleWhen ?? null,
         childIds: (tabChildren(tab) ?? [])
           .filter((child): child is NonNullable<typeof child> => child != null)
           .map((child): string => child.id)
           .sort(),
-      }),
-    ),
+      }))
+      .sort((left, right): number => left.id.localeCompare(right.id)),
   };
 }
 
