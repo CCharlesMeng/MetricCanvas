@@ -310,6 +310,97 @@ function lintChinaMapRegionDeptRowFilter(
   }
 }
 
+function collectDqeBodies(query: JsonObject): Array<{ body: JsonObject; label: string }> {
+  const leaves: Array<{ body: JsonObject; label: string }> = [];
+  if (isRecord(query.body)) {
+    leaves.push({ body: query.body, label: 'source/query/body' });
+  }
+  for (const modeKey of ['queryModes', 'timeModes'] as const) {
+    const mode = query[modeKey];
+    if (!isRecord(mode) || !isRecord(mode.cases)) {
+      continue;
+    }
+    for (const [caseKey, leaf] of Object.entries(mode.cases)) {
+      if (isRecord(leaf) && isRecord(leaf.body)) {
+        leaves.push({ body: leaf.body, label: `source/query/${modeKey}/cases/${caseKey}/body` });
+      }
+    }
+  }
+  return leaves;
+}
+
+function isComputeProducedField(ds: JsonObject, fieldName: string): boolean {
+  if (!Array.isArray(ds.compute)) {
+    return false;
+  }
+  return ds.compute.some((step: unknown): boolean => {
+    if (!isRecord(step)) {
+      return false;
+    }
+    if (asString(step.output) === fieldName) {
+      return true;
+    }
+    return (
+      Array.isArray(step.values) &&
+      step.values.some((v: unknown): boolean => isRecord(v) && asString(v.output) === fieldName)
+    );
+  });
+}
+
+function hasEmptyMetricDqeOutput(body: JsonObject): boolean {
+  const first = Array.isArray(body.dsl_list) ? body.dsl_list[0] : undefined;
+  if (!isRecord(first) || 'object_type' in first || 'select_fields' in first) {
+    return false;
+  }
+  const metrics = first.output_metrics;
+  return !Array.isArray(metrics) || metrics.length === 0;
+}
+
+function getQueryObjectForMap(ds: JsonObject): JsonObject | undefined {
+  const source = isRecord(ds.source) ? ds.source : undefined;
+  if (!source || asString(source.type) !== 'query') {
+    return undefined;
+  }
+  return isRecord(source.query) ? source.query : undefined;
+}
+
+function lintMapQueryOutputMetrics(
+  entry: IndexedComponent,
+  dataSources: JsonObject,
+  warnings: TableLintFinding[],
+): void {
+  if (entry.props.value !== undefined) {
+    return;
+  }
+  const sourceId = asString(entry.data.main);
+  const valueField = bindingFieldName(entry.props.valueField);
+  const ds = sourceId && isRecord(dataSources[sourceId]) ? dataSources[sourceId] : undefined;
+  if (!sourceId || !valueField || !ds || isComputeProducedField(ds, valueField)) {
+    return;
+  }
+  const query = getQueryObjectForMap(ds);
+  if (!query) {
+    return;
+  }
+  const mapLabel = asString(entry.component.id) ?? entry.path;
+  for (const { body, label } of collectDqeBodies(query)) {
+    if (!hasEmptyMetricDqeOutput(body)) {
+      continue;
+    }
+    warnings.push({
+      severity: 'warning',
+      code: 'MAP_QUERY_EMPTY_OUTPUT_METRICS',
+      path: `${entry.path}/props/valueField`,
+      relatedPaths: [`/dataSources/${sourceId}/${label}/dsl_list/0/output_metrics`],
+      message: `地图 "${mapLabel}" 依赖 valueField "${valueField}" 着色，但数据源 "${sourceId}" 的 DQE 查询 output_metrics 为空，运行时区域将无值且无法点亮。`,
+      fixOptions: [
+        `在 /dataSources/${sourceId}/${label}/dsl_list/0/output_metrics 补充目标数值指标，并在 /dataSources/${sourceId}/fields 声明对应 queryField 后绑定到 valueField`,
+        '若仅展示静态区域标注，请改用常量 props.value 分支',
+      ],
+    });
+  }
+}
+
 export function lintMapChart(
   entry: IndexedComponent,
   index: PageLintIndex,
@@ -317,6 +408,7 @@ export function lintMapChart(
 ): void {
   lintMapNameMapTargets(entry, warnings);
   lintChinaMapRegionDeptRowFilter(entry, index.dataSources, warnings);
+  lintMapQueryOutputMetrics(entry, index.dataSources, warnings);
   const hfId = asString(entry.props.hierarchyFilter);
   if (!hfId) {
     return;

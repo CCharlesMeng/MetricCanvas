@@ -2683,4 +2683,189 @@ describe('structured cross-node validation diagnostics and map nameMap lint', ()
       ),
     ).toEqual([]);
   });
+
+  it('flags mapChart bound to query with empty output_metrics while allowing metrics or constant value', (): void => {
+    const emptyMetricsDoc = {
+      layout: 'dashboard',
+      dataSources: {
+        'map-empty': {
+          fields: { p: { type: 'string', role: 'dimension', label: '省份', queryField: '省份' } },
+          source: {
+            type: 'query',
+            query: {
+              language: 'dqe',
+              body: {
+                dsl_list: [{ output_dims: ['省份'], output_metrics: [], filter: { dims: [], metrics: [] } }],
+              },
+            },
+          },
+        },
+        'map-ok': {
+          fields: {
+            p: { type: 'string', role: 'dimension', label: '省份', queryField: '省份' },
+            amt: { type: 'number', role: 'measure', label: '金额', queryField: '金额' },
+          },
+          source: {
+            type: 'query',
+            query: {
+              language: 'dqe',
+              body: {
+                dsl_list: [
+                  { output_dims: ['省份'], output_metrics: ['金额'], filter: { dims: [], metrics: [] } },
+                ],
+              },
+            },
+          },
+        },
+      },
+      sections: [
+        {
+          id: 's1',
+          components: [
+            {
+              id: 'bad-map',
+              type: 'mapChart',
+              data: { main: 'map-empty' },
+              props: { map: 'china', nameField: 'p', valueField: 'p' },
+            },
+            {
+              id: 'good-map',
+              type: 'mapChart',
+              data: { main: 'map-ok' },
+              props: { map: 'china', nameField: 'p', valueField: 'amt' },
+            },
+            {
+              id: 'const-map',
+              type: 'mapChart',
+              data: { main: 'map-empty' },
+              props: { map: 'china', nameField: 'p', value: 1 },
+            },
+          ],
+        },
+      ],
+    };
+    const warnings = lintPageTables(emptyMetricsDoc).warnings.filter(
+      (w): boolean => w.code === 'MAP_QUERY_EMPTY_OUTPUT_METRICS',
+    );
+    expect(warnings).toMatchObject([
+      {
+        code: 'MAP_QUERY_EMPTY_OUTPUT_METRICS',
+        path: '/sections/0/components/0/props/valueField',
+        relatedPaths: ['/dataSources/map-empty/source/query/body/dsl_list/0/output_metrics'],
+      },
+    ]);
+  });
+
+  it('synthesizes generic union skeletons from schema, suggests common aliases, and stops mislabeling timeRange default as array', (): void => {
+    const timeFilterDoc = {
+      schemaVersion: versionPolicy.current,
+      id: 'time-default-trap',
+      layout: 'dashboard',
+      filters: [
+        {
+          id: 'period',
+          type: 'timeRange',
+          display: 'period',
+          label: '时间',
+          default: { point: '2026-08', unit: 'month' },
+        },
+      ],
+      dataSources: {},
+      sections: [
+        {
+          id: 's1',
+          components: [{ id: 'n1', type: 'text', layout: { span: 12 }, props: { body: 'ok' } }],
+        },
+      ],
+    };
+    const timeEnriched = enrichSemanticDiagnostics(parsePage(timeFilterDoc).errors);
+    expect(timeEnriched.some((e): boolean => e.code === 'FILTER_DEFAULT_MUST_BE_ARRAY')).toBe(false);
+    expect(
+      timeEnriched.some(
+        (e): boolean =>
+          e.code === 'UNION_MISMATCH' &&
+          (e.fixOptions?.some((f): boolean => f.includes('{"mode":"year"}')) ?? false) &&
+          (e.fixOptions?.some((f): boolean => f.includes('{"from":"<string>","to":"<string>"}')) ??
+            false),
+      ),
+    ).toBe(true);
+
+    const tabDoc = {
+      schemaVersion: versionPolicy.current,
+      id: 'tab-shape-trap',
+      layout: 'dashboard',
+      dataSources: {},
+      sections: [
+        {
+          id: 's1',
+          container: 'plain',
+          components: [
+            {
+              id: 'tabs',
+              type: 'tabContainer',
+              layout: { span: 12 },
+              props: { tabs: [{ id: 't1', label: '概览', table: {} }] },
+            },
+          ],
+        },
+      ],
+    };
+    const tabErrors = parsePage(tabDoc).errors;
+    expect(
+      tabErrors.some(
+        (e): boolean =>
+          e.code === 'UNKNOWN_FIELD' &&
+          (e.fixOptions?.some((f): boolean => f.includes('"components"')) ?? false),
+      ),
+    ).toBe(true);
+    expect(
+      tabErrors.some(
+        (e): boolean =>
+          e.code === 'UNION_MISMATCH' &&
+          (e.fixOptions?.some((f): boolean => f.includes('"components":[')) ?? false),
+      ),
+    ).toBe(true);
+
+    const rowDoc = {
+      schemaVersion: versionPolicy.current,
+      id: 'row-title-trap',
+      layout: 'dashboard',
+      dataSources: {
+        ds: {
+          fields: { v: { type: 'number', role: 'measure', label: '值' } },
+          source: { type: 'inline', rows: [{ v: 1 }] },
+        },
+      },
+      sections: [
+        {
+          id: 's1',
+          components: [
+            {
+              id: 'm1',
+              type: 'metricCard',
+              layout: { span: 4 },
+              data: { main: 'ds' },
+              props: { variant: 'primaryDetail', rows: [{ title: '签约额', valueField: 'v' }] },
+            },
+          ],
+        },
+      ],
+    };
+    expect(
+      parsePage(rowDoc).errors.some(
+        (e): boolean =>
+          e.code === 'UNKNOWN_FIELD' &&
+          (e.fixOptions?.some((f): boolean => f.includes('"label"')) ?? false),
+      ),
+    ).toBe(true);
+
+    const mappingEnriched = enrichSemanticDiagnostics([
+      {
+        type: 'QUERY_MAPPING_ERROR',
+        path: '/dataSources/s1/fields/amt/queryField',
+        message: 'queryField 金额 不在 DQE 输出字段中',
+      },
+    ]);
+    expect(mappingEnriched[0]?.fixOptions?.[0]).toContain('fieldMappings');
+  });
 });

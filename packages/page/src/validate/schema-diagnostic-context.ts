@@ -27,7 +27,14 @@ const MAX_SUGGESTIONS = 3;
 
 const COMMON_FIELD_ALIASES: Readonly<Record<string, readonly string[]>> = {
   label: ['title', 'name'],
+  title: ['label'],
   name: ['id', 'title', 'label'],
+  fields: ['rows', 'valueField', 'columns'],
+  table: ['components', 'component'],
+  component: ['components'],
+  point: ['mode', 'from', 'to'],
+  start: ['from'],
+  end: ['to'],
   searchable: ['showSearch'],
   selectall: ['showSelectAll'],
   trendarrow: ['arrowRule'],
@@ -508,7 +515,96 @@ export function missingRequiredFieldDetails(
   return details;
 }
 
-/** 为 anyOf/oneOf 联合错误聚合分支形态说明与离散合法值集合。 */
+const MAX_UNION_SKELETONS = 4;
+const MAX_SKELETON_DEPTH = 2;
+
+function pickSimpleUnionBranch(branches: readonly unknown[]): SchemaNode | undefined {
+  const flat = flattenUnionBranches(branches, 0);
+  const primitive = flat.find((b): boolean => 'const' in b || Array.isArray(b.enum) || b.type === 'string' || b.type === 'number' || b.type === 'integer' || b.type === 'boolean');
+  return primitive ?? flat[0];
+}
+
+function synthesizeObjectPlaceholder(schema: SchemaNode, depth: number): Record<string, unknown> {
+  const props = asRecord(schema.properties) ?? {};
+  const required = Array.isArray(schema.required)
+    ? schema.required.filter((item: unknown): item is string => typeof item === 'string')
+    : [];
+  const keys = required.length > 0 ? required : Object.keys(props).slice(0, 2);
+  const result: Record<string, unknown> = {};
+  for (const key of keys) {
+    result[key] = synthesizeSchemaPlaceholder(props[key], depth + 1);
+  }
+  return result;
+}
+
+function synthesizePrimitivePlaceholder(schema: SchemaNode): { hit: true; value: unknown } | undefined {
+  if ('const' in schema && isPrimitiveValue(schema.const)) {
+    return { hit: true, value: schema.const };
+  }
+  if (Array.isArray(schema.enum) && schema.enum.length > 0) {
+    return { hit: true, value: schema.enum[0] };
+  }
+  if (schema.type === 'string') {
+    return { hit: true, value: '<string>' };
+  }
+  if (schema.type === 'integer' || schema.type === 'number') {
+    return { hit: true, value: typeof schema.minimum === 'number' ? schema.minimum : 0 };
+  }
+  if (schema.type === 'boolean') {
+    return { hit: true, value: false };
+  }
+  return undefined;
+}
+
+function synthesizeSchemaPlaceholder(node: unknown, depth: number): unknown {
+  const schema = unwrapSchema(node);
+  if (!schema) {
+    return '<value>';
+  }
+  const primitive = synthesizePrimitivePlaceholder(schema);
+  if (primitive) {
+    return primitive.value;
+  }
+  const union = schema.anyOf ?? schema.oneOf;
+  if (Array.isArray(union)) {
+    const picked = pickSimpleUnionBranch(union);
+    return picked ? synthesizeSchemaPlaceholder(picked, depth) : '<value>';
+  }
+  if (schema.type === 'array') {
+    return depth < MAX_SKELETON_DEPTH && schema.items
+      ? [synthesizeSchemaPlaceholder(schema.items, depth + 1)]
+      : [];
+  }
+  if (schema.type === 'object' || asRecord(schema.properties)) {
+    return depth < MAX_SKELETON_DEPTH ? synthesizeObjectPlaceholder(schema, depth) : {};
+  }
+  return '<value>';
+}
+
+/** 从 JSON Schema 联合分支自动合成去重后的最小合法对象骨架（零硬编码，随 Schema 真源同步）。 */
+export function synthesizeUnionObjectSkeletons(branches: readonly unknown[]): string[] {
+  const flat = flattenUnionBranches(branches, 0);
+  const skeletons: string[] = [];
+  for (const branch of flat) {
+    if (branch.type !== 'object' && !asRecord(branch.properties)) {
+      continue;
+    }
+    const required = Array.isArray(branch.required) ? branch.required : [];
+    if (required.length === 0) {
+      continue;
+    }
+    const snippet = JSON.stringify(synthesizeObjectPlaceholder(branch, 0));
+    if (snippet.length <= 160 && !skeletons.includes(snippet)) {
+      skeletons.push(snippet);
+    }
+    if (skeletons.length >= MAX_UNION_SKELETONS) {
+      break;
+    }
+  }
+  return skeletons;
+}
+
+/** 为 anyOf/oneOf 联合错误聚合分支形态说明、离散合法值集合与 Schema 派生最小对象骨架。 */
 export function unionMismatchDetails(error: ErrorObject): SchemaDiagnosticDetails {
   if (!Array.isArray(error.schema)) {
     return {
@@ -519,11 +615,17 @@ export function unionMismatchDetails(error: ErrorObject): SchemaDiagnosticDetail
   }
   const expectation = describeUnionBranches(error.schema, 0);
   const allowed = expectation.allowedValues;
+  const skeletons = synthesizeUnionObjectSkeletons(error.schema);
+  const fixOptions =
+    skeletons.length > 0
+      ? skeletons.map((snippet): string => `最小合法分支示例：${snippet}`)
+      : undefined;
   if (!allowed) {
     return {
       code: 'UNION_MISMATCH',
       expected: expectation.expected,
       hint: `当前取值不匹配任意合法分支，期望 ${expectation.expected}`,
+      ...(fixOptions ? { fixOptions } : {}),
     };
   }
   const suffix = allowed.length <= 12 ? `（允许离散值：${allowed.join(', ')}）` : '';
@@ -532,5 +634,6 @@ export function unionMismatchDetails(error: ErrorObject): SchemaDiagnosticDetail
     expected: expectation.expected,
     allowedValues: allowed,
     hint: `取值不合法，期望 ${expectation.expected}${suffix}`,
+    ...(fixOptions ? { fixOptions } : {}),
   };
 }
