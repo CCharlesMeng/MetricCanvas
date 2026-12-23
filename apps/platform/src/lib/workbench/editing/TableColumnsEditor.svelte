@@ -50,7 +50,7 @@
   onMount((): (() => void) => {
     const controller = new AbortController();
     void services.pageAssets
-      .list({ page: 1, pageSize: 50 }, controller.signal)
+      .list({ page: 1, pageSize: 50, layout: 'dashboard' }, controller.signal)
       .then((res): void => {
         if (controller.signal.aborted) {
           return;

@@ -92,6 +92,7 @@ it('uses YAML publication state and sends explicit state and draft comments', as
     }),
   ).resolves.toMatchObject({ isDraft: false });
   expect(JSON.parse(String(fetchImpl.mock.calls[1][1]?.body))).toEqual({
+    layout: 'dashboard',
     page_metadata_definition: document,
     base_revision_id: 'rev-0',
     is_draft: false,
@@ -103,6 +104,7 @@ it('uses YAML publication state and sends explicit state and draft comments', as
     comment: '调整标题',
   });
   expect(JSON.parse(String(fetchImpl.mock.calls[2][1]?.body))).toEqual({
+    layout: 'dashboard',
     page_metadata_definition: document,
     base_revision_id: 'rev-1',
     is_draft: true,
@@ -148,8 +150,8 @@ describe('静态平台页面资产客户端', (): void => {
     });
 
     expect(calls.map((call): string => call.url)).toEqual([
-      `${config.pageMetadataBaseUrl}user-page-metadata?pageNo=1&pageSize=1000&needDefinition=false`,
-      `${config.pageMetadataBaseUrl}user-page-metadata?pageNo=1&pageSize=1000&needDefinition=false`,
+      `${config.pageMetadataBaseUrl}user-page-metadata?pageNo=1&pageSize=1000&needDefinition=false&layout=dashboard`,
+      `${config.pageMetadataBaseUrl}user-page-metadata?pageNo=1&pageSize=1000&needDefinition=false&layout=dashboard`,
       `${config.pageMetadataBaseUrl}user-page-metadata/metadata-1`,
     ]);
     for (const { init } of calls) {
@@ -187,16 +189,18 @@ describe('静态平台页面资产客户端', (): void => {
       ['POST', `${config.pageMetadataBaseUrl}user-page-metadata`],
       [
         'GET',
-        `${config.pageMetadataBaseUrl}user-page-metadata?pageNo=1&pageSize=1000&needDefinition=false`,
+        `${config.pageMetadataBaseUrl}user-page-metadata?pageNo=1&pageSize=1000&needDefinition=false&layout=dashboard`,
       ],
       ['PUT', `${config.pageMetadataBaseUrl}user-page-metadata/metadata-1`],
     ]);
     expect(JSON.parse(String(calls[0]?.init?.body))).toEqual({
       page_id: 'report',
+      layout: 'dashboard',
       page_metadata_definition: document,
       is_draft: true,
     });
     expect(JSON.parse(String(calls[2]?.init?.body))).toEqual({
+      layout: 'dashboard',
       page_metadata_definition: document,
       base_revision_id: 'rev-1',
       is_draft: true,
@@ -220,7 +224,7 @@ describe('静态平台页面资产客户端', (): void => {
     });
     await client.listPages();
     expect(calls[1]?.url).toBe(
-      '/new-assets/user-page-metadata?pageNo=1&pageSize=1000&needDefinition=false',
+      '/new-assets/user-page-metadata?pageNo=1&pageSize=1000&needDefinition=false&layout=dashboard',
     );
     expect(calls[1]?.headers.get('cftk')).toBe('cftk-live-2');
     expect(calls[1]?.headers.has('X-Auth-Token')).toBe(false);
@@ -621,6 +625,56 @@ describe('页面资产读取与写入回执', (): void => {
       `${config.pageMetadataBaseUrl}query-page-metadata-for-edit?page_metadata_id=metadata-1`,
       'https://pages.example/v1/query-page-metadata-for-edit?page_metadata_id=metadata-1',
     ]);
+  });
+
+  it('支持仅按 resourceId 读取并自动回填 layout 与 pageId，写入时 layout 与 definition 平级且不在 definition 内部', async (): Promise<void> => {
+    const dashboardDoc = { ...page, layout: 'dashboard' as const };
+    const { layout: _stripped, ...definitionWithoutLayout } = dashboardDoc;
+    const bodies: Record<string, unknown>[] = [];
+    const fetchImpl = vi.fn<typeof fetch>(async (input, init): Promise<Response> => {
+      if (init?.method === 'PUT') {
+        const parsed = JSON.parse(String(init.body)) as Record<string, unknown>;
+        bodies.push(parsed);
+        return Response.json({
+          ...record,
+          layout: parsed.layout,
+          page_metadata_definition: JSON.stringify(parsed.page_metadata_definition),
+        });
+      }
+      if (String(input).includes('query-page-metadata-for-edit')) {
+        return Response.json({
+          ...record,
+          page_metadata_definition: JSON.stringify(definitionWithoutLayout),
+        });
+      }
+      return Response.json({ retCode: 'CBC.0000', page_metadata_list: [record], total: 1 });
+    });
+    const service = createPageAssetsClient({
+      fetchImpl,
+      readConfig: (): typeof config => config,
+    });
+
+    // list defaults to layout=dashboard even when layout option is omitted.
+    await service.list({ page: 1, pageSize: 20 });
+    expect(String(fetchImpl.mock.calls[0]?.[0])).toContain('layout=dashboard');
+
+    // read by resourceId alone succeeds and restores dashboard layout when omitted in definition.
+    const loaded = await service.read({ resourceId: asset.resourceId });
+    expect(loaded.pageId).toBe(page.id);
+    expect(loaded.document.layout).toBe('dashboard');
+
+    // save sends top-level layout=dashboard and removes layout from page_metadata_definition.
+    const saved = await service.save({
+      target: current,
+      document: dashboardDoc,
+      intent: 'saveDraft',
+    });
+    expect(saved).toMatchObject({
+      status: 'confirmed',
+      value: { document: { layout: 'dashboard' } },
+    });
+    expect(bodies[0]?.layout).toBe('dashboard');
+    expect('layout' in (bodies[0]?.page_metadata_definition as Record<string, unknown>)).toBe(false);
   });
 
   describe('工作台资产端口', (): void => {

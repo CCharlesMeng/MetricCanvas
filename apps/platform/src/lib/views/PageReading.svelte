@@ -32,7 +32,8 @@
     const result = parseRuntimePage(revision.document);
     return result.ok ? result.page : null;
   });
-  const title = $derived(parsed ? pageListEntry(parsed).title : pageId);
+  const resolvedPageId = $derived(revision?.pageId ?? pageId);
+  const title = $derived(parsed ? pageListEntry(parsed).title : resolvedPageId);
   const isDashboard = $derived(parsed?.layout === 'dashboard');
   onMount((): (() => void) => {
     const stop = services.navigation.subscribe((url): void => {
@@ -50,10 +51,13 @@
     loading = true;
     error = '';
     try {
-      const value = await pageAssets.read(
-        resourceId ? { pageId, resourceId } : await pageAssets.resolve(pageId, controller.signal),
-        controller.signal,
-      );
+      let target: { resourceId: string; pageId?: string };
+      if (resourceId) {
+        target = pageId ? { pageId, resourceId } : { resourceId };
+      } else {
+        target = await pageAssets.resolve(pageId, controller.signal);
+      }
+      const value = await pageAssets.read(target, controller.signal);
       if (!controller.signal.aborted) {
         revision = value;
       }
@@ -89,7 +93,7 @@
 >
   {#if revision && editable}
     <a class="edit-link" aria-label="进入编辑"
-      href={createHref(services.navigation.base, { pageId, resourceId: revision.resourceId })}>编辑</a>
+      href={createHref(services.navigation.base, { resourceId: revision.resourceId })}>编辑</a>
   {/if}
 </ReadingHeader>
 <div class="reading-content" class:dashboard-layout={isDashboard}>
@@ -100,7 +104,7 @@
     <RevisionPreview
       initialSearch={inputSearch}
       navigation={runtimeNavigation}
-      {pageId}
+      pageId={resolvedPageId}
       revisionId={currentRevision.revisionId}
       readRevision={async (): Promise<PageRevision> => currentRevision}
     />

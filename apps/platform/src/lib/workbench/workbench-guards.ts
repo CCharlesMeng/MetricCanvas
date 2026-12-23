@@ -36,11 +36,13 @@ export function canNavigateDuringCloudAgent(ctx: WorkbenchGuardContext, destinat
     return true;
   }
   const route = resolvePlatformRoute(destination, services.navigation.base).route;
-  return (
-    route.kind === 'create' &&
-    route.sessionId === taskUrl?.searchParams.get('sessionId') &&
-    route.pageId === String(state.draft?.pageDocument.id ?? '')
-  );
+  if (route.kind !== 'create' || route.sessionId !== taskUrl?.searchParams.get('sessionId')) {
+    return false;
+  }
+  if (route.resourceId && state.ref?.resourceId) {
+    return route.resourceId === state.ref.resourceId;
+  }
+  return route.pageId === String(state.draft?.pageDocument.id ?? '');
 }
 
 function readWorkSessionStatus(

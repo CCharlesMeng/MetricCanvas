@@ -19,6 +19,7 @@ const seeds = [
 interface RecordValue {
   page_metadata_id: string;
   page_id: string;
+  layout?: 'report' | 'dashboard';
   page_url?: string | null;
   revision_id: string;
   revision_number: number;
@@ -58,6 +59,7 @@ try {
     records.push({
       page_metadata_id: `local-${name}`,
       page_id: String(document.id),
+      layout: document.layout === 'dashboard' ? 'dashboard' : 'report',
       revision_id: randomUUID(),
       revision_number: 1,
       is_draft: index !== 2 && index !== 3,
@@ -145,7 +147,7 @@ function listPages(url: URL, reply: AssetReply): void {
     const draftOk = filter === null || record.is_draft === (filter === 'true');
     const layoutOk =
       layout === null ||
-      (record.page_metadata_definition.layout ?? 'report') === layout;
+      (record.layout ?? record.page_metadata_definition.layout ?? 'report') === layout;
     return draftOk && layoutOk;
   });
   const page = Math.max(1, Number(url.searchParams.get('pageNo')) || 1);
@@ -171,6 +173,7 @@ function isValidPageUrl(value: unknown): value is string | null | undefined {
 
 function buildSavedRecord(
   document: PageDocument,
+  layout: 'report' | 'dashboard',
   isDraft: boolean,
   pageUrl?: string | null,
   existing?: RecordValue,
@@ -179,6 +182,7 @@ function buildSavedRecord(
   return {
     page_metadata_id: existing ? existing.page_metadata_id : `local-${randomUUID()}`,
     page_id: String(document.id),
+    layout,
     ...(pageUrl === undefined ? {} : { page_url: pageUrl }),
     revision_id: randomUUID(),
     revision_number: existing ? existing.revision_number + 1 : 1,
@@ -190,13 +194,27 @@ function buildSavedRecord(
   };
 }
 
+function resolveSavedLayout(
+  inputLayout: unknown,
+  rawDocument?: PageDocument,
+): 'report' | 'dashboard' {
+  if (inputLayout === 'dashboard' || inputLayout === 'report') {
+    return inputLayout;
+  }
+  return rawDocument?.layout === 'dashboard' ? 'dashboard' : 'report';
+}
+
 async function savePage(
   request: IncomingMessage,
   reply: AssetReply,
   existing?: { record: RecordValue; index: number },
 ): Promise<void> {
   const input = await body(request);
-  const document = input.page_metadata_definition as PageDocument;
+  const rawDocument = input.page_metadata_definition as PageDocument | undefined;
+  const resolvedLayout = resolveSavedLayout(input.layout, rawDocument);
+  const document = rawDocument
+    ? ({ ...rawDocument, layout: rawDocument.layout ?? resolvedLayout } as PageDocument)
+    : undefined;
   if (!document || validate(document).length || typeof input.is_draft !== 'boolean') {
     return reply.fail(400, 'INVALID_INPUT', '页面文档或状态无效。');
   }
@@ -213,7 +231,7 @@ async function savePage(
     return reply.fail(400, 'INVALID_INPUT', '页面 URL 无效或超过 512 个字符。');
   }
   const pageUrl = input.page_url !== undefined ? input.page_url : existing?.record.page_url;
-  const saved = buildSavedRecord(document, input.is_draft, pageUrl, existing?.record);
+  const saved = buildSavedRecord(document, resolvedLayout, input.is_draft, pageUrl, existing?.record);
   const next = structuredClone(store);
   if (!existing) {
     next.records.push(saved);

@@ -139,7 +139,10 @@ it('publishes an extracted 6.5 template through the actual coordinator and singl
   );
   expect(writes).toHaveLength(1);
   expect(writes[0].is_draft).toBe(false);
-  expect(writes[0].page_metadata_definition).toEqual(selected.document);
+  expect(writes[0].layout).toBe('dashboard');
+  const { layout: _selectedLayout, ...expectedWireDefinition } = selected.document;
+  expect(writes[0].page_metadata_definition).toEqual(expectedWireDefinition);
+  expect('layout' in (writes[0].page_metadata_definition as Record<string, unknown>)).toBe(false);
   await coordinator.retrySync();
   expect(writes).toHaveLength(1);
   coordinator.dispose();
@@ -182,6 +185,7 @@ describe('Java YAML assets boundary', (): void => {
     ).toEqual([null, null]);
     expect(result.items).toHaveLength(3);
     expect(String(fetchImpl.mock.calls[0][0])).toContain('needDefinition=false');
+    expect(String(fetchImpl.mock.calls[0][0])).toContain('layout=dashboard');
   });
 
   it('lists distinct resources, encodes direct reads, and needs no DQE configuration', async (): Promise<void> => {

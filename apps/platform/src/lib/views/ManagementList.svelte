@@ -48,7 +48,7 @@
   const controller = new AbortController();
 
   const edit = (page: AssetSummary): string =>
-    createHref(services.navigation.base, { pageId: page.pageId, resourceId: page.resourceId });
+    createHref(services.navigation.base, { resourceId: page.resourceId });
   const read = (page: AssetSummary): string =>
     readingHref(services.navigation.base, page.pageId, page.resourceId);
 

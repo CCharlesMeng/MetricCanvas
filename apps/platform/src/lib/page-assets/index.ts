@@ -69,10 +69,10 @@ export function createPageAssetServices(
     capabilities: { ...confirmedPageAssetCapabilities, currentRead: true },
     assets: pageAssets,
     async getLatest(pageId, signal, resourceId): Promise<PageRevision> {
-      return pageAssets.read(
-        resourceId ? { pageId, resourceId } : await pageAssets.resolve(pageId, signal),
-        signal,
-      );
+      if (resourceId) {
+        return pageAssets.read(pageId ? { pageId, resourceId } : { resourceId }, signal);
+      }
+      return pageAssets.read(await pageAssets.resolve(pageId, signal), signal);
     },
     async getRevision(pageId, revisionId, signal, resourceId): Promise<PageRevision> {
       const value = await this.getLatest(pageId, signal, resourceId);
