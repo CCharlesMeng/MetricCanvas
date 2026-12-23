@@ -670,8 +670,9 @@ test('inspector verifies iocHeader title/controls, drill-in sub-editors, non-tit
   );
   await page.getByRole('button', { name: '展开配置栏', exact: true }).click();
 
-  // 1. iocHeader: 标题正确回显（非空）、无非法列宽控件、控件分页可切换内建控件
+  // 1. iocHeader: 标题正确回显（非空）、带明确标签与可见输入框、无非法列宽控件、控件分页可切换内建控件
   await page.locator('[data-order-component="main-header"]').click();
+  await expect(page.locator('.inspector').getByText('页头标题', { exact: true })).toBeVisible();
   const titleInput = page.getByLabel('组件标题');
   await expect(titleInput).toHaveValue('经营总览驾驶舱');
   await expect(page.getByRole('group', { name: '常用组件宽度', exact: true })).toHaveCount(0);
@@ -682,8 +683,20 @@ test('inspector verifies iocHeader title/controls, drill-in sub-editors, non-tit
   await page.getByRole('tab', { name: '控件', exact: true }).click();
   await page.getByRole('switch', { name: '重点代表处', exact: true }).click();
 
-  // 2. metricCard: 画布浮条一键改宽 + 数据分页钻取指标行
+  // 2. 页面属性侧边栏可直接配置页面标题与分区标题
+  await page.getByRole('button', { name: '页面属性', exact: true }).click();
+  const sidebarPageTitle = page.getByLabel('页面主标题', { exact: true });
+  await expect(sidebarPageTitle).toHaveValue('检查器全链路体检');
+  await sidebarPageTitle.fill('驾驶舱侧栏改标题');
+  await sidebarPageTitle.press('Enter');
+  await expect(page.getByLabel('页面标题', { exact: true })).toHaveValue('驾驶舱侧栏改标题');
+  const sectionTitleInput = page.getByLabel('分区 1 标题', { exact: true });
+  await sectionTitleInput.fill('核心指标分区');
+  await sectionTitleInput.blur();
+
+  // 3. metricCard: 画布浮条一键改宽 + 数据分页钻取指标行
   await page.locator('article[data-component-id="kpi-card"]').click();
+  await expect(page.locator('.inspector').getByText('组件标题', { exact: true })).toBeVisible();
   await expect(titleInput).toHaveValue('核心指标卡');
   const actionsBar = page.getByRole('group', { name: '组件操作 kpi-card', exact: true });
   await expect(actionsBar).toBeVisible();
@@ -694,7 +707,7 @@ test('inspector verifies iocHeader title/controls, drill-in sub-editors, non-tit
   await rowLabelInput.fill('累计签约额');
   await rowLabelInput.press('Enter');
 
-  // 3. button: 无 title 属性，不渲染「组件标题」输入，且无横向溢出
+  // 4. button: 无 title 属性，不渲染「组件标题」输入，且无横向溢出
   await page.locator('article[data-component-id="action-btn"]').click();
   await expect(page.getByLabel('组件标题')).toHaveCount(0);
   await expect(page.getByLabel('按钮文字')).toHaveValue('查看归档');
@@ -706,17 +719,23 @@ test('inspector verifies iocHeader title/controls, drill-in sub-editors, non-tit
 
   await page.getByRole('button', { name: '保存草稿', exact: true }).click();
   await expect.poll((): number => writes.length).toBeGreaterThan(0);
-  const savedSections = writes.at(-1)?.definition?.sections as Array<{
-    components: Array<{ id: string; layout: { span: number }; props: Record<string, unknown> }>;
-  }>;
-  const savedHeader = savedSections[0].components[0];
+  const savedDef = writes.at(-1)?.definition as {
+    meta?: { title?: string };
+    sections: Array<{
+      title?: string;
+      components: Array<{ id: string; layout: { span: number }; props: Record<string, unknown> }>;
+    }>;
+  };
+  expect(savedDef.meta?.title).toBe('驾驶舱侧栏改标题');
+  expect(savedDef.sections[1]?.title).toBe('核心指标分区');
+  const savedHeader = savedDef.sections[0].components[0];
   expect((savedHeader.props.identity as { title: string }).title).toBe('合同经营驾驶舱');
   expect(
     (savedHeader.props.components as Array<{ type: string }>).some(
       (c): boolean => c.type === 'keyOfficeFilter',
     ),
   ).toBe(true);
-  const savedKpi = savedSections[1].components[0];
+  const savedKpi = savedDef.sections[1].components[0];
   expect(savedKpi.layout.span).toBe(6);
   expect((savedKpi.props.rows as Array<{ label: string }>)[0].label).toBe('累计签约额');
 });

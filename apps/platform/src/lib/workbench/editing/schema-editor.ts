@@ -492,6 +492,53 @@ export function editIocHeader(
   return projectCanvasDraft(next);
 }
 
+/** Updates a single tab's visible label inside a tabContainer without disturbing child components. */
+export function editTabLabel(
+  draft: CanvasAuthoringDraft,
+  locator: ComponentLocator,
+  tabIndex: number,
+  label: string,
+): DocumentEditResult {
+  const trimmed = label.trim();
+  if (!trimmed) {
+    return { ok: false, message: '页签标题不能为空，未修改页面。' };
+  }
+  const next = JSON.parse(JSON.stringify(draft.canvasDocument)) as Record<string, unknown>;
+  const component = findComponent(next, locator);
+  const props = asObject(component?.props);
+  if (!component || component.type !== 'tabContainer' || !Array.isArray(props?.tabs)) {
+    return { ok: false, message: '目标不是有效标签页容器，未修改页签标题。' };
+  }
+  const tab = asObject(props.tabs[tabIndex]);
+  if (!tab) {
+    return { ok: false, message: '未找到指定页签，未修改页面。' };
+  }
+  tab.label = trimmed;
+  return projectCanvasDraft(next);
+}
+
+/** Reorders tabs inside a tabContainer without touching child components or dataSources. */
+export function moveTabItem(
+  draft: CanvasAuthoringDraft,
+  locator: ComponentLocator,
+  fromIndex: number,
+  toIndex: number,
+): DocumentEditResult {
+  const next = JSON.parse(JSON.stringify(draft.canvasDocument)) as Record<string, unknown>;
+  const component = findComponent(next, locator);
+  const props = asObject(component?.props);
+  if (!component || component.type !== 'tabContainer' || !Array.isArray(props?.tabs)) {
+    return { ok: false, message: '目标不是有效标签页容器，未调整页签顺序。' };
+  }
+  const tabs = props.tabs;
+  if (!isValidTableMove(fromIndex, toIndex, tabs.length)) {
+    return { ok: true, draft };
+  }
+  const [moved] = tabs.splice(fromIndex, 1);
+  tabs.splice(toIndex, 0, moved);
+  return projectCanvasDraft(next);
+}
+
 /** Projects user-facing Tier 1 scalar fields with const/hidden/duplicate keys cleanly stripped. */
 export function projectInspectorScalars(
   type: string,

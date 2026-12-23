@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Select } from '@metriccanvas/ui';
+  import { Input, Select } from '@metriccanvas/ui';
   import type { AuthoringIntent } from '@metriccanvas/metric-canvas/types';
   import { componentDataSlots, type ComponentDataSlotInfo } from '../data-studio/data-source-studio';
   import type { PageComponentView, WorkbenchPageViewModel } from '../transient-page';
@@ -16,6 +16,7 @@
   import type { ComponentCandidate } from './component-selection';
   import type { ConditionFilter } from './condition-editor';
   import {
+    editSectionTitle,
     readCanvasComponentProps,
     type CanvasAuthoringDraft,
     type ComponentLocator,
@@ -31,10 +32,10 @@
   } from './schema-editor';
 
   /**
-   * 检查器（A+B+C 极简双栏分页设计）：
-   * - 顶部紧凑范围切换（组件配置 / 页面属性），选中组件后就地编辑标题；
-   * - 极简双分页「样式 · 数据（页头为控件）」，零手风琴嵌套，复杂子项单层钻取；
-   * - 20 类组件能力与隐藏字段由 `COMPONENT_EDITOR_REGISTRY` 编译期穷尽驱动。
+   * 检查器（双栏分页设计）：
+   * - 顶部显示面板标题与范围切换（组件配置 / 页面属性），选中组件后明确提供带标签的「组件标题」编辑框；
+   * - 页面属性支持直接编辑页面标题与各内容分区标题；
+   * - 组件配置采用双分页「样式 · 数据（页头为控件）」，按清晰小节分组，复杂子项单层钻取。
    */
   const {
     pageModel,
@@ -42,6 +43,9 @@
     selectedView,
     selectedSpan = null,
     selectedColumnCount = 12,
+    pageTitle = '',
+    pageDisplayTitle = '',
+    pageTitleIsBound = false,
     candidates,
     fieldRows,
     busy = false,
@@ -49,6 +53,7 @@
     onSelectComponent,
     onMoveComponent,
     onEdit,
+    onEditPageTitle,
     properties = [],
     onPropertyEdit,
     dateDraft,
@@ -67,6 +72,9 @@
     selectedView: PageComponentView | null;
     selectedSpan?: number | null;
     selectedColumnCount?: number;
+    pageTitle?: string;
+    pageDisplayTitle?: string;
+    pageTitleIsBound?: boolean;
     candidates: ComponentCandidate[];
     fieldRows: Array<{ fieldId: string; label: string; role: string; type: string }>;
     busy?: boolean;
@@ -74,6 +82,7 @@
     onSelectComponent: (componentId: string) => void;
     onMoveComponent?: (intent: Extract<AuthoringIntent, { type: 'move_component' }>) => void;
     onEdit: (edit: { title?: string; span?: number }) => void;
+    onEditPageTitle?: (title: string) => void;
     properties?: PropertyControl[];
     onPropertyEdit?: (edit: PropertyEdit) => string | void;
   } = $props();
@@ -81,6 +90,7 @@
   let scope = $state<'component' | 'page'>('component');
   let activeTab = $state<'style' | 'data'>('style');
   let titleDraft = $state('');
+  let pageTitleDraft = $state('');
   let previousSelection: string | undefined;
 
   $effect((): void => {
@@ -94,6 +104,10 @@
 
   $effect((): void => {
     titleDraft = selectedView?.title ?? '';
+  });
+
+  $effect((): void => {
+    pageTitleDraft = pageTitle;
   });
 
   const filters = $derived((dateDraft?.pageDocument.filters ?? []) as ConditionFilter[]);
@@ -134,6 +148,45 @@
     return dataSlots.length > 0 || selectedView.dataSourceId ? '数据' : null;
   });
   const legacyHeaderDetected = $derived(hasLegacyRootHeader(dateDraft?.canvasDocument ?? null));
+  const editableSections = $derived.by(
+    (): Array<{
+      id: string;
+      index: number;
+      title: string;
+      dynamic: boolean;
+      componentCount: number;
+    }> => {
+      if (!dateDraft) {
+        return [];
+      }
+      const headerOnlyIds = new Set<string>();
+      const rawSections = Array.isArray(dateDraft.canvasDocument.sections)
+        ? (dateDraft.canvasDocument.sections as Array<Record<string, unknown>>)
+        : [];
+      for (const sec of rawSections) {
+        const comps = Array.isArray(sec.components)
+          ? (sec.components as Array<Record<string, unknown>>)
+          : [];
+        if (
+          comps.length === 1 &&
+          comps[0]?.type === 'iocHeader' &&
+          sec.title === undefined &&
+          typeof sec.id === 'string'
+        ) {
+          headerOnlyIds.add(sec.id);
+        }
+      }
+      return dateDraft.authoringSections
+        .filter((sec): boolean => !headerOnlyIds.has(sec.id))
+        .map((sec, idx) => ({
+          id: sec.id,
+          index: idx + 1,
+          title: typeof sec.title === 'string' ? sec.title : '',
+          dynamic: sec.title !== undefined && typeof sec.title !== 'string',
+          componentCount: sec.componentIds.length,
+        }));
+    },
+  );
 
   $effect((): void => {
     if (activeTab === 'data' && dataTabLabel === null) {
@@ -249,15 +302,20 @@
     }
   }
 
-  function handleTitleKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      commitInlineTitle();
-      (event.currentTarget as HTMLInputElement).blur();
-    } else if (event.key === 'Escape') {
-      titleDraft = selectedView?.title ?? '';
-      (event.currentTarget as HTMLInputElement).blur();
+  function commitPageTitle(): void {
+    if (busy || !onEditPageTitle) {
+      return;
     }
+    if (pageTitleDraft !== pageTitle) {
+      onEditPageTitle(pageTitleDraft);
+    }
+  }
+
+  function commitSectionTitle(sectionId: string, nextTitle: string): void {
+    if (busy || !dateDraft || !onApplyDraft) {
+      return;
+    }
+    onApplyDraft(editSectionTitle(dateDraft, sectionId, nextTitle));
   }
 
   function commitSchemaScalar(key: string, value: unknown): void {
@@ -277,38 +335,40 @@
 
 <aside class="inspector">
   <header class="inspector-top">
-    <div class="scope-bar">
-      <div class="scope-seg" role="group" aria-label="配置范围">
-        <button
-          type="button"
-          class:active={scope === 'component'}
-          aria-pressed={scope === 'component'}
-          onclick={(): void => {
-            scope = 'component';
-          }}
-        >组件配置</button>
-        <button
-          type="button"
-          class:active={scope === 'page'}
-          aria-pressed={scope === 'page'}
-          onclick={(): void => {
-            scope = 'page';
-          }}
-        >页面属性</button>
-      </div>
+    <div class="inspector-heading">
+      <b>页面配置</b>
       {#if scope === 'component' && selected && pageModel}
         <button type="button" class="outline-back" disabled={busy} onclick={onClearSelection}>
-          全部组件
+          ‹ 全部组件
         </button>
       {:else if pageModel}
-        <span class="count-pill">{pageModel.components.length}</span>
+        <span class="count-pill">{pageModel.components.length} 个组件</span>
       {/if}
+    </div>
+
+    <div class="scope-seg" role="group" aria-label="配置范围">
+      <button
+        type="button"
+        class:active={scope === 'component'}
+        aria-pressed={scope === 'component'}
+        onclick={(): void => {
+          scope = 'component';
+        }}
+      >组件配置</button>
+      <button
+        type="button"
+        class:active={scope === 'page'}
+        aria-pressed={scope === 'page'}
+        onclick={(): void => {
+          scope = 'page';
+        }}
+      >页面属性</button>
     </div>
 
     {#if scope === 'component' && selected && selectedView && pageModel}
       <div class="component-head">
         <div class="type-switch-row">
-          <span class="type-tag">{selectedView.componentLabel}</span>
+          <span class="type-badge">{selectedView.componentLabel}</span>
           <div class="compact-switch">
             <Select
               label="切换组件"
@@ -324,21 +384,38 @@
         </div>
 
         {#if showTitleInput}
-          <div class="inline-title-wrap">
-            <input
-              type="text"
-              class="inline-title"
-              aria-label="组件标题"
+          <form
+            class="title-field"
+            onsubmit={(event): void => {
+              event.preventDefault();
+              commitInlineTitle();
+            }}
+          >
+            <div class="field-head">
+              <span class="field-label">
+                {selectedView.componentType === 'iocHeader' ? '页头标题' : '组件标题'}
+              </span>
+              {#if dynamicTitle}
+                <span class="dynamic-pill">动态引用</span>
+              {/if}
+            </div>
+            <Input
+              label="组件标题"
+              value={titleDraft}
               placeholder={dynamicTitle ? '已绑定动态标题（输入将转为固定标题）' : '留空使用默认标题'}
               disabled={busy}
-              bind:value={titleDraft}
-              onblur={commitInlineTitle}
-              onkeydown={handleTitleKeydown}
+              oninput={(val): void => {
+                titleDraft = val;
+              }}
+              oncommit={(val): void => {
+                titleDraft = val;
+                commitInlineTitle();
+              }}
             />
             {#if dynamicTitle}
-              <span class="dynamic-note">当前标题包含动态引用</span>
+              <span class="dynamic-note">当前标题包含动态引用，输入后将转为固定标题</span>
             {/if}
-          </div>
+          </form>
         {/if}
 
         {#if dataTabLabel}
@@ -370,6 +447,67 @@
   <div class="inspector-content">
     {#if scope === 'page'}
       <div class="panel">
+        {#if dateDraft && onEditPageTitle}
+          <section class="group-section" aria-label="页面基础信息">
+            <h5 class="section-title">基础信息</h5>
+            <form
+              class="field-group"
+              onsubmit={(event): void => {
+                event.preventDefault();
+                commitPageTitle();
+              }}
+            >
+              <div class="field-head">
+                <span class="field-label">页面标题</span>
+                {#if pageTitleIsBound}
+                  <span class="dynamic-pill">动态引用</span>
+                {/if}
+              </div>
+              <Input
+                label="页面主标题"
+                value={pageTitleDraft}
+                placeholder={pageTitleIsBound
+                  ? '已绑定动态标题（输入将转为固定标题）'
+                  : pageDisplayTitle || '输入页面标题'}
+                disabled={busy}
+                oninput={(val): void => {
+                  pageTitleDraft = val;
+                }}
+                oncommit={(val): void => {
+                  pageTitleDraft = val;
+                  commitPageTitle();
+                }}
+              />
+              {#if pageTitleIsBound}
+                <span class="dynamic-note">当前页面标题包含动态引用，输入后将转为固定标题</span>
+              {/if}
+            </form>
+          </section>
+        {/if}
+
+        {#if editableSections.length > 0 && dateDraft && onApplyDraft}
+          <section class="group-section" aria-label="内容分区标题">
+            <h5 class="section-title">分区标题</h5>
+            {#each editableSections as section (section.id)}
+              <div class="field-group">
+                <div class="field-head">
+                  <span class="field-label">分区 {section.index}（{section.componentCount} 个组件）</span>
+                  {#if section.dynamic}
+                    <span class="dynamic-pill">动态引用</span>
+                  {/if}
+                </div>
+                <Input
+                  label={`分区 ${section.index} 标题`}
+                  value={section.title}
+                  placeholder={section.dynamic ? '已绑定动态分区标题' : '留空不显示分区标题'}
+                  disabled={busy}
+                  oncommit={(val): void => commitSectionTitle(section.id, val)}
+                />
+              </div>
+            {/each}
+          </section>
+        {/if}
+
         {#if legacyHeaderDetected && onApplyDraft}
           <div class="legacy-banner">
             <b>检测到旧版根级页头</b>
@@ -382,6 +520,7 @@
             >一键迁移为可编辑页头</button>
           </div>
         {/if}
+
         {#if dateDraft && onPropertyEdit}
           <ComponentProperties
             controls={presentationControls(dateDraft)}
@@ -390,9 +529,10 @@
             onEdit={onPropertyEdit}
           />
         {/if}
+
         {#if dateDraft?.pageDocument.layout === 'dashboard' && onDateEdit}
           <ReportDateProperties draft={dateDraft} locator={null} {busy} onEdit={onDateEdit} />
-        {:else if !legacyHeaderDetected}
+        {:else if !legacyHeaderDetected && !onEditPageTitle}
           <div class="empty-state">
             <b>页面属性</b>
             <p>页面标题可在顶部修改，保存后生效。</p>
@@ -493,46 +633,75 @@
     height: 100%;
     background: var(--surface, #ffffff);
     border-left: 1px solid var(--line, #f0f0f0);
+    /* Compact, legible TinyVue form overrides scoped strictly to Inspector */
+    --tv-Input-height: 30px;
+    --tv-Input-font-size: 12px;
+    --tv-Input-border-radius: 6px;
+    --tv-Input-bg-color: #f6f7f9;
+    --tv-Input-border-color: #e2e5ea;
+    --tv-Input-hover-border-color: #c2c8d1;
+    --tv-Input-active-border-color: #1476ff;
+    --tv-Select-height: 30px;
+    --tv-Select-font-size: 12px;
+    --tv-Select-border-radius: 6px;
   }
-  /* Minimal borderless filled form feel scoped strictly to Inspector */
-  .inspector :global(.mc-ui-input-box),
-  .inspector :global(.mc-ui-select-trigger) {
-    border-color: transparent;
-    background: rgba(25, 25, 25, 0.045);
+  .inspector :global(.mc-ui-input__inner),
+  .inspector :global(.mc-ui-textarea__inner) {
+    font-size: 12px;
+    background: #f6f7f9;
+    border-color: #e2e5ea;
     border-radius: 6px;
-    min-height: 30px;
+    transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
   }
-  .inspector :global(.mc-ui-input-box:hover),
-  .inspector :global(.mc-ui-select-trigger:hover) {
-    background: rgba(25, 25, 25, 0.07);
+  .inspector :global(.mc-ui-input__inner) {
+    height: 30px;
+    line-height: 28px;
+    padding-inline: 9px;
   }
-  .inspector :global(.mc-ui-input-box:focus-within),
-  .inspector :global(.mc-ui-select-trigger:focus-visible) {
+  .inspector :global(.mc-ui-select .selection-trigger.mc-ui-input__inner) {
+    padding-right: 28px;
+  }
+  .inspector :global(.mc-ui-input__inner:hover:not(:disabled)),
+  .inspector :global(.mc-ui-textarea__inner:hover:not(:disabled)) {
+    background: #f0f2f5;
+    border-color: #c2c8d1;
+  }
+  .inspector :global(.mc-ui-input__inner:focus),
+  .inspector :global(.mc-ui-input__inner:focus-visible),
+  .inspector :global(.mc-ui-textarea__inner:focus) {
     background: var(--surface, #ffffff);
     border-color: var(--tv-color-bg-active-control, #1476ff);
+    box-shadow: 0 0 0 2px rgba(20, 118, 255, 0.12);
   }
   .inspector-top {
     flex: none;
-    padding: 12px 18px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 16px 10px;
     border-bottom: 1px solid var(--line, #f0f0f0);
   }
-  .scope-bar {
+  .inspector-heading {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding-bottom: 10px;
+  }
+  .inspector-heading b {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--tv-color-text, #191919);
   }
   .scope-seg {
-    display: inline-grid;
-    grid-auto-flow: column;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 2px;
     padding: 2px;
     border-radius: 6px;
-    background: rgba(25, 25, 25, 0.05);
+    background: #f2f3f5;
   }
   .scope-seg button {
-    height: 24px;
+    height: 26px;
     padding: 0 10px;
     border: 0;
     border-radius: 4.5px;
@@ -541,6 +710,7 @@
     font-size: 12px;
     color: var(--tv-color-text-secondary, #595959);
     cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease;
   }
   .scope-seg button.active {
     background: var(--surface, #ffffff);
@@ -554,11 +724,11 @@
     padding: 2px 0;
     font: inherit;
     font-size: 12px;
-    color: var(--tv-color-text-weaken, #808080);
+    color: var(--tv-color-bg-active-control, #1476ff);
     cursor: pointer;
   }
   .outline-back:hover:not(:disabled) {
-    color: var(--tv-color-text, #191919);
+    text-decoration: underline;
   }
   .count-pill {
     font-size: 12px;
@@ -568,67 +738,68 @@
   .component-head {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
+    padding-top: 2px;
   }
   .type-switch-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .type-badge {
+    flex: none;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: #eef4ff;
+    color: #1476ff;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 18px;
+  }
+  .compact-switch {
+    flex: 1;
+    min-width: 0;
+  }
+  .title-field,
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin: 0;
+  }
+  .field-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
   }
-  .type-tag {
-    flex: none;
+  .field-label {
     font-size: 12px;
-    color: var(--tv-color-text-weaken, #808080);
+    font-weight: 500;
+    color: var(--tv-color-text-secondary, #595959);
+    line-height: 1.4;
   }
-  .compact-switch {
-    flex: 1;
-    min-width: 0;
-    max-width: 176px;
-  }
-  .inline-title-wrap {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding-bottom: 4px;
-  }
-  .inline-title {
-    width: calc(100% + 12px);
-    margin: 0 -6px;
-    padding: 4px 6px;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    background: transparent;
-    font: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    color: var(--tv-color-text, #191919);
-    outline: none;
-    transition: background 0.12s ease, border-color 0.12s ease;
-  }
-  .inline-title:hover:not(:disabled) {
-    background: rgba(25, 25, 25, 0.045);
-  }
-  .inline-title:focus {
-    background: var(--surface, #ffffff);
-    border-color: var(--tv-color-bg-active-control, #1476ff);
-  }
-  .inline-title::placeholder {
-    color: var(--tv-color-text-weaken, #808080);
-    font-weight: 400;
+  .dynamic-pill {
+    flex: none;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #fff4e8;
+    color: #a64d00;
+    font-size: 11px;
+    line-height: 16px;
   }
   .dynamic-note {
     font-size: 11px;
     color: var(--tv-color-text-weaken, #808080);
+    line-height: 1.4;
   }
   .view-tabs {
     display: flex;
     gap: 20px;
-    margin-top: 2px;
+    margin: 2px 0 -10px;
   }
   .view-tabs button {
-    padding: 0 0 9px;
+    padding: 2px 0 9px;
     border: 0;
     border-bottom: 2px solid transparent;
     background: transparent;
@@ -655,8 +826,21 @@
   .panel {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    padding: 16px 18px 20px;
+    gap: 14px;
+    padding: 14px 16px 20px;
+  }
+  .group-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--tv-color-border-divider, #f0f0f0);
+  }
+  .section-title {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--tv-color-text, #191919);
   }
   .list-heading {
     display: flex;
@@ -668,8 +852,8 @@
   h5 {
     margin: 0;
     font-size: 12px;
-    font-weight: 500;
-    color: var(--tv-color-text-weaken, #808080);
+    font-weight: 600;
+    color: var(--tv-color-text, #191919);
   }
   .mlist {
     display: flex;
@@ -683,9 +867,9 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    width: calc(100% + 16px);
-    margin: 0 -8px;
-    padding: 8px;
+    width: calc(100% + 12px);
+    margin: 0 -6px;
+    padding: 8px 6px;
     text-align: left;
     border: 0;
     background: transparent;
@@ -698,7 +882,7 @@
     transition: background 0.12s ease;
   }
   .component-entry:hover:not(:disabled) {
-    background: rgba(25, 25, 25, 0.045);
+    background: #f4f5f7;
   }
   .component-entry.dragging {
     opacity: 0.45;

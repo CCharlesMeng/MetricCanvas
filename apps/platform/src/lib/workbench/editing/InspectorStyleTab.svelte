@@ -7,13 +7,19 @@
   import type { ComponentEditorSpec } from './component-editor-registry';
   import type { ComponentCandidate } from './component-selection';
   import type { ConditionFilter } from './condition-editor';
-  import type {
-    CanvasAuthoringDraft,
-    ComponentLocator,
-    DocumentEditResult,
+  import {
+    readCanvasComponentProps,
+    type CanvasAuthoringDraft,
+    type ComponentLocator,
+    type DocumentEditResult,
   } from './document-edit';
   import type { PropertyControl, PropertyEdit } from './property-edit';
-  import type { ComplexFallbackItem, SchemaScalarField } from './schema-editor';
+  import {
+    editTabLabel,
+    moveTabItem,
+    type ComplexFallbackItem,
+    type SchemaScalarField,
+  } from './schema-editor';
 
   const {
     spec,
@@ -98,6 +104,26 @@
   const hasFooterDrills = $derived(
     conditionControls.length > 0 || complexFallbacks.length > 0 || pinnedControl !== null,
   );
+  const tabEntries = $derived.by(
+    (): Array<{ id: string; index: number; label: string; dynamic: boolean }> => {
+      if (componentType !== 'tabContainer' || !dateDraft) {
+        return [];
+      }
+      const rawTabs = readCanvasComponentProps(dateDraft, selected)?.tabs;
+      if (!Array.isArray(rawTabs)) {
+        return [];
+      }
+      return rawTabs.map((item: unknown, index) => {
+        const rec = item && typeof item === 'object' ? (item as Record<string, unknown>) : {};
+        return {
+          id: typeof rec.id === 'string' ? rec.id : String(index),
+          index,
+          label: typeof rec.label === 'string' ? rec.label : '',
+          dynamic: rec.label !== undefined && typeof rec.label !== 'string',
+        };
+      });
+    },
+  );
 </script>
 
 {#if subView === 'conditions'}
@@ -171,8 +197,8 @@
     {/if}
 
     {#if candidates.length > 0}
-      <div class="prop-row">
-        <span class="prop-label">展示形态</span>
+      <div class="field-group">
+        <span class="field-label">展示形态</span>
         <Select
           label="组件形态"
           value={componentType}
@@ -212,6 +238,45 @@
       {/if}
     {/if}
 
+    {#if tabEntries.length > 0 && dateDraft && onApplyDraft}
+      <div class="section-block">
+        <h6 class="block-heading">页签标题与顺序（{tabEntries.length}）</h6>
+        <div class="tab-label-list">
+          {#each tabEntries as tab (tab.id)}
+            <div class="tab-label-row">
+              <div class="tab-label-input">
+                <Input
+                  label={`页签 ${tab.index + 1} 标题`}
+                  value={tab.label}
+                  placeholder={tab.dynamic ? '动态页签标题' : `页签 ${tab.index + 1}`}
+                  disabled={busy}
+                  oncommit={(val): void => onApplyDraft(editTabLabel(dateDraft, selected, tab.index, val))}
+                />
+              </div>
+              <div class="tab-moves">
+                <button
+                  type="button"
+                  class="move-btn"
+                  aria-label={`上移页签 ${tab.index + 1}`}
+                  disabled={busy || tab.index === 0}
+                  onclick={(): void =>
+                    onApplyDraft(moveTabItem(dateDraft, selected, tab.index, tab.index - 1))}
+                >↑</button>
+                <button
+                  type="button"
+                  class="move-btn"
+                  aria-label={`下移页签 ${tab.index + 1}`}
+                  disabled={busy || tab.index >= tabEntries.length - 1}
+                  onclick={(): void =>
+                    onApplyDraft(moveTabItem(dateDraft, selected, tab.index, tab.index + 1))}
+                >↓</button>
+              </div>
+            </div>
+          {/each}
+        </div>
+      </div>
+    {/if}
+
     {#if onPropertyEdit}
       <ComponentProperties
         controls={properties}
@@ -230,20 +295,18 @@
       <div class="extra-scalars">
         {#each extraScalars as field (field.key)}
           {#if field.kind === 'boolean'}
-            <div class="prop-row switch-row">
-              <span class="prop-label">{field.label}</span>
-              <div class="row-end">
-                <Switch
-                  label={field.label}
-                  value={field.value === true}
-                  disabled={busy}
-                  onchange={(checked): void => onCommitScalar(field.key, checked)}
-                />
-              </div>
+            <div class="switch-row">
+              <span class="field-label">{field.label}</span>
+              <Switch
+                label={field.label}
+                value={field.value === true}
+                disabled={busy}
+                onchange={(checked): void => onCommitScalar(field.key, checked)}
+              />
             </div>
           {:else if field.kind === 'choice'}
-            <div class="prop-row">
-              <span class="prop-label" title={field.label}>{field.label}</span>
+            <div class="field-group">
+              <span class="field-label">{field.label}</span>
               <Select
                 label={field.label}
                 value={typeof field.value === 'string' ? field.value : ''}
@@ -253,8 +316,8 @@
               />
             </div>
           {:else if field.kind === 'number'}
-            <div class="prop-row">
-              <span class="prop-label" title={field.label}>{field.label}</span>
+            <div class="field-group">
+              <span class="field-label">{field.label}</span>
               <Input
                 label={field.label}
                 type="number"
@@ -266,8 +329,8 @@
               />
             </div>
           {:else}
-            <div class="prop-row">
-              <span class="prop-label" title={field.label}>{field.label}</span>
+            <div class="field-group">
+              <span class="field-label">{field.label}</span>
               <Input
                 label={field.label}
                 value={typeof field.value === 'string' ? field.value : ''}
@@ -284,9 +347,10 @@
 
     {#if canResize && selectedSpan !== null}
       {@const currentSpan = selectedSpan}
-      <div class="layout-block">
-        <div class="prop-row">
-          <span class="prop-label">占宽</span>
+      <div class="section-block">
+        <h6 class="block-heading">布局宽度</h6>
+        <div class="field-group">
+          <span class="field-label">常用占宽</span>
           <div class="width-presets" role="group" aria-label="常用组件宽度">
             {#each widthPresets as span}
               <button
@@ -299,8 +363,8 @@
             {/each}
           </div>
         </div>
-        <div class="prop-row">
-          <span class="prop-label">微调列宽</span>
+        <div class="stepper-row">
+          <span class="field-label">微调列宽</span>
           <div class="span-stepper">
             <ToolAction
               icon="minus"
@@ -323,7 +387,8 @@
     {/if}
 
     {#if hasFooterDrills}
-      <div class="footer-drills">
+      <div class="section-block footer-drills">
+        <h6 class="block-heading">条件与保留配置</h6>
         {#if conditionControls.length > 0 && onPropertyEdit}
           <button
             type="button"
@@ -378,36 +443,78 @@
   .extra-scalars {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
   }
-  .prop-row {
-    display: grid;
-    grid-template-columns: 78px minmax(0, 1fr);
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .switch-row,
+  .stepper-row {
+    display: flex;
     align-items: center;
-    gap: 10px;
+    justify-content: space-between;
+    gap: 12px;
     min-height: 30px;
   }
-  .switch-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .prop-label {
+  .field-label {
     font-size: var(--tv-font-size-sm, 12px);
+    font-weight: 500;
     color: var(--tv-color-text-secondary, #595959);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    line-height: 1.4;
   }
-  .row-end {
+  .section-block {
     display: flex;
-    justify-content: flex-end;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 2px;
+    padding-top: 12px;
+    border-top: 1px solid var(--tv-color-border-divider, #f0f0f0);
   }
-  .layout-block {
+  .block-heading {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--tv-color-text, #191919);
+  }
+  .tab-label-list {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    margin-top: 6px;
-    padding-top: 12px;
-    border-top: 1px solid var(--tv-color-border-divider, #f0f0f0);
+  }
+  .tab-label-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tab-label-input {
+    flex: 1;
+    min-width: 0;
+  }
+  .tab-moves {
+    display: inline-flex;
+    gap: 2px;
+    flex: none;
+  }
+  .move-btn {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 1px solid #e2e5ea;
+    border-radius: 4px;
+    background: #ffffff;
+    color: var(--tv-color-text-secondary, #595959);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .move-btn:hover:not(:disabled) {
+    background: #f4f5f7;
+    color: var(--tv-color-text, #191919);
+  }
+  .move-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
   }
   .width-presets {
     display: grid;
@@ -416,7 +523,7 @@
     gap: 2px;
     padding: 2px;
     border-radius: 6px;
-    background: rgba(25, 25, 25, 0.05);
+    background: #f2f3f5;
   }
   .width-presets button {
     height: 26px;
@@ -449,21 +556,16 @@
     color: var(--tv-color-text, #191919);
   }
   .footer-drills {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    margin-top: 6px;
-    padding-top: 10px;
-    border-top: 1px solid var(--tv-color-border-divider, #f0f0f0);
+    gap: 4px;
   }
   .drill-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    width: calc(100% + 16px);
-    margin: 0 -8px;
-    padding: 7px 8px;
+    width: calc(100% + 12px);
+    margin: 0 -6px;
+    padding: 7px 6px;
     border: 0;
     border-radius: 6px;
     background: transparent;
@@ -474,7 +576,7 @@
     transition: background 0.12s ease;
   }
   .drill-row:hover:not(:disabled) {
-    background: rgba(25, 25, 25, 0.045);
+    background: #f4f5f7;
   }
   .drill-meta {
     color: var(--tv-color-text-weaken, #808080);

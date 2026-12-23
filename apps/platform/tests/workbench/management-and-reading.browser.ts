@@ -29,14 +29,21 @@ test('management list filters draft/published assets, edits page info, reads and
   });
   const records = [draftRecord, pubRecord];
   const writes: AssetWriteEvent[] = [];
+  const listedLayouts: Array<string | null> = [];
 
   await injectRuntimeConfig(page, identity);
   await installEmptyDqe(page);
-  await installAssetRoutes(page, { records, onWrite: (event): number => writes.push(event) });
+  await installAssetRoutes(page, {
+    records,
+    onWrite: (event): number => writes.push(event),
+    onList: (_state, layout): number => listedLayouts.push(layout),
+  });
 
   await page.goto('/manage');
   await expect(page.getByRole('heading', { name: '页面管理', exact: true })).toBeVisible();
   await expect(page.getByRole('row')).toHaveCount(3);
+  expect(listedLayouts.length).toBeGreaterThan(0);
+  expect(listedLayouts.every((layout): boolean => layout === 'dashboard')).toBe(true);
 
   await page.getByRole('button', { name: '页面状态', exact: true }).click();
   await page.getByRole('option', { name: '草稿', exact: true }).click();

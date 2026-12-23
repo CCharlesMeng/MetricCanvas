@@ -276,6 +276,26 @@ export function editPageTitle(draft: CanvasAuthoringDraft, title: string): Docum
   return projectCanvasDraft(document);
 }
 
+/** Explicitly edit or clear a single section title without altering its components or layout. */
+export function editSectionTitle(
+  draft: CanvasAuthoringDraft,
+  sectionId: string,
+  title: string,
+): DocumentEditResult {
+  const document = jsonClone(draft.canvasDocument);
+  const section = findSection(document, sectionId);
+  if (!section) {
+    return { ok: false, message: '未找到目标内容分区，未修改页面。' };
+  }
+  const trimmed = title.trim();
+  if (trimmed === '') {
+    delete section.title;
+  } else {
+    section.title = title;
+  }
+  return projectCanvasDraft(document);
+}
+
 function applyComponentTitleEdit(
   component: MutableComponent,
   title: string,

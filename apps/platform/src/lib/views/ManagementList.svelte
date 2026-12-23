@@ -140,6 +140,7 @@
         {
           page: pageNo,
           pageSize: 20,
+          layout: 'dashboard',
           ...(status === 'draft' || status === 'published' ? { state: status } : {}),
         },
         controller.signal,

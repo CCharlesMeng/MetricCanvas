@@ -41,7 +41,11 @@
     mountWorkbenchSession,
   } from './workbench/mount-workbench';
   import { getWorkbenchConfirmations } from './workbench/workbench-confirmations.svelte';
-  import { isNarrowWorkbenchWidth, WorkbenchStore } from './workbench/workbench-store.svelte';
+  import {
+    isNarrowWorkbenchWidth,
+    readMetaTitle,
+    WorkbenchStore,
+  } from './workbench/workbench-store.svelte';
 
   const services = usePlatformServices();
   const { pageAuthoringPort, pageSavePort } = services;
@@ -415,6 +419,10 @@
       pageModel={store.pageModel} selected={store.selectedComponent}
       selectedView={store.selectedView} selectedSpan={store.selectedSpan}
       selectedColumnCount={store.selectedColumnCount}
+      pageTitle={readMetaTitle(store.currentDraft)}
+      pageDisplayTitle={store.displayTitle}
+      pageTitleIsBound={store.titleIsBound}
+      onEditPageTitle={(value): void => commitWorkbenchPageTitle(store, value)}
       onClearSelection={(): void => { store.selectedComponent = null; }} dateDraft={store.currentDraft}
       onApplyDraft={(result): void => applyWorkbenchDraftResult(store, result)}
       onOpenDataStudio={(slot): void => { store.dataStudioSlot = slot; }}

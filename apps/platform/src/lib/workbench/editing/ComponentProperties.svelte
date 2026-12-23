@@ -128,21 +128,19 @@
   <section class="prop-section" aria-label="展示属性">
     {#each fields as control (control.id)}
       {#if control.kind === 'boolean'}
-        <div class="prop-row switch-row">
-          <span class="prop-label">{control.label}</span>
-          <div class="row-end">
-            <Switch
-              label={control.label}
-              value={control.value === true}
-              disabled={busy}
-              onchange={(checked): ReturnType<typeof onEdit> =>
-                onEdit({ ...control.target, value: checked })}
-            />
-          </div>
+        <div class="switch-row">
+          <span class="field-label">{control.label}</span>
+          <Switch
+            label={control.label}
+            value={control.value === true}
+            disabled={busy}
+            onchange={(checked): ReturnType<typeof onEdit> =>
+              onEdit({ ...control.target, value: checked })}
+          />
         </div>
       {:else if control.kind === 'tags' || (control.kind === 'json' && !isSimpleNumericConstant(control))}
-        <div class="property-block">
-          <span class="prop-label">{control.label}</span>
+        <div class="field-group">
+          <span class="field-label">{control.label}</span>
           {#if control.kind === 'json'}
             <details class="advanced-json">
               <summary>{jsonSummary(control)} · 高级配置</summary>
@@ -165,8 +163,8 @@
           {/if}
         </div>
       {:else}
-        <div class="prop-row">
-          <span class="prop-label" title={control.label}>{control.label}</span>
+        <div class="field-group">
+          <span class="field-label">{control.label}</span>
           <div class="prop-control">
             {#if control.kind === 'choice'}
               <Select
@@ -222,38 +220,31 @@
   .prop-section {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
   }
-  .prop-row {
-    display: grid;
-    grid-template-columns: 78px minmax(0, 1fr);
-    align-items: center;
-    gap: 10px;
-    min-height: 30px;
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
   }
   .switch-row {
-    grid-template-columns: minmax(0, 1fr) auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 30px;
   }
-  .prop-label {
+  .field-label {
     font-size: var(--tv-font-size-sm, 12px);
+    font-weight: 500;
     color: var(--tv-color-text-secondary, #595959);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    line-height: 1.4;
   }
   .prop-control {
     display: flex;
     flex-direction: column;
     gap: 4px;
     min-width: 0;
-  }
-  .row-end {
-    display: flex;
-    justify-content: flex-end;
-  }
-  .property-block {
-    display: grid;
-    gap: 6px;
   }
   small {
     color: var(--tv-color-text-weaken, #808080);
