@@ -40,6 +40,8 @@
     type PageAuthoringWorkbenchProps,
   } from './workbench/workbench-actions';
   import { locatorKey } from './workbench/editing/child-locator';
+  import { createInspectorTelemetryTracker } from './workbench/editing/inspector-telemetry';
+  import type { PropertyEdit } from './workbench/editing/property-edit';
   import {
     buildWorkbenchCoordinator,
     mountWorkbenchSession,
@@ -90,6 +92,7 @@
     confirmations: getWorkbenchConfirmations(),
     settingsOpen: untrack((): boolean => taskUrl?.searchParams.get('info') === '1'),
   });
+  const inspectorTelemetry = createInspectorTelemetryTracker(services.inspectorTelemetry);
   const recordManager = createAssetManagement(
     services.pageAssets,
     undefined,
@@ -138,6 +141,22 @@
       store.dataStudioSlot = null;
       lastStudioSelectionKey = key;
     }
+  });
+  let lastTelemetrySessionKey = '';
+  $effect((): void => {
+    const componentType = store.selectedView?.componentType ?? '';
+    const open =
+      !store.previewOpen && (!store.inspectorCollapsed || store.mobilePanel === 'inspector');
+    const key = open && componentType ? `${locatorKey(store.selectedComponent)}:${componentType}` : '';
+    if (key === lastTelemetrySessionKey) {
+      return;
+    }
+    if (key && componentType) {
+      inspectorTelemetry.recordPanelOpen(componentType);
+    } else if (lastTelemetrySessionKey) {
+      inspectorTelemetry.recordPanelClose();
+    }
+    lastTelemetrySessionKey = key;
   });
   $effect((): void => {
     if (!active) {
@@ -270,6 +289,89 @@
     }
   }
 
+  const CHART_VALUE_TELEMETRY_KEYS: Readonly<Record<string, string>> = {
+    binding: 'valueField',
+    value: 'value',
+    format: 'format',
+    unit: 'unit',
+    currency: 'currency',
+    source: 'valueField',
+  };
+
+  function propertyEditFieldKey(edit: PropertyEdit): string {
+    switch (edit.kind) {
+      case 'property':
+        return edit.name;
+      case 'chart-empty':
+        return 'emptyBehavior';
+      case 'chart-series-add':
+      case 'series-label':
+        return 'series';
+      case 'chart-value':
+        return edit.scope === 'series'
+          ? 'series'
+          : (CHART_VALUE_TELEMETRY_KEYS[edit.key] ?? edit.key);
+      case 'metric-row':
+        return edit.rows;
+      case 'table-column':
+        return 'columns';
+      case 'table-pinned':
+        return 'pinnedTop';
+      case 'report-export':
+        return 'exportButtons';
+      case 'metric-before':
+        return 'layout.before';
+      case 'presentation':
+        return edit.field;
+    }
+  }
+
+  function handlePropertyEdit(edit: PropertyEdit): string | undefined {
+    const componentType = store.selectedView?.componentType;
+    const error = applyWorkbenchPropertyEdit(store, edit);
+    if (!error && componentType) {
+      inspectorTelemetry.recordFieldEdit(componentType, propertyEditFieldKey(edit));
+    }
+    return error;
+  }
+
+  function handleComponentEdit(edit: { title?: string; span?: number }): void {
+    const componentType = store.selectedView?.componentType;
+    applyWorkbenchComponentEdit(store, edit);
+    if (!componentType || store.editError) {
+      return;
+    }
+    let fieldKey = 'layout.span';
+    if (edit.title !== undefined) {
+      fieldKey = componentType === 'iocHeader' ? 'identity' : 'title';
+    }
+    inspectorTelemetry.recordFieldEdit(componentType, fieldKey);
+  }
+
+  async function handleWorkbenchUndo(): Promise<void> {
+    await undoWorkbenchEdit(store);
+    if (!store.editError) {
+      inspectorTelemetry.recordUndo();
+    }
+  }
+
+  const dialogueContextWithTelemetry = $derived.by(
+    (): typeof store.dialogueContext => {
+      const ctx = store.dialogueContext;
+      if (!ctx?.submit) {
+        return ctx;
+      }
+      const submit = ctx.submit;
+      return {
+        ...ctx,
+        submit: (question: string): Promise<void> => {
+          inspectorTelemetry.recordEscape('ai');
+          return submit(question);
+        },
+      };
+    },
+  );
+
   function handleToggleInspectorPanel(): void {
     if (isNarrowViewport()) {
       store.toggleMobilePanel('inspector');
@@ -315,7 +417,7 @@
     onTogglePreview={(): void => store.togglePreview()}
     onToggleChatPanel={handleToggleChatPanel}
     onToggleInspectorPanel={handleToggleInspectorPanel}
-    onUndo={(): Promise<void> => undoWorkbenchEdit(store)}
+    onUndo={handleWorkbenchUndo}
     onRedo={(): Promise<void> => redoWorkbenchEdit(store)}
     onOpenSettings={(): void => { store.settingsOpen = true; }}
     onSaveRevision={(): Promise<void> => executeWorkbenchSaveRevision(store)}
@@ -334,7 +436,7 @@
   <aside class="chat" aria-label="分析会话" data-testid="workbench-track">
     {#if active}<PanguDialogue
         adapter={dialogueAdapter}
-        context={store.dialogueContext}
+        context={dialogueContextWithTelemetry}
         onCollapse={(): void => { store.chatCollapsed = true; store.closeMobilePanel(); }}
        />{/if}
     {#if !store.chatCollapsed && !store.previewOpen}
@@ -377,7 +479,11 @@
         savePending={store.savePending} saveBlocked={store.saveBlocked}
         loading={store.loading} historyOpen={store.historyOpen}
         hasCurrentDocument={!!store.currentDocument}
-        onOpenMetadata={(): void => { store.settingsOpen = false; store.metadataOpen = true; }}
+        onOpenMetadata={(): void => {
+          store.settingsOpen = false;
+          store.metadataOpen = true;
+          inspectorTelemetry.recordEscape('json');
+        }}
         onManagePageRecord={(action, version): Promise<void> => manageWorkbenchPageRecord({ store, services, recordManager }, action, version)}
         listHistory={coordinator.listHistory} restoreRevision={coordinator.restoreRevision}
       />
@@ -429,10 +535,12 @@
       onEditPageTitle={(value): void => commitWorkbenchPageTitle(store, value)}
       onClearSelection={(): void => { store.selectedComponent = null; }} dateDraft={store.currentDraft}
       onApplyDraft={(result): void => applyWorkbenchDraftResult(store, result)}
+      onRecordFieldEdit={(componentType, fieldKey): void =>
+        inspectorTelemetry.recordFieldEdit(componentType, fieldKey)}
       onOpenDataStudio={(slot): void => { store.dataStudioSlot = slot; }}
       onDateEdit={(edit): void => applyWorkbenchReportDateEdit(store, edit)}
       properties={store.inspectorProperties}
-      onPropertyEdit={(edit): string | undefined => applyWorkbenchPropertyEdit(store, edit)}
+      onPropertyEdit={handlePropertyEdit}
       candidates={store.typeCandidates} fieldRows={store.selectedFieldRows}
       busy={store.savePending || store.previewOpen || store.loading}
       onSelectType={(type): void => changeWorkbenchComponentType(store, type)}
@@ -441,7 +549,7 @@
       onMoveComponent={(intent): void => moveWorkbenchComponentFromList(store, intent)}
       onMoveChild={(locator, toIndex): void => moveWorkbenchChild(store, locator, toIndex)}
       onDeleteChild={(locator): void => deleteWorkbenchChild(store, locator)}
-      onEdit={(edit): void => applyWorkbenchComponentEdit(store, edit)}
+      onEdit={handleComponentEdit}
     />
   </aside>
 

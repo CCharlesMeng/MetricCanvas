@@ -25,6 +25,18 @@ export { type ParameterProgramRequest, runPageParameterProgram } from './params/
 export { hasQueryParamReferences } from './params/query-param-references';
 export { pageAuthoringSchema, pageSchema } from './schema';
 export { compositeCardChildTypes } from './schema/component';
+export {
+  buildComponentFieldManifest,
+  type ComponentFieldManifest,
+  type ComponentFieldManifestEntry,
+  type ComponentType,
+  componentFieldManifest,
+  type FieldDomainGroup,
+  type FieldRoleConstraint,
+  type FieldSemanticKind,
+  type FieldSemanticMeta,
+  fieldSemanticRegistry,
+} from './schema/field-semantics';
 export { type AuthoringProfile, deriveProfileAuthoringSchema } from './schema-profile';
 export { fileNameErrors } from './validate/file-name';
 export {

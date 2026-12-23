@@ -6,6 +6,7 @@
 
 | 主题 | 当前状态 | 唯一主入口及剩余工作 |
 |---|---|---|
+| Platform 侧边编辑器协议映射与体验治理（Phase 1–3） | 本仓实现与本地验收完成（[ADR-0134](../adr/0134-platform-inspector-semantic-mapping-and-governance.md)），待合入 PR | [实施方案](2026-12-23-platform-inspector-governance-mechanism.md)：`packages/page` 以 `z.registry()` 导出纯领域 `ComponentFieldManifest`，`apps/platform` 建立按组件 203 字段编译期穷尽账本、确定性 `SemanticKind` 控件编译器、覆盖率单向棘轮、统一 `CollectionEditor` 骨架、可选脱敏逃逸/撤回端口与 20/20 类 Kitchen-Sink 浏览器体验门禁 |
 | IOC 页头筛选顺序治理、`currencyFilter` 沉淀与 `[titleTip]` 对齐（Wave 0–4） | 本仓实现与本地验收已完成，待合入 PR | [实施方案](2026-12-23-ioc-header-order-and-currency-control.md)：新增 Schema `6.153` `currencyFilter` 内置子控件、建立页头顺序单一真源并落地 1B 分级 Lint（前段 `warnings` 硬阻断 / 后段 `advisories` 软提醒留例外出口）、`IocHeader.svelte` `[titleTip]` 紧跟标题对齐，以及 Skill/治理卡/Relay Eval 去术语化统一 |
 | 父子组件直接选中、调序与配置（Wave 1–2） | Wave 1 已合入 `main`（PR #373）；Wave 2 本仓实现与本地验收完成 | [实施方案](2026-12-23-parent-child-component-authoring.md)：热更新调序免重查、分层 `childPath` 寻址、侧边栏大纲树与面包屑、`iocHeader`/`compositeCard`/`tabContainer` 子节点配置与混排、以及画布两段式点击钻入与子级拖拽排序 |
 | 系统性国际化架构与存量清零（Wave 1–4） | 方案已确认，工作树实施中 | [系统性方案](2026-12-08-systematic-i18n-architecture-and-rollout.md)：打通 `@metriccanvas/ui` 独立 Locale Context、组合式单位解析引擎（补齐 `位` 等量词）、强类型分域词典与结构化错误映射、Excel/PDF/PNG 冻结导出上下文、数据网关 `locale` 透传与缓存隔离，以及 `pnpm i18n:literals:check` 硬编码中文棘轮与 Schema 遍历覆盖护栏 |

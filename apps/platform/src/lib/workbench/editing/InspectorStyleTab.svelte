@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { Input, Select, Switch } from '@metriccanvas/ui';
+  import { Input, Select } from '@metriccanvas/ui';
   import ToolAction from '../../ToolAction.svelte';
+  import CompiledFieldControls from './CompiledFieldControls.svelte';
   import ComponentProperties from './ComponentProperties.svelte';
   import ConditionProperties from './ConditionProperties.svelte';
   import IocHeaderEditor from './IocHeaderEditor.svelte';
@@ -13,6 +14,7 @@
   import type { ComponentEditorSpec } from './component-editor-registry';
   import type { ComponentCandidate } from './component-selection';
   import type { ConditionFilter } from './condition-editor';
+  import type { CompiledFieldControl, ComplexFallbackItem } from './control-compiler';
   import {
     readCanvasComponentProps,
     type CanvasAuthoringDraft,
@@ -20,12 +22,7 @@
     type DocumentEditResult,
   } from './document-edit';
   import type { PropertyControl, PropertyEdit } from './property-edit';
-  import {
-    editTabLabel,
-    moveTabItem,
-    type ComplexFallbackItem,
-    type SchemaScalarField,
-  } from './schema-editor';
+  import { editTabLabel, moveTabItem } from './schema-editor';
 
   const {
     spec,
@@ -36,16 +33,16 @@
     selectedColumnCount,
     candidates,
     properties,
-    extraScalars,
+    styleControls,
     conditionControls,
-    complexFallbacks,
+    protectedItems,
     filters,
     busy = false,
     onSelectType,
     onEdit,
     onPropertyEdit,
     onApplyDraft,
-    onCommitScalar,
+    onCommitField,
     onSelectLocator,
     onMoveChild,
     onDeleteChild,
@@ -58,16 +55,16 @@
     selectedColumnCount: number;
     candidates: ComponentCandidate[];
     properties: PropertyControl[];
-    extraScalars: SchemaScalarField[];
+    styleControls: CompiledFieldControl[];
     conditionControls: PropertyControl[];
-    complexFallbacks: ComplexFallbackItem[];
+    protectedItems: ComplexFallbackItem[];
     filters: ConditionFilter[];
     busy?: boolean;
     onSelectType: (type: ComponentCandidate['type']) => void;
     onEdit: (edit: { title?: string; span?: number }) => void;
     onPropertyEdit?: (edit: PropertyEdit) => string | void;
     onApplyDraft?: (result: DocumentEditResult) => void;
-    onCommitScalar: (key: string, value: unknown) => void;
+    onCommitField: (key: string, value: unknown) => void;
     onSelectLocator?: (locator: ComponentLocator) => void;
     onMoveChild?: (locator: ComponentLocator, toIndex: number) => void;
     onDeleteChild?: (locator: ComponentLocator) => void;
@@ -75,9 +72,14 @@
 
   let subView = $state<'main' | 'conditions' | 'protected' | 'pinned'>('main');
 
+  let previousSelectionKey = '';
+
   $effect((): void => {
-    void locatorKey(selected);
-    subView = 'main';
+    const key = locatorKey(selected);
+    if (key !== previousSelectionKey) {
+      subView = 'main';
+    }
+    previousSelectionKey = key;
   });
 
   function gcd(a: number, b: number): number {
@@ -114,7 +116,7 @@
   );
   const canResize = $derived((spec?.resizable ?? true) && selectedSpan !== null);
   const hasFooterDrills = $derived(
-    conditionControls.length > 0 || complexFallbacks.length > 0 || pinnedControl !== null,
+    conditionControls.length > 0 || protectedItems.length > 0 || pinnedControl !== null,
   );
   const resolvedNode = $derived(
     dateDraft ? resolveAuthoringNode(dateDraft.canvasDocument, selected) : null,
@@ -206,8 +208,8 @@
     </button>
     <p class="sub-hint">以下已配置的高级结构在修改常规属性时会原样无损保留。</p>
     <div class="protected-list">
-      {#each complexFallbacks as item (item.key)}
-        <div class="protected-row">
+      {#each protectedItems as item (item.key)}
+        <div class="protected-row" data-protected-field={`${componentType}.${item.key}`}>
           <span class="dot" aria-hidden="true"></span>
           <div class="protected-copy">
             <b>{item.label}</b>
@@ -231,6 +233,7 @@
       <span>返回样式</span>
     </button>
     <ComponentProperties
+      {componentType}
       controls={[pinnedControl]}
       {filters}
       {busy}
@@ -325,7 +328,7 @@
     {/if}
 
     {#if tabEntries.length > 0 && dateDraft && onApplyDraft}
-      <div class="section-block">
+      <div class="section-block" data-field-binding="tabContainer.tabs">
         <h6 class="block-heading">页签标题与顺序（{tabEntries.length}）</h6>
         <div class="tab-label-list">
           {#each tabEntries as tab (tab.id)}
@@ -379,7 +382,11 @@
     {/if}
 
     {#if compositeChildren.length > 0}
-      <div class="section-block" data-testid="composite-children-list">
+      <div
+        class="section-block"
+        data-testid="composite-children-list"
+        data-field-binding="compositeCard.components"
+      >
         <h6 class="block-heading">包含的子组件（{compositeChildren.length}）</h6>
         <div class="child-card-list">
           {#each compositeChildren as child (child.key)}
@@ -419,6 +426,7 @@
 
     {#if onPropertyEdit}
       <ComponentProperties
+        {componentType}
         controls={properties}
         {filters}
         {busy}
@@ -431,58 +439,8 @@
       />
     {/if}
 
-    {#if extraScalars.length > 0 && dateDraft && onApplyDraft}
-      <div class="extra-scalars">
-        {#each extraScalars as field (field.key)}
-          {#if field.kind === 'boolean'}
-            <div class="switch-row">
-              <span class="field-label">{field.label}</span>
-              <Switch
-                label={field.label}
-                value={field.value === true}
-                disabled={busy}
-                onchange={(checked): void => onCommitScalar(field.key, checked)}
-              />
-            </div>
-          {:else if field.kind === 'choice'}
-            <div class="field-group">
-              <span class="field-label">{field.label}</span>
-              <Select
-                label={field.label}
-                value={typeof field.value === 'string' ? field.value : ''}
-                disabled={busy}
-                options={[{ value: '', label: '默认' }, ...(field.choices ?? [])]}
-                onchange={(val): void => onCommitScalar(field.key, val === '' ? undefined : val)}
-              />
-            </div>
-          {:else if field.kind === 'number'}
-            <div class="field-group">
-              <span class="field-label">{field.label}</span>
-              <Input
-                label={field.label}
-                type="number"
-                value={typeof field.value === 'number' ? String(field.value) : ''}
-                placeholder="默认"
-                disabled={busy}
-                oncommit={(val): void =>
-                  onCommitScalar(field.key, val.trim() === '' ? undefined : Number(val))}
-              />
-            </div>
-          {:else}
-            <div class="field-group">
-              <span class="field-label">{field.label}</span>
-              <Input
-                label={field.label}
-                value={typeof field.value === 'string' ? field.value : ''}
-                placeholder="默认"
-                disabled={busy}
-                oncommit={(val): void =>
-                  onCommitScalar(field.key, val.trim() === '' ? undefined : val.trim())}
-              />
-            </div>
-          {/if}
-        {/each}
-      </div>
+    {#if styleControls.length > 0 && dateDraft && onApplyDraft}
+      <CompiledFieldControls controls={styleControls} {busy} onCommit={onCommitField} />
     {/if}
 
     {#if canResize && selectedSpan !== null}
@@ -549,6 +507,7 @@
           <button
             type="button"
             class="drill-row"
+            data-field-binding={componentType === 'table' ? 'table.pinnedTop' : undefined}
             disabled={busy}
             onclick={(): void => {
               subView = 'pinned';
@@ -559,7 +518,7 @@
           </button>
         {/if}
 
-        {#if complexFallbacks.length > 0}
+        {#if protectedItems.length > 0}
           <button
             type="button"
             class="drill-row"
@@ -569,7 +528,7 @@
             }}
           >
             <span>已保留配置</span>
-            <span class="drill-meta">{complexFallbacks.length} 项 ›</span>
+            <span class="drill-meta">{protectedItems.length} 项 ›</span>
           </button>
         {/if}
       </div>
@@ -579,8 +538,7 @@
 
 <style>
   .style-tab,
-  .drill-view,
-  .extra-scalars {
+  .drill-view {
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -590,7 +548,6 @@
     flex-direction: column;
     gap: 5px;
   }
-  .switch-row,
   .stepper-row {
     display: flex;
     align-items: center;

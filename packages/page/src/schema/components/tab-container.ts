@@ -1,6 +1,13 @@
 import { z } from 'zod';
 import { visibilityShape } from '../condition';
-import { componentIdZ, componentLayoutZ, idZ, nonEmptyTextValueZ, textValueZ } from '../primitives';
+import {
+  componentIdZ,
+  componentLayoutZ,
+  idZ,
+  nonEmptyTextValueZ,
+  tabIdRefZ,
+  textValueZ,
+} from '../primitives';
 import { componentCatalogRegistry } from '../registry';
 import { aiSummaryComponentZ } from './ai-summary';
 import { buttonComponentZ } from './button';
@@ -93,7 +100,7 @@ const tabContainerOptionalPropsShape = {
   title: textValueZ.optional(),
   contentLayout: z.literal('grid').optional(),
   variant: z.enum(['compact', 'analysisStack']).optional(),
-  defaultTab: idZ.optional(),
+  defaultTab: tabIdRefZ.optional(),
   initialTabUrlParam: z.string().min(1).optional(),
 };
 const tabContainerPropsShape: typeof tabContainerOptionalPropsShape & {

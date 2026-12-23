@@ -2,6 +2,9 @@
   import { onMount } from 'svelte';
   import { Input, Select, Switch } from '@metriccanvas/ui';
   import { usePlatformServices } from '../../integration/services';
+  import CollectionEditor from './CollectionEditor.svelte';
+  import { locatorKey } from './child-locator';
+  import type { CollectionItemSummary } from './collection-editor-helpers';
   import {
     readCanvasComponentProps,
     type CanvasAuthoringDraft,
@@ -15,6 +18,7 @@
   } from './schema-editor';
 
   interface LeafColEntry {
+    key: string;
     indices: number[];
     topIndex: number;
     canReorder: boolean;
@@ -41,7 +45,7 @@
   } = $props();
 
   const services = usePlatformServices();
-  let selectedIdx = $state<number | null>(null);
+  let activeKey = $state<string | null>(null);
   let targetPages = $state<Array<{ value: string; label: string }>>([]);
 
   const asObj = (v: unknown): Record<string, unknown> | null =>
@@ -119,6 +123,7 @@
           typeof col.field === 'string' ? col.field : String(asObj(col.field)?.field ?? '');
         const click = readClickInfo(col);
         list.push({
+          key: indices.join('-'),
           indices,
           topIndex: prefix[0] ?? idx,
           canReorder: indices.length === 1,
@@ -140,314 +145,206 @@
 
   const topColumnCount = $derived(Array.isArray(rawCols) ? rawCols.length : 0);
 
-  const activeCol = $derived(
-    selectedIdx !== null && selectedIdx < columns.length ? columns[selectedIdx] : null,
+  const columnSummaries = $derived(
+    columns.map(
+      (col): CollectionItemSummary => ({
+        key: col.key,
+        title: col.title,
+        ...(col.clickMode !== 'none'
+          ? { badge: col.clickMode === 'filter' ? '筛选' : '跳转' }
+          : {}),
+        canReorder: col.canReorder,
+      }),
+    ),
   );
 
-  function patchColumn(patch: TableColumnInteractionPatch): void {
-    if (!activeCol || busy) {
+  let previousLocatorKey = '';
+
+  $effect((): void => {
+    const key = locatorKey(locator);
+    if (key !== previousLocatorKey) {
+      activeKey = null;
+    }
+    previousLocatorKey = key;
+  });
+
+  $effect((): void => {
+    if (activeKey !== null && !columns.some((col): boolean => col.key === activeKey)) {
+      activeKey = null;
+    }
+  });
+
+  function patchColumn(col: LeafColEntry, patch: TableColumnInteractionPatch): void {
+    if (busy) {
       return;
     }
-    onApplyDraft(editTableColumn(draft, locator, activeCol.indices, patch));
+    onApplyDraft(editTableColumn(draft, locator, col.indices, patch));
   }
 
-  function reorder(col: LeafColEntry, delta: -1 | 1): void {
-    if (!col.canReorder || busy) {
+  function handleReorder(fromIndex: number, toIndex: number): void {
+    const col = columns[fromIndex];
+    if (!col || !col.canReorder || busy) {
       return;
     }
-    const to = col.topIndex + delta;
-    if (to < 0 || to >= topColumnCount) {
+    const delta = toIndex > fromIndex ? 1 : -1;
+    const targetTop = col.topIndex + delta;
+    if (targetTop < 0 || targetTop >= topColumnCount) {
       return;
     }
-    const res = moveTableColumn(draft, locator, col.topIndex, to);
-    onApplyDraft(res);
-    if (res.ok && selectedIdx !== null) {
-      selectedIdx = Math.max(0, Math.min(columns.length - 1, selectedIdx + delta));
+    onApplyDraft(moveTableColumn(draft, locator, col.topIndex, targetTop));
+  }
+
+  function handleClickModeChange(col: LeafColEntry, mode: string): void {
+    if (mode === 'filter') {
+      patchColumn(col, {
+        clickMode: 'filter',
+        filterId: col.filterId || pageFilters[0]?.value,
+      });
+    } else if (mode === 'navigate') {
+      patchColumn(col, {
+        clickMode: 'navigate',
+        targetPageId: col.targetPageId || targetPages[0]?.value || '',
+      });
+    } else {
+      patchColumn(col, { clickMode: 'none' });
     }
   }
 </script>
 
 {#if columns.length > 0}
-  {#if activeCol}
-    <div class="col-detail-view">
-      <button
-        type="button"
-        class="drill-back"
-        disabled={busy}
-        onclick={(): void => {
-          selectedIdx = null;
-        }}
-      >
-        <span>‹</span>
-        <span>返回表格列（{columns.length}）</span>
-      </button>
-
-      <div class="prop-rows">
-        <div class="field-group">
-          <span class="field-label">列标题</span>
-          <Input
-            label="列名"
-            value={activeCol.title}
-            disabled={busy}
-            oncommit={(v): void => patchColumn({ title: v })}
-          />
-        </div>
-        <div class="field-group">
-          <span class="field-label">列宽（px）</span>
-          <Input
-            label="列宽"
-            type="number"
-            value={activeCol.width === undefined ? '' : String(activeCol.width)}
-            placeholder="自动"
-            disabled={busy}
-            oncommit={(v): void => patchColumn({ width: v.trim() ? Number(v) : undefined })}
-          />
-        </div>
-        <div class="field-group">
-          <span class="field-label">对齐方式</span>
-          <Select
-            label="对齐"
-            value={activeCol.align ?? ''}
-            disabled={busy}
-            options={[
-              { value: '', label: '默认' },
-              { value: 'left', label: '左对齐' },
-              { value: 'right', label: '右对齐' },
-            ]}
-            onchange={(v): void =>
-              patchColumn({ align: (v || undefined) as 'left' | 'right' | undefined })}
-          />
-        </div>
-        <div class="field-group">
-          <span class="field-label">固定列</span>
-          <Select
-            label="固定列"
-            value={activeCol.fixed ?? ''}
-            disabled={busy}
-            options={[
-              { value: '', label: '不固定' },
-              { value: 'left', label: '固定左侧' },
-              { value: 'right', label: '固定右侧' },
-            ]}
-            onchange={(v): void =>
-              patchColumn({ fixed: (v || undefined) as 'left' | 'right' | undefined })}
-          />
-        </div>
-        <div class="switch-row">
-          <span class="field-label">点击表头排序</span>
-          <Switch
-            label="点击表头排序"
-            value={activeCol.sortable}
-            disabled={busy}
-            onchange={(checked): void => patchColumn({ sortable: checked })}
-          />
-        </div>
-        <div class="field-group click-sep">
-          <span class="field-label">点击单元格</span>
-          <Select
-            label="点击此列单元格"
-            value={activeCol.clickMode}
-            disabled={busy}
-            options={[
-              { value: 'none', label: '无动作' },
-              ...(pageFilters.length ? [{ value: 'filter', label: '联动筛选本页' }] : []),
-              { value: 'navigate', label: '跳转目标页面' },
-            ]}
-            onchange={(mode): void => {
-              if (mode === 'filter') {
-                patchColumn({
-                  clickMode: 'filter',
-                  filterId: activeCol.filterId || pageFilters[0]?.value,
-                });
-              } else if (mode === 'navigate') {
-                patchColumn({
-                  clickMode: 'navigate',
-                  targetPageId: activeCol.targetPageId || targetPages[0]?.value || '',
-                });
-              } else {
-                patchColumn({ clickMode: 'none' });
-              }
-            }}
-          />
-        </div>
-        {#if activeCol.clickMode === 'filter' && pageFilters.length > 0}
+  <CollectionEditor
+    heading="表格列"
+    listAriaLabel="表格列列表"
+    backLabel={`表格列（${columns.length}）`}
+    items={columnSummaries}
+    {activeKey}
+    {busy}
+    fieldBinding="table.columns"
+    onSelect={(key): void => {
+      activeKey = key;
+    }}
+    onReorder={handleReorder}
+  >
+    {#snippet detail(_item, index)}
+      {@const activeCol = columns[index]}
+      {#if activeCol}
+        <div class="prop-rows">
           <div class="field-group">
-            <span class="field-label">写入筛选</span>
-            <Select
-              label="写入筛选条件"
-              value={activeCol.filterId}
+            <span class="field-label">列标题</span>
+            <Input
+              label="列名"
+              value={activeCol.title}
               disabled={busy}
-              options={pageFilters}
-              onchange={(fid): void => patchColumn({ clickMode: 'filter', filterId: fid })}
+              oncommit={(v): void => patchColumn(activeCol, { title: v })}
             />
           </div>
-        {:else if activeCol.clickMode === 'navigate'}
           <div class="field-group">
-            <span class="field-label">目标页面</span>
-            {#if targetPages.length > 0}
+            <span class="field-label">列宽（px）</span>
+            <Input
+              label="列宽"
+              type="number"
+              value={activeCol.width === undefined ? '' : String(activeCol.width)}
+              placeholder="自动"
+              disabled={busy}
+              oncommit={(v): void =>
+                patchColumn(activeCol, { width: v.trim() ? Number(v) : undefined })}
+            />
+          </div>
+          <div class="field-group">
+            <span class="field-label">对齐方式</span>
+            <Select
+              label="对齐"
+              value={activeCol.align ?? ''}
+              disabled={busy}
+              options={[
+                { value: '', label: '默认' },
+                { value: 'left', label: '左对齐' },
+                { value: 'right', label: '右对齐' },
+              ]}
+              onchange={(v): void =>
+                patchColumn(activeCol, { align: (v || undefined) as 'left' | 'right' | undefined })}
+            />
+          </div>
+          <div class="field-group">
+            <span class="field-label">固定列</span>
+            <Select
+              label="固定列"
+              value={activeCol.fixed ?? ''}
+              disabled={busy}
+              options={[
+                { value: '', label: '不固定' },
+                { value: 'left', label: '固定左侧' },
+                { value: 'right', label: '固定右侧' },
+              ]}
+              onchange={(v): void =>
+                patchColumn(activeCol, { fixed: (v || undefined) as 'left' | 'right' | undefined })}
+            />
+          </div>
+          <div class="switch-row">
+            <span class="field-label">点击表头排序</span>
+            <Switch
+              label="点击表头排序"
+              value={activeCol.sortable}
+              disabled={busy}
+              onchange={(checked): void => patchColumn(activeCol, { sortable: checked })}
+            />
+          </div>
+          <div class="field-group click-sep">
+            <span class="field-label">点击单元格</span>
+            <Select
+              label="点击此列单元格"
+              value={activeCol.clickMode}
+              disabled={busy}
+              options={[
+                { value: 'none', label: '无动作' },
+                ...(pageFilters.length ? [{ value: 'filter', label: '联动筛选本页' }] : []),
+                { value: 'navigate', label: '跳转目标页面' },
+              ]}
+              onchange={(mode): void => handleClickModeChange(activeCol, mode)}
+            />
+          </div>
+          {#if activeCol.clickMode === 'filter' && pageFilters.length > 0}
+            <div class="field-group">
+              <span class="field-label">写入筛选</span>
               <Select
-                label="目标页面"
-                value={activeCol.targetPageId}
+                label="写入筛选条件"
+                value={activeCol.filterId}
                 disabled={busy}
-                options={targetPages}
-                onchange={(pid): void => patchColumn({ clickMode: 'navigate', targetPageId: pid })}
+                options={pageFilters}
+                onchange={(fid): void =>
+                  patchColumn(activeCol, { clickMode: 'filter', filterId: fid })}
               />
-            {:else}
-              <Input
-                label="目标页面 ID"
-                value={activeCol.targetPageId}
-                disabled={busy}
-                oncommit={(pid): void => patchColumn({ clickMode: 'navigate', targetPageId: pid })}
-              />
-            {/if}
-          </div>
-        {/if}
-      </div>
-    </div>
-  {:else}
-    <div class="col-editor">
-      <div class="section-head">表格列（{columns.length}）</div>
-      <div class="col-list" role="listbox" aria-label="表格列列表">
-        {#each columns.entries() as [idx, col] (col.indices.join('-'))}
-          <div
-            class="col-row"
-            role="option"
-            tabindex="0"
-            aria-selected="false"
-            onclick={(): number => (selectedIdx = idx)}
-            onkeydown={(e): void => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                selectedIdx = idx;
-              }
-            }}
-          >
-            <span class="col-name">{col.title}</span>
-            {#if col.clickMode !== 'none'}
-              <span class="col-tag">{col.clickMode === 'filter' ? '筛选' : '跳转'}</span>
-            {/if}
-            {#if col.canReorder}
-              <span class="col-moves">
-                <button
-                  type="button"
-                  class="move-btn"
-                  aria-label={`上移 ${col.title}`}
-                  disabled={busy || col.topIndex === 0}
-                  onclick={(e): void => {
-                    e.stopPropagation();
-                    reorder(col, -1);
-                  }}>↑</button>
-                <button
-                  type="button"
-                  class="move-btn"
-                  aria-label={`下移 ${col.title}`}
-                  disabled={busy || col.topIndex >= topColumnCount - 1}
-                  onclick={(e): void => {
-                    e.stopPropagation();
-                    reorder(col, 1);
-                  }}>↓</button>
-              </span>
-            {/if}
-            <span class="col-chevron" aria-hidden="true">›</span>
-          </div>
-        {/each}
-      </div>
-    </div>
-  {/if}
+            </div>
+          {:else if activeCol.clickMode === 'navigate'}
+            <div class="field-group">
+              <span class="field-label">目标页面</span>
+              {#if targetPages.length > 0}
+                <Select
+                  label="目标页面"
+                  value={activeCol.targetPageId}
+                  disabled={busy}
+                  options={targetPages}
+                  onchange={(pid): void =>
+                    patchColumn(activeCol, { clickMode: 'navigate', targetPageId: pid })}
+                />
+              {:else}
+                <Input
+                  label="目标页面 ID"
+                  value={activeCol.targetPageId}
+                  disabled={busy}
+                  oncommit={(pid): void =>
+                    patchColumn(activeCol, { clickMode: 'navigate', targetPageId: pid })}
+                />
+              {/if}
+            </div>
+          {/if}
+        </div>
+      {/if}
+    {/snippet}
+  </CollectionEditor>
 {/if}
 
 <style>
-  .col-editor,
-  .col-detail-view {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .section-head {
-    font-size: var(--tv-font-size-sm, 12px);
-    color: var(--tv-color-text-weaken, #808080);
-  }
-  .col-list {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .col-row {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    width: calc(100% + 16px);
-    margin: 0 -8px;
-    padding: 7px 8px;
-    border: 0;
-    border-radius: 6px;
-    background: transparent;
-    cursor: pointer;
-    font-size: var(--tv-font-size-sm, 12px);
-    transition: background 0.12s ease;
-  }
-  .col-row:hover {
-    background: rgba(25, 25, 25, 0.045);
-  }
-  .col-name {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--tv-color-text, #191919);
-    font-weight: 500;
-  }
-  .col-tag {
-    flex: none;
-    font-size: 11px;
-    color: var(--tv-color-bg-active-control, #1476ff);
-  }
-  .col-moves {
-    display: inline-flex;
-    gap: 1px;
-    flex: none;
-  }
-  .move-btn {
-    width: 20px;
-    height: 20px;
-    border: 0;
-    border-radius: 4px;
-    background: transparent;
-    color: var(--tv-color-text-weaken, #808080);
-    cursor: pointer;
-    padding: 0;
-    font-size: 12px;
-  }
-  .move-btn:hover:not(:disabled) {
-    background: rgba(25, 25, 25, 0.08);
-    color: var(--tv-color-text, #191919);
-  }
-  .move-btn:disabled {
-    opacity: 0.28;
-    cursor: not-allowed;
-  }
-  .col-chevron {
-    flex: none;
-    color: var(--tv-color-text-weaken, #808080);
-  }
-  .drill-back {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    align-self: flex-start;
-    padding: 2px 0 6px;
-    border: 0;
-    background: transparent;
-    color: var(--tv-color-text-secondary, #595959);
-    font: inherit;
-    font-size: var(--tv-font-size-sm, 12px);
-    font-weight: 500;
-    cursor: pointer;
-  }
-  .drill-back:hover:not(:disabled) {
-    color: var(--tv-color-text, #191919);
-  }
   .prop-rows {
     display: flex;
     flex-direction: column;

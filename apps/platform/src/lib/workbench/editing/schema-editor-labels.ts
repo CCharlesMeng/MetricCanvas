@@ -1,6 +1,7 @@
 /** Business-friendly Chinese labels for schema-driven property controls & complex fallbacks. */
 
 export const PROP_LABELS: Record<string, string> = {
+  title: '组件标题',
   subtitle: '副标题',
   badge: '角标文字',
   showTrendArrows: '显示涨跌箭头',
@@ -77,6 +78,71 @@ export const PROP_LABELS: Record<string, string> = {
   additionalData: '附加置顶数据槽',
   sum: '汇总求和',
   ratio: '汇总比率',
+  columns: '每行列数',
+  categoryField: '类目字段',
+  xField: '横轴字段',
+  nameField: '名称字段',
+  valueField: '数值字段',
+  changeField: '变化趋势字段',
+  descriptionField: '说明字段',
+  semanticDescriptionField: '语义说明字段',
+  seriesField: '动态系列拆分字段',
+  field: '数据字段',
+  levelField: '地图层级字段',
+  parentField: '地图父级字段',
+  codeField: '地图编码字段',
+  series: '数据系列',
+  rows: '主指标行',
+  secondaryRows: '次指标行',
+  items: '键值对条目',
+  tabs: '页签列表',
+  components: '子组件列表',
+  filterIds: '关联筛选器列表',
+  exportButtons: '导出按钮',
+  tags: '标签列表',
+  pinnedTop: '置顶汇总行',
+  rowVisibleWhen: '行显示条件',
+  identity: '页头身份信息',
+  presentation: '页头排版密度',
+  back: '返回按钮',
+  value: '固定数值',
+};
+
+/** 按组件定制的语义标签覆盖（优先用于可选单值特性开关与歧义键名）。 */
+export const COMPONENT_PROP_LABELS: Readonly<
+  Record<string, Readonly<Record<string, string>>>
+> = {
+  barChart: {
+    variant: '报告预测图样式',
+  },
+  pieChart: {
+    variant: '紧凑环形样式',
+  },
+  mapChart: {
+    variant: '区域总览风格',
+    pointLabel: '显示标点名称与数值',
+  },
+  gauge: {
+    variant: '迷你仪表盘',
+    label: '仪表盘标签',
+  },
+  reportHeader: {
+    variant: '项目详情页头',
+  },
+  rankingDetailCard: {
+    variant: '报告风格',
+  },
+  keyValuePanel: {
+    titleIcon: '显示激励图标',
+    columns: '每行列数',
+  },
+  categoryBreakdown: {
+    variant: '紧凑列表样式',
+    columns: '度量列列表',
+  },
+  aiSummary: {
+    variant: '报告行内样式',
+  },
 };
 
 export const ENUM_LABELS: Record<string, string> = {
@@ -158,6 +224,19 @@ export const ENUM_LABELS: Record<string, string> = {
   USD: '美元（USD）',
 };
 
+/** 特定属性专属的枚举值中文词典（例如数值枚举 `keyValuePanel.columns`）。 */
+export const PROP_ENUM_LABELS: Readonly<
+  Record<string, Readonly<Record<string, string>>>
+> = {
+  columns: {
+    '1': '1 列',
+    '2': '2 列',
+    '3': '3 列',
+    '4': '4 列',
+    '6': '6 列',
+  },
+};
+
 export const VALUE_FORMAT_LABELS: Record<string, string> = {
   text: '文本',
   number: '常规数字',
@@ -219,40 +298,6 @@ export const VALUE_FORMAT_LABELS: Record<string, string> = {
   period: '期间',
 };
 
-/** Keys handled by dedicated composite UI or common header/layout controls (Tier 2). */
-export const TIER2_COMPOSITE_KEYS = new Set([
-  'title',
-  'columns',
-  'series',
-  'rows',
-  'secondaryRows',
-  'exportButtons',
-  'pdfExport',
-  'pngExport',
-  'pinnedTop',
-  'filterIds',
-  'components',
-  'tabs',
-  'identity',
-  'presentation',
-  'visibleWhen',
-  'enabledWhen',
-  'rowVisibleWhen',
-  'valueField',
-  'value',
-  'tags',
-  'filterRows',
-]);
-
-/** Internal/compat keys not shown to business users unless needed. */
-export const HIDDEN_INTERNAL_KEYS = new Set([
-  'rowKey',
-  'rowKindField',
-  'mergeBy',
-  'hierarchyFilter',
-  'compoundCellLayout',
-]);
-
 export const COMPLEX_FALLBACK_META: Record<string, { label: string; summary: string }> = {
   legend: { label: '图例与色阶分段', summary: '已配置图例样式或颜色分段区间' },
   tooltipRows: { label: '悬浮提示卡片排版', summary: '已配置鼠标悬停时的多行指标对比卡片' },
@@ -299,10 +344,21 @@ export const COMPLEX_FALLBACK_META: Record<string, { label: string; summary: str
   parentField: { label: '地图父级字段', summary: '已绑定地图上下级关联字段' },
   codeField: { label: '地图编码字段', summary: '已绑定地图区域编码字段' },
   levelMaps: { label: '多级地图映射', summary: '已配置各下钻层级的地图资源映射' },
+  filterRows: { label: '多行筛选区配置', summary: '已配置页头多行筛选器分组结构' },
 };
 
 export function businessPropLabel(key: string): string {
   return Object.hasOwn(PROP_LABELS, key) ? PROP_LABELS[key] : key;
+}
+
+export function businessComponentPropLabel(componentType: string, key: string): string {
+  if (Object.hasOwn(COMPONENT_PROP_LABELS, componentType)) {
+    const overrides = COMPONENT_PROP_LABELS[componentType];
+    if (Object.hasOwn(overrides, key)) {
+      return overrides[key];
+    }
+  }
+  return businessPropLabel(key);
 }
 
 export function businessEnumLabel(value: string): string {
@@ -313,6 +369,16 @@ export function businessEnumLabel(value: string): string {
     return VALUE_FORMAT_LABELS[value];
   }
   return value;
+}
+
+export function businessPropEnumLabel(key: string, value: string): string {
+  if (Object.hasOwn(PROP_ENUM_LABELS, key)) {
+    const map = PROP_ENUM_LABELS[key];
+    if (Object.hasOwn(map, value)) {
+      return map[value];
+    }
+  }
+  return businessEnumLabel(value);
 }
 
 export function complexFallbackSummary(key: string): { label: string; summary: string } {

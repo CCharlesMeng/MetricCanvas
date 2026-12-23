@@ -1,0 +1,237 @@
+{
+  "format": "metriccanvas-inspector-coverage-ratchet/1",
+  "adr": "ADR-0134",
+  "totals": {
+    "components": 20,
+    "totalFields": 203,
+    "editableFields": 140,
+    "compiled": 85,
+    "collection": 10,
+    "custom": 45,
+    "protected": 45,
+    "hidden": 18,
+    "browserVerified": 20
+  },
+  "components": {
+    "aiSummary": {
+      "totalFields": 11,
+      "editableFields": 4,
+      "compiled": 3,
+      "collection": 0,
+      "custom": 1,
+      "protected": 2,
+      "hidden": 5,
+      "editLevel": "partial",
+      "browserVerified": true
+    },
+    "barChart": {
+      "totalFields": 17,
+      "editableFields": 12,
+      "compiled": 10,
+      "collection": 1,
+      "custom": 1,
+      "protected": 5,
+      "hidden": 0,
+      "editLevel": "full",
+      "browserVerified": true
+    },
+    "button": {
+      "totalFields": 2,
+      "editableFields": 1,
+      "compiled": 1,
+      "collection": 0,
+      "custom": 0,
+      "protected": 1,
+      "hidden": 0,
+      "editLevel": "partial",
+      "browserVerified": true
+    },
+    "categoryBreakdown": {
+      "totalFields": 6,
+      "editableFields": 5,
+      "compiled": 3,
+      "collection": 1,
+      "custom": 1,
+      "protected": 1,
+      "hidden": 0,
+      "editLevel": "partial",
+      "browserVerified": true
+    },
+    "compositeCard": {
+      "totalFields": 6,
+      "editableFields": 5,
+      "compiled": 3,
+      "collection": 1,
+      "custom": 1,
+      "protected": 0,
+      "hidden": 1,
+      "editLevel": "full",
+      "browserVerified": true
+    },
+    "fieldText": {
+      "totalFields": 3,
+      "editableFields": 3,
+      "compiled": 2,
+      "collection": 0,
+      "custom": 1,
+      "protected": 0,
+      "hidden": 0,
+      "editLevel": "full",
+      "browserVerified": true
+    },
+    "filterGroup": {
+      "totalFields": 4,
+      "editableFields": 3,
+      "compiled": 3,
+      "collection": 0,
+      "custom": 0,
+      "protected": 1,
+      "hidden": 0,
+      "editLevel": "partial",
+      "browserVerified": true
+    },
+    "gauge": {
+      "totalFields": 13,
+      "editableFields": 11,
+      "compiled": 5,
+      "collection": 0,
+      "custom": 6,
+      "protected": 1,
+      "hidden": 1,
+      "editLevel": "partial",
+      "browserVerified": true
+    },
+    "iocHeader": {
+      "totalFields": 8,
+      "editableFields": 7,
+      "compiled": 0,
+      "collection": 1,
+      "custom": 6,
+      "protected": 1,
+      "hidden": 0,
+      "editLevel": "full",
+      "browserVerified": true
+    },
+    "keyValuePanel": {
+      "totalFields": 5,
+      "editableFields": 5,
+      "compiled": 3,
+      "collection": 1,
+      "custom": 1,
+      "protected": 0,
+      "hidden": 0,
+      "editLevel": "full",
+      "browserVerified": true
+    },
+    "lineChart": {
+      "totalFields": 15,
+      "editableFields": 11,
+      "compiled": 9,
+      "collection": 1,
+      "custom": 1,
+      "protected": 4,
+      "hidden": 0,
+      "editLevel": "full",
+      "browserVerified": true
+    },
+    "mapChart": {
+      "totalFields": 24,
+      "editableFields": 12,
+      "compiled": 6,
+      "collection": 0,
+      "custom": 6,
+      "protected": 10,
+      "hidden": 2,
+      "editLevel": "partial",
+      "browserVerified": true
+    },
+    "metricCard": {
+      "totalFields": 10,
+      "editableFields": 8,
+      "compiled": 5,
+      "collection": 2,
+      "custom": 1,
+      "protected": 2,
+      "hidden": 0,
+      "editLevel": "full",
+      "browserVerified": true
+    },
+    "pieChart": {
+      "totalFields": 17,
+      "editableFields": 12,
+      "compiled": 6,
+      "collection": 0,
+      "custom": 6,
+      "protected": 4,
+      "hidden": 1,
+      "editLevel": "full",
+      "browserVerified": true
+    },
+    "rankingCard": {
+      "totalFields": 5,
+      "editableFields": 4,
+      "compiled": 3,
+      "collection": 0,
+      "custom": 1,
+      "protected": 1,
+      "hidden": 0,
+      "editLevel": "partial",
+      "browserVerified": true
+    },
+    "rankingDetailCard": {
+      "totalFields": 11,
+      "editableFields": 8,
+      "compiled": 7,
+      "collection": 0,
+      "custom": 1,
+      "protected": 3,
+      "hidden": 0,
+      "editLevel": "partial",
+      "browserVerified": true
+    },
+    "reportHeader": {
+      "totalFields": 13,
+      "editableFields": 10,
+      "compiled": 4,
+      "collection": 0,
+      "custom": 6,
+      "protected": 1,
+      "hidden": 2,
+      "editLevel": "full",
+      "browserVerified": true
+    },
+    "tabContainer": {
+      "totalFields": 6,
+      "editableFields": 5,
+      "compiled": 3,
+      "collection": 1,
+      "custom": 1,
+      "protected": 0,
+      "hidden": 1,
+      "editLevel": "full",
+      "browserVerified": true
+    },
+    "table": {
+      "totalFields": 20,
+      "editableFields": 10,
+      "compiled": 6,
+      "collection": 1,
+      "custom": 3,
+      "protected": 6,
+      "hidden": 4,
+      "editLevel": "full",
+      "browserVerified": true
+    },
+    "text": {
+      "totalFields": 7,
+      "editableFields": 4,
+      "compiled": 3,
+      "collection": 0,
+      "custom": 1,
+      "protected": 2,
+      "hidden": 1,
+      "editLevel": "partial",
+      "browserVerified": true
+    }
+  }
+}
