@@ -375,6 +375,12 @@ export function dispatchWorkbenchAuthoringIntent(store: WorkbenchStore, intent: 
     case 'edit_component':
       applyWorkbenchDocumentEdit(store, editComponent(draft, intent.locator, intent.edit));
       break;
+    case 'move_child':
+      applyWorkbenchDocumentEdit(store, moveChildItem(draft, intent.locator, intent.toIndex));
+      break;
+    case 'delete_child':
+      applyWorkbenchDocumentEdit(store, deleteChildItem(draft, intent.locator));
+      break;
     default:
       break;
   }

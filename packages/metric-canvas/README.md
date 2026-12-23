@@ -26,6 +26,7 @@
 - `enabled` 只切换创作行为，保留同一个渲染会话；关闭时页面原有点击交互恢复。选中、控件开关不重启查询、不清空筛选和分页。替换 `document` 沿用统一运行时的初始化语义。
 - `draftSections` 只调整已校验组件的分区与顺序，允许保留草稿空分区；重复、遗漏或未知组件会使草稿布局整体回退为正式布局。原分区内仍与原前项相邻的指标卡保留前置连接，移动到其他分区或换了前项时只清除草稿中该卡的连接。草稿不进入页面校验与取数输入。
 - `onintent` 回传选中、移动与编辑。移动的 destination 是移除源组件之前的插槽，集成应用可用 `normalizeAuthoringDropTarget` 换算；页面文档、属性面板、保存与撤销历史仍归集成应用。
+- 父子容器（`iocHeader`、`compositeCard`、`tabContainer`）通过 `AuthoringComponentLocator.childPath`（`AuthoringChildStep`）与 `move_child` / `delete_child` 意图支持两段式画布钻取（第 1 击选父、第 2 击选子、`Cmd/Ctrl + 单击` 直达子项、筛选控件第 3 击放行试驾、Tab 页签第 2 击切换并选中）；子级命中、轮廓与浮条由 [child-targeting.ts](src/child-targeting.ts) 与 [CanvasChildActions.svelte](src/CanvasChildActions.svelte) 独立承载。
 
 ## 交付与组合接缝
 

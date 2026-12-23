@@ -41,6 +41,7 @@
       <button
         type="button"
         role="tab"
+        data-tab-id={tab.id}
         aria-selected={tab.id === activeId}
         class:active={tab.id === activeId}
         onclick={(): void => { selected = tab.id; onselect?.(tab.id); }}

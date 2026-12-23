@@ -266,4 +266,26 @@
     pointer-events: none;
     z-index: 22;
   }
+
+  .metric-canvas :global(.authoring-ancestor) {
+    z-index: 2;
+    overflow: visible;
+    outline: 1.5px dashed rgba(36, 111, 227, 0.55);
+    outline-offset: -1px;
+  }
+
+  .metric-canvas :global(.authoring-child-selected) {
+    position: relative;
+    outline: 2px solid #1476ff;
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  .metric-canvas :global(.authoring-child-drop-before) {
+    box-shadow: -3px 0 0 #1476ff;
+  }
+
+  .metric-canvas :global(.authoring-child-drop-after) {
+    box-shadow: 3px 0 0 #1476ff;
+  }
 </style>

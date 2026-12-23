@@ -237,8 +237,9 @@ test('table column editor updates header label, width, alignment, fixed side and
   const headerCell = page.locator('article[data-component-id="page-header"]');
   const headerFilter = headerCell.getByRole('checkbox', { name: '显示环比变化列' });
   await expect(headerFilter).toBeChecked();
+  // 1st click selects parent iocHeader without accidentally toggling the filter checkbox.
   await headerFilter.click();
-  await expect(headerFilter).not.toBeChecked();
+  await expect(headerFilter).toBeChecked();
   await expect(headerCell).toHaveClass(/authoring-selected/);
   await expect(page.getByLabel('检查器')).toBeVisible();
   await page.getByRole('button', { name: '收起配置栏', exact: true }).click();
@@ -248,6 +249,12 @@ test('table column editor updates header label, width, alignment, fixed side and
       .getByRole('group', { name: '组件操作 page-header', exact: true })
       .getByRole('button', { name: /拖动组件/ }),
   ).toHaveCount(0);
+  // 2nd click drills into the child filter control (select-first); 3rd click passes through to toggle.
+  await headerFilter.click();
+  await expect(headerCell).toHaveClass(/authoring-ancestor/);
+  await expect(headerFilter).toBeChecked();
+  await headerFilter.click();
+  await expect(headerFilter).not.toBeChecked();
   await headerFilter.click();
   await expect(headerFilter).toBeChecked();
 
@@ -809,7 +816,7 @@ test('inspector outline tree drills into iocHeader controls and compositeCard ch
 
   // 1. Outline tree shows expanded iocHeader controls; clicking drills into IocHeaderControlEditor.
   const periodNode = page.locator(
-    '[data-outline-child="header-sec/main-header/header-control:ctrl-period"]',
+    '[data-outline-child="header-sec/main-header/header-control:mtime"]',
   );
   await expect(periodNode).toBeVisible();
   await periodNode.click();
@@ -861,4 +868,104 @@ test('inspector outline tree drills into iocHeader controls and compositeCard ch
   const savedNested = savedComposite?.props.components ?? [];
   expect(savedNested.map((c): unknown => c.id)).toEqual(['nested-note-b', 'nested-note-a']);
   expect((savedNested[1].props as { title?: string }).title).toBe('核心结论卡');
+});
+
+test('canvas 2-stage click drills into iocHeader controls and compositeCard children with floating child toolbar', async ({
+  page,
+}): Promise<void> => {
+  const identity = createTestIdentity('canvas-child-drill');
+  const fixture: Record<string, unknown> = structuredClone(inspectorAuditFixture);
+  const sections = fixture.sections as Array<Record<string, unknown>>;
+  const headerProps = (sections[0].components as Array<{ props: Record<string, unknown> }>)[0].props;
+  headerProps.components = [
+    { id: 'ctrl-period', type: 'periodFilter', props: { label: '统计期间' } },
+    { id: 'ctrl-key', type: 'keyOfficeFilter', props: { label: '重点代表处' } },
+  ];
+  sections.push({
+    id: 'sec-composite',
+    title: '复合卡片区',
+    components: [
+      {
+        id: 'biz-composite',
+        type: 'compositeCard',
+        layout: { span: 12 },
+        props: {
+          title: '综合分析卡',
+          components: [
+            {
+              id: 'nested-kpi-a',
+              type: 'metricCard',
+              layout: { span: 6 },
+              data: { main: 'ds-summary' },
+              props: { title: '子指标 A', rows: [{ label: '指标 A', valueField: 'amount' }] },
+            },
+            {
+              id: 'nested-kpi-b',
+              type: 'metricCard',
+              layout: { span: 6 },
+              data: { main: 'ds-summary' },
+              props: { title: '子指标 B', rows: [{ label: '指标 B', valueField: 'amount' }] },
+            },
+          ],
+        },
+      },
+    ],
+  });
+
+  const record = buildAssetRecord(fixture, {
+    resourceId: 'res-canvas-child-1',
+    revisionNumber: 1,
+    isDraft: true,
+  });
+
+  await injectRuntimeConfig(page, identity);
+  await installEmptyDqe(page);
+  await installAssetRoutes(page, { records: [record] });
+
+  await page.goto(
+    `/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`,
+  );
+
+  // 1. Two-stage click into iocHeader periodFilter control on the canvas.
+  const headerCell = page.locator('article[data-component-id="main-header"]');
+  const periodControl = headerCell.locator('[data-ioc-filter="mtime"]');
+  await expect(periodControl).toBeVisible();
+  await periodControl.click();
+  await expect(headerCell).toHaveClass(/authoring-selected/);
+  await periodControl.click();
+  await expect(headerCell).toHaveClass(/authoring-ancestor/);
+  await expect(periodControl).toHaveClass(/authoring-child-selected/);
+
+  const childBar = page.locator('.child-selection-actions');
+  await expect(childBar).toBeVisible();
+  await expect(page.getByTestId('ioc-header-control-editor')).toBeVisible();
+
+  // Reorder via child floating toolbar → button and verify DOM order flips.
+  await childBar.getByRole('button', { name: '下移组件', exact: true }).click();
+  const filterOrder = await headerCell
+    .locator('[data-ioc-filter]')
+    .evaluateAll((nodes): string[] =>
+      nodes.map((node): string => node.getAttribute('data-ioc-filter') ?? ''),
+    );
+  expect(filterOrder).toEqual(['key-national-only', 'mtime']);
+
+  // Click ↑ 返回 to return to parent iocHeader.
+  await childBar.getByRole('button', { name: '返回', exact: true }).click();
+  await expect(headerCell).toHaveClass(/authoring-selected/);
+
+  // 2. Two-stage click into compositeCard nested metricCard, resize via child toolbar, and reorder.
+  const compositeCell = page.locator('article[data-component-id="biz-composite"]');
+  const nestedKpiA = compositeCell.locator('.composite-slot[data-component-id="nested-kpi-a"]');
+  await expect(nestedKpiA).toBeVisible();
+  await nestedKpiA.click();
+  await expect(compositeCell).toHaveClass(/authoring-selected/);
+  await nestedKpiA.click();
+  await expect(compositeCell).toHaveClass(/authoring-ancestor/);
+  await expect(nestedKpiA).toHaveClass(/authoring-child-selected/);
+  await expect(page.getByLabel('组件标题')).toHaveValue('子指标 A');
+
+  await expect(childBar).toBeVisible();
+  await childBar.getByRole('button', { name: '100% (12/12)', exact: true }).click();
+  await childBar.getByRole('button', { name: '下移组件', exact: true }).click();
+  await expect(page.getByTestId('child-sibling-order-bar')).toContainText('第 2 / 2 位');
 });
