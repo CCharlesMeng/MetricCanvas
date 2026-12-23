@@ -35,13 +35,6 @@ interface HeaderControlEntry {
   label: string;
 }
 
-const DEFAULT_FILTER_LABELS: Record<string, string> = {
-  mtime: '统计期间',
-  region: '代表处区域',
-  'key-national-only': '重点代表处',
-  currency: '币种',
-};
-
 export function activeChildStep(
   locator: AuthoringComponentLocator | null | undefined,
 ): AuthoringChildStep | null {
@@ -102,34 +95,34 @@ function headerControlEntries(component: Extract<Component, { type: 'iocHeader' 
         return {
           id: 'mtime',
           filterId: 'mtime',
-          label: ctrl.props?.label ?? DEFAULT_FILTER_LABELS.mtime,
+          label: ctrl.props?.label ?? 'mtime',
         };
       }
       if (ctrl.type === 'regionFilter') {
         return {
           id: 'region',
           filterId: 'region',
-          label: DEFAULT_FILTER_LABELS.region,
+          label: 'region',
         };
       }
       if (ctrl.type === 'keyOfficeFilter') {
         return {
           id: 'key-national-only',
           filterId: 'key-national-only',
-          label: ctrl.props?.label ?? DEFAULT_FILTER_LABELS['key-national-only'],
+          label: ctrl.props?.label ?? 'key-national-only',
         };
       }
       if (ctrl.type === 'currencyFilter') {
         return {
           id: 'currency',
           filterId: 'currency',
-          label: ctrl.props?.label ?? DEFAULT_FILTER_LABELS.currency,
+          label: ctrl.props?.label ?? 'currency',
         };
       }
       return {
         id: ctrl.props.filterId,
         filterId: ctrl.props.filterId,
-        label: DEFAULT_FILTER_LABELS[ctrl.props.filterId] ?? ctrl.props.filterId,
+        label: ctrl.props.filterId,
       };
     });
   }
@@ -137,7 +130,7 @@ function headerControlEntries(component: Extract<Component, { type: 'iocHeader' 
     return filterIds.map((fid): HeaderControlEntry => ({
       id: fid,
       filterId: fid,
-      label: DEFAULT_FILTER_LABELS[fid] ?? fid,
+      label: fid,
     }));
   }
   return [];

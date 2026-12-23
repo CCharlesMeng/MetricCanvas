@@ -941,7 +941,7 @@ test('canvas 2-stage click drills into iocHeader controls and compositeCard chil
   await expect(page.getByTestId('ioc-header-control-editor')).toBeVisible();
 
   // Reorder via child floating toolbar → button and verify DOM order flips.
-  await childBar.getByRole('button', { name: '后移子项', exact: true }).click();
+  await childBar.getByRole('button', { name: '下移组件', exact: true }).click();
   const filterOrder = await headerCell
     .locator('[data-ioc-filter]')
     .evaluateAll((nodes): string[] =>
@@ -949,8 +949,8 @@ test('canvas 2-stage click drills into iocHeader controls and compositeCard chil
     );
   expect(filterOrder).toEqual(['key-national-only', 'mtime']);
 
-  // Click ↑ 父级 to return to parent iocHeader.
-  await childBar.getByRole('button', { name: '返回父级组件', exact: true }).click();
+  // Click ↑ 返回 to return to parent iocHeader.
+  await childBar.getByRole('button', { name: '返回', exact: true }).click();
   await expect(headerCell).toHaveClass(/authoring-selected/);
 
   // 2. Two-stage click into compositeCard nested metricCard, resize via child toolbar, and reorder.
@@ -966,6 +966,6 @@ test('canvas 2-stage click drills into iocHeader controls and compositeCard chil
 
   await expect(childBar).toBeVisible();
   await childBar.getByRole('button', { name: '100% (12/12)', exact: true }).click();
-  await childBar.getByRole('button', { name: '后移子项', exact: true }).click();
+  await childBar.getByRole('button', { name: '下移组件', exact: true }).click();
   await expect(page.getByTestId('child-sibling-order-bar')).toContainText('第 2 / 2 位');
 });

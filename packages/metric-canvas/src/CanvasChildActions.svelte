@@ -1,5 +1,7 @@
 <svelte:options css="injected" />
 <script lang="ts">
+  import { formatUiMessage } from '@metriccanvas/page/internal';
+  import { useUiMessages } from '@metriccanvas/engine/ui/composition';
   import { observeSelectionActions } from './selection-actions';
   import type { SelectedChildInfo } from './child-targeting';
 
@@ -23,7 +25,20 @@
     onDragStart?: (event: DragEvent) => void;
   } = $props();
 
+  const readUi = useUiMessages();
+  const ui = $derived(readUi());
   let actions = $state<HTMLDivElement>();
+
+  const displayTitle = $derived.by((): string => {
+    if (target && info.title === target.getAttribute('data-ioc-filter')) {
+      const aria = target.querySelector('[aria-label]')?.getAttribute('aria-label');
+      if (aria && aria.trim()) {
+        return aria.trim();
+      }
+    }
+    return info.title;
+  });
+
   $effect((): (() => void) | undefined => {
     if (!target || !actions) {
       return undefined;
@@ -53,23 +68,23 @@
   class="selection-actions child-selection-actions"
   popover="manual"
   role="group"
-  aria-label={`子项操作 ${info.title}`}
+  aria-label={formatUiMessage(ui.authoringActionsAria, displayTitle)}
 >
   <button
     type="button"
     class="parent-btn"
-    aria-label="返回父级组件"
-    title="返回选中父级组件"
+    aria-label={ui.back}
+    title={ui.back}
     onclick={onBackToParent}
-  >↑ 父级</button>
+  >↑ {ui.back}</button>
   <span class="separator" aria-hidden="true"></span>
   {#if info.movable && onDragStart}
     <button
       type="button"
       class="authoring-drag-handle"
       draggable="true"
-      aria-label={`拖动子项 ${info.title}`}
-      title="拖动调整子项顺序"
+      aria-label={formatUiMessage(ui.authoringDragAria, displayTitle)}
+      title={ui.authoringDragTitle}
       ondragstart={onDragStart}
     >
       <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
@@ -82,17 +97,17 @@
       </svg>
     </button>
   {/if}
-  <span class="selection-title" title={info.title}>{info.title}</span>
+  <span class="selection-title" title={displayTitle}>{displayTitle}</span>
   {#if info.movable}
     <button
       type="button"
-      aria-label="前移子项"
+      aria-label={ui.authoringMoveUpAria}
       disabled={info.index <= info.groupStart}
       onclick={(): void => onMove(info.index - 1)}
     >←</button>
     <button
       type="button"
-      aria-label="后移子项"
+      aria-label={ui.authoringMoveDownAria}
       disabled={info.index >= info.groupEnd - 1}
       onclick={(): void => onMove(info.index + 1)}
     >→</button>
@@ -118,7 +133,7 @@
     <button
       type="button"
       class="span-btn"
-      aria-label="缩小子组件"
+      aria-label={ui.authoringShrink}
       disabled={currentSpan <= 1}
       onclick={(): void => onResize(-1)}
     >−</button>
@@ -126,7 +141,7 @@
     <button
       type="button"
       class="span-btn"
-      aria-label="加宽子组件"
+      aria-label={ui.authoringWiden}
       disabled={currentSpan >= colCount}
       onclick={(): void => onResize(1)}
     >＋</button>
@@ -136,9 +151,9 @@
     <button
       type="button"
       class="delete"
-      aria-label={`删除子项 ${info.title}`}
+      aria-label={formatUiMessage(ui.authoringDeleteAria, displayTitle)}
       onclick={onDelete}
-    >删除</button>
+    >{ui.authoringDeleteShort}</button>
   {/if}
 </div>
 
