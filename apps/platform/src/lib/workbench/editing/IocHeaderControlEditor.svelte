@@ -62,6 +62,30 @@
 
   const periodRequired = $derived(controlProps?.required !== false);
   const keyOfficeDefault = $derived(controlProps?.default === true);
+  const currencyOptions = $derived.by((): Array<{ value: string; label: string }> => {
+    const raw = controlProps?.options;
+    if (Array.isArray(raw) && raw.length > 0) {
+      const items = raw
+        .map(asObj)
+        .filter((item): item is Record<string, unknown> => item !== null && typeof item.value === 'string')
+        .map((item): { value: string; label: string } => ({
+          value: String(item.value),
+          label: typeof item.label === 'string' && item.label ? item.label : String(item.value),
+        }));
+      if (items.length > 0) {
+        return items;
+      }
+    }
+    return [
+      { value: 'CNY', label: '人民币' },
+      { value: 'USD', label: '美元' },
+    ];
+  });
+  const currencyDefault = $derived(
+    typeof controlProps?.default === 'string' && controlProps.default
+      ? controlProps.default
+      : (currencyOptions[0]?.value ?? 'CNY'),
+  );
   const filterRequired = $derived(linkedFilter?.required === true);
 
   const FILTER_TYPE_LABELS: Record<string, string> = {
@@ -222,6 +246,32 @@
           disabled={busy}
           onchange={(checked): void =>
             onApplyDraft(editIocHeaderControl(draft, locator, { defaultBoolean: checked }))}
+        />
+      </div>
+    {:else if node.controlType === 'currencyFilter'}
+      <div class="field-group">
+        <span class="field-label">显示标签</span>
+        <Input
+          label="币种控件标签"
+          value={typeof controlProps?.label === 'string' ? controlProps.label : ''}
+          placeholder="默认：币种"
+          disabled={busy}
+          oncommit={(val): void => onApplyDraft(editIocHeaderControl(draft, locator, { label: val }))}
+        />
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">默认币种</span>
+        <Select
+          label="默认币种"
+          value={currencyDefault}
+          options={currencyOptions}
+          disabled={busy}
+          onchange={(val): void => {
+            if (typeof val === 'string') {
+              onApplyDraft(editIocHeaderControl(draft, locator, { defaultCurrency: val }));
+            }
+          }}
         />
       </div>
     {:else if node.controlType === 'regionFilter'}

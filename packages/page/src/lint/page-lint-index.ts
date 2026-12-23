@@ -5,7 +5,7 @@ import { walkDocumentComponents } from '../components/component-walk';
 import { fieldSelectionIds } from '../fields/field-selection';
 import { expandIocHeaderRegion } from '../ioc/ioc-header-normalization';
 
-export type TableLintSeverity = 'warning' | 'precondition';
+export type TableLintSeverity = 'warning' | 'precondition' | 'advisory';
 
 export interface TableLintFinding {
   severity: TableLintSeverity;
@@ -20,6 +20,8 @@ export interface TableLintReport {
   ok: boolean;
   warnings: TableLintFinding[];
   runtimePreconditions: TableLintFinding[];
+  /** Optional non-blocking ordering/style suggestions; omitted when empty to preserve strict report shape. */
+  advisories?: TableLintFinding[];
 }
 
 export type JsonObject = Record<string, unknown>;

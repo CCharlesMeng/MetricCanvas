@@ -1,36 +1,36 @@
 {
   "lockVersion": 1,
   "productContractVersion": "1.0.0-rc.4",
-  "pageSchemaVersion": "6.152",
+  "pageSchemaVersion": "6.153",
   "mirrors": {
     "contracts/metriccanvas/page/conformance": {
-      "fileCount": 939,
-      "treeSha256": "2abbb10443730f801facb1a47060ea27c19917e984b0978005544166de1cf1a7",
-      "pageSchemaVersion": "6.152",
+      "fileCount": 945,
+      "treeSha256": "a7754ed86d96280f4da90fec7ff9c7aa6274968f0de0a3321740b57386afeaad",
+      "pageSchemaVersion": "6.153",
       "productContractVersion": "1.0.0-rc.4"
     },
     "contracts/metriccanvas/page/reference": {
-      "fileCount": 966,
-      "treeSha256": "48b4e53d0c48a273382dd2705ad822d0ff8504b4e65ff4e8123cfe6a429e89af",
-      "pageSchemaVersion": "6.152",
+      "fileCount": 972,
+      "treeSha256": "5de09085b79eaf242c057c99e9f608c90e61117749ff559e4f4f69367514c885",
+      "pageSchemaVersion": "6.153",
       "productContractVersion": "1.0.0-rc.4"
     },
     "metriccanvas-authoring/contract-snapshot": {
-      "fileCount": 1916,
-      "treeSha256": "9c1f91e2c3befffc6b380086287c1a17ae0cf69d3cbc09af1c38935cefb6866c",
-      "pageSchemaVersion": "6.152",
+      "fileCount": 1928,
+      "treeSha256": "18e7a921de0d6c8e5f4abc1824c5a04ab26bd1b9587f918b1839cbd4f15b299d",
+      "pageSchemaVersion": "6.153",
       "productContractVersion": "1.0.0-rc.4"
     },
     "metriccanvas-authoring/mc-content": {
-      "fileCount": 2799,
-      "treeSha256": "3067df6d7487ccb46371977c16830241039e5c393bc31dd440599f7b2d00be5b",
-      "pageSchemaVersion": "6.152",
+      "fileCount": 2811,
+      "treeSha256": "9cb64aa043d3c4297ebfe6bd23131443ffc1eea710e21fb1b93d41bbbb4ef66b",
+      "pageSchemaVersion": "6.153",
       "productContractVersion": "1.0.0-rc.4"
     },
     "metriccanvas-authoring/skill/metriccanvas-page-builder/references/page-metadata": {
-      "fileCount": 966,
-      "treeSha256": "610d87e3440c77160be4b987a1fe350a54fc47fbea763558856649f7c6d1b6cc",
-      "pageSchemaVersion": "6.152",
+      "fileCount": 972,
+      "treeSha256": "217b4363bb040dc11849dd1ebe58c52054bc5fecd0167fa0c4102ab6b7ba7a2f",
+      "pageSchemaVersion": "6.153",
       "productContractVersion": "1.0.0-rc.4"
     }
   }

@@ -2388,6 +2388,20 @@
       ]
     },
     {
+      "id": "ioc-header-currency-filter",
+      "description": "IOC 页头内置币种切换控件（currencyFilter）及选项/默认值/防重声明校验",
+      "valid": [
+        "ioc-header-currency-filter"
+      ],
+      "invalid": [
+        "ioc-currency-filter-root",
+        "ioc-currency-filter-version",
+        "ioc-currency-filter-duplicate",
+        "ioc-currency-filter-invalid-options",
+        "ioc-currency-filter-invalid-default"
+      ]
+    },
+    {
       "id": "dictionary-value-format",
       "description": "6.145 标量 string/number 字段的 defaultFormat 与绑定 format 可引用集成应用注册的展示字典",
       "valid": [

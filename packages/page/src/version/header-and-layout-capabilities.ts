@@ -145,6 +145,18 @@ function standardHeaderControlPaths(document: unknown): string[] {
   });
 }
 
+function currencyHeaderControlPaths(document: unknown): string[] {
+  return headerDeclarations(document).flatMap(({ props: headerProps, path }): string[] => {
+    if (!Array.isArray(headerProps.components)) {
+      return [];
+    }
+    return headerProps.components.flatMap((value: unknown, index): string[] => {
+      const control = record(value);
+      return control?.type === 'currencyFilter' ? [`${path}/components/${index}/type`] : [];
+    });
+  });
+}
+
 function hasUnifiedPageHeaderFeatures(
   page: Json,
   header: Json,
@@ -160,6 +172,12 @@ function hasUnifiedPageHeaderFeatures(
 }
 
 export const headerAndLayoutCapabilities = {
+  'ioc-header-currency-filter': {
+    minor: 153,
+    legacyReadable: false,
+    description: 'IOC 页头内置币种切换筛选（currencyFilter）标准控件',
+    usedAt: currencyHeaderControlPaths,
+  },
   'ioc-header-standard-filters': {
     minor: 148,
     legacyReadable: false,

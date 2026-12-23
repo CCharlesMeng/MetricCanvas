@@ -1065,4 +1065,100 @@ describe('level-url', (): void => {
       expect(parseFixturePage(raw).ok).toBe(false);
     });
   });
+
+  describe('IOC Header 内置 currencyFilter 控件（6.153）', (): void => {
+    const currencyFixture = JSON.parse(
+      readFileSync(
+        new URL('../fixtures/contract-valid/ioc-header-currency-filter.json', import.meta.url),
+        'utf8',
+      ),
+    ) as Record<string, unknown>;
+
+    it('expands currencyFilter into canonical tabs dimension filter and preserves order', (): void => {
+      expect(requiredMinorVersion(currencyFixture)).toBe(153);
+      const parsed = parsePage(currencyFixture);
+      expect(parsed.ok).toBe(true);
+      if (!parsed.ok) {
+        return;
+      }
+      const currency = parsed.page.filters?.find((f): boolean => f.id === 'currency');
+      expect(currency).toEqual({
+        id: 'currency',
+        type: 'dimension',
+        dimension: 'currency',
+        label: '币种',
+        display: 'tabs',
+        selection: { mode: 'single', required: true },
+        options: [
+          { value: 'CNY', label: '人民币' },
+          { value: 'USD', label: '美元' },
+        ],
+        default: ['CNY'],
+      });
+      expect(iocHeaderDeclaration(parsed.page)?.filterIds).toEqual([
+        'key-national-only',
+        'currency',
+        'mtime',
+        'region',
+      ]);
+      // Round-trip re-parse with officeNavigate projection does not treat injected currency as authored duplicate
+      const withNav = structuredClone(currencyFixture);
+      const sections = withNav.sections as Array<{ components: Array<{ props: { components: Array<Record<string, unknown>> } }> }>;
+      sections[0].components[0].props.components[3].props = {
+        officeNavigate: { href: '/pages/office-detail' },
+      };
+      const firstParse = parsePage(withNav);
+      expect(firstParse.ok).toBe(true);
+      if (firstParse.ok) {
+        expect(parsePage(firstParse.page).ok).toBe(true);
+      }
+    });
+
+    it('rejects duplicate filters.currency, invalid options, invalid default, and schemaVersion < 6.153', (): void => {
+      const oldVersion = { ...currencyFixture, schemaVersion: '6.152' };
+      expect(capabilityFloorErrors(oldVersion)).toEqual([
+        expect.objectContaining({
+          path: '/sections/0/components/0/props/components/1/type',
+          message: expect.stringContaining('由 6.153 引入'),
+        }),
+      ]);
+
+      const duplicated = {
+        ...currencyFixture,
+        filters: [
+          {
+            id: 'currency',
+            type: 'dimension',
+            dimension: 'currency',
+            display: 'tabs',
+            options: [
+              { value: 'CNY', label: '人民币' },
+              { value: 'USD', label: '美元' },
+            ],
+          },
+        ],
+      };
+      const dupResult = parsePage(duplicated);
+      expect(dupResult.ok).toBe(false);
+      if (!dupResult.ok) {
+        expect(dupResult.errors).toContainEqual(
+          expect.objectContaining({
+            path: '/filters',
+            message: expect.stringContaining('CurrencyFilter 已拥有 currency 筛选'),
+          }),
+        );
+      }
+
+      const invalidDefault = structuredClone(currencyFixture);
+      const sections = invalidDefault.sections as Array<{ components: Array<{ props: { components: Array<Record<string, unknown>> } }> }>;
+      sections[0].components[0].props.components[1].props = { default: 'JPY' };
+      const badDefResult = parsePage(invalidDefault);
+      expect(badDefResult.ok).toBe(false);
+      if (!badDefResult.ok) {
+        expect(badDefResult.errors).toContainEqual(
+          expect.objectContaining({ path: '/sections/0/components/0/props/components/1/props/default' }),
+        );
+      }
+    });
+  });
 });

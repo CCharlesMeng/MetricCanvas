@@ -504,4 +504,48 @@ describe('parent-child authoring locator, reordering, and editing', (): void => 
       childPath: [{ kind: 'tab-child', tabId: 'tab-1', id: 'tab-kpi' }],
     });
   });
+
+  it('supports adding, resolving, and editing builtin iocHeader currencyFilter controls', (): void => {
+    const created = createCanvasAuthoringDraft(buildParentChildFixture());
+    expect(created.ok).toBe(true);
+    if (!created.ok) {
+      return;
+    }
+    const headerLoc: ComponentLocator = { sectionId: 'sec-header', componentId: 'main-header' };
+    const added = editIocHeader(created.draft, headerLoc, {
+      builtinControl: { type: 'currencyFilter', enabled: true },
+    });
+    expect(added.ok).toBe(true);
+    if (!added.ok) {
+      return;
+    }
+    const currencyLoc: ComponentLocator = {
+      sectionId: 'sec-header',
+      componentId: 'main-header',
+      childPath: [{ kind: 'header-control', id: 'header-currency-filter' }],
+    };
+    const resolved = resolveAuthoringNode(added.draft.canvasDocument, currencyLoc);
+    expect(resolved?.kind).toBe('header-control');
+    if (resolved?.kind === 'header-control') {
+      expect(resolved.controlType).toBe('currencyFilter');
+      expect(resolved.filterId).toBe('currency');
+      expect(resolved.label).toBe('币种');
+      expect(resolved.kindLabel).toBe('币种切换');
+    }
+
+    const edited = editIocHeaderControl(added.draft, currencyLoc, {
+      label: '结算币种',
+      defaultCurrency: 'USD',
+    });
+    expect(edited.ok).toBe(true);
+    if (!edited.ok) {
+      return;
+    }
+    const updated = resolveAuthoringNode(edited.draft.canvasDocument, currencyLoc);
+    expect(updated?.kind).toBe('header-control');
+    if (updated?.kind === 'header-control') {
+      expect(updated.label).toBe('结算币种');
+      expect(updated.control?.props).toEqual({ label: '结算币种', default: 'USD' });
+    }
+  });
 });

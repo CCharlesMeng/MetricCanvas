@@ -3,7 +3,9 @@
 > 本文归集原 `PAGE-METADATA.md` 中的历次 6.x 次版本能力增量与运行时行为变更记录，便于按版本追溯演进脉络。
 > 当前作者协议版本、可读范围与各能力版本下限的唯一真源为 [`packages/page/src/version.ts`](../../packages/page/src/version.ts)；现行协议总览与模块导航请回到 [`PAGE-METADATA.md`](../../PAGE-METADATA.md)。
 
-## 近期演进与能力增量（逆序，含 6.32–6.151 及零字段引擎增强）
+## 近期演进与能力增量（逆序，含 6.32–6.153 及零字段引擎增强）
+
+Schema 6.153 在 `iocHeader.props.components[]` 新增标准内置币种切换控件 `type: "currencyFilter"`（能力 `ioc-header-currency-filter`），自动注入单选必填、分段按钮（`display: "tabs"`、默认 `CNY`/`USD`）的 `filters.currency`，并与跨页页头状态共享打通币种槽位；同步将运行时 `identity.description` 的 `tooltip` 提示对齐到主标题紧后、标签之前（行内不换行）；创作期静态诊断建立页头筛选顺序单一真源并升级为两级规则：前半段「仅看开关 → 币种 → 时间 → 其他筛选」继续在 `page.lint` 作为阻断告警（`IOC_HEADER_FILTER_ORDER_MISMATCH`，同时覆盖 `components` 与 `filterIds`），后半段细分顺序作为非阻断建议（`advisories` / `IOC_HEADER_FILTER_ORDER_ADVISORY`），允许明确业务例外放行。见[IOC 页头](../page-metadata/components/iocHeader.md#ioc-header-standard-filters)。
 
 Schema 6.151 为完整本地结果数据源（`inline` 与 `resultScope: "complete"` 的 `query`）新增可选 `rowFilter: [{"field":"...","in":"..."}]`（能力 `data-source-row-filter`），并在 `RuntimeView` / `@metriccanvas/embed` 提供可选通用入口 `valueSets`（支持值数组与纯成员判断函数，热更新不重查、导出前冻结）。集成应用未显式传入同名 `valueSets` 时，引擎对 `"region-dept"`（排除 `"全球"` 与禁用项）和 `"rep-office"`（排除禁用项）自动桥接当前页 IOC `region` 页头候选树，同步作用于同源表格、地图（`mapChart`）、表头本地候选与 XLSX/PDF/PNG 导出；候选加载期防闪烁，失败或为空时安全降级保留源数据。同步在静态校验器与 linter 中加入内建组织标识拼写/别名拦截（同时覆盖 `rowFilter[].in` 与 `defaultSort[].order`），并为 `contract-business-overview`、`business-result-metrics`、`authorization-norms`、`region-authorization-norms` 的地区部数据源接入 `"in": "region-dept"`。见[数据源命名集合行过滤](../page-metadata/data-sources.md#data-source-row-filter)与[通用命名集合行过滤接入](../host-contract.md#通用命名集合行过滤接入)。
 

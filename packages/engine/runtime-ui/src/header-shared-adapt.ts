@@ -1,11 +1,13 @@
 import type { Page } from '@metriccanvas/page';
 import {
   type AppliedPeriodSelection,
+  detectCurrencyToken,
   type DimensionFilterDeclaration,
   type FilterDeclaration,
   IOC_REGION_FILTER_ID,
   iocHeaderDeclaration,
   iocOfficeNavigation,
+  isCurrencyTokenOptionSet,
   isIocGlobalRegionValue,
   isIocRegionFilterId,
   type NumberRangeFilterDeclaration,
@@ -346,6 +348,31 @@ function adaptRegionSlot(
   return undefined;
 }
 
+function mapCurrencyValueToOptions(
+  values: readonly string[],
+  options?: DimensionFilterDeclaration['options'],
+): string[] {
+  if (!options || !isCurrencyTokenOptionSet(options)) {
+    return [];
+  }
+  const byCode = new Map<string, string>();
+  for (const option of options) {
+    const code = detectCurrencyToken(option);
+    if (code && !byCode.has(code)) {
+      byCode.set(code, option.value);
+    }
+  }
+  const mapped: string[] = [];
+  for (const value of values) {
+    const code = detectCurrencyToken({ value, label: value });
+    const target = code ? byCode.get(code) : undefined;
+    if (target) {
+      mapped.push(target);
+    }
+  }
+  return mapped;
+}
+
 function adaptDimensionSlot(
   slot: Extract<HeaderSharedSlotValue, { kind: 'dimension' }>,
   declaration: DimensionFilterDeclaration,
@@ -353,9 +380,12 @@ function adaptDimensionSlot(
 ): FilterValue | undefined {
   const staticAllowed =
     localOptions?.get(declaration.id) ?? declaration.options?.map((option): string => option.value);
-  const filtered = staticAllowed
+  let filtered = staticAllowed
     ? slot.values.filter((value): boolean => staticAllowed.includes(value))
     : [...slot.values];
+  if (filtered.length === 0 && declaration.options) {
+    filtered = mapCurrencyValueToOptions(slot.values, declaration.options);
+  }
   if (filtered.length === 0) {
     return undefined;
   }

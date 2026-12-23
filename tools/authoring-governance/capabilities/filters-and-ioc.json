@@ -3,6 +3,13 @@
   "summary": "筛选器、IOC 页头、导航传参与全局控制能力",
   "entries": [
     {
+      "capability": "ioc-header-currency-filter",
+      "disposition": "L1-dashboard",
+      "verificationTarget": "L3_PLAYGROUND:golden-dashboard-charts-and-filters#hdr",
+      "governedDoc": "dashboard/components/iocHeader.md",
+      "docKeywords": ["currencyFilter", "IOC_HEADER_FILTER_ORDER_MISMATCH"]
+    },
+    {
       "capability": "ioc-header-standard-filters",
       "disposition": "L1-dashboard",
       "verificationTarget": "L3_PLAYGROUND:golden-dashboard-ioc-overview#header-and-cards",

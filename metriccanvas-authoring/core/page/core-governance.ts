@@ -35,6 +35,7 @@ function runPageLint(input: Record<string, unknown>): OperationReceipt {
       ok: report.ok,
       warnings: report.warnings,
       runtimePreconditions: report.runtimePreconditions,
+      ...(report.advisories?.length ? { advisories: report.advisories } : {}),
     },
     diagnostics: formatLintDiagnostics(report.warnings),
   };

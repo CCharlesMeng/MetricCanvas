@@ -6,6 +6,15 @@ export * from './edit/presentation-edit';
 export * from './edit/presentation-operation';
 export * from './edit/presentation-policy';
 export {
+  evaluateIocHeaderFilterOrder,
+  extractPrimaryHeaderItems,
+  headerHardOrderRank,
+  headerSoftSubRank,
+  type HeaderOrderContext,
+  type HeaderOrderEvaluation,
+  type HeaderOrderItem,
+} from './ioc/ioc-header-order';
+export {
   lintPageTables,
   type TableLintFinding,
   type TableLintReport,

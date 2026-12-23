@@ -32,6 +32,7 @@ type ComponentRuleHandler = (
   entry: IndexedComponent,
   index: PageLintIndex,
   warnings: TableLintFinding[],
+  advisories?: TableLintFinding[],
 ) => void;
 
 const COMPONENT_RULE_HANDLERS: Record<string, ComponentRuleHandler> = {
@@ -54,6 +55,7 @@ const COMPONENT_RULE_HANDLERS: Record<string, ComponentRuleHandler> = {
 export function lintCrossNodeRulesWithIndex(
   index: PageLintIndex,
   warnings: TableLintFinding[],
+  advisories?: TableLintFinding[],
 ): void {
   lintDataSourceRules(index, warnings);
   lintPlainSectionBareCharts(index, warnings);
@@ -66,11 +68,15 @@ export function lintCrossNodeRulesWithIndex(
     }
     const handler = COMPONENT_RULE_HANDLERS[entry.type];
     if (typeof handler === 'function') {
-      handler(entry, index, warnings);
+      handler(entry, index, warnings, advisories);
     }
   }
 }
 
-export function lintCrossNodeRules(document: JsonObject, warnings: TableLintFinding[]): void {
-  lintCrossNodeRulesWithIndex(createPageLintIndex(document), warnings);
+export function lintCrossNodeRules(
+  document: JsonObject,
+  warnings: TableLintFinding[],
+  advisories?: TableLintFinding[],
+): void {
+  lintCrossNodeRulesWithIndex(createPageLintIndex(document), warnings, advisories);
 }
