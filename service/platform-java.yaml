@@ -582,6 +582,12 @@ definitions:
         type: string
         minLength: 1
         maxLength: 128
+      layout:
+        description: '布局形态：report-报表，dashboard-看板（与 page_metadata_definition 平级，不放在 definition 内部）'
+        type: string
+        enum:
+          - report
+          - dashboard
       page_metadata_definition:
         description: 'page metadata 定义内容'
         type: object
@@ -601,6 +607,12 @@ definitions:
       - base_revision_id
       - is_draft
     properties:
+      layout:
+        description: '布局形态：report-报表，dashboard-看板（与 page_metadata_definition 平级，不放在 definition 内部）'
+        type: string
+        enum:
+          - report
+          - dashboard
       page_metadata_definition:
         description: 'page metadata 定义内容'
         type: object
@@ -629,6 +641,12 @@ definitions:
           page_id:
             description: '页面ID'
             type: string
+          layout:
+            description: '布局形态：report-报表，dashboard-看板'
+            type: string
+            enum:
+              - report
+              - dashboard
           revision_id:
             description: '修订ID'
             type: string

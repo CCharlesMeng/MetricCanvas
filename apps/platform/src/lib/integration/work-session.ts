@@ -82,11 +82,31 @@ function isValidWorkSessionEnvelope(value: WorkSessionState): boolean {
   return value.focus === null || typeof value.focus === 'string';
 }
 
-function legacyPageTaskKey(route: Extract<PlatformRoute, { kind: 'create' }>): string | null {
-  if (route.sessionId || route.taskId || !route.pageId) {
+function rawStoredPageId(taskUrl: string, origin: string): string | null {
+  try {
+    const raw = new URL(taskUrl, origin).searchParams;
+    return raw.get('page') ?? raw.get('pageId');
+  } catch {
     return null;
   }
-  return JSON.stringify([route.pageId, route.resourceId]);
+}
+
+function legacyPageTaskKeys(
+  route: Extract<PlatformRoute, { kind: 'create' }>,
+  rawPageId: string | null,
+): string[] {
+  if (route.sessionId || route.taskId) {
+    return [];
+  }
+  const pageId = route.pageId ?? rawPageId;
+  if (!pageId) {
+    return [];
+  }
+  const keys = [JSON.stringify([pageId, route.resourceId])];
+  if (route.resourceId) {
+    keys.push(JSON.stringify(pageId));
+  }
+  return keys;
 }
 
 function migrateStoredTask(
@@ -97,11 +117,12 @@ function migrateStoredTask(
   if (typeof task.key !== 'string' || typeof task.url !== 'string') {
     throw Error();
   }
+  const rawPageId = rawStoredPageId(task.url, origin);
   const { url, route } = parseTaskAddress(task.url, origin, base);
   const nextKey = workTaskKey(route);
-  const legacyKey = legacyPageTaskKey(route);
+  const legacyKeys = legacyPageTaskKeys(route, rawPageId);
   const matchesCurrent = nextKey !== null && task.key === nextKey;
-  const matchesLegacy = legacyKey !== null && task.key === legacyKey;
+  const matchesLegacy = legacyKeys.includes(task.key);
   const matchesKey = matchesCurrent || matchesLegacy;
   if (!matchesKey || route.newTask || !nextKey) {
     throw Error();
@@ -197,10 +218,12 @@ function reconcileLocalTaskBinding(
   // When a different page is explicitly opened or applied on the same task, accept the new binding
   // without carrying over the previous page's resourceId.
   const saved = parseTaskAddress(existingUrl, origin, base).route;
-  if (!requested.pageId && saved.pageId) {
-    url.searchParams.set('page', saved.pageId);
-    if (!requested.resourceId && saved.resourceId) {
+  if (!requested.pageId && !requested.resourceId) {
+    if (saved.resourceId) {
       url.searchParams.set('resource', saved.resourceId);
+      url.searchParams.delete('page');
+    } else if (saved.pageId) {
+      url.searchParams.set('page', saved.pageId);
     }
     return;
   }
@@ -208,17 +231,18 @@ function reconcileLocalTaskBinding(
     Boolean(requested.pageId) && saved.pageId === requested.pageId && !requested.resourceId;
   if (samePageMissingResource && saved.resourceId) {
     url.searchParams.set('resource', saved.resourceId);
+    url.searchParams.delete('page');
   }
 }
 
-function updateBindResourceParam(url: URL, pageChanged: boolean, resourceId?: string): void {
+function applyBindIdentityParams(url: URL, pageId: string, resourceId?: string): void {
   if (resourceId) {
     url.searchParams.set('resource', resourceId);
+    url.searchParams.delete('page');
     return;
   }
-  if (pageChanged) {
-    url.searchParams.delete('resource');
-  }
+  url.searchParams.set('page', pageId);
+  url.searchParams.delete('resource');
 }
 
 function applyTaskRebind(
@@ -409,11 +433,12 @@ class WorkSessionController {
   canMutate(asset: { pageId: string; resourceId: string }): boolean {
     return ![...this.runtimes.values()].some((read): boolean => {
       const value = read();
-      return (
-        value.pageId === asset.pageId &&
-        (!value.resourceId || value.resourceId === asset.resourceId) &&
-        value.busy
-      );
+      if (!value.busy) {
+        return false;
+      }
+      return value.resourceId
+        ? value.resourceId === asset.resourceId
+        : value.pageId === asset.pageId;
     });
   }
 
@@ -482,9 +507,7 @@ class WorkSessionController {
     if (!key) {
       return undefined;
     }
-    const pageChanged = route.pageId !== null && route.pageId !== pageId;
-    url.searchParams.set('page', pageId);
-    updateBindResourceParam(url, pageChanged, resourceId);
+    applyBindIdentityParams(url, pageId, resourceId);
     url.searchParams.delete('info');
     const canonical = parseTaskAddress(url, this.origin, this.base);
     const target = `${canonical.url.pathname}${canonical.url.search}`;
@@ -519,10 +542,9 @@ class WorkSessionController {
     await this.protect((draft): void => {
       draft.tasks = draft.tasks.filter((task): boolean => {
         const { route } = parseTaskAddress(task.url, this.origin, this.base);
-        return (
-          route.pageId !== asset.pageId ||
-          (!!route.resourceId && route.resourceId !== asset.resourceId)
-        );
+        return route.resourceId
+          ? route.resourceId !== asset.resourceId
+          : route.pageId !== asset.pageId;
       });
       if (!draft.tasks.some((task): boolean => task.key === draft.current)) {
         draft.current = null;

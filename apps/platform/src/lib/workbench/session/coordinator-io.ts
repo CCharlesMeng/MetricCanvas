@@ -264,7 +264,7 @@ function refreshBlockedReason(
   if (!refresh) {
     return undefined;
   }
-  if (host.state.ref && host.state.ref.pageId !== pageId) {
+  if (host.state.ref && pageId && host.state.ref.pageId !== pageId) {
     return '通知属于其他页面，保留当前页面。';
   }
   if (host.state.dirty) {
@@ -341,6 +341,77 @@ async function readStoredWorkForLoad(
   return checkedLoadRecord(raw, storageScope, refreshCurrent);
 }
 
+async function restoreLocalDraftIfPresent(
+  host: CoordinatorIoHost,
+  input: {
+    pageId: string;
+    resourceId?: string;
+    refreshCurrent: boolean;
+    localOnly?: boolean;
+    signal: AbortSignal;
+    expected: string;
+  },
+): Promise<{ status: 'stale' | 'restored' } | { status: 'continue'; resolved: ResolvedSyncRecord }> {
+  if (!host.syncConfig) {
+    return { status: 'continue', resolved: { stored: null } };
+  }
+  const loaded = await readStoredWorkForLoad(host, {
+    storage: host.syncConfig.storage,
+    pageId: input.pageId,
+    resourceId: input.resourceId,
+    refreshCurrent: input.refreshCurrent,
+    signal: input.signal,
+    expected: input.expected,
+  });
+  if (loaded === 'stale') {
+    return { status: 'stale' };
+  }
+  if (shouldRestoreLocal(host, loaded.stored, input.refreshCurrent, input.localOnly)) {
+    host.setOwnerToCurrentIdentity();
+    host.change(loaded.stored.value.draft);
+    host.patchState({
+      ref: loaded.stored.value.base,
+      dirty: hasPendingLocalWork(loaded.stored),
+      save: null,
+    });
+    await host.attachSync(loaded);
+    return { status: 'restored' };
+  }
+  return { status: 'continue', resolved: loaded };
+}
+
+async function loadByResourceOnly(
+  host: CoordinatorIoHost,
+  resourceId: string,
+  optionsForLoad: { refreshCurrent?: boolean; localOnly?: boolean },
+  signal: AbortSignal,
+  expected: string,
+): Promise<void> {
+  if (optionsForLoad.localOnly) {
+    return;
+  }
+  const remoteRevision = await host.options.port.getLatest('', signal, resourceId);
+  if (outdatedLoad(host, signal, expected)) {
+    return;
+  }
+  const effectivePageId = remoteRevision.pageId;
+  const local = await restoreLocalDraftIfPresent(host, {
+    pageId: effectivePageId,
+    resourceId,
+    refreshCurrent: optionsForLoad.refreshCurrent === true,
+    localOnly: false,
+    signal,
+    expected,
+  });
+  if (local.status !== 'continue') {
+    return;
+  }
+  const revision = preferConfirmedRevision(local.resolved.stored, remoteRevision);
+  host.adoptLoadedRevision(revision, effectivePageId);
+  await host.attachSync(local.resolved, true);
+  host.emit();
+}
+
 async function executeLoadBody(
   host: CoordinatorIoHost,
   pageId: string,
@@ -348,6 +419,10 @@ async function executeLoadBody(
   signal: AbortSignal,
   expected: string,
 ): Promise<void> {
+  if (!pageId && optionsForLoad.resourceId) {
+    await loadByResourceOnly(host, optionsForLoad.resourceId, optionsForLoad, signal, expected);
+    return;
+  }
   const refreshCurrent = optionsForLoad.refreshCurrent === true;
   const assets = host.options.port.assets;
   let resourceId = optionsForLoad.resourceId;
@@ -364,29 +439,18 @@ async function executeLoadBody(
   }
   let resolved: ResolvedSyncRecord = { stored: null };
   if (host.syncConfig) {
-    const loaded = await readStoredWorkForLoad(host, {
-      storage: host.syncConfig.storage,
+    const local = await restoreLocalDraftIfPresent(host, {
       pageId,
       resourceId,
       refreshCurrent,
+      localOnly: optionsForLoad.localOnly,
       signal,
       expected,
     });
-    if (loaded === 'stale') {
+    if (local.status !== 'continue') {
       return;
     }
-    resolved = loaded;
-    if (shouldRestoreLocal(host, resolved.stored, refreshCurrent, optionsForLoad.localOnly)) {
-      host.setOwnerToCurrentIdentity();
-      host.change(resolved.stored.value.draft);
-      host.patchState({
-        ref: resolved.stored.value.base,
-        dirty: hasPendingLocalWork(resolved.stored),
-        save: null,
-      });
-      await host.attachSync(resolved);
-      return;
-    }
+    resolved = local.resolved;
   }
   if (resolveError !== undefined) {
     throw resolveError;

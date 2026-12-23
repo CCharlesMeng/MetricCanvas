@@ -897,4 +897,43 @@ describe('工作台工作副本与保存状态', (): void => {
       vi.useRealTimers();
     }
   });
+
+  it('自动保存仅对已持久化修订触发更新，新建未保存草稿不会触发静默自动保存', async (): Promise<void> => {
+    vi.useFakeTimers();
+    try {
+      const { coordinator, store, port, unsubscribe } = setupStore();
+      coordinator.applyPreview({
+        schemaVersion: '6.146',
+        id: 'new-unsaved-dashboard',
+        layout: 'dashboard',
+        meta: { title: '新建未保存看板' },
+        dataSources: {},
+        sections: [
+          {
+            id: 'main',
+            components: [
+              { id: 'note', type: 'text', layout: { span: 12 }, props: { title: '说明', body: '内容' } },
+            ],
+          },
+        ],
+      });
+      expect(store.authoring.ref).toBeNull();
+      expect(store.authoring.dirty).toBe(true);
+      const stop = startWorkbenchAutoSave({
+        store,
+        stableSavePort: unavailableStableSave,
+        isDisposed: (): boolean => false,
+        now: (): Date => new Date(2026, 11, 16, 19, 45, 0),
+      });
+
+      await vi.advanceTimersByTimeAsync(90_000);
+      expect(port.saveRevision).not.toHaveBeenCalled();
+
+      stop();
+      unsubscribe();
+      coordinator.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

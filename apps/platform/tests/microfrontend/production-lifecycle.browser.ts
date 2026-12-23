@@ -296,7 +296,7 @@ async function verifyHistoryApplyPageModalAndTokenRotation(
   await page.goBack();
   await expect(page).toHaveURL(/\/metrics\/manage$/);
   await page.goForward();
-  await expect(page).toHaveURL(/\/metrics\/create\?page=asset-test&resource=metadata-1$/);
+  await expect(page).toHaveURL(/\/metrics\/create\?resource=metadata-1$/);
   await page.reload();
   await expect(page.getByTestId('workbench')).toBeVisible();
 

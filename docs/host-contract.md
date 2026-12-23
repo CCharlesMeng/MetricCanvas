@@ -72,7 +72,7 @@ DQE HTTP 401、403、419 触发同一页面实例的失效处理：MC 先关闭�
 
 本地 mock 运行配置：将 `apps/platform/.env.example` 复制为 `.env.local`，填写 `VITE_LOCAL_PAGE_METADATA_BASE_URL`、`VITE_LOCAL_CFTK` 及可选本地参数，重启开发服务。只在 DEV 入口生效，已有完整门户注入优先；生产仍由门户提供运行配置。本地模拟值可以验证头部发送，不能代替真实服务的有效凭据。现有 `/apply-page` 模拟入口使用内存数据，不发 HTTP 请求；联调请求头应使用普通工作台或页面目录。
 
-平台的页面目录、页面详情、保存与更新共用当前实例的浏览器页面资产客户端。客户端每次请求现读 `pageMetadataBaseUrl` 与可选 `cftk`，不存在 Node 适配器或同源 `/api/pages` 回退。目录查询支持可选 `layout`（`report` | `dashboard`）参数；编辑态页面读取调用 `/query-page-metadata-for-edit?page_metadata_id=...`（当 `pageMetadataBaseUrl` 以 `/user-page-metadata` 结尾时自动剥离该段再拼接）。缺少 `pageMetadataBaseUrl` 时以 `DQE_CONFIG_ERROR` 报告「集成应用未注入运行配置」。
+平台的页面目录、页面详情、保存与更新共用当前实例的浏览器页面资产客户端。客户端每次请求现读 `pageMetadataBaseUrl` 与可选 `cftk`，不存在 Node 适配器或同源 `/api/pages` 回退。目录查询默认携带 `layout=dashboard`（支持 `report` | `dashboard`）；编辑态页面读取调用 `/query-page-metadata-for-edit?page_metadata_id=...`（当 `pageMetadataBaseUrl` 以 `/user-page-metadata` 结尾时自动剥离该段再拼接），支持仅凭 `resource`（`page_metadata_id`）读取并从响应提取 `page_id`；保存与自动保存更新（`PUT /user-page-metadata/{page_metadata_id}`，自动保存仅在已有持久化修订基线时触发）在请求体顶层携带与 `page_metadata_definition` 平级的 `layout: "dashboard"` 且不在 `page_metadata_definition` 内部携带 `layout`，读取回填时自动恢复文档 `layout`。缺少 `pageMetadataBaseUrl` 时以 `DQE_CONFIG_ERROR` 报告「集成应用未注入运行配置」。
 
 当指定修订就是接口返回的当前修订时，平台客户端将其交给 `RuntimeView` 就地呈现。已确认接口尚未提供历史修订列表、历史详情或 diff；请求非当前修订时显式返回 `REVISION_NOT_FOUND`，不用当前内容伪装历史修订。Java 路径的 `dataContextVersion`、`createdBy` 或 `contentHash` 未提供时显示「接口未提供」，不在前端伪造。
 
@@ -84,7 +84,7 @@ DQE HTTP 401、403、419 触发同一页面实例的失效处理：MC 先关闭�
 
 ### 平台应用路由前缀
 
-平台以 `routeBase` 拥有路径段及其后代，例如 `/metrics` 匹配 `/metrics/create`、`/metrics/manage`，不匹配 `/metrics-other`。内部导航不重挂；正式创作入口为 `/create`，页面目录为 `/manage`，已保存内容阅读为 `/manage/pages/:pageId?resource=...`，阅读由路径决定，不要求 `reading=1`。指定页面创作使用 `/create?page=...&resource=...`，临时任务使用 `/create?task=...`；`new=1` 仅是明确新建意图，在地址提交前生成任务身份并移除。
+平台以 `routeBase` 拥有路径段及其后代，例如 `/metrics` 匹配 `/metrics/create`、`/metrics/manage`，不匹配 `/metrics-other`。内部导航不重挂；正式创作入口为 `/create`，页面目录为 `/manage`，已保存内容阅读为 `/manage/pages/:pageId?resource=...`，阅读由路径决定，不要求 `reading=1`。已有页面编辑使用 `/create?resource=...`（不含 `page` 参数，兼容旧的 `?page=...` 链接并在解析出 `resource` 后收敛去掉 `page`），临时任务使用 `/create?task=...`；`new=1` 仅是明确新建意图，在地址提交前生成任务身份并移除。
 
 旧 `/`、`/ask` 和 `/manage/pages/:pageId/edit` 入口统一转到 `/create` 并保留有效查询参数；尾斜杠和查询参数顺序统一规范化。路由解析与生成由平台路由模块拥有，根组件不再按旧入口或 `reading` 参数反复重定向。普通跨页下钻 URL 仅在明确属于平台前缀时接管。
 

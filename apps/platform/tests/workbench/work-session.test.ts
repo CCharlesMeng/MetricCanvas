@@ -43,13 +43,13 @@ describe('instance work session', (): void => {
       origin: 'https://portal.test',
     });
     await session.restore();
-    await session.open(url('/create?page=p&resource=r'));
-    expect(await session.open(url('/create?page=p&resource=r&info=1'))).toBe(
-      '/create?info=1&page=p&resource=r',
+    await session.open(url('/create?resource=r'));
+    expect(await session.open(url('/create?resource=r&info=1'))).toBe(
+      '/create?info=1&resource=r',
     );
     expect(session.snapshot().tasks).toHaveLength(1);
-    expect(session.snapshot().tasks[0].url).toBe('/create?page=p&resource=r');
-    expect(await session.open(url('/create'))).toBe('/create?page=p&resource=r');
+    expect(session.snapshot().tasks[0].url).toBe('/create?resource=r');
+    expect(await session.open(url('/create'))).toBe('/create?resource=r');
   });
   it('forgetting a deleted record removes its task and pointer while preserving another task of the same page with a distinct resource', async (): Promise<void> => {
     const port = storage();
@@ -60,12 +60,12 @@ describe('instance work session', (): void => {
       origin: 'https://portal.test',
     });
     await session.restore();
-    await session.open(url('/create?task=keep-task&page=p&resource=keep'));
-    await session.open(url('/create?page=p&resource=deleted'));
+    await session.open(url('/create?task=keep-task&resource=keep'));
+    await session.open(url('/create?resource=deleted'));
     await session.forgetAsset({ pageId: 'p', resourceId: 'deleted' });
     expect(session.snapshot()).toMatchObject({
       current: null,
-      tasks: [{ url: '/create?page=p&resource=keep&task=keep-task' }],
+      tasks: [{ url: '/create?resource=keep&task=keep-task' }],
     });
     const reopened = createWorkSession({
       scope,
@@ -77,7 +77,7 @@ describe('instance work session', (): void => {
     expect(reopened.snapshot()).toEqual(session.snapshot());
     expect(await reopened.open(url('/create'))).toBe('/create');
   });
-  it('reuses the page task key across resource revisions while preserving separate page tasks and directory context', async (): Promise<void> => {
+  it('keys resource-based tasks by resourceId while preserving separate tasks and directory context', async (): Promise<void> => {
     const port = storage();
     const session = createWorkSession({
       scope,
@@ -87,11 +87,11 @@ describe('instance work session', (): void => {
     });
     await session.restore();
     await session.open(url('/mc/create?page=p1&resource=r1'));
-    await session.open(url('/mc/create?page=p1&resource=r2'));
+    await session.open(url('/mc/create?resource=r1'));
     expect(session.snapshot().tasks).toEqual([
-      { key: JSON.stringify('p1'), url: '/mc/create?page=p1&resource=r2' },
+      { key: 'resource:r1', url: '/mc/create?resource=r1' },
     ]);
-    await session.open(url('/mc/create?page=p2&resource=r3'));
+    await session.open(url('/mc/create?resource=r3'));
     await session.rememberDirectory(url('/mc/manage?state=draft&page=3'), 250, 'r3');
     expect(session.snapshot().tasks).toHaveLength(2);
     const restored = createWorkSession({
@@ -101,7 +101,7 @@ describe('instance work session', (): void => {
       origin: 'https://portal.test',
     });
     await restored.restore();
-    expect(await restored.open(url('/mc/create'))).toBe('/mc/create?page=p2&resource=r3');
+    expect(await restored.open(url('/mc/create'))).toBe('/mc/create?resource=r3');
     expect(restored.snapshot()).toMatchObject({
       directory: '/mc/manage?page=3&state=draft',
       scroll: 250,
@@ -159,10 +159,10 @@ describe('instance work session', (): void => {
 });
 
 describe('route recovery and redirect convergence', (): void => {
-  it('migrates old URLs and legacy [pageId, resourceId] keys into pageId task keys without losing current pointer or directory context', async (): Promise<void> => {
+  it('migrates old URLs and legacy [pageId, resourceId] keys into resource task keys without losing current pointer or directory context', async (): Promise<void> => {
     const port = storage();
     const legacyKey = JSON.stringify(['p', 'r']);
-    const migratedKey = JSON.stringify('p');
+    const migratedKey = 'resource:r';
     await port.write(scope, 0, {
       format: 1,
       current: legacyKey,
@@ -181,7 +181,7 @@ describe('route recovery and redirect convergence', (): void => {
     expect(session.snapshot()).toEqual({
       format: 1,
       current: migratedKey,
-      tasks: [{ key: migratedKey, url: '/mc/create?page=p&resource=r' }],
+      tasks: [{ key: migratedKey, url: '/mc/create?resource=r' }],
       directory: '/mc/manage?page=3&state=draft',
       scroll: 250,
       focus: 'r',
@@ -224,12 +224,12 @@ describe('route recovery and redirect convergence', (): void => {
       origin: 'https://portal.test',
     });
     await session.restore();
-    await session.open(url('/create?page=p&resource=r&filter=old'));
-    const input = '/create?filter=new&page=p&resource=r';
+    await session.open(url('/create?resource=r&filter=old'));
+    const input = '/create?filter=new&resource=r';
     expect(await session.open(url(input))).toBe(input);
     expect(await session.open(url(input))).toBe(input);
   });
-  it('consumes new intent and preserves later page binding when the original task deep link is revisited', async (): Promise<void> => {
+  it('consumes new intent and preserves later resource binding when the original task deep link is revisited', async (): Promise<void> => {
     const session = createWorkSession({
       scope,
       storage: storage(),
@@ -241,7 +241,7 @@ describe('route recovery and redirect convergence', (): void => {
     expect(task).not.toContain('new=');
     await session.bind(url(task), 'p', 'r');
     const canonical = await session.open(url(task));
-    expect(url(canonical).searchParams.get('page')).toBe('p');
+    expect(url(canonical).searchParams.get('page')).toBeNull();
     expect(url(canonical).searchParams.get('resource')).toBe('r');
     expect(await session.open(url(canonical))).toBe(canonical);
     expect(session.snapshot().tasks).toHaveLength(1);
@@ -288,7 +288,7 @@ describe('route recovery and redirect convergence', (): void => {
     await session.restore();
     const task = await session.open(url('/create?new=1'));
     const boundA = await session.bind(url(task), 'page-a', 'res-a');
-    expect(boundA).toContain('page=page-a');
+    expect(boundA).not.toContain('page=');
     expect(boundA).toContain('resource=res-a');
 
     // Applying a brand new preview page clears stale resourceId and allows reopening cleanly.
@@ -405,9 +405,9 @@ describe('route recovery and redirect convergence', (): void => {
     });
 
     await expect(
-      session.open(url('/create?page=committed&resource=res-1'), abortController.signal),
-    ).resolves.toBe('/create?page=committed&resource=res-1');
-    const expectedKey = JSON.stringify('committed');
+      session.open(url('/create?resource=res-1'), abortController.signal),
+    ).resolves.toBe('/create?resource=res-1');
+    const expectedKey = 'resource:res-1';
     expect(session.snapshot().current).toBe(expectedKey);
     expect(observed.at(-1)).toBe(expectedKey);
     expect(errorSpy).toHaveBeenCalled();
@@ -449,9 +449,9 @@ describe('route recovery and redirect convergence', (): void => {
       });
 
       await expect(
-        session.open(url('/create?page=committed&resource=res-1'), abortController.signal),
-      ).resolves.toBe('/create?page=committed&resource=res-1');
-      const expectedKey = JSON.stringify('committed');
+        session.open(url('/create?resource=res-1'), abortController.signal),
+      ).resolves.toBe('/create?resource=res-1');
+      const expectedKey = 'resource:res-1';
       expect(writeCalls).toBe(1);
       expect(session.snapshot().current).toBe(expectedKey);
       expect(records.get(JSON.stringify(scope))?.version).toBe(1);
@@ -501,9 +501,9 @@ describe('route recovery and redirect convergence', (): void => {
       });
 
       await expect(
-        session.open(url('/create?page=sink-committed&resource=res-2')),
-      ).resolves.toBe('/create?page=sink-committed&resource=res-2');
-      const expectedKey = JSON.stringify('sink-committed');
+        session.open(url('/create?resource=res-2')),
+      ).resolves.toBe('/create?resource=res-2');
+      const expectedKey = 'resource:res-2';
       expect(writeCalls).toBe(1);
       expect(session.snapshot().current).toBe(expectedKey);
       expect(records.get(JSON.stringify(scope))?.version).toBe(1);
@@ -595,7 +595,7 @@ describe('route recovery and redirect convergence', (): void => {
     await session.open(url('/create?task=t-1&page=page-old&resource=res-old'));
     failOnce = true;
     const reopened = await session.open(url('/create?task=t-1'));
-    expect(url(reopened).searchParams.get('page')).toBe('page-fresh');
+    expect(url(reopened).searchParams.get('page')).toBeNull();
     expect(url(reopened).searchParams.get('resource')).toBe('res-fresh');
   });
 

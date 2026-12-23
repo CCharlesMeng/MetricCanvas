@@ -10,13 +10,14 @@ import {
 const url = (path: string): URL => new URL(path, 'https://portal.test');
 describe('platform route contract', (): void => {
   it.each(['/metrics', '/metrics/', '/metrics/ask'])(
-    'preserves creation intent through the legacy entry %s',
+    'preserves creation intent through the legacy entry %s and strips page when resource is present',
     (path): void => {
       const result = resolvePlatformRoute(url(`${path}?page=p&resource=r&info=1`), '/metrics');
       expect(result.url.pathname).toBe('/metrics/create');
+      expect(result.url.searchParams.has('page')).toBe(false);
       expect(result.route).toMatchObject({
         kind: 'create',
-        pageId: 'p',
+        pageId: null,
         resourceId: 'r',
         showPageInfo: true,
       });
@@ -35,11 +36,12 @@ describe('platform route contract', (): void => {
     );
     expect(edit.route).toMatchObject({
       kind: 'create',
-      pageId: 'a/b',
+      pageId: null,
       resourceId: 'r',
       showPageInfo: true,
     });
     expect(edit.url.searchParams.has('reading')).toBe(false);
+    expect(edit.url.searchParams.has('page')).toBe(false);
   });
   it('canonicalizes trailing slashes, page numbers and completed new-task intent', (): void => {
     expect(
@@ -57,9 +59,10 @@ describe('platform route contract', (): void => {
     '/create?task=',
     '/create?page=',
     '/create?page=a&page=b',
-    '/create?resource=r',
+    '/create?resource=',
     '/create?new=0',
     '/create?new=1&page=p',
+    '/create?new=1&resource=r',
     '/manage?page=1.5',
     '/manage?page=-1',
     '/manage?state=other',
@@ -67,10 +70,20 @@ describe('platform route contract', (): void => {
   ])('rejects ambiguous or malformed parameters: %s', (path): void => {
     expect(resolvePlatformRoute(url(path), '').route.kind).toBe('invalid');
   });
-  it('keeps opaque identities and unrelated view parameters without cross-prefix rewrites', (): void => {
+  it('allows resource-only editing routes without page parameter and strips page from createHref when resourceId is present', (): void => {
+    const resourceOnly = resolvePlatformRoute(url('/mc/create?resource=r&info=1'), '/mc');
+    expect(resourceOnly.route).toMatchObject({
+      kind: 'create',
+      pageId: null,
+      resourceId: 'r',
+      showPageInfo: true,
+    });
+    expect(resourceOnly.url.search).toBe('?info=1&resource=r');
+
     const target = createHref('/mc', { pageId: 'a/b + c', resourceId: 'r&1' });
+    expect(target).toBe('/mc/create?resource=r%261');
     const parsed = resolvePlatformRoute(url(`${target}&filter=x`), '/mc');
-    expect(parsed.route).toMatchObject({ kind: 'create', pageId: 'a/b + c', resourceId: 'r&1' });
+    expect(parsed.route).toMatchObject({ kind: 'create', pageId: null, resourceId: 'r&1' });
     expect(parsed.url.searchParams.get('filter')).toBe('x');
     expect(resolvePlatformRoute(url('/mc-other/ask'), '/mc').url.pathname).toBe('/mc-other/ask');
   });
@@ -162,23 +175,23 @@ describe('platform route contract', (): void => {
     }
   });
 
-  it('keeps workTaskKey stable by pageId across resourceId revisions', (): void => {
-    const first = resolvePlatformRoute(url('/mc/create?page=sales&resource=rev-1'), '/mc').route;
-    const second = resolvePlatformRoute(url('/mc/create?page=sales&resource=rev-2'), '/mc').route;
+  it('keys editing tasks by resourceId when present and by pageId for bare page routes', (): void => {
+    const first = resolvePlatformRoute(url('/mc/create?resource=rev-1'), '/mc').route;
+    const legacyWithPage = resolvePlatformRoute(url('/mc/create?page=sales&resource=rev-1'), '/mc').route;
+    const second = resolvePlatformRoute(url('/mc/create?resource=rev-2'), '/mc').route;
     const bare = resolvePlatformRoute(url('/mc/create?page=sales'), '/mc').route;
-    const other = resolvePlatformRoute(url('/mc/create?page=ops&resource=rev-1'), '/mc').route;
     expect(first.kind).toBe('create');
+    expect(legacyWithPage.kind).toBe('create');
     expect(second.kind).toBe('create');
     expect(bare.kind).toBe('create');
-    expect(other.kind).toBe('create');
-    if (first.kind !== 'create' || second.kind !== 'create') {
+    if (first.kind !== 'create' || legacyWithPage.kind !== 'create') {
       return;
     }
-    if (bare.kind === 'create' && other.kind === 'create') {
-      expect(workTaskKey(first)).toBe(JSON.stringify('sales'));
-      expect(workTaskKey(second)).toBe(workTaskKey(first));
-      expect(workTaskKey(bare)).toBe(workTaskKey(first));
-      expect(workTaskKey(other)).not.toBe(workTaskKey(first));
+    if (second.kind === 'create' && bare.kind === 'create') {
+      expect(workTaskKey(first)).toBe('resource:rev-1');
+      expect(workTaskKey(legacyWithPage)).toBe(workTaskKey(first));
+      expect(workTaskKey(second)).toBe('resource:rev-2');
+      expect(workTaskKey(bare)).toBe(JSON.stringify('sales'));
     }
   });
 });
