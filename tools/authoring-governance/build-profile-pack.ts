@@ -617,7 +617,7 @@ function buildToolsGuide(profile: AuthoringProfile, interfaceVersion: string): s
     '{"format":"metriccanvas-mc-request/1","requestId":"step-5-lint","input":{"document":{"...":"同一份页面文档"}}}',
     '```',
     '',
-    '预期通过结果：`page.validate` 返回 `status: "ok"` 且 `data.errors` 为空；`page.lint` 返回 `status: "ok"` 且 `data.warnings` 为空（`data.runtimePreconditions` 需按需向集成方确认）。',
+    '预期通过结果：`page.validate` 返回 `status: "ok"` 且 `data.errors` 为空；`page.lint` 返回 `status: "ok"` 且 `data.warnings` 为空（`data.runtimePreconditions` 需按需向集成方确认）。双通过后请立即交付，避免重复调用 `page.validate` / `page.scan` 浪费轮次，且勿在文档中堆砌冗余空字段以免参数超长截断。',
     '',
     `## 4. 本包注册算子速查表（共 ${ops.length} 项）`,
     '',

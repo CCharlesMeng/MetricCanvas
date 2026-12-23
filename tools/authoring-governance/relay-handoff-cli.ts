@@ -167,7 +167,7 @@ function buildReadme(releaseVersion: string): string {
     '',
     '## 3. 自然语言开发标准词典（面向业务与产品）',
     '',
-    `- Dashboard 提示词词典：\`${DASHBOARD_PROMPT_DICTIONARY_OUTPUT}\`（覆盖 18 类组件、日期选择、币种按钮切换与常用场景词条）`,
+    `- Dashboard 提示词词典：\`${DASHBOARD_PROMPT_DICTIONARY_OUTPUT}\`（覆盖 13 类活跃组件、日期选择、币种按钮切换与常用场景词条）`,
     '',
   ].join('\n');
 }

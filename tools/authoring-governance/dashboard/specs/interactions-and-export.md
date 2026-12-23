@@ -28,7 +28,7 @@
 
 - **详情视图（`openDetail` + 根级 `detailViews`）**：根级声明 `detailViews:[{"id":"trend-modal","mode":"snapshot"|"query","components":[{"id":"modal-line","type":"lineChart","layout":{"span":12},"data":{"main":"sales"},"props":{...}}]}]`（`mode:"snapshot"` 直接复用主源无需 `params`；`mode:"query"` 的 `params` 须引用 `visible:false` 的 `dimension/timePoint/timeRange` 筛选且 `openDetail.bindings` 须全量绑定）；表格列须配 `link:true` + `openDetail:{"surface":"modal"|"drawer","view":"trend-modal","title":"趋势详情"}`；**独立 `button` 无行上下文，严禁 `openDetail.fields`**（仅可用 `view`）。
 - **整页视角切换与锚点**：根级声明 `sectionGroups:[{"id":"biz","label":"经营视角","sectionIds":["hdr","biz-sec"]},{"id":"gov","label":"治理视角","sectionIds":["hdr","gov-sec"]}]` + `defaultSectionGroup:"biz"` + `sectionAnchors:[{"sectionId":"biz-sec","label":"经营概览"}]`。
-- **页内联动动作**：`selectTab`（切换 `tabContainer`）、`filterTable`（同步表格列头筛选）、`writeFilter`（写入维度筛选器）、`scrollToSection` / `selectSectionGroup`。
+- **页内联动动作**：`selectTab`（切换 `tabContainer`）、`filterTable`（同步表格列头筛选）、`scrollTo`（滚动到目标组件/分区）仅挂在 `metricCard` 的 `rows[].action` / `changes[].action`；`button` 仅支持 `writeFilter` / `navigate` / `openDetail(view)`。
 - **反例（独立按钮误用行字段详情 `openDetail.fields`）**：
 
 ```json mc-invalid:component expect=独立按钮没有行上下文

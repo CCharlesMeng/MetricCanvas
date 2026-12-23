@@ -52,6 +52,11 @@
 - **规范格式闭集（常用）**：`number-grouped`、`number-ungrouped`、`number-1`、`count-adaptive`、`cny-adaptive`、`usd-adaptive`、`percent-1`、`percent-adaptive-signed`、`points-1-signed`、`yoy-p-signed`。
 - **高频反例**：禁止编造不存在的格式名（如 `percent-1-signed`、`yoy-p`、`currency`、`integer`）；双轴图表系列绑定的度量字段必须在结果字段契约声明 `unit`。
 - 币种切换依赖真实 CNY/USD 字段选择，不做前端汇率换算。
+- **动态列标题拼币种（`textValueComposition`）**：`title` 等 `TextValue` 支持 `{"parts":[...,{"filter":"<filterId>"},...]}` 动态拼入筛选器当前显示值（切币种自动刷新表头）：
+
+```json
+{"field":"amount","title":{"parts":["预签金额（",{"filter":"currency"},"）"]}}
+```
 
 ## 3. 页面多语言（`i18n`）
 
