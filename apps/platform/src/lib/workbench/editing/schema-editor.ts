@@ -1,4 +1,5 @@
 import { pageSchema, versionPolicy } from '@metriccanvas/page';
+import { findPageFilter, resolveAuthoringNode } from './child-locator';
 import {
   editorSpecOf,
   hasLegacyRootHeader,
@@ -433,42 +434,189 @@ const BUILTIN_CONTROL_IDS: Record<IocHeaderBuiltinControlType, string> = {
   keyOfficeFilter: 'header-key-office-filter',
 };
 
+function headerControlsList(props: Record<string, unknown>): Record<string, unknown>[] {
+  if (Array.isArray(props.components)) {
+    return props.components
+      .map(asObject)
+      .filter((item): item is Record<string, unknown> => item !== null);
+  }
+  if (Array.isArray(props.filterIds)) {
+    return props.filterIds
+      .filter((item: unknown): item is string => typeof item === 'string')
+      .map((filterId): Record<string, unknown> => ({
+        id: `header-filter-${filterId}`,
+        type: 'filterControl',
+        props: { filterId },
+      }));
+  }
+  return [];
+}
+
+function setHeaderComponents(props: Record<string, unknown>, next: Record<string, unknown>[]): void {
+  delete props.filterIds;
+  if (next.length > 0) {
+    props.components = next;
+  } else {
+    delete props.components;
+  }
+}
+
 function applyIocHeaderControls(
   props: Record<string, unknown>,
   patch: IocHeaderEditPatch,
 ): void {
   if (patch.filterIds !== undefined) {
-    const existing = Array.isArray(props.components)
-      ? props.components.map(asObject).filter((item): item is Record<string, unknown> => item !== null)
-      : [];
-    const nonFilterControls = existing.filter((item): boolean => item.type !== 'filterControl');
-    const filterControls = patch.filterIds.map(
-      (filterId): { id: string; type: string; props: { filterId: string } } => ({
-        id: `header-filter-${filterId}`,
-        type: 'filterControl',
-        props: { filterId },
-      }),
-    );
-    const merged = [...filterControls, ...nonFilterControls];
-    if (merged.length > 0) {
-      props.components = merged;
-    } else {
-      delete props.components;
-    }
+    const existing = headerControlsList(props);
+    const wanted = new Set(patch.filterIds);
+    const keptFilterIds = new Set<string>();
+    const kept = existing.filter((item): boolean => {
+      if (item.type !== 'filterControl') {
+        return true;
+      }
+      const fid = String(asObject(item.props)?.filterId ?? '');
+      if (!wanted.has(fid)) {
+        return false;
+      }
+      keptFilterIds.add(fid);
+      return true;
+    });
+    const added = patch.filterIds
+      .filter((fid): boolean => !keptFilterIds.has(fid))
+      .map(
+        (filterId): Record<string, unknown> => ({
+          id: `header-filter-${filterId}`,
+          type: 'filterControl',
+          props: { filterId },
+        }),
+      );
+    setHeaderComponents(props, [...kept, ...added]);
   }
   if (patch.builtinControl !== undefined) {
     const { type, enabled } = patch.builtinControl;
-    const existing = Array.isArray(props.components)
-      ? props.components.map(asObject).filter((item): item is Record<string, unknown> => item !== null)
-      : [];
-    const remaining = existing.filter((item): boolean => item.type !== type);
-    const next = enabled ? [...remaining, { id: BUILTIN_CONTROL_IDS[type], type }] : remaining;
-    if (next.length > 0) {
-      props.components = next;
+    const existing = headerControlsList(props);
+    let next: Record<string, unknown>[];
+    if (!enabled) {
+      next = existing.filter((item): boolean => item.type !== type);
+    } else if (existing.some((item): boolean => item.type === type)) {
+      next = existing;
     } else {
-      delete props.components;
+      next = [...existing, { id: BUILTIN_CONTROL_IDS[type], type }];
+    }
+    setHeaderComponents(props, next);
+  }
+}
+
+export type PeriodFilterMode = 'year' | 'quarter' | 'month' | 'last12Months';
+
+export interface IocHeaderControlEditPatch {
+  label?: string;
+  required?: boolean;
+  precision?: 'month' | 'date';
+  periodModes?: PeriodFilterMode[];
+  defaultMode?: PeriodFilterMode;
+  defaultBoolean?: boolean;
+}
+
+function applyPeriodControlPatch(
+  control: Record<string, unknown>,
+  patch: IocHeaderControlEditPatch,
+): void {
+  const props = { ...(asObject(control.props) ?? {}) };
+  if (patch.label !== undefined) {
+    if (patch.label.trim() === '') {
+      delete props.label;
+    } else {
+      props.label = patch.label.trim();
     }
   }
+  if (patch.required !== undefined) {
+    props.required = patch.required;
+  }
+  if (patch.precision !== undefined) {
+    props.precision = patch.precision;
+  }
+  if (patch.periodModes !== undefined) {
+    if (patch.periodModes.length > 0) {
+      props.periodModes = [...patch.periodModes];
+    } else {
+      delete props.periodModes;
+    }
+  }
+  if (patch.defaultMode !== undefined) {
+    const currentDefault = asObject(props.default) ?? {};
+    props.default = { ...currentDefault, mode: patch.defaultMode };
+  }
+  if (Object.keys(props).length > 0) {
+    control.props = props;
+  } else {
+    delete control.props;
+  }
+}
+
+function applyKeyOfficeControlPatch(
+  control: Record<string, unknown>,
+  patch: IocHeaderControlEditPatch,
+): void {
+  const props = { ...(asObject(control.props) ?? {}) };
+  if (patch.label !== undefined) {
+    if (patch.label.trim() === '') {
+      delete props.label;
+    } else {
+      props.label = patch.label.trim();
+    }
+  }
+  if (patch.defaultBoolean !== undefined) {
+    props.default = patch.defaultBoolean;
+  }
+  if (Object.keys(props).length > 0) {
+    control.props = props;
+  } else {
+    delete control.props;
+  }
+}
+
+/** Edits an individual control inside `iocHeader` (builtin props or linked page filter label/required). */
+export function editIocHeaderControl(
+  draft: CanvasAuthoringDraft,
+  locator: ComponentLocator,
+  patch: IocHeaderControlEditPatch,
+): DocumentEditResult {
+  const next = JSON.parse(JSON.stringify(draft.canvasDocument)) as Record<string, unknown>;
+  const resolved = resolveAuthoringNode(next, locator);
+  if (!resolved || resolved.kind !== 'header-control') {
+    return { ok: false, message: '目标不是有效的页头控件，未修改页面。' };
+  }
+  if (resolved.controlType === 'periodFilter' && resolved.control) {
+    applyPeriodControlPatch(resolved.control, patch);
+  } else if (resolved.controlType === 'keyOfficeFilter' && resolved.control) {
+    applyKeyOfficeControlPatch(resolved.control, patch);
+  } else if (resolved.controlType === 'filterControl') {
+    const pageFilter = findPageFilter(next, resolved.filterId);
+    if (!pageFilter) {
+      return { ok: false, message: '未找到关联的页面筛选器定义，未修改页面。' };
+    }
+    if (patch.label !== undefined) {
+      if (patch.label.trim() === '') {
+        delete pageFilter.label;
+      } else {
+        pageFilter.label = patch.label.trim();
+      }
+    }
+    if (patch.required !== undefined) {
+      if (pageFilter.type !== 'timeRange' && pageFilter.type !== 'timePoint') {
+        return { ok: false, message: '仅时间类筛选器支持直接切换必填属性。' };
+      }
+      if (patch.required) {
+        pageFilter.required = true;
+      } else {
+        delete pageFilter.required;
+      }
+    }
+  } else {
+    return { ok: false, message: '区域层级控件由页面契约统一托管，不支持直接修改基础属性。' };
+  }
+  next.schemaVersion = versionPolicy.current;
+  return projectCanvasDraft(next);
 }
 
 /** Updates IOC header identity, display presentation, and header controls cleanly. */

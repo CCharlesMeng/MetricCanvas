@@ -29,6 +29,9 @@
     onApplyDraft,
     onPropertyEdit,
     onDateEdit,
+    onSelectLocator,
+    onMoveChild,
+    onDeleteChild,
   }: {
     componentType: string;
     dataSourceId: string | null;
@@ -43,6 +46,9 @@
     onApplyDraft?: (result: DocumentEditResult) => void;
     onPropertyEdit?: (edit: PropertyEdit) => string | void;
     onDateEdit?: (edit: ReportDateEdit) => void;
+    onSelectLocator?: (locator: ComponentLocator) => void;
+    onMoveChild?: (locator: ComponentLocator, toIndex: number) => void;
+    onDeleteChild?: (locator: ComponentLocator) => void;
   } = $props();
 
   const isSeriesChart = $derived(componentType === 'barChart' || componentType === 'lineChart');
@@ -93,7 +99,16 @@
   {/if}
 
   {#if componentType === 'iocHeader' && dateDraft && onApplyDraft}
-    <IocHeaderEditor draft={dateDraft} locator={selected} section="controls" {busy} {onApplyDraft} />
+    <IocHeaderEditor
+      draft={dateDraft}
+      locator={selected}
+      section="controls"
+      {busy}
+      {onApplyDraft}
+      {onSelectLocator}
+      {onMoveChild}
+      {onDeleteChild}
+    />
   {/if}
 
   {#if componentType === 'reportHeader' && dateDraft && onDateEdit}

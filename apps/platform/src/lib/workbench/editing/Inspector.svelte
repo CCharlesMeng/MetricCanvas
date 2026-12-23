@@ -5,14 +5,22 @@
   import type { PageComponentView, WorkbenchPageViewModel } from '../transient-page';
   import ComponentProperties from './ComponentProperties.svelte';
   import InspectorDataTab from './InspectorDataTab.svelte';
+  import InspectorOutlineTree from './InspectorOutlineTree.svelte';
   import InspectorStyleTab from './InspectorStyleTab.svelte';
+  import InspectorTabItemEditor from './InspectorTabItemEditor.svelte';
+  import IocHeaderControlEditor from './IocHeaderControlEditor.svelte';
   import ReportDateProperties from './ReportDateProperties.svelte';
+  import {
+    breadcrumbSegments,
+    locatorKey,
+    parentLocatorOf,
+    resolveAuthoringNode,
+  } from './child-locator';
   import {
     editorSpecOf,
     hasDynamicComponentTitle,
     hasLegacyRootHeader,
   } from './component-editor-registry';
-  import { componentListMove } from './component-list-order';
   import type { ComponentCandidate } from './component-selection';
   import type { ConditionFilter } from './condition-editor';
   import {
@@ -51,7 +59,10 @@
     busy = false,
     onSelectType,
     onSelectComponent,
+    onSelectLocator,
     onMoveComponent,
+    onMoveChild,
+    onDeleteChild,
     onEdit,
     onEditPageTitle,
     properties = [],
@@ -80,7 +91,10 @@
     busy?: boolean;
     onSelectType: (type: ComponentCandidate['type']) => void;
     onSelectComponent: (componentId: string) => void;
+    onSelectLocator?: (locator: ComponentLocator | null) => void;
     onMoveComponent?: (intent: Extract<AuthoringIntent, { type: 'move_component' }>) => void;
+    onMoveChild?: (locator: ComponentLocator, toIndex: number) => void;
+    onDeleteChild?: (locator: ComponentLocator) => void;
     onEdit: (edit: { title?: string; span?: number }) => void;
     onEditPageTitle?: (title: string) => void;
     properties?: PropertyControl[];
@@ -91,16 +105,28 @@
   let activeTab = $state<'style' | 'data'>('style');
   let titleDraft = $state('');
   let pageTitleDraft = $state('');
-  let previousSelection: string | undefined;
+  let previousSelectionKey = '';
 
   $effect((): void => {
-    const componentId = selected?.componentId;
-    if (componentId && componentId !== previousSelection) {
+    const key = locatorKey(selected);
+    if (key && key !== previousSelectionKey) {
       scope = 'component';
       activeTab = 'style';
     }
-    previousSelection = componentId;
+    previousSelectionKey = key;
   });
+
+  function selectTargetLocator(locator: ComponentLocator | null): void {
+    if (onSelectLocator) {
+      onSelectLocator(locator);
+      return;
+    }
+    if (!locator) {
+      onClearSelection?.();
+    } else {
+      onSelectComponent(locator.componentId);
+    }
+  }
 
   $effect((): void => {
     titleDraft = selectedView?.title ?? '';
@@ -110,6 +136,14 @@
     pageTitleDraft = pageTitle;
   });
 
+  const resolvedNode = $derived(
+    dateDraft && selected ? resolveAuthoringNode(dateDraft.canvasDocument, selected) : null,
+  );
+  const breadcrumbs = $derived(
+    dateDraft && selected ? breadcrumbSegments(dateDraft.canvasDocument, selected) : [],
+  );
+  const parentLocator = $derived(selected ? parentLocatorOf(selected) : null);
+  const isChildSelected = $derived(Boolean(selected?.childPath?.length));
   const filters = $derived((dateDraft?.pageDocument.filters ?? []) as ConditionFilter[]);
   const dataSlots = $derived(componentDataSlots(dateDraft ?? null, selected));
   const selectedRawProps = $derived(
@@ -194,104 +228,6 @@
     }
   });
 
-  let draggingId = $state<string | null>(null);
-  let dropTarget = $state<{ componentId: string; after: boolean } | null>(null);
-  let orderList = $state<HTMLUListElement | null>(null);
-  let dragSession: { componentId: string; pointerId: number; x: number; y: number } | null = null;
-  let suppressClick = false;
-  $effect((): void => {
-    if (busy) {
-      clearListDrag();
-    }
-  });
-
-  function clearListDrag(): void {
-    dragSession = null;
-    draggingId = null;
-    dropTarget = null;
-  }
-
-  function startListDrag(event: PointerEvent, componentId: string): void {
-    suppressClick = false;
-    if (busy || !onMoveComponent || !dateDraft || event.button !== 0) {
-      return;
-    }
-    dragSession = { componentId, pointerId: event.pointerId, x: event.clientX, y: event.clientY };
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-  }
-
-  interface ListDropIntent {
-    intent: Extract<AuthoringIntent, { type: 'move_component' }>;
-    target: { componentId: string; after: boolean };
-  }
-
-  function listDropIntent(event: PointerEvent): ListDropIntent | null {
-    if (busy || !draggingId || !dateDraft) {
-      return null;
-    }
-    const element = document
-      .elementFromPoint(event.clientX, event.clientY)
-      ?.closest('[data-order-component]');
-    if (!(element instanceof HTMLElement) || !orderList?.contains(element)) {
-      return null;
-    }
-    const componentId = element.dataset.orderComponent;
-    if (componentId === undefined) {
-      return null;
-    }
-    const bounds = element.getBoundingClientRect();
-    const after = event.clientY >= bounds.top + bounds.height / 2;
-    const intent = componentListMove(dateDraft.authoringSections, draggingId, componentId, after);
-    return intent ? { intent, target: { componentId, after } } : null;
-  }
-
-  function overListItem(event: PointerEvent): void {
-    if (!dragSession || event.pointerId !== dragSession.pointerId) {
-      return;
-    }
-    if (!draggingId && Math.hypot(event.clientX - dragSession.x, event.clientY - dragSession.y) < 6) {
-      return;
-    }
-    draggingId = dragSession.componentId;
-    suppressClick = true;
-    event.preventDefault();
-    dropTarget = listDropIntent(event)?.target ?? null;
-    scrollListEdge(event);
-  }
-
-  function scrollListEdge(event: PointerEvent): void {
-    const container = orderList?.closest('.inspector-content');
-    if (!(container instanceof HTMLElement)) {
-      return;
-    }
-    const bounds = container.getBoundingClientRect();
-    if (event.clientY < bounds.top + 40) {
-      container.scrollTop -= 16;
-      return;
-    }
-    if (event.clientY > bounds.bottom - 40) {
-      container.scrollTop += 16;
-    }
-  }
-
-  function dropListItem(event: PointerEvent): void {
-    if (!dragSession || event.pointerId !== dragSession.pointerId) {
-      return;
-    }
-    const drop = listDropIntent(event);
-    clearListDrag();
-    if (drop) {
-      onMoveComponent?.(drop.intent);
-    }
-  }
-
-  function selectListItem(event: MouseEvent, componentId: string): void {
-    if (suppressClick && event.detail > 0) {
-      return;
-    }
-    onSelectComponent(componentId);
-  }
-
   function commitInlineTitle(): void {
     if (busy || !selectedView || !showTitleInput) {
       return;
@@ -338,9 +274,20 @@
     <div class="inspector-heading">
       <b>页面配置</b>
       {#if scope === 'component' && selected && pageModel}
-        <button type="button" class="outline-back" disabled={busy} onclick={onClearSelection}>
-          ‹ 全部组件
-        </button>
+        {#if parentLocator}
+          <button
+            type="button"
+            class="outline-back"
+            disabled={busy}
+            onclick={(): void => selectTargetLocator(parentLocator)}
+          >
+            ‹ 返回父级
+          </button>
+        {:else}
+          <button type="button" class="outline-back" disabled={busy} onclick={onClearSelection}>
+            ‹ 全部组件
+          </button>
+        {/if}
       {:else if pageModel}
         <span class="count-pill">{pageModel.components.length} 个组件</span>
       {/if}
@@ -365,22 +312,55 @@
       >页面属性</button>
     </div>
 
-    {#if scope === 'component' && selected && selectedView && pageModel}
+    {#if scope === 'component' && selected && isChildSelected && breadcrumbs.length > 1}
+      <nav class="breadcrumb-bar" aria-label="组件层级路径" data-testid="inspector-breadcrumb">
+        {#each breadcrumbs as seg, idx (idx)}
+          {#if idx > 0}
+            <span class="crumb-sep" aria-hidden="true">›</span>
+          {/if}
+          {#if idx < breadcrumbs.length - 1}
+            <button
+              type="button"
+              class="crumb-link"
+              disabled={busy}
+              onclick={(): void => selectTargetLocator(seg.locator)}
+            >{seg.label}</button>
+          {:else}
+            <span class="crumb-current">{seg.label}</span>
+          {/if}
+        {/each}
+      </nav>
+    {/if}
+
+    {#if scope === 'component' && selected && (resolvedNode?.kind === 'header-control' || resolvedNode?.kind === 'tab')}
+      <div class="component-head">
+        <div class="type-switch-row">
+          <span class="type-badge">
+            {resolvedNode.kind === 'header-control' ? resolvedNode.kindLabel : '标签页签'}
+          </span>
+          <span class="child-head-title">{resolvedNode.label}</span>
+        </div>
+      </div>
+    {:else if scope === 'component' && selected && selectedView && pageModel}
       <div class="component-head">
         <div class="type-switch-row">
           <span class="type-badge">{selectedView.componentLabel}</span>
-          <div class="compact-switch">
-            <Select
-              label="切换组件"
-              value={selected.componentId}
-              disabled={busy}
-              options={pageModel.components.map((component): { value: string; label: string } => ({
-                value: component.componentId,
-                label: component.title ?? component.componentLabel,
-              }))}
-              onchange={onSelectComponent}
-            />
-          </div>
+          {#if !isChildSelected}
+            <div class="compact-switch">
+              <Select
+                label="切换组件"
+                value={selected.componentId}
+                disabled={busy}
+                options={pageModel.components.map((component): { value: string; label: string } => ({
+                  value: component.componentId,
+                  label: component.title ?? component.componentLabel,
+                }))}
+                onchange={onSelectComponent}
+              />
+            </div>
+          {:else}
+            <span class="child-head-title">{selectedView.title ?? selectedView.componentLabel}</span>
+          {/if}
         </div>
 
         {#if showTitleInput}
@@ -543,6 +523,29 @@
       <div class="panel">
         <p class="hint">页面就绪后可配置组件。</p>
       </div>
+    {:else if selected && resolvedNode?.kind === 'header-control' && dateDraft && onApplyDraft}
+      <div class="panel">
+        <IocHeaderControlEditor
+          draft={dateDraft}
+          locator={selected}
+          {busy}
+          {onApplyDraft}
+          {onMoveChild}
+          {onDeleteChild}
+        />
+      </div>
+    {:else if selected && resolvedNode?.kind === 'tab' && dateDraft && onApplyDraft}
+      <div class="panel">
+        <InspectorTabItemEditor
+          draft={dateDraft}
+          locator={selected}
+          {busy}
+          {onApplyDraft}
+          onSelectLocator={selectTargetLocator}
+          {onMoveChild}
+          {onDeleteChild}
+        />
+      </div>
     {:else if selected && selectedView}
       <div class="panel">
         {#if activeTab === 'data' && dataTabLabel}
@@ -560,6 +563,9 @@
             {onApplyDraft}
             {onPropertyEdit}
             {onDateEdit}
+            onSelectLocator={selectTargetLocator}
+            {onMoveChild}
+            {onDeleteChild}
           />
         {:else}
           <InspectorStyleTab
@@ -581,6 +587,9 @@
             {onPropertyEdit}
             {onApplyDraft}
             onCommitScalar={commitSchemaScalar}
+            onSelectLocator={selectTargetLocator}
+            {onMoveChild}
+            {onDeleteChild}
           />
         {/if}
       </div>
@@ -590,35 +599,15 @@
           <h5>页面组件</h5>
           <span>{pageModel.components.length}</span>
         </div>
-        <ul class="mlist" bind:this={orderList}>
-          {#each pageModel.components as component (component.componentId)}
-            <li>
-              <button
-                type="button"
-                class="component-entry"
-                disabled={busy}
-                draggable="false"
-                data-order-component={component.componentId}
-                class:dragging={draggingId === component.componentId}
-                class:drop-before={dropTarget?.componentId === component.componentId && !dropTarget.after}
-                class:drop-after={dropTarget?.componentId === component.componentId && dropTarget.after}
-                onpointerdown={(event): void => startListDrag(event, component.componentId)}
-                onpointermove={overListItem}
-                onpointerup={dropListItem}
-                onpointercancel={clearListDrag}
-                onlostpointercapture={clearListDrag}
-                onclick={(event): void => selectListItem(event, component.componentId)}
-              >
-                <span class="entry-dot" aria-hidden="true"></span>
-                <span class="entry-copy">
-                  <b>{component.title ?? component.componentLabel}</b>
-                  <small>{component.componentLabel}</small>
-                </span>
-                <span class="entry-arrow" aria-hidden="true">›</span>
-              </button>
-            </li>
-          {/each}
-        </ul>
+        <InspectorOutlineTree
+          components={pageModel.components}
+          dateDraft={dateDraft ?? null}
+          {busy}
+          {onSelectComponent}
+          onSelectLocator={selectTargetLocator}
+          {onMoveComponent}
+          {onMoveChild}
+        />
       </div>
     {/if}
   </div>
@@ -760,6 +749,43 @@
     flex: 1;
     min-width: 0;
   }
+  .child-head-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--tv-color-text, #191919);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .breadcrumb-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--tv-color-text-weaken, #808080);
+  }
+  .crumb-link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--tv-color-bg-active-control, #1476ff);
+    font: inherit;
+    cursor: pointer;
+  }
+  .crumb-link:hover:not(:disabled) {
+    text-decoration: underline;
+  }
+  .crumb-sep {
+    opacity: 0.6;
+  }
+  .crumb-current {
+    color: var(--tv-color-text, #191919);
+    font-weight: 500;
+  }
   .title-field,
   .field-group {
     display: flex;
@@ -854,77 +880,6 @@
     font-size: 12px;
     font-weight: 600;
     color: var(--tv-color-text, #191919);
-  }
-  .mlist {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .component-entry {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: calc(100% + 12px);
-    margin: 0 -6px;
-    padding: 8px 6px;
-    text-align: left;
-    border: 0;
-    background: transparent;
-    border-radius: 6px;
-    color: var(--tv-color-text, #191919);
-    font: inherit;
-    cursor: grab;
-    touch-action: none;
-    user-select: none;
-    transition: background 0.12s ease;
-  }
-  .component-entry:hover:not(:disabled) {
-    background: #f4f5f7;
-  }
-  .component-entry.dragging {
-    opacity: 0.45;
-    cursor: grabbing;
-  }
-  .component-entry.drop-before {
-    box-shadow: 0 -2px 0 var(--tv-color-bg-active-control, #1476ff);
-  }
-  .component-entry.drop-after {
-    box-shadow: 0 2px 0 var(--tv-color-bg-active-control, #1476ff);
-  }
-  .entry-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 999px;
-    background: rgba(25, 25, 25, 0.22);
-    flex: none;
-  }
-  .entry-copy {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
-    min-width: 0;
-    flex: 1;
-  }
-  .entry-copy b {
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--tv-color-text, #191919);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .entry-copy small {
-    flex: none;
-    font-size: 11px;
-    color: var(--tv-color-text-weaken, #808080);
-  }
-  .entry-arrow {
-    color: var(--tv-color-text-weaken, #808080);
-    flex: none;
   }
   .legacy-banner {
     display: flex;

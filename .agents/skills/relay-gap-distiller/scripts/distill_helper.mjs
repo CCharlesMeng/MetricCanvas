@@ -225,45 +225,36 @@ function cmdScan(args) {
   );
 }
 
-function pruneValue(val, depth = 0, keyName = '') {
-  if (val === null || val === undefined) return val;
-  if (typeof val === 'string') {
-    if (val.length > 600) {
-      return `${val.slice(0, 500)} ... [truncated ${val.length} chars]`;
-    }
-    return val;
+function pruneArray(val, depth, keyName) {
+  if (LARGE_KEYS_TO_FOLD.has(keyName) && val.length > 3) {
+    return [
+      ...val.slice(0, 2).map((item) => pruneValue(item, depth + 1)),
+      `... [${val.length - 2} more items folded in "${keyName}"]`,
+    ];
   }
-  if (typeof val !== 'object') return val;
-  if (depth >= 5) {
-    return Array.isArray(val)
-      ? `[Array(${val.length})]`
-      : `[Object(${Object.keys(val).length} keys)]`;
+  if (val.length > 15) {
+    return [
+      ...val.slice(0, 10).map((item) => pruneValue(item, depth + 1)),
+      `... [${val.length - 10} more items folded]`,
+    ];
   }
-  if (Array.isArray(val)) {
-    if (LARGE_KEYS_TO_FOLD.has(keyName) && val.length > 3) {
-      return [
-        ...val.slice(0, 2).map((item) => pruneValue(item, depth + 1)),
-        `... [${val.length - 2} more items folded in "${keyName}"]`,
-      ];
-    }
-    if (val.length > 15) {
-      return [
-        ...val.slice(0, 10).map((item) => pruneValue(item, depth + 1)),
-        `... [${val.length - 10} more items folded]`,
-      ];
-    }
-    return val.map((item) => pruneValue(item, depth + 1));
-  }
+  return val.map((item) => pruneValue(item, depth + 1));
+}
+
+function pruneObject(val, depth, keyName) {
   const keys = Object.keys(val);
-  if (LARGE_KEYS_TO_FOLD.has(keyName) && JSON.stringify(val).length > 1500) {
-    return {
-      _folded: keyName,
-      _keys: keys.slice(0, 20),
-      _approxChars: JSON.stringify(val).length,
-      ...(typeof val.version === 'string' ? { version: val.version } : {}),
-      ...(typeof val.layout === 'string' ? { layout: val.layout } : {}),
-      ...(typeof val.title === 'string' ? { title: val.title } : {}),
-    };
+  if (LARGE_KEYS_TO_FOLD.has(keyName)) {
+    const approxChars = JSON.stringify(val).length;
+    if (approxChars > 1500) {
+      return {
+        _folded: keyName,
+        _keys: keys.slice(0, 20),
+        _approxChars: approxChars,
+        ...(typeof val.version === 'string' ? { version: val.version } : {}),
+        ...(typeof val.layout === 'string' ? { layout: val.layout } : {}),
+        ...(typeof val.title === 'string' ? { title: val.title } : {}),
+      };
+    }
   }
   const out = {};
   for (const k of keys.slice(0, 40)) {
@@ -273,6 +264,20 @@ function pruneValue(val, depth = 0, keyName = '') {
     out._moreKeys = keys.length - 40;
   }
   return out;
+}
+
+function pruneValue(val, depth = 0, keyName = '') {
+  if (val === null || val === undefined) return val;
+  if (typeof val === 'string') {
+    return val.length > 600 ? `${val.slice(0, 500)} ... [truncated ${val.length} chars]` : val;
+  }
+  if (typeof val !== 'object') return val;
+  if (depth >= 5) {
+    return Array.isArray(val)
+      ? `[Array(${val.length})]`
+      : `[Object(${Object.keys(val).length} keys)]`;
+  }
+  return Array.isArray(val) ? pruneArray(val, depth, keyName) : pruneObject(val, depth, keyName);
 }
 
 function cmdInspect(args) {
@@ -475,43 +480,16 @@ function formatCardMarkdown(card) {
   ].join('\n');
 }
 
-function cmdAggregate(args) {
-  const cardsDir = args[0];
-  const outDir = readFlag(args, '--out');
-  const topN = Number.parseInt(readFlag(args, '--top-per-pattern') ?? '3', 10);
-  if (!cardsDir || !outDir) {
-    console.error('Usage: distill_helper.mjs aggregate <cards-dir> --out <out-dir> [--top-per-pattern 3]');
-    process.exit(1);
+function countBy(items, selectKey) {
+  const counts = new Map();
+  for (const item of items) {
+    const key = selectKey(item);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
   }
-  const { cards, parseErrors } = loadCards(cardsDir);
-  const errors = [...parseErrors];
-  for (const { file, card } of cards) errors.push(...validateCard(card, file));
-  if (errors.length > 0) {
-    console.error(`Refusing to aggregate: ${errors.length} validation errors found. Run validate first.`);
-    for (const e of errors.slice(0, 15)) console.error(` - ${e}`);
-    process.exit(1);
-  }
-  if (cards.length === 0) {
-    console.error('No cards found to aggregate.');
-    process.exit(1);
-  }
+  return counts;
+}
 
-  const all = cards.map((c) => c.card);
-  const total = all.length;
-  const pct = (n) => `${((n / total) * 100).toFixed(1)}%`;
-
-  const byLayer = new Map();
-  for (const c of all) {
-    const k = c.q7_attributionAndRisk.primaryLayer;
-    byLayer.set(k, (byLayer.get(k) ?? 0) + 1);
-  }
-
-  const byTag = new Map();
-  for (const c of all) {
-    const k = c.q7_attributionAndRisk.failureTag;
-    byTag.set(k, (byTag.get(k) ?? 0) + 1);
-  }
-
+function groupCardClusters(all) {
   const clusters = new Map();
   for (const c of all) {
     const key = `${c.q7_attributionAndRisk.primaryLayer}::${c.q2_firstGap.patternSlug}`;
@@ -524,12 +502,12 @@ function cmdAggregate(args) {
     }
     clusters.get(key).cards.push(c);
   }
-  const sortedClusters = [...clusters.values()].sort((a, b) => b.cards.length - a.cards.length);
+  return [...clusters.values()].sort((a, b) => b.cards.length - a.cards.length);
+}
 
-  const redlines = all.filter((c) => c.q7_attributionAndRisk.redlineRisk !== 'none');
-  const lowConf = all.filter((c) => c.q7_attributionAndRisk.confidence !== 'high');
-
-  const summaryLines = [
+function buildSummaryLines({ total, byLayer, byTag, sortedClusters, redlines, lowConf }) {
+  const pct = (n) => `${((n / total) * 100).toFixed(1)}%`;
+  const lines = [
     '# Relay 存量 Gap 全局归因矩阵',
     '',
     `- **样本总数**：${total} 条诊断卡（聚类为 ${sortedClusters.length} 个问题模式）`,
@@ -564,9 +542,8 @@ function cmdAggregate(args) {
       .map(([k, n]) => `| \`${k}\` | ${n} | ${pct(n)} |`),
     '',
   ];
-
   if (redlines.length > 0) {
-    summaryLines.push(
+    lines.push(
       '## 四、红线风险清单（优先止血）',
       '',
       '| Case ID | 红线类型 | 主归因层 | Gap 摘要 |',
@@ -578,9 +555,8 @@ function cmdAggregate(args) {
       '',
     );
   }
-
   if (lowConf.length > 0) {
-    summaryLines.push(
+    lines.push(
       '## 五、证据缺口 Top 清单',
       '',
       ...lowConf
@@ -592,7 +568,10 @@ function cmdAggregate(args) {
       '',
     );
   }
+  return lines;
+}
 
+function buildBundleOutput({ total, topN, redlines, sortedClusters }) {
   const includedIds = new Set();
   const bundleLines = [
     '# Relay 存量 Gap 精选诊断包（供深度架构定位）',
@@ -600,7 +579,6 @@ function cmdAggregate(args) {
     `> 从 ${total} 条存量诊断卡中按模式自动精选：每模式最多取证据最完整的 Top ${topN} 张卡，并附全量红线风险卡。`,
     '',
   ];
-
   if (redlines.length > 0) {
     bundleLines.push('## 红线风险全量卡', '');
     for (const c of redlines) {
@@ -608,7 +586,6 @@ function cmdAggregate(args) {
       bundleLines.push(formatCardMarkdown(c));
     }
   }
-
   bundleLines.push('## 按高频模式精选典型卡', '');
   for (const cl of sortedClusters) {
     const ranked = [...cl.cards].sort((a, b) => cardEvidenceScore(b) - cardEvidenceScore(a));
@@ -623,6 +600,43 @@ function cmdAggregate(args) {
       bundleLines.push(formatCardMarkdown(c));
     }
   }
+  return { bundleLines, includedIds };
+}
+
+function loadValidatedCards(cardsDir) {
+  const { cards, parseErrors } = loadCards(cardsDir);
+  const errors = [...parseErrors];
+  for (const { file, card } of cards) errors.push(...validateCard(card, file));
+  if (errors.length > 0) {
+    console.error(`Refusing to aggregate: ${errors.length} validation errors found. Run validate first.`);
+    for (const e of errors.slice(0, 15)) console.error(` - ${e}`);
+    process.exit(1);
+  }
+  if (cards.length === 0) {
+    console.error('No cards found to aggregate.');
+    process.exit(1);
+  }
+  return cards.map((c) => c.card);
+}
+
+function cmdAggregate(args) {
+  const cardsDir = args[0];
+  const outDir = readFlag(args, '--out');
+  const topN = Number.parseInt(readFlag(args, '--top-per-pattern') ?? '3', 10);
+  if (!cardsDir || !outDir) {
+    console.error('Usage: distill_helper.mjs aggregate <cards-dir> --out <out-dir> [--top-per-pattern 3]');
+    process.exit(1);
+  }
+  const all = loadValidatedCards(cardsDir);
+  const total = all.length;
+  const byLayer = countBy(all, (c) => c.q7_attributionAndRisk.primaryLayer);
+  const byTag = countBy(all, (c) => c.q7_attributionAndRisk.failureTag);
+  const sortedClusters = groupCardClusters(all);
+  const redlines = all.filter((c) => c.q7_attributionAndRisk.redlineRisk !== 'none');
+  const lowConf = all.filter((c) => c.q7_attributionAndRisk.confidence !== 'high');
+
+  const summaryLines = buildSummaryLines({ total, byLayer, byTag, sortedClusters, redlines, lowConf });
+  const { bundleLines, includedIds } = buildBundleOutput({ total, topN, redlines, sortedClusters });
 
   const resolvedOut = resolve(outDir);
   mkdirSync(resolvedOut, { recursive: true });

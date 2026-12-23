@@ -14,11 +14,14 @@ import type { HumanConfirmationPort, PublicationPort } from './publishing/author
 import type { StableSavePort } from './session/authoring-sync';
 import {
   changeComponentType,
+  type ComponentLocator,
+  deleteChildItem,
   deleteComponent,
   type DocumentEditResult,
   editComponent,
   editPageTitle,
   locatorOfComponent,
+  moveChildItem,
   moveComponent,
 } from './editing/document-edit';
 import { editProperty, type PropertyEdit } from './editing/property-edit';
@@ -29,7 +32,11 @@ import type {
   ParameterInstancePort,
 } from './publishing/parameter-instance';
 import type { NoticeActionKind } from './workbench-notices';
-import { flushWorkbenchActiveInput, scrollComponentIntoView } from './workbench-dom';
+import {
+  flushWorkbenchActiveInput,
+  scrollComponentIntoView,
+  scrollLocatorIntoView,
+} from './workbench-dom';
 import {
   isWorkbenchHistoryShortcutBlocked,
   resolveWorkbenchHistoryShortcut,
@@ -396,6 +403,39 @@ export function selectWorkbenchComponentFromList(store: WorkbenchStore, componen
   }
   store.selectedComponent = locatorOfComponent(canvasDocument, componentId);
   scrollComponentIntoView(store, componentId);
+}
+
+export function selectWorkbenchLocator(
+  store: WorkbenchStore,
+  locator: ComponentLocator | null,
+): void {
+  store.selectedComponent = locator;
+  if (locator) {
+    scrollLocatorIntoView(store, locator);
+  }
+}
+
+export function moveWorkbenchChild(
+  store: WorkbenchStore,
+  locator: ComponentLocator,
+  toIndex: number,
+): void {
+  const draft = store.currentDraft;
+  if (!draft || store.savePending || store.previewOpen || store.loading) {
+    return;
+  }
+  applyWorkbenchDocumentEdit(store, moveChildItem(draft, locator, toIndex));
+}
+
+export function deleteWorkbenchChild(
+  store: WorkbenchStore,
+  locator: ComponentLocator,
+): void {
+  const draft = store.currentDraft;
+  if (!draft || store.savePending || store.previewOpen || store.loading) {
+    return;
+  }
+  applyWorkbenchDocumentEdit(store, deleteChildItem(draft, locator));
 }
 
 export function applyWorkbenchPropertyEdit(

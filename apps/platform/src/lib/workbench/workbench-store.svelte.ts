@@ -15,10 +15,16 @@ import type {
 import type { createAuthoringPublication } from './publishing/authoring-publication';
 import type { ComponentDataSlotInfo } from './data-studio/data-source-studio';
 import {
+  catalogLabelOf,
+  relocateComponentLocator,
+  resolveAuthoringNode,
+  type ResolvedAuthoringNode,
+} from './editing/child-locator';
+import { readComponentTitle } from './editing/component-editor-registry';
+import {
   type CanvasAuthoringDraft,
   type ComponentLocator,
   componentCandidatesFor,
-  locatorOfComponent,
 } from './editing/document-edit';
 import { propertyControls } from './editing/property-edit';
 import type { createInlineParameterPublication } from './publishing/inline-parameter-publication';
@@ -90,26 +96,24 @@ export function readSelectedSpan(
   if (!canvasDocument || !selectedComponent) {
     return null;
   }
-  const sections = Array.isArray(canvasDocument.sections)
-    ? (canvasDocument.sections as Array<Record<string, unknown>>)
-    : [];
-  for (const section of sections) {
-    if (section.id !== selectedComponent.sectionId) {
-      continue;
-    }
-    const components = Array.isArray(section.components)
-      ? (section.components as Array<Record<string, unknown>>)
-      : [];
-    const component = components.find(
-      (candidate): boolean => candidate.id === selectedComponent.componentId,
-    );
-    const layout = component?.layout;
-    if (typeof layout === 'object' && layout !== null) {
-      const span = (layout as { span?: unknown }).span;
-      return typeof span === 'number' ? span : null;
+  const resolved = resolveAuthoringNode(canvasDocument, selectedComponent);
+  if (!resolved) {
+    return null;
+  }
+  if (resolved.kind === 'header-control' || resolved.kind === 'tab') {
+    return null;
+  }
+  if (resolved.kind === 'tab-child' && resolved.contentLayout !== 'grid') {
+    return null;
+  }
+  const layout = resolved.component.layout;
+  if (typeof layout === 'object' && layout !== null) {
+    const span = (layout as { span?: unknown }).span;
+    if (typeof span === 'number') {
+      return span;
     }
   }
-  return null;
+  return resolved.kind === 'composite-child' || resolved.kind === 'tab-child' ? 12 : null;
 }
 
 export function readSelectedColumnCount(
@@ -119,11 +123,45 @@ export function readSelectedColumnCount(
   if (!canvasDocument || !selectedComponent) {
     return 12;
   }
+  if (selectedComponent.childPath?.length) {
+    return 12;
+  }
   const sections = Array.isArray(canvasDocument.sections)
     ? (canvasDocument.sections as Array<Record<string, unknown>>)
     : [];
   const section = sections.find((candidate): boolean => candidate.id === selectedComponent.sectionId);
   return Array.isArray(section?.columnTracks) ? section.columnTracks.length : 12;
+}
+
+function viewFromResolvedNode(
+  resolved: ResolvedAuthoringNode | null,
+  pageModel: ReturnType<typeof workbenchPageViewModel> | null,
+): PageComponentView | null {
+  if (!resolved) {
+    return null;
+  }
+  if (resolved.kind === 'component') {
+    return (
+      pageModel?.components.find(
+        (candidate): boolean => candidate.componentId === resolved.component.id,
+      ) ?? null
+    );
+  }
+  if (resolved.kind === 'composite-child' || resolved.kind === 'tab-child') {
+    const comp = resolved.component;
+    const data =
+      typeof comp.data === 'object' && comp.data !== null && !Array.isArray(comp.data)
+        ? (comp.data as Record<string, unknown>)
+        : {};
+    return {
+      componentId: comp.id,
+      componentType: comp.type,
+      componentLabel: catalogLabelOf(comp.type),
+      dataSourceId: typeof data.main === 'string' ? data.main : null,
+      title: readComponentTitle(comp),
+    };
+  }
+  return null;
 }
 
 export function readSelectedFieldRows(
@@ -261,13 +299,12 @@ export class WorkbenchStore {
   readonly currentDocument = $derived(this.currentDraft?.pageDocument ?? null);
   readonly canvasDocument = $derived(this.currentDraft?.canvasDocument ?? null);
   readonly pageModel = $derived(this.currentDocument ? workbenchPageViewModel(this.currentDocument) : null);
-  readonly selectedView = $derived(
-    this.selectedComponent === null
-      ? null
-      : (this.pageModel?.components.find(
-          (candidate): boolean => candidate.componentId === this.selectedComponent?.componentId,
-        ) ?? null),
+  readonly selectedNode = $derived(
+    this.canvasDocument && this.selectedComponent
+      ? resolveAuthoringNode(this.canvasDocument, this.selectedComponent)
+      : null,
   );
+  readonly selectedView = $derived(viewFromResolvedNode(this.selectedNode, this.pageModel));
   readonly typeCandidates = $derived(
     this.currentDocument && this.selectedView?.dataSourceId
       ? componentCandidatesFor(this.currentDocument, this.selectedView.dataSourceId)
@@ -297,9 +334,9 @@ export class WorkbenchStore {
 
   relocateSelection(): void {
     if (this.selectedComponent && this.currentDraft) {
-      this.selectedComponent = locatorOfComponent(
+      this.selectedComponent = relocateComponentLocator(
         this.currentDraft.canvasDocument,
-        this.selectedComponent.componentId,
+        this.selectedComponent,
       );
     }
   }

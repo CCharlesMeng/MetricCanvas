@@ -24,18 +24,22 @@
     applyWorkbenchReportDateEdit,
     changeWorkbenchComponentType,
     commitWorkbenchPageTitle,
+    deleteWorkbenchChild,
     directPublishWorkbench,
     dispatchWorkbenchAuthoringIntent,
     executeWorkbenchSaveRevision,
     handleWorkbenchNoticeAction,
     manageWorkbenchPageRecord,
+    moveWorkbenchChild,
     moveWorkbenchComponentFromList,
     readWorkbenchSavedPreview,
     redoWorkbenchEdit,
     selectWorkbenchComponentFromList,
+    selectWorkbenchLocator,
     undoWorkbenchEdit,
     type PageAuthoringWorkbenchProps,
   } from './workbench/workbench-actions';
+  import { locatorKey } from './workbench/editing/child-locator';
   import {
     buildWorkbenchCoordinator,
     mountWorkbenchSession,
@@ -127,12 +131,12 @@
       store.dataStudioSlot = null;
     }
   });
-  let lastStudioComponentId: string | undefined;
+  let lastStudioSelectionKey = '';
   $effect((): void => {
-    const cid = store.selectedComponent?.componentId;
-    if (cid !== lastStudioComponentId) {
+    const key = locatorKey(store.selectedComponent);
+    if (key !== lastStudioSelectionKey) {
       store.dataStudioSlot = null;
-      lastStudioComponentId = cid;
+      lastStudioSelectionKey = key;
     }
   });
   $effect((): void => {
@@ -433,7 +437,10 @@
       busy={store.savePending || store.previewOpen || store.loading}
       onSelectType={(type): void => changeWorkbenchComponentType(store, type)}
       onSelectComponent={(id): void => selectWorkbenchComponentFromList(store, id)}
+      onSelectLocator={(locator): void => selectWorkbenchLocator(store, locator)}
       onMoveComponent={(intent): void => moveWorkbenchComponentFromList(store, intent)}
+      onMoveChild={(locator, toIndex): void => moveWorkbenchChild(store, locator, toIndex)}
+      onDeleteChild={(locator): void => deleteWorkbenchChild(store, locator)}
       onEdit={(edit): void => applyWorkbenchComponentEdit(store, edit)}
     />
   </aside>

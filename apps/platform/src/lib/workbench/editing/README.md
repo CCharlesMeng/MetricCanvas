@@ -6,12 +6,12 @@
 
 | 修改目标 | 实现位置 | 需要保持的行为 |
 | --- | --- | --- |
-| 工作副本双投影、移动、删除与基础编辑 | `document-edit.ts` | 每次改写先深克隆，出口统一过滤空内容分区并过 `validate`；支持页面标题（`editPageTitle`）与内容分区标题（`editSectionTitle`）编辑，`section.title` 允许合法 `TextValue`（字符串、参数/筛选引用或 `parts` 组合）。双投影比对复用 `@metriccanvas/page` 的 `canonicalizeJson`。 |
+| 工作副本双投影、移动、删除与基础编辑 | `document-edit.ts`、`child-locator.ts` | 每次改写先深克隆，出口统一过滤空内容分区并过 `validate`；支持页面标题（`editPageTitle`）、内容分区标题（`editSectionTitle`）与父子组件寻址（`childPath`、`moveChildItem`、`deleteChildItem`），严守 `filterLayout === 'toolbar'` 分组边界与 `.min(1)` 约束。双投影比对复用 `@metriccanvas/page` 的 `canonicalizeJson`。 |
 | 20 类组件编辑规格与标题/旧页头识别 | `component-editor-registry.ts` | `COMPONENT_EDITOR_REGISTRY` 以 `Record<Component['type'], ComponentEditorSpec>` 编译期穷尽 20 类组件；统一定义 `titleAccess`（`props.title` / `props.identity.title` / `none`）、`resizable`、`dataTab` 与隐藏/去重键。 |
 | 组件推荐与单组件形态切换 | `component-selection.ts`、`component-building.ts`、`chart-value-conversion.ts` | 仅局部推导目标组件 `type`/`props`，保留组件 `id`、宽度、数据槽与兼容图表常量；不运行整页装配器。 |
-| 通用属性与 Schema 驱动表单编辑 | `property-edit.ts`、`schema-editor.ts`、`schema-editor-labels.ts`、`ComponentProperties.svelte`、`InspectorStyleTab.svelte`、`InspectorDataTab.svelte` | 在副本上通过 `findComponent` 按分区+组件双重定位；`projectInspectorScalars` 过滤 `const` 伪下拉与重复键，确保 0 裸英文 Key 泄漏。 |
-| 单层钻取子编辑器 | `TableColumnsEditor.svelte`、`ChartSeriesEditor.svelte`、`MetricRowsEditor.svelte` | 表格列、图表系列、指标卡多行采用单层列表钻取编辑，避免表单平铺爆炸，并无损保留 Tier 3 复杂配置。 |
-| 报告基准期、时间口径与 IOC 页头 | `report-date-edit.ts`、`report-date-bindings.ts`、`period-policy-edit.ts`、`ReportDateProperties.svelte`、`IocHeaderEditor.svelte` | 保留既有筛选与查询绑定；`iocHeader` 强制占满 `span: 12`，支持标题/备注/排版/密度/返回按钮/只读与内建控件管理，旧版根级页头可在页面属性一键迁移。 |
+| 通用属性与 Schema 驱动表单编辑 | `property-edit.ts`、`schema-editor.ts`、`schema-editor-labels.ts`、`ComponentProperties.svelte`、`InspectorStyleTab.svelte`、`InspectorDataTab.svelte` | 在副本上通过 `findComponent` 按分区+组件+子路径定位；`projectInspectorScalars` 过滤 `const` 伪下拉与重复键，确保 0 裸英文 Key 泄漏。 |
+| 单层钻取子编辑器与父子大纲树 | `TableColumnsEditor.svelte`、`ChartSeriesEditor.svelte`、`MetricRowsEditor.svelte`、`InspectorOutlineTree.svelte`、`IocHeaderControlEditor.svelte`、`InspectorTabItemEditor.svelte` | 表格列、图表系列、指标卡多行采用单层列表钻取编辑；检查器大纲树支持展开 `iocHeader`、`compositeCard`、`tabContainer` 直接选中、面包屑导航、同级调序与子项配置，并无损保留 Tier 3 复杂配置。 |
+| 报告基准期、时间口径与 IOC 页头 | `report-date-edit.ts`、`report-date-bindings.ts`、`period-policy-edit.ts`、`ReportDateProperties.svelte`、`IocHeaderEditor.svelte`、`IocHeaderControlEditor.svelte` | 保留既有筛选与查询绑定；`iocHeader` 强制占满 `span: 12`，支持标题/备注/排版/密度/返回按钮/只读与顶栏控件统一混排调序、单项配置与开关，旧版根级页头可在页面属性一键迁移。 |
 | 展示条件与清单重排 | `condition-editor.ts`、`ConditionProperties.svelte`、`ConditionRuleEditor.svelte`、`component-list-order.ts` | 清单拖拽与搭建画布共用同一套插槽换算；条件编辑只读写合法展示条件，不生成查询或修改权限。 |
 
 所有编辑函数保持纯函数与原子性：校验失败时原样返回错误，不部分改写当前工作副本。
