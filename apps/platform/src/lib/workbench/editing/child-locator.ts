@@ -1,15 +1,12 @@
+import type { AuthoringChildStep } from '@metriccanvas/metric-canvas/types';
 import { componentCatalog } from '@metriccanvas/page';
 import { readComponentTitle } from './component-editor-registry';
 
 /**
- * 父子组件统一寻址模型（Wave 1 本地实现，Wave 2 同步提升至 @metriccanvas/metric-canvas）。
+ * 父子组件统一寻址模型（与 `@metriccanvas/metric-canvas` 共用 `AuthoringChildStep` 单一真源）。
  * 覆盖四类容器子项：iocHeader 控件、compositeCard 子组件、tabContainer 页签与页签内子组件。
  */
-export type AuthoringChildStep =
-  | { kind: 'header-control'; id: string }
-  | { kind: 'composite-child'; id: string }
-  | { kind: 'tab'; tabId: string }
-  | { kind: 'tab-child'; tabId: string; id: string };
+export type { AuthoringChildStep };
 
 export interface ChildAwareLocator {
   sectionId: string;
@@ -344,7 +341,10 @@ function resolveHeaderControlNode(
     const controls = props.components;
     const index = controls.findIndex((raw: unknown, idx): boolean => {
       const obj = asObject(raw);
-      return obj !== null && headerControlId(obj, idx) === targetId;
+      if (!obj) {
+        return false;
+      }
+      return headerControlFilterId(obj) === targetId || headerControlId(obj, idx) === targetId;
     });
     if (index < 0) {
       return null;
@@ -362,7 +362,7 @@ function resolveHeaderControlNode(
       mode: 'components',
       control,
       controlType: String(control.type ?? 'filterControl'),
-      id: targetId,
+      id: filterId || headerControlId(control, index),
       filterId,
       label,
       kindLabel,
@@ -718,11 +718,12 @@ function headerOutlineChildren(
       }
       const id = headerControlId(control, index);
       const filterId = headerControlFilterId(control);
+      const canonicalId = filterId || id;
       const { label, kindLabel } = headerControlLabel(document, control, filterId);
       const locator: ChildAwareLocator = {
         sectionId,
         componentId,
-        childPath: [{ kind: 'header-control', id }],
+        childPath: [{ kind: 'header-control', id: canonicalId }],
       };
       return [
         {

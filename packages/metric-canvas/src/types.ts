@@ -1,6 +1,13 @@
+export type AuthoringChildStep =
+  | { kind: 'header-control'; id: string }
+  | { kind: 'composite-child'; id: string }
+  | { kind: 'tab'; tabId: string }
+  | { kind: 'tab-child'; tabId: string; id: string };
+
 export interface AuthoringComponentLocator {
   sectionId: string;
   componentId: string;
+  childPath?: readonly AuthoringChildStep[];
 }
 
 /** 内容分区 12 列自动流中的目标插槽；index 范围为 0..components.length。 */
@@ -84,6 +91,15 @@ export type AuthoringIntent =
       type: 'edit_component';
       locator: AuthoringComponentLocator;
       edit: { title?: string; detail?: string; span?: number };
+    }
+  | {
+      type: 'move_child';
+      locator: AuthoringComponentLocator;
+      toIndex: number;
+    }
+  | {
+      type: 'delete_child';
+      locator: AuthoringComponentLocator;
     };
 
 export interface AuthoringOptions {

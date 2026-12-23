@@ -171,7 +171,13 @@
       componentContent={child}
     />
   {:else}
-    {#each tabChildren(tab) as tabChild (tabChild.id)}{@render child(tabChild)}{/each}
+    {#each tabChildren(tab) as tabChild (tabChild.id)}
+      {#if tabChild.type === 'text' || tabChild.type === 'filterGroup' || tabChild.type === 'aiSummary' || tabChild.type === 'compositeCard'}
+        <div class="tab-direct-child" data-component-id={tabChild.id}>{@render child(tabChild)}</div>
+      {:else}
+        {@render child(tabChild)}
+      {/if}
+    {/each}
   {/if}
 {/snippet}
 

@@ -8,6 +8,7 @@
     useUiMessages,
     type ComponentContent,
   } from '@metriccanvas/engine/ui/composition';
+  import CanvasChildActions from './CanvasChildActions.svelte';
   import CanvasHoverDragHandle from './CanvasHoverDragHandle.svelte';
   import CanvasSelectionActions from './CanvasSelectionActions.svelte';
   import {
@@ -15,7 +16,15 @@
     authoringDropSlots,
     normalizeAuthoringDropTarget,
   } from './authoring-layout';
-  import { classifyAuthoringClick, isAuthoringMovableComponent } from './interaction-routing';
+  import {
+    activeChildStep,
+    describeSelectedChild,
+    findSelectedChildElement,
+    resolveChildDropPreview,
+    routeAuthoringContainerClick,
+    type ChildDropPreview,
+  } from './child-targeting';
+  import { isAuthoringMovableComponent } from './interaction-routing';
   import type { AuthoringComponentLocator, AuthoringOptions } from './types';
 
   const {
@@ -54,8 +63,45 @@
   onDestroy((): void => cancelHoverClose());
   let selectionRegistration = 0;
   let selectionCell = $state<HTMLElement | null>(null);
+  let childDragActive = $state(false);
+  let childDropPreview = $state<ChildDropPreview | null>(null);
   const selectedIndex = $derived(section.components.findIndex((component): boolean => selected(component.id)));
   const selectedComponent = $derived(section.components[selectedIndex]);
+  const selectedChildStep = $derived(
+    selectedComponent ? activeChildStep(authoring?.selected) : null,
+  );
+  const selectedChildInfo = $derived(
+    selectedComponent && selectedChildStep
+      ? describeSelectedChild(section.id, selectedComponent, selectedChildStep)
+      : null,
+  );
+  let selectedChildTarget = $state<HTMLElement | null>(null);
+  $effect((): (() => void) | undefined => {
+    const cell = selectionCell;
+    const comp = selectedComponent;
+    const step = selectedChildStep;
+    if (!cell || !comp || !step) {
+      selectedChildTarget = null;
+      return undefined;
+    }
+    const target = findSelectedChildElement(cell, comp, step);
+    selectedChildTarget = target;
+    target?.classList.add('authoring-child-selected');
+    return (): void => {
+      target?.classList.remove('authoring-child-selected');
+    };
+  });
+  $effect((): (() => void) | undefined => {
+    const preview = childDropPreview;
+    if (!preview) {
+      return undefined;
+    }
+    const cls = preview.after ? 'authoring-child-drop-after' : 'authoring-child-drop-before';
+    preview.element.classList.add(cls);
+    return (): void => {
+      preview.element.classList.remove(cls);
+    };
+  });
   const contextualActions = $derived(authoring !== undefined && authoring.inlineControls === false);
   const showHoverDrag = $derived(
     authoring !== undefined &&
@@ -123,7 +169,8 @@
         selectionCell = node;
       }
       node.classList.add('authoring-cell');
-      node.classList.toggle('authoring-selected', selected(component.id));
+      node.classList.toggle('authoring-selected', selectedSelf(component.id));
+      node.classList.toggle('authoring-ancestor', selectedAncestor(component.id));
       node.classList.toggle('authoring-dragging', dragSource?.componentId === component.id);
       const measure = (): boolean => node.classList.toggle('authoring-full-row', isFullRow(node));
       measure();
@@ -135,7 +182,7 @@
         formatUiMessage(readUi().authoringComponentAria, componentTitle(component) ?? component.id),
       );
       const listeners = [
-        ['click', (event: MouseEvent): void => select(event, component.id), true],
+        ['click', (event: MouseEvent): void => select(event, node, component), true],
         ['pointerenter', (): void => enterHover(node, component), false],
         ['pointerleave', (): void => scheduleHoverClose(node), false],
         [
@@ -174,6 +221,7 @@
         node.classList.remove(
           'authoring-cell',
           'authoring-selected',
+          'authoring-ancestor',
           'authoring-dragging',
           'authoring-full-row',
         );
@@ -205,29 +253,95 @@
     );
   }
 
-  function select(event: MouseEvent, componentId: string): void {
+  function selectedSelf(componentId: string): boolean {
+    return selected(componentId) && !activeChildStep(authoring?.selected);
+  }
+
+  function selectedAncestor(componentId: string): boolean {
+    return selected(componentId) && Boolean(activeChildStep(authoring?.selected));
+  }
+
+  function select(event: MouseEvent, cell: HTMLElement, component: Component): void {
     if (!authoring) {
       return;
     }
-    const action = classifyAuthoringClick(event.target);
-    if (action === 'ignore') {
+    const routed = routeAuthoringContainerClick({
+      eventTarget: event.target,
+      cell,
+      component,
+      sectionId: section.id,
+      currentSelected: authoring.selected,
+      modifierKey: event.metaKey || event.ctrlKey,
+    });
+    if (routed.action === 'ignore') {
       return;
     }
-    if (action === 'passthrough_and_select') {
-      if (!selected(componentId)) {
-        authoring.onintent({
-          type: 'select_component',
-          locator: locator(componentId),
-        });
+    if (routed.action === 'passthrough_and_select') {
+      if (routed.changed) {
+        authoring.onintent({ type: 'select_component', locator: routed.locator });
       }
       return;
     }
     event.preventDefault();
     event.stopPropagation();
-    authoring.onintent({
-      type: 'select_component',
-      locator: locator(componentId),
-    });
+    authoring.onintent({ type: 'select_component', locator: routed.locator });
+  }
+
+  function beginChildDrag(event: DragEvent): void {
+    if (!authoring?.selected || !selectedChildInfo) {
+      return;
+    }
+    event.stopPropagation();
+    childDragActive = true;
+    event.dataTransfer?.setData(
+      'application/x-metriccanvas-child',
+      JSON.stringify(authoring.selected),
+    );
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = 'move';
+    }
+  }
+
+  function clearChildDrag(): void {
+    childDragActive = false;
+    childDropPreview = null;
+  }
+
+  function dragOverChild(event: DragEvent): boolean {
+    if (!childDragActive || !selectionCell || !selectedComponent || !selectedChildInfo || !selectedChildStep) {
+      return false;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    childDropPreview = resolveChildDropPreview(
+      event,
+      selectionCell,
+      selectedComponent,
+      selectedChildInfo,
+      selectedChildStep,
+    );
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = childDropPreview ? 'move' : 'none';
+    }
+    return true;
+  }
+
+  function dropChild(event: DragEvent): boolean {
+    if (!childDragActive || !authoring?.selected) {
+      return false;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    const preview = childDropPreview;
+    clearChildDrag();
+    if (preview) {
+      authoring.onintent({
+        type: 'move_child',
+        locator: authoring.selected,
+        toIndex: preview.toIndex,
+      });
+    }
+    return true;
   }
 
   function dragStart(event: DragEvent, componentId: string): void {
@@ -285,6 +399,9 @@
   }
 
   function dragOverComponent(event: DragEvent, componentIndex: number): void {
+    if (dragOverChild(event)) {
+      return;
+    }
     dragOverSlot(event, componentDropIndex(event, componentIndex));
   }
 
@@ -298,9 +415,13 @@
       return;
     }
     activeDropIndex = null;
+    childDropPreview = null;
   }
 
   function dropOnComponent(event: DragEvent, componentIndex: number): void {
+    if (dropChild(event)) {
+      return;
+    }
     dropAt(event, componentDropIndex(event, componentIndex));
   }
 
@@ -348,6 +469,7 @@
   function clearDragState(): void {
     onDragSourceChange(null);
     activeDropIndex = null;
+    clearChildDrag();
   }
 
   function moveSelected(delta: number): void {
@@ -588,7 +710,7 @@
   {/snippet}
 </RuntimeSection>
 
-{#if authoring && contextualActions && selectedComponent}
+{#if authoring && contextualActions && selectedComponent && !selectedChildStep}
   <CanvasSelectionActions target={selectionCell}
     title={componentTitle(selectedComponent) ?? selectedComponent.id}
     componentId={selectedComponent.id} index={selectedIndex} count={section.components.length}
@@ -599,6 +721,34 @@
     onresize={(delta): void => resize(selectedComponent, delta)}
     ondelete={(): void => remove(selectedComponent)}
     ondragstart={(event): void => dragStart(event, selectedComponent.id)} />
+{/if}
+
+{#if authoring && authoring.selected && selectedChildInfo && selectedChildTarget}
+  {@const activeChildLocator = authoring.selected}
+  <CanvasChildActions
+    target={selectedChildTarget}
+    info={selectedChildInfo}
+    allowDelete={authoring.allowDelete}
+    onBackToParent={(): void =>
+      authoring.onintent({ type: 'select_component', locator: selectedChildInfo.parentLocator })}
+    onMove={(toIndex): void =>
+      authoring.onintent({ type: 'move_child', locator: activeChildLocator, toIndex })}
+    onResize={selectedChildInfo.resizable && selectedChildInfo.span !== undefined
+      ? (delta): void => {
+          const nextSpan = Math.min(
+            selectedChildInfo.columnCount ?? 12,
+            Math.max(1, (selectedChildInfo.span ?? 12) + delta),
+          );
+          authoring.onintent({
+            type: 'edit_component',
+            locator: activeChildLocator,
+            edit: { span: nextSpan },
+          });
+        }
+      : undefined}
+    onDelete={(): void => authoring.onintent({ type: 'delete_child', locator: activeChildLocator })}
+    onDragStart={beginChildDrag}
+  />
 {/if}
 
 {#if showHoverDrag && hoverState}
