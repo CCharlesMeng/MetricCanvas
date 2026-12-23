@@ -69,6 +69,7 @@ export async function runPackModel(pack, task, transport, limit = 6) {
         'page.lint',
         'page.bind',
         'dataSource.build',
+        'page.scaffold',
         'table.scaffold',
       ].includes(action.operation)
     ) {
