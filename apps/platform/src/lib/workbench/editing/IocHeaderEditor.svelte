@@ -79,7 +79,13 @@
     new Set(
       rawControls
         .map((c): string => String(c.type ?? ''))
-        .filter((t): boolean => t === 'periodFilter' || t === 'regionFilter' || t === 'keyOfficeFilter'),
+        .filter(
+          (t): boolean =>
+            t === 'periodFilter' ||
+            t === 'regionFilter' ||
+            t === 'keyOfficeFilter' ||
+            t === 'currencyFilter',
+        ),
     ),
   );
 
@@ -99,9 +105,10 @@
     label: string;
     desc: string;
   }> = [
+    { type: 'keyOfficeFilter', label: '重点代表处', desc: '仅看重点代表处开关' },
+    { type: 'currencyFilter', label: '币种切换', desc: '人民币 / 美元标准分段切换' },
     { type: 'periodFilter', label: '统计期间', desc: '年 / 季 / 月期间选择' },
     { type: 'regionFilter', label: '代表处区域', desc: '区域层级与下钻导航' },
-    { type: 'keyOfficeFilter', label: '重点代表处', desc: '仅看重点代表处开关' },
   ];
 
   function toggleFilter(id: string, checked: boolean): void {

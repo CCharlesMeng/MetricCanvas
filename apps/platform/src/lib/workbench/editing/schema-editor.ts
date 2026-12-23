@@ -356,7 +356,11 @@ export function editTableColumn(
   return projectCanvasDraft(next);
 }
 
-export type IocHeaderBuiltinControlType = 'periodFilter' | 'regionFilter' | 'keyOfficeFilter';
+export type IocHeaderBuiltinControlType =
+  | 'periodFilter'
+  | 'regionFilter'
+  | 'keyOfficeFilter'
+  | 'currencyFilter';
 
 export interface IocHeaderEditPatch {
   title?: string;
@@ -432,6 +436,7 @@ const BUILTIN_CONTROL_IDS: Record<IocHeaderBuiltinControlType, string> = {
   periodFilter: 'header-period-filter',
   regionFilter: 'header-region-filter',
   keyOfficeFilter: 'header-key-office-filter',
+  currencyFilter: 'header-currency-filter',
 };
 
 function headerControlsList(props: Record<string, unknown>): Record<string, unknown>[] {
@@ -515,6 +520,7 @@ export interface IocHeaderControlEditPatch {
   periodModes?: PeriodFilterMode[];
   defaultMode?: PeriodFilterMode;
   defaultBoolean?: boolean;
+  defaultCurrency?: string;
 }
 
 function applyPeriodControlPatch(
@@ -575,6 +581,72 @@ function applyKeyOfficeControlPatch(
   }
 }
 
+function applyCurrencyControlPatch(
+  control: Record<string, unknown>,
+  patch: IocHeaderControlEditPatch,
+): void {
+  const props = { ...(asObject(control.props) ?? {}) };
+  if (patch.label !== undefined) {
+    if (patch.label.trim() === '') {
+      delete props.label;
+    } else {
+      props.label = patch.label.trim();
+    }
+  }
+  if (patch.defaultCurrency !== undefined) {
+    if (patch.defaultCurrency.trim() === '') {
+      delete props.default;
+    } else {
+      props.default = patch.defaultCurrency.trim();
+    }
+  }
+  if (Object.keys(props).length > 0) {
+    control.props = props;
+  } else {
+    delete control.props;
+  }
+}
+
+function applyLinkedPageFilterPatch(
+  next: Record<string, unknown>,
+  filterId: string,
+  patch: IocHeaderControlEditPatch,
+): string | null {
+  const pageFilter = findPageFilter(next, filterId);
+  if (!pageFilter) {
+    return '未找到关联的页面筛选器定义，未修改页面。';
+  }
+  if (patch.label !== undefined) {
+    if (patch.label.trim() === '') {
+      delete pageFilter.label;
+    } else {
+      pageFilter.label = patch.label.trim();
+    }
+  }
+  if (patch.required !== undefined) {
+    if (pageFilter.type !== 'timeRange' && pageFilter.type !== 'timePoint') {
+      return '仅时间类筛选器支持直接切换必填属性。';
+    }
+    if (patch.required) {
+      pageFilter.required = true;
+    } else {
+      delete pageFilter.required;
+    }
+  }
+  return null;
+}
+
+const BUILTIN_CONTROL_PATCHERS: Partial<
+  Record<
+    string,
+    (control: Record<string, unknown>, patch: IocHeaderControlEditPatch) => void
+  >
+> = {
+  periodFilter: applyPeriodControlPatch,
+  keyOfficeFilter: applyKeyOfficeControlPatch,
+  currencyFilter: applyCurrencyControlPatch,
+};
+
 /** Edits an individual control inside `iocHeader` (builtin props or linked page filter label/required). */
 export function editIocHeaderControl(
   draft: CanvasAuthoringDraft,
@@ -586,31 +658,13 @@ export function editIocHeaderControl(
   if (!resolved || resolved.kind !== 'header-control') {
     return { ok: false, message: '目标不是有效的页头控件，未修改页面。' };
   }
-  if (resolved.controlType === 'periodFilter' && resolved.control) {
-    applyPeriodControlPatch(resolved.control, patch);
-  } else if (resolved.controlType === 'keyOfficeFilter' && resolved.control) {
-    applyKeyOfficeControlPatch(resolved.control, patch);
+  const builtinPatcher = resolved.control ? BUILTIN_CONTROL_PATCHERS[resolved.controlType] : undefined;
+  if (builtinPatcher && resolved.control) {
+    builtinPatcher(resolved.control, patch);
   } else if (resolved.controlType === 'filterControl') {
-    const pageFilter = findPageFilter(next, resolved.filterId);
-    if (!pageFilter) {
-      return { ok: false, message: '未找到关联的页面筛选器定义，未修改页面。' };
-    }
-    if (patch.label !== undefined) {
-      if (patch.label.trim() === '') {
-        delete pageFilter.label;
-      } else {
-        pageFilter.label = patch.label.trim();
-      }
-    }
-    if (patch.required !== undefined) {
-      if (pageFilter.type !== 'timeRange' && pageFilter.type !== 'timePoint') {
-        return { ok: false, message: '仅时间类筛选器支持直接切换必填属性。' };
-      }
-      if (patch.required) {
-        pageFilter.required = true;
-      } else {
-        delete pageFilter.required;
-      }
+    const error = applyLinkedPageFilterPatch(next, resolved.filterId, patch);
+    if (error) {
+      return { ok: false, message: error };
     }
   } else {
     return { ok: false, message: '区域层级控件由页面契约统一托管，不支持直接修改基础属性。' };
