@@ -39,6 +39,36 @@ function mergeObject(base: unknown, patch: Record<string, unknown>): Record<stri
   return next;
 }
 
+const LEGEND_ANCHOR_PAIRS: ReadonlyArray<readonly [string, string]> = [
+  ['right', 'left'],
+  ['left', 'right'],
+  ['bottom', 'top'],
+  ['top', 'bottom'],
+];
+
+function hasExplicitAnchor(patch: Record<string, unknown>, key: string): boolean {
+  return (
+    Object.hasOwn(patch, key) &&
+    patch[key] !== undefined &&
+    patch[key] !== null &&
+    patch[key] !== 'auto'
+  );
+}
+
+/** 仅覆盖对侧锚点时清掉引擎默认图例遗留的同轴锚点，避免 ECharts 因 left/top 优先而忽略 right/bottom。 */
+function mergeLegendOption(
+  baseLegend: unknown,
+  patchLegend: Record<string, unknown>,
+): Record<string, unknown> {
+  const merged = mergeObject(baseLegend, patchLegend);
+  for (const [declared, opposite] of LEGEND_ANCHOR_PAIRS) {
+    if (hasExplicitAnchor(patchLegend, declared) && !Object.hasOwn(patchLegend, opposite)) {
+      delete merged[opposite];
+    }
+  }
+  return merged;
+}
+
 /** Collection patches preserve the engine's identities and data; all other arrays replace. */
 export function mergeChartOption(
   base: EChartsOption,
@@ -48,9 +78,16 @@ export function mergeChartOption(
   const next = mergeObject(
     base,
     Object.fromEntries(
-      Object.entries(patch).filter(([key]): boolean => !['series', 'xAxis', 'yAxis'].includes(key)),
+      Object.entries(patch).filter(
+        ([key]): boolean => !['series', 'xAxis', 'yAxis', 'legend'].includes(key),
+      ),
     ),
   );
+  if (Object.hasOwn(patch, 'legend')) {
+    next.legend = record(patch.legend)
+      ? mergeLegendOption(base.legend, patch.legend)
+      : copyChartOption(patch.legend);
+  }
   for (const key of ['series', 'xAxis', 'yAxis'] as const) {
     if (!Object.hasOwn(patch, key)) {
       continue;
