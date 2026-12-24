@@ -37,7 +37,7 @@ import { queryBindingWhenErrors } from './query/query-binding-when';
 import { queryParamReferenceErrors } from './params/query-param-references';
 import { querySelectionErrors } from './validate/query-selection-validation';
 import { normalizeReportExportScales } from './components/report-export';
-import { pageSelectionVariants } from './query/selection-variants';
+import { validationVariants } from './query/selection-variants';
 import { sourceCandidateErrors } from './query/source-candidates';
 import { pageStructureValidator } from './validate/structure-validator';
 import { columnScopeErrors } from './table/condition-scope';
@@ -301,17 +301,19 @@ function validateMaterializedPage(
   options: PageParseOptions,
 ): PageParseResult {
   const page = validationPage(materializedPage);
+  const conflicts: TypedError[] = [];
   const selectionErrors = [
     ...timeExtensionErrors(page),
-    ...querySelectionErrors(page),
+    ...querySelectionErrors(page, conflicts),
     ...fieldSelectionErrors(page),
     ...periodAggregationErrors(page),
     ...queryBindingWhenErrors(page),
   ];
   if (selectionErrors.length > 0) {
-    return { ok: false, errors: selectionErrors };
+    return { ok: false, errors: [...conflicts, ...selectionErrors] };
   }
   const errors: TypedError[] = [
+    ...conflicts,
     ...metricDefinitionErrors(page),
     ...presentationPolicyErrors(page),
     ...columnScopeErrors(page),
@@ -322,13 +324,13 @@ function validateMaterializedPage(
     ...sourceCandidateErrors(page),
   ];
   try {
-    for (const selection of pageSelectionVariants(page)) {
+    for (const { page: selection, mappingCases } of validationVariants(page)) {
       // 查询选择可能重新创建字段映射，按相同规则校验每个投影。
       const variant = selection === page ? page : validationPage(selection);
       errors.push(
         ...amountErrors(variant),
         ...moneyComputeErrors(variant),
-        ...invariantErrors(variant, options.evaluation),
+        ...invariantErrors(variant, options.evaluation, mappingCases),
         ...navigationErrors(variant),
         ...urlInputErrors(variant),
       );

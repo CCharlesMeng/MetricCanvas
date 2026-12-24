@@ -925,6 +925,27 @@ describe('query-modes', (): void => {
       page.schemaVersion = '6.49';
       expect(validate(page).some((error): boolean => error.message.includes('6.50'))).toBe(true);
     });
+    it('reports root conflicts together with stable per-case field mapping pointers', (): void => {
+      const page = load();
+      const source = page.dataSources['amount-trend'];
+      const cases = source.source.query.queryModes.cases;
+      const paths: string[] = [];
+      for (const [key, leaf] of Object.entries(cases)) {
+        for (let i = 0; i < 12; i += 1) {
+          const id = `extra-${i}`;
+          source.fields[id] = { type: 'number', role: 'measure' };
+          requiredFixture(leaf.fieldMappings, 'fieldMappings')[id] = `bad-${i}`;
+          paths.push(`/dataSources/amount-trend/source/query/queryModes/cases/${key}/fieldMappings/${id}`);
+        }
+      }
+      source.fields.amount.queryField = '签约金额';
+      const errors = validate(page);
+      expect(errors.map((error): string => error.path)).toEqual([
+        '/dataSources/amount-trend/source/query', ...paths,
+      ]);
+      delete source.fields.amount.queryField;
+      expect(validate(page)).toEqual(errors.slice(1));
+    });
     it('gates branch response mappings at 6.57', (): void => {
       const page = load();
       page.schemaVersion = '6.56';

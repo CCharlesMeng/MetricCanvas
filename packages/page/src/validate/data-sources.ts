@@ -137,6 +137,7 @@ function queryTimePeriod(filter: unknown): string | undefined {
 }
 
 interface QueryMappingContext {
+  mappingPath?: string;
   sourcePath: string;
   dimensions: string[];
   metrics: string[];
@@ -150,6 +151,7 @@ export function queryContractErrors(
   dataSource: QueryDataSource,
   sourcePath: string,
   filtersById: ReadonlyMap<string, FilterDeclaration>,
+  mappingPath?: string,
 ): TypedError[] {
   const errors: TypedError[] = [];
   const query = dataSource.source.query;
@@ -186,6 +188,7 @@ export function queryContractErrors(
   }
 
   const ctx: QueryMappingContext = {
+    mappingPath,
     sourcePath,
     dimensions,
     metrics,
@@ -202,7 +205,7 @@ export function queryContractErrors(
       errors.push(
         typedError(
           'QUERY_MAPPING_ERROR',
-          `${sourcePath}/fields`,
+          mappingPath ?? `${sourcePath}/fields`,
           `DQE 输出字段 ${output} 缺少显式 queryField 映射`,
         ),
       );
@@ -265,7 +268,9 @@ function checkMappedField(
     }
     return;
   }
-  const path = `${ctx.sourcePath}/fields/${escapePointer(fieldId)}/queryField`;
+  const path = ctx.mappingPath
+    ? `${ctx.mappingPath}/${escapePointer(fieldId)}`
+    : `${ctx.sourcePath}/fields/${escapePointer(fieldId)}/queryField`;
   const previous = ctx.mapped.get(definition.queryField);
   if (previous !== undefined) {
     ctx.errors.push(

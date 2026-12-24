@@ -35,7 +35,7 @@ import {
   sectionNavigationErrors,
 } from './sections';
 
-export function invariantErrors(page: Page, evaluation?: TemporalEvaluation): TypedError[] {
+export function invariantErrors(page: Page, evaluation?: TemporalEvaluation, mappingCases?: ReadonlyMap<string, string>): TypedError[] {
   const errors: TypedError[] = [];
   const filters = page.filters ?? [];
   const { filterIds, filtersById } = collectFilterIndex(filters, errors, evaluation);
@@ -57,7 +57,7 @@ export function invariantErrors(page: Page, evaluation?: TemporalEvaluation): Ty
     ...rowFilterErrors(page),
   );
 
-  checkDataSources(page, filtersById, errors);
+  checkDataSources(page, filtersById, errors, mappingCases);
 
   const sectionIds = new Set<string>();
   const componentIds = new Set<string>();
@@ -95,6 +95,7 @@ function checkDataSources(
   page: Page,
   filtersById: ReadonlyMap<string, FilterDeclaration>,
   errors: TypedError[],
+  mappingCases?: ReadonlyMap<string, string>,
 ): void {
   for (const [sourceId, dataSource] of Object.entries(page.dataSources)) {
     const path = `/dataSources/${escapePointer(sourceId)}`;
@@ -104,7 +105,10 @@ function checkDataSources(
       continue;
     }
     if (isQueryDataSource(dataSource)) {
-      errors.push(...queryContractErrors(dataSource, path, filtersById));
+      const key = mappingCases?.get(sourceId);
+      const mappingPath = key === undefined ? undefined
+        : `${path}/source/query/queryModes/cases/${escapePointer(key)}/fieldMappings`;
+      errors.push(...queryContractErrors(dataSource, path, filtersById, mappingPath));
     }
   }
 }

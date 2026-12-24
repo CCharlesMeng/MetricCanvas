@@ -85,7 +85,7 @@ function modeErrors(page: Page, selection: QueryModes, path: string): TypedError
   }
   return [...errors, ...caseErrors(selection, path)];
 }
-function mappingErrors(source: QueryDataSource, selection: QueryModes, path: string): TypedError[] {
+function mappingErrors(source: QueryDataSource, selection: QueryModes, path: string, conflicts: TypedError[]): TypedError[] {
   if (
     !Object.values(selection.cases).some(
       (leaf): Record<string, string> | undefined => leaf.fieldMappings,
@@ -95,8 +95,9 @@ function mappingErrors(source: QueryDataSource, selection: QueryModes, path: str
   }
   const errors: TypedError[] = [];
   const produced = new Set(computeOutputFields(source.compute ?? []));
+  // A complete branch replaces root mappings, so this conflict does not prevent projection.
   if (Object.values(source.fields).some(hasQueryFieldMapping)) {
-    errors.push(
+    conflicts.push(
       issue(
         path,
         'queryModes的queryField映射只在各case.fieldMappings声明，根fields保留结果字段契约',
@@ -107,7 +108,7 @@ function mappingErrors(source: QueryDataSource, selection: QueryModes, path: str
     errors.push(issue(path, 'queryModes不接受缺少分支证明的initial'));
   }
   for (const [key, leaf] of Object.entries(selection.cases)) {
-    const location = `${path}/queryModes/cases/${key}/fieldMappings`;
+    const location = `${path}/queryModes/cases/${escapePointer(key)}/fieldMappings`;
     if (!leaf.fieldMappings) {
       errors.push(issue(location, '每个case须显式声明完整fieldMappings'));
       continue;
@@ -169,17 +170,17 @@ export function queryBudgetErrors(page: Page): TypedError[] {
     ? [issue('/dataSources', '查询模式组合超过4096')]
     : [];
 }
-export function querySelectionErrors(page: Page): TypedError[] {
+export function querySelectionErrors(page: Page, conflicts: TypedError[]): TypedError[] {
   const errors: TypedError[] = [];
   for (const [id, source] of Object.entries(page.dataSources)) {
     if (source.source.type !== 'query' || !source.source.query.queryModes) {
       continue;
     }
     const query = source.source.query;
-    const path = `/dataSources/${id}/source/query`;
+    const path = `/dataSources/${escapePointer(id)}/source/query`;
     errors.push(...shapeErrors(page, query, path));
     const selection = source.source.query.queryModes;
-    errors.push(...mappingErrors(source as QueryDataSource, selection, path));
+    errors.push(...mappingErrors(source as QueryDataSource, selection, path, conflicts));
     errors.push(...modeErrors(page, selection, `${path}/queryModes`));
   }
   return errors;

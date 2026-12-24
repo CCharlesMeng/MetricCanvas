@@ -2,6 +2,8 @@
 
 本目录是 [报告与报表双包拆分、知识入口重构及示例治理主计划](../../docs/plan/2026-11-30-authoring-profile-split-and-example-governance.md) 的单一真源治理目录，维护 `dashboard`（报表）与 `report`（报告）双套封闭知识树、1:1 组件契约卡、L1 黄金示例库、257 页正式页全量分层台账（`pages/temporary/` 已清零）、213 项注册能力矩阵与机器门禁。
 
+封包时 `profile-protocols.ts` 从各包的工具错误码和 invariants 生成 `protocols/error-catalog.json`，以 `errors[code]` 查询关联操作、规则和可用提示。组件必填项由 Schema 分片生成到 `protocols/component-preconditions.md`，部署前置条件随表格 lint 规则维护。两者均通过 `content.read` 按无扩展名的 key 读取。
+
 ## 核心门禁与不变量
 
 - **门禁 A（1:1 组件卡精确双射）**：`dashboard/components/`（`index.md` + 13 张 `<componentType>.md`）与 `report/components/`（`index.md` + 12 张 `<componentType>.md`）必须与 `schema.authoring.{dashboard,report}.json` 的组件枚举 1:1 精确匹配，且每张卡 `≤ 4096` 字节、无流程步骤词或版本演进散文。

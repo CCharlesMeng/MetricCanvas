@@ -10,7 +10,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 
-from layer1_replay import build_profile, run_dashboard_chain, run_report_chain
+from layer1_replay import build_profile, run_dashboard_chain, run_report_chain, verify_mapping_and_protocols
 from mock_dqe import execute_prepared_queries_raw_dqe
 
 
@@ -50,6 +50,8 @@ class Layer1ReplayTest(unittest.TestCase):
 
             dash = run_dashboard_chain(dashboard_pack)
             self.assertTrue(dash["ok"], dash)
+            controls = verify_mapping_and_protocols(dashboard_pack, report_pack)
+            self.assertTrue(all(controls.values()), controls)
 
 
 if __name__ == "__main__":

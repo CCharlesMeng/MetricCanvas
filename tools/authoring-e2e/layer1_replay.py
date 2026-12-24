@@ -806,6 +806,61 @@ def run_dashboard_chain(dashboard_pack: Path) -> dict:
     }
 
 
+def verify_mapping_and_protocols(dashboard: Path, report: Path) -> dict[str, bool]:
+    spec = json.loads((HERE / "ab_cases.json").read_text(encoding="utf8"))["relay1079"]
+    page = json.loads((ROOT / spec["fixture"]).read_text(encoding="utf8"))
+    source = page["dataSources"]["amount-trend"]
+    cases = source["source"]["query"]["queryModes"]["cases"]
+    checks = {}
+    paths = set()
+
+    def check(name: str) -> None:
+        _, response = invoke_op(dashboard, spec["operation"], {"document": page, "expectedLayout": "dashboard"}, name)
+        errors = response["data"]["errors"]
+        count = spec["counts"][name]
+        checks[name] = len(errors) == count and response["status"] == ("error" if count else "ok")
+        if name in ("mixed", "caseOnly"):
+            checks[name + "Paths"] = {e["path"] for e in errors if e["type"] == "QUERY_MAPPING_ERROR"} == paths
+        if name in ("mixed", "rootOnly"):
+            root = errors[0] if errors else {}
+            checks[name + "Hint"] = (
+                any("output_metrics" in fix for fix in root.get("fixOptions", []))
+                and "/dataSources/amount-trend/fields" in root.get("relatedPaths", [])
+            )
+
+    check("valid")
+    source["fields"]["amount"]["queryField"] = "签约金额"
+    check("rootOnly")
+    for i in range(12):
+        field = f"extra-{i}"
+        source["fields"][field] = {"type": "number", "role": "measure"}
+        for key, leaf in cases.items():
+            leaf["fieldMappings"][field] = f"bad-{i}"
+            paths.add(f"/dataSources/amount-trend/source/query/queryModes/cases/{key}/fieldMappings/{field}")
+    check("mixed")
+    del source["fields"]["amount"]["queryField"]
+    check("caseOnly")
+    for leaf in cases.values():
+        leaf["body"]["dsl_list"][0]["output_metrics"].extend(f"bad-{i}" for i in range(12))
+    check("fixed")
+    for profile, pack in [("dashboard", dashboard), ("report", report)]:
+        for file in spec["protocols"]:
+            key = Path(file).stem
+            _, result = invoke_op(pack, "content.read", {"topic": "protocols", "key": key}, profile + key)
+            data = result["data"]
+            if file.endswith(".json"):
+                catalog = data.get("json", {})
+                errors = catalog.get("errors", {})
+                valid = catalog.get("profile") == profile and "page.validate" in errors.get("QUERY_MAPPING_ERROR", {}).get("operations", [])
+            else:
+                content = data.get("content", "")
+                valid = "DQE_TOTAL_COUNT_AND_STABLE_ORDER_REQUIRED" in content and all(
+                    f"| {item.stem} |" in content for item in (pack / "mc-content/schemas/components").glob("*.json")
+                )
+            checks[profile + "/" + key] = result["status"] == "ok" and data.get("truncated") is False and valid
+    return checks
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report-pack", type=Path)
@@ -821,7 +876,8 @@ def main():
             build_profile(dashboard_pack, "dashboard", root=ROOT)
         report_res = run_report_chain(report_pack, verify_raw_dqe=True)
         dashboard_res = run_dashboard_chain(dashboard_pack)
-        summary = {"ok": report_res["ok"] and dashboard_res["ok"], "report": report_res, "dashboard": dashboard_res}
+        controls = verify_mapping_and_protocols(dashboard_pack, report_pack)
+        summary = {"ok": report_res["ok"] and dashboard_res["ok"] and all(controls.values()), "relay1079": controls, "report": report_res, "dashboard": dashboard_res}
         print(json.dumps(summary, ensure_ascii=False, indent=2))
         if not summary["ok"]:
             sys.exit(1)

@@ -1793,11 +1793,11 @@
     },
     {
       "file": "page/conformance/invalid/query-modes-native-alias-rejected.json",
-      "sha256": "a9e727ac3a82164048b14acdb162c5b63657baec02dc0bcd51343268acc2c8b4"
+      "sha256": "af039ac0ba6352f846969b1289d97f8e5d791868ce25637288ffe86435ca0003"
     },
     {
       "file": "page/conformance/invalid/query-modes-output-mismatch.json",
-      "sha256": "a920b0baa9bcff88534c5399d76554329ce5bca76685ac5fad5b0c66f9197fa2"
+      "sha256": "f136fd4528217ce6b400cf9fc8eaae39c93b6ca6c1479e169703b6f3117897d0"
     },
     {
       "file": "page/conformance/invalid/query-modes-root-body.json",
@@ -5681,11 +5681,11 @@
     },
     {
       "file": "page/reference/errors/query-modes-native-alias-rejected.json",
-      "sha256": "65c5507ca1c2eedb5b8170b62763cd041849c65c761cf8af09cb2a99869533ad"
+      "sha256": "aa3fe1b967ead2aff5fc936febaf3f8eca7940f6dcdb4c9e210e22ab4d601d44"
     },
     {
       "file": "page/reference/errors/query-modes-output-mismatch.json",
-      "sha256": "709c7a621cb2ce2745ef1d41033f49069d90c0ed78ac7f178dd74f4d0516b18c"
+      "sha256": "71a3c158a72146e994acf228186a60b6376d937b70ee2a311ccc87bd48ca5fb1"
     },
     {
       "file": "page/reference/errors/query-modes-root-body.json",
@@ -7661,7 +7661,7 @@
     },
     {
       "file": "page/reference/index.json",
-      "sha256": "092697681a82509ca4e6b24a14f0a3349309bcbd32c68612bc0623225615ee9a"
+      "sha256": "d3114d7fe2e9c25887c658e56d6e9604abb9c6d43e49cf6c5416049cb10ff918"
     },
     {
       "file": "page/reference/page.md",

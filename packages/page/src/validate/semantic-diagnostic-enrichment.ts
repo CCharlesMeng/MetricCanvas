@@ -10,7 +10,7 @@ export interface EnrichedTypedError extends TypedError {
   invariantId?: string;
 }
 
-type RelatedMode = 'none' | 'dslTime' | 'queryRoot' | 'filters' | 'headerComps' | 'headerFilterIds' | 'sections' | 'variant' | 'tipCode';
+type RelatedMode = 'none' | 'dslTime' | 'queryRoot' | 'mapping' | 'filters' | 'headerComps' | 'headerFilterIds' | 'sections' | 'variant' | 'tipCode';
 
 type RuleTuple = readonly [
   code: string,
@@ -98,8 +98,8 @@ const RULE_TUPLES: readonly RuleTuple[] = [
     'QUERY_MODES_FIELD_MAPPING_MISMATCH',
     'query-modes-vs-body',
     ['queryModes的queryField映射只在各case.fieldMappings声明', '每个case须显式声明完整fieldMappings'],
-    'queryRoot',
-    ['移除根 fields[].queryField，并在每个 cases.<k>.fieldMappings 中完整映射外部字段'],
+    'mapping',
+    ['移除根 fields[].queryField，在每个 cases.<k>.fieldMappings 中完整映射外部字段，并逐个核对映射值与该 case 的 dsl_list[0].output_dims、output_metrics（含公式别名）'],
   ],
   [
     'IOC_HEADER_COMPONENTS_FILTER_IDS_CONFLICT',
@@ -169,12 +169,15 @@ function resolveRelatedPaths(mode: RelatedMode, path: string): readonly string[]
     const ds = QUERY_BINDING_DS_RE.exec(path)?.groups?.ds;
     return ds ? [`/dataSources/${ds}/source/query/body/dsl_list/0/filter/time`] : [];
   }
-  if (mode === 'queryRoot') {
+  if (mode === 'queryRoot' || mode === 'mapping') {
     const ds = QUERY_ROOT_DS_RE.exec(path)?.groups?.ds;
     if (!ds) {
       return [];
     }
     const base = `/dataSources/${ds}/source/query`;
+    if (mode === 'mapping') {
+      return [`/dataSources/${ds}/fields`, `${base}/queryModes/cases`];
+    }
     return [`${base}/body`, `${base}/filterBindings`, `${base}/paramBindings`];
   }
   if (mode === 'filters') {
@@ -226,6 +229,14 @@ function matchFilterDefaultArray(error: TypedError): EnrichedTypedError | undefi
 function matchQueryMappingFix(error: TypedError): EnrichedTypedError | undefined {
   if (error.type !== 'QUERY_MAPPING_ERROR' || (error.fixOptions && error.fixOptions.length > 0)) {
     return undefined;
+  }
+  if (error.path.includes('/queryModes/cases/') && error.path.includes('/fieldMappings')) {
+    const branch = error.path.slice(0, error.path.lastIndexOf('/fieldMappings'));
+    return {
+      ...error,
+      relatedPaths: [`${branch}/body/dsl_list/0`],
+      fixOptions: ['核对当前 case 的 fieldMappings 与该分支的 DQE 输出名称、公式别名，补齐缺失映射并消除重复映射'],
+    };
   }
   return {
     ...error,
