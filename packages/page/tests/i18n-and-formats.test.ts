@@ -342,13 +342,28 @@ function buildProbeHeaderAndCards(): Array<{ props: Record<string, unknown>; id:
       'metricCard',
       {
         title: '指标卡',
+        definition: '卡片静态说明',
         subtitle: '副题',
         secondaryTitle: '次标题',
         unit: '家',
         progress: { label: '完成率' },
-        rows: [{ label: '主行', context: '说明', unit: '家', changes: [{ label: '同比', unit: 'P' }] }],
+        rows: [
+          {
+            label: '主行',
+            context: '说明',
+            definition: '主行静态说明',
+            unit: '家',
+            changes: [{ label: '同比', unit: 'P' }],
+          },
+        ],
         secondaryRows: [
-          { label: '次行', context: '次说明', unit: '家', changes: [{ label: '环比', unit: 'P' }] },
+          {
+            label: '次行',
+            context: '次说明',
+            definition: '次行静态说明',
+            unit: '家',
+            changes: [{ label: '环比', unit: 'P' }],
+          },
         ],
         action: { openDetail: { title: '详情标题', fields: [{ label: '详情字段' }] } },
         actions: [{ openDetail: { title: '详情标题二', fields: [{ label: '详情字段二' }] } }],

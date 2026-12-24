@@ -979,6 +979,8 @@ function pickNextCompiledValue(
 
 function clearMetricRowDefinitions(props: Record<string, unknown>): void {
   props.title = '指标口径卡片';
+  delete props.tipCode;
+  delete props.definition;
   for (const rowListKey of ['rows', 'secondaryRows'] as const) {
     const rows = props[rowListKey];
     if (!Array.isArray(rows)) {
@@ -986,6 +988,7 @@ function clearMetricRowDefinitions(props: Record<string, unknown>): void {
     }
     for (const row of rows as Array<Record<string, unknown>>) {
       delete row.showDefinition;
+      delete row.definition;
     }
   }
 }
@@ -1014,8 +1017,11 @@ function prepareDraftForProtocolPrecondition(
     const step = applyCompiledFieldEdit(draft, locator, 'showPointLabels', false);
     return step.ok ? step.draft : draft;
   }
-  if (type === 'metricCard' && key === 'tipCode') {
+  if (type === 'metricCard' && (key === 'tipCode' || key === 'definition')) {
     const cloned = structuredClone(draft.pageDocument);
+    if (key === 'definition') {
+      cloned.schemaVersion = '6.154';
+    }
     const props = (findComponent(cloned, locator)?.props as Record<string, unknown> | undefined) ?? null;
     if (props) {
       clearMetricRowDefinitions(props);
@@ -1247,7 +1253,7 @@ describe('ADR-0134 四方契约一致性、全字段自动往返矩阵与缺口/
     }
 
     expect(testedCompiledFields).toBe(expectedCompiledCount);
-    expect(testedCompiledFields).toBe(85);
+    expect(testedCompiledFields).toBe(86);
   }, 20_000);
 
   it('4 处专项缺口回归：keyValuePanel.columns、ranking* valueField、filterId/defaultTab 动态候选与 optionalLiteral 开关', (): void => {

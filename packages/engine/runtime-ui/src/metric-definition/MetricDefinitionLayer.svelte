@@ -58,7 +58,7 @@
     expanded: (anchor): boolean => active !== undefined && active.anchor === anchor,
     open(target): void {
       clearTimeout(closeTimer);
-      if (fetchDefinitions) {
+      if (target.text !== undefined || fetchDefinitions) {
         tip.open(target, fetchDefinitions);
       }
     },

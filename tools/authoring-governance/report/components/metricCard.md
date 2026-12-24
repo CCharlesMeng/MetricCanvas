@@ -19,6 +19,7 @@
 | :--- | :--- | :--- |
 | `title` | 否 | TextValue (string \| ref) |
 | `tipCode` | 否 | string |
+| `definition` | 否 | TextValue (string \| ref) |
 | `variant` | 否 | "primaryDetail" \| "compactStack" |
 | `secondaryTitle` | 否 | TextValue (string \| ref) |
 | `rows` | 是 | object { label, context, valueField, showDefinition, … }[] |
@@ -38,6 +39,7 @@
 | `context` | 否 | TextValue (string \| ref) |
 | `valueField` | 是 | FieldBinding (string \| { field, format?, ... }) |
 | `showDefinition` | 否 | boolean |
+| `definition` | 否 | TextValue (string \| ref) |
 | `link` | 否 | boolean |
 | `action` | 否 | object { on, selectTab, scrollTo } \| object { on, filterTable, selectTab, scrollTo } \| object { on, scrollTo } |
 | `unit` | 否 | TextValue (string \| ref) |
@@ -52,6 +54,7 @@
 | `context` | 否 | TextValue (string \| ref) |
 | `valueField` | 是 | FieldBinding (string \| { field, format?, ... }) |
 | `showDefinition` | 否 | boolean |
+| `definition` | 否 | TextValue (string \| ref) |
 | `link` | 否 | boolean |
 | `action` | 否 | object { on, selectTab, scrollTo } \| object { on, filterTable, selectTab, scrollTo } \| object { on, scrollTo } |
 | `unit` | 否 | TextValue (string \| ref) |

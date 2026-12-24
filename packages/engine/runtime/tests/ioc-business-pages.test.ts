@@ -108,7 +108,7 @@ describe('ioc-opportunity-list', (): void => {
 
     it('页面通过解析，筛选状态可往返', (): void => {
       const page = loadPage();
-      expect(page.schemaVersion).toBe('6.153');
+      expect(page.schemaVersion).toBe('6.154');
       expect(page.filters).toHaveLength(10);
       const table = page.sections
         .flatMap((section): Component[] => section.components)
@@ -327,7 +327,7 @@ describe('ioc-opportunity-analysis', (): void => {
   describe('ioc-opportunity-analysis 页面契约', (): void => {
     it('声明统一紧凑可操作页头和七个已下推的筛选位', (): void => {
       const page = loadPage();
-      expect(page.schemaVersion).toBe('6.153');
+      expect(page.schemaVersion).toBe('6.154');
       expect(requiredMinorVersion(document)).toBe(120);
       expect(page.layout).toBe('dashboard');
       expect(page.meta).toMatchObject({

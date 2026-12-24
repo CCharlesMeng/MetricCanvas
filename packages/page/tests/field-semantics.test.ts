@@ -104,7 +104,7 @@ describe('field-semantics & ComponentFieldManifest', (): void => {
       totalFields += manifestKeys.length;
     }
 
-    expect(totalFields).toBe(203);
+    expect(totalFields).toBe(204);
     expect(buildComponentFieldManifest()).toEqual(componentFieldManifest);
   });
 

@@ -3,15 +3,28 @@ import type { MetricDefinition, MetricDefinitionsGateway } from '../../../runtim
 
 type FetchDefinitions = MetricDefinitionsGateway['fetchMetricDefinitions'];
 
-interface TipTarget {
-  anchor: HTMLButtonElement;
-  code: string;
-  title: string;
-  keyboard: boolean;
-}
+type TipTarget =
+  | {
+      anchor: HTMLButtonElement;
+      code: string;
+      text?: undefined;
+      title: string;
+      keyboard: boolean;
+    }
+  | {
+      anchor: HTMLButtonElement;
+      text: string;
+      code?: undefined;
+      title: string;
+      keyboard: boolean;
+    };
 
 export type MetricDefinitionTipState = TipTarget &
-  ({ phase: 'loading' | 'error' } | { phase: 'loaded'; definition: MetricDefinition });
+  (
+    | { phase: 'loading' | 'error' }
+    | { phase: 'loaded'; definition: MetricDefinition }
+    | { phase: 'static'; text: string }
+  );
 
 export interface MetricDefinitionTips {
   available: () => boolean;
@@ -25,7 +38,7 @@ export interface MetricDefinitionTips {
 export const METRIC_DEFINITION_TIPS = Symbol('metric-definition-tips');
 
 interface MetricDefinitionSession {
-  open: (target: TipTarget, fetch: FetchDefinitions) => void;
+  open: (target: TipTarget, fetch?: FetchDefinitions) => void;
   retry: () => Promise<void>;
   close: () => void;
   setFetch: (fetch?: FetchDefinitions) => void;
@@ -59,7 +72,22 @@ export function createMetricDefinitionTip(
     close();
   }
 
-  function open(target: TipTarget, fetch: FetchDefinitions): void {
+  function open(target: TipTarget, fetch?: FetchDefinitions): void {
+    if (target.text !== undefined) {
+      if (state?.anchor === target.anchor) {
+        if (target.keyboard && !state.keyboard) {
+          update({ ...state, keyboard: true });
+        }
+        return;
+      }
+      active = target;
+      cancelRequest();
+      update({ ...target, phase: 'static', text: target.text });
+      return;
+    }
+    if (!fetch) {
+      return;
+    }
     setFetch(fetch);
     if (state?.anchor === target.anchor) {
       if (target.keyboard && !state.keyboard) {
@@ -80,7 +108,7 @@ export function createMetricDefinitionTip(
   async function retry(): Promise<void> {
     const target = active;
     const fetch = fetchDefinitions;
-    if (!target || !fetch) {
+    if (!target || target.code === undefined || !fetch) {
       return;
     }
     cancelRequest();

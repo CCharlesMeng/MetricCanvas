@@ -15,6 +15,7 @@
     titleAccessory?: Snippet<[string]>;
     rowAccessory?: Snippet<[string]>;
     rowDefinitionTip?: Snippet<[title: string, code: string]>;
+    rowStaticDefinitionTip?: Snippet<[title: string, text: string]>;
     progress?: MetricProgressDisplay;
     secondaryPanel?: Snippet;
     onlink?: (row: Row, event: MouseEvent) => void;
@@ -30,6 +31,7 @@
     titleAccessory,
     rowAccessory,
     rowDefinitionTip,
+    rowStaticDefinitionTip,
     progress,
     secondaryPanel,
     onlink,
@@ -56,6 +58,7 @@
         showTrendArrows={props.showTrendArrows}
         accessory={rowAccessory}
         {rowDefinitionTip}
+        {rowStaticDefinitionTip}
         {onlink}
         {linkHref}
         {onaction}

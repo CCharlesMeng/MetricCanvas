@@ -9,6 +9,21 @@ import {
   type PageCapabilityDefinition,
 } from './helpers';
 
+function metricCardStaticDefinitionPaths(document: unknown): string[] {
+  const paths: string[] = [];
+  walkDocumentComponents(document, (component, path): void => {
+    if (component.type === 'metricCard' && has(props(component), 'definition')) {
+      paths.push(`${path}/props/definition`);
+    }
+  });
+  return [
+    ...paths,
+    ...metricCardRowPaths(document, (row): string[] =>
+      has(row, 'definition') ? ['/definition'] : [],
+    ),
+  ];
+}
+
 function metricCardTipPaths(document: unknown): string[] {
   const paths: string[] = [];
   walkDocumentComponents(document, (component, path): void => {
@@ -186,6 +201,12 @@ export const componentCapabilities = {
           has(record(change), 'visibleWhen') ? [`/changes/${index}/visibleWhen`] : [],
         );
       }),
+  },
+  'metric-card-static-definition': {
+    minor: 154,
+    legacyReadable: false,
+    description: '指标卡及指标行支持静态 definition 说明气泡',
+    usedAt: metricCardStaticDefinitionPaths,
   },
   'metric-card-row-definition-tip': {
     minor: 129,

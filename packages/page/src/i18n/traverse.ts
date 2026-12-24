@@ -39,6 +39,11 @@ function visitMetricCardProps(
     jsonPath: `${jsonPath}/secondaryTitle`,
     cb,
   });
+  emitTextValue(props, 'definition', {
+    overridePath: `${overridePath}.definition`,
+    jsonPath: `${jsonPath}/definition`,
+    cb,
+  });
   visitMetricRows(props.rows, `${overridePath}.rows`, `${jsonPath}/rows`, cb);
   visitMetricRows(
     props.secondaryRows,

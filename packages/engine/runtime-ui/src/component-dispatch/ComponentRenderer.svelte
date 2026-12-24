@@ -195,7 +195,9 @@
 
 {#snippet renderMetricCard(plan: ComponentDispatchPlanFor<'metricCard'>)}
   {#snippet metricTitleAccessory(title: string)}
-    {#if plan.tipCode}
+    {#if plan.definition?.trim()}
+      {@render metricStaticDefinitionAccessory(title, plan.definition)}
+    {:else if plan.tipCode}
       {@render metricDefinitionAccessory(title, plan.tipCode)}
     {/if}
   {/snippet}
@@ -204,10 +206,16 @@
       <MetricDefinitionTrigger {title} {code} tips={metricDefinitionTips} />
     {/if}
   {/snippet}
+  {#snippet metricStaticDefinitionAccessory(title: string, text: string)}
+    {#if metricDefinitionTips}
+      <MetricDefinitionTrigger {title} {text} tips={metricDefinitionTips} />
+    {/if}
+  {/snippet}
   <MetricCard
     {...plan.props}
-    definitionTip={plan.canShowDefinition && plan.tipCode ? metricTitleAccessory : undefined}
+    definitionTip={(plan.canShowStaticDefinition && plan.definition?.trim()) || (plan.canShowDefinition && plan.tipCode) ? metricTitleAccessory : undefined}
     rowDefinitionTip={plan.canShowDefinition ? metricDefinitionAccessory : undefined}
+    rowStaticDefinitionTip={plan.canShowStaticDefinition && plan.hasRowStaticDefinition ? metricStaticDefinitionAccessory : undefined}
   />
 {/snippet}
 

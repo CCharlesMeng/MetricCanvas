@@ -432,6 +432,11 @@ export function visitMetricRows(
       jsonPath: `${rJson}/context`,
       cb,
     });
+    emitTextValue(row, 'definition', {
+      overridePath: `${rOvr}.definition`,
+      jsonPath: `${rJson}/definition`,
+      cb,
+    });
     emitUnit(row, 'unit', `${rOvr}.unit`, `${rJson}/unit`, cb);
     visitBinding(row.valueField, `${rOvr}.valueField`, `${rJson}/valueField`, cb);
     if (Array.isArray(row.changes)) {

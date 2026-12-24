@@ -3,9 +3,9 @@
   "adr": "ADR-0134",
   "totals": {
     "components": 20,
-    "totalFields": 203,
-    "editableFields": 140,
-    "compiled": 85,
+    "totalFields": 204,
+    "editableFields": 141,
+    "compiled": 86,
     "collection": 10,
     "custom": 45,
     "protected": 45,
@@ -146,9 +146,9 @@
       "browserVerified": true
     },
     "metricCard": {
-      "totalFields": 10,
-      "editableFields": 8,
-      "compiled": 5,
+      "totalFields": 11,
+      "editableFields": 9,
+      "compiled": 6,
       "collection": 2,
       "custom": 1,
       "protected": 2,
