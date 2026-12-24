@@ -16,6 +16,7 @@ import { unescapePointer } from '../../../packages/page/src/json-pointer';
 import { versionPolicy } from '../../../packages/page/src/version';
 import { isRecord } from './analysis-types';
 import { normalizeAuthoringPage, type PageAdjustment } from './authoring-tolerance';
+import { lintPageIntent, type PageIntentCheck } from './intent-lint';
 
 export interface DryRunFinding {
   severity: 'error' | 'warning' | 'advisory' | 'precondition';
@@ -579,10 +580,14 @@ export function runPageDryRun(
 
   const val = options.validateDocument(candidate, input);
   const lint = lintPageTables(candidate);
+  const intentWarnings = isRecord(input.intentCheck)
+    ? lintPageIntent(candidate, input.intentCheck as unknown as PageIntentCheck)
+    : [];
   const mapCheck = collectMapSampleChecks(candidate, input.sampleRowsBySource);
   const findings: DryRunFinding[] = [
     ...val.errors.map(normalizeValidationFinding),
     ...lint.warnings.map(normalizeLintFinding),
+    ...intentWarnings.map(normalizeLintFinding),
     ...(lint.advisories ?? []).map(normalizeLintFinding),
     ...mapCheck.findings,
     ...lint.runtimePreconditions.map(normalizeLintFinding),
@@ -637,6 +642,7 @@ export function runPageDryRun(
         patchApplied,
       },
       findings,
+      ...(patchApplied || input.returnDocument === true ? { document: candidate } : {}),
       ...(mapCheck.mapCoverage.length > 0 ? { mapCoverage: mapCheck.mapCoverage } : {}),
       ...(normalizedAdjustments ? { normalizedAdjustments } : {}),
     },

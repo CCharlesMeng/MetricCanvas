@@ -132,16 +132,33 @@ export const GOVERNANCE_OPERATIONS = {
             back: { anyOf: [{ type: 'boolean' }, { const: 'auto' }] },
             filters: {
               type: 'array',
-              items: { enum: ['keyOffice', 'period', 'region', 'currency', 'monthPoint'] },
-              description: '页头筛选预设字符串数组，自动按 IOC 标准序排列',
+              items: {
+                enum: [
+                  'keyOffice',
+                  'currency',
+                  'period',
+                  'yearOnly',
+                  'monthRange',
+                  'timeModes',
+                  'monthPoint',
+                  'datePoint',
+                  'region',
+                  'numberRange',
+                ],
+              },
+              description: '页头筛选预设数组，自动按 IOC 标准序排列并对齐 DQE 绑定',
             },
+            dropdowns: { type: 'array', items: { type: 'object' } },
+            dataAsOf: { type: 'string' },
+            officeNavigateHref: { type: 'string' },
+            paramDim: { type: 'string' },
           },
           additionalProperties: false,
         },
         slots: {
           type: 'object',
           description:
-            '按需填充的组件槽位（不填就不生成，0 残留）。槽位直接填真实业务字段名即可一步直出合法 DQE 数据源（0 占位槽）；同排多张 metricCard 自动合并为 1 个共享 KPI 源 ds-kpi-strip。支持字段：metricCard(metric,progressMetric,extraMetrics:[{label,metric}]), mapChart/pieChart(dim,metric), barChart/lineChart(dim,metric 或 metrics:[{label?,metric,kind?,axis?,unit?,format?}]), table(dims:[],metrics:[]), fieldText(dim)。未填业务字段时优雅退化为占位槽进入 pendingSlots。',
+            '按需填槽（0残留、直出真DQE）：metricCard(metric,yoyMetric,momMetric,definitionTip,progressMetric,selectTab,colorRule:"inverse",extraMetrics), mapChart(map,dim,metric), pieChart(dim,metric,donut,legendTable), barChart/lineChart(dim,metric|metrics,horizontal,dualAxis,referenceLine), table(dims,metrics,expand,export,search,dynamicCurrencyTitle,drillHref), button(title,href), fieldText(dim)。',
           properties: {
             kpiStrip: { type: 'array', items: { type: 'object' } },
             primarySplit: {
@@ -161,6 +178,8 @@ export const GOVERNANCE_OPERATIONS = {
           },
         },
         sections: { type: 'array', items: { type: 'object' } },
+        sectionGroups: { type: 'array', items: { type: 'object' } },
+        i18n: { type: 'boolean' },
       },
       required: ['archetype', 'pageId', 'title'],
       additionalProperties: false,

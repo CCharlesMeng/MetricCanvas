@@ -10,7 +10,7 @@
  */
 import { walkDocumentComponents } from '../../../packages/page/src/components/component-walk';
 import { lintPageTables } from '../../../packages/page/src/lint/table-linter';
-import { validate } from '../../../packages/page/src/validate';
+import { parsePage } from '../../../packages/page/src/validate';
 import { versionPolicy } from '../../../packages/page/src/version';
 import type { PageIntentCheck } from './intent-lint';
 import {
@@ -19,24 +19,26 @@ import {
   buildKpiStripComponents,
   computeDefaultSpan,
   FORBIDDEN_DASHBOARD_COMPONENT_TYPES,
-  nextUniqueId,
   type ComponentSlotSpec,
   type PendingSlotDescriptor,
   type ScaffoldBuildContext,
 } from './page-scaffold-components';
+import {
+  buildScaffoldHeaderSection,
+  VALID_HEADER_FILTERS,
+  type HeaderFilterPreset,
+  type HeaderSpec,
+} from './page-scaffold-header';
 
+export type { HeaderFilterPreset };
 export type PageScaffoldArchetype = 'overview' | 'topic' | 'detail' | 'profile' | 'custom';
-export type HeaderFilterPreset = 'keyOffice' | 'period' | 'region' | 'currency' | 'monthPoint';
 
 export interface PageScaffoldSpec {
   archetype: PageScaffoldArchetype;
   pageId: string;
   title: string;
   notice?: string;
-  header?: {
-    back?: boolean | 'auto';
-    filters?: HeaderFilterPreset[];
-  };
+  header?: HeaderSpec;
   slots?: {
     kpiStrip?: ComponentSlotSpec[];
     primarySplit?: { left: ComponentSlotSpec; right: ComponentSlotSpec; leftSpan?: number };
@@ -51,6 +53,8 @@ export interface PageScaffoldSpec {
     container?: 'plain' | 'card';
     components: ComponentSlotSpec[];
   }>;
+  sectionGroups?: Array<{ id: string; label: string; sectionIds: string[] }>;
+  i18n?: boolean;
 }
 
 export interface PageScaffoldResult {
@@ -60,14 +64,8 @@ export interface PageScaffoldResult {
 }
 
 const VALID_ARCHETYPES = new Set<string>(['overview', 'topic', 'detail', 'profile', 'custom']);
-const VALID_HEADER_FILTERS = new Set<string>([
-  'keyOffice',
-  'period',
-  'region',
-  'currency',
-  'monthPoint',
-]);
 const PLAIN_PREFERRED_TYPES = new Set(['metricCard', 'tabContainer', 'mapChart', 'text', 'fieldText']);
+const DEFAULT_SCAFFOLD_EVALUATION = { instant: '2026-10-19T00:00:00Z', timeZone: 'Asia/Shanghai' };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -130,7 +128,7 @@ export function validatePageScaffoldSpec(
       if (typeof f !== 'string' || !VALID_HEADER_FILTERS.has(f)) {
         errors.push({
           path: '/header/filters',
-          message: `header.filters 须为字符串数组，允许值：keyOffice | period | region | currency | monthPoint（收到 ${JSON.stringify(f)}）`,
+          message: `header.filters 须为允许预设（keyOffice|currency|period|yearOnly|monthRange|timeModes|monthPoint|datePoint|region|numberRange），收到 ${JSON.stringify(f)}`,
         });
       }
     }
@@ -186,117 +184,12 @@ function defaultHeaderFilters(archetype: PageScaffoldArchetype): HeaderFilterPre
   return [];
 }
 
-const HEADER_PRESET_ORDER: Readonly<Record<HeaderFilterPreset, number>> = {
-  keyOffice: 0,
-  currency: 1,
-  period: 2,
-  monthPoint: 3,
-  region: 4,
-};
-
 function buildHeaderSection(
   ctx: ScaffoldBuildContext,
   spec: PageScaffoldSpec,
 ): Record<string, unknown> {
   const rawPresets = spec.header?.filters ?? defaultHeaderFilters(spec.archetype);
-  const presets = [...new Set(rawPresets)].sort(
-    (a, b): number => HEADER_PRESET_ORDER[a] - HEADER_PRESET_ORDER[b],
-  );
-  const headerComponents: Array<Record<string, unknown>> = [];
-  for (const preset of presets) {
-    if (preset === 'keyOffice') {
-      headerComponents.push({
-        id: 'hdr-key-office',
-        type: 'keyOfficeFilter',
-        props: { label: '仅看重点国代', default: false },
-      });
-      ctx.defaultFilterBindings['key-national-only'] = {
-        target: 'boolean',
-        queryField: '是否重点国代',
-        whenTrue: ['是'],
-      };
-    } else if (preset === 'period') {
-      headerComponents.push({
-        id: 'hdr-period',
-        type: 'periodFilter',
-        props: {
-          label: '统计期间',
-          precision: 'month',
-          periodModes: ['year', 'quarter', 'month', 'last12Months'],
-          required: true,
-          default: { mode: 'month' },
-        },
-      });
-      ctx.defaultFilterBindings.mtime = { target: 'time' };
-    } else if (preset === 'region') {
-      headerComponents.push({ id: 'hdr-region', type: 'regionFilter' });
-      ctx.defaultFilterBindings.region = {
-        target: 'dimension',
-        levelQueryFields: { geo: 'geo_pc_code', 'region-dept': '地区部', office: '代表处' },
-      };
-    } else if (preset === 'currency') {
-      ctx.filterIds.add('currency');
-      ctx.filters.push({
-        id: 'currency',
-        type: 'dimension',
-        dimension: 'currency_code',
-        label: '币种',
-        display: 'tabs',
-        selection: { mode: 'single', required: true },
-        options: [
-          { value: 'CNY', label: '人民币' },
-          { value: 'USD', label: '美元' },
-        ],
-        default: ['CNY'],
-      });
-      headerComponents.push({
-        id: 'hdr-currency',
-        type: 'filterControl',
-        props: { filterId: 'currency' },
-      });
-      ctx.defaultFilterBindings.currency = { target: 'dimension', queryField: '币种' };
-    } else if (preset === 'monthPoint') {
-      ctx.filterIds.add('report-month');
-      ctx.filters.push({
-        id: 'report-month',
-        type: 'timePoint',
-        granularity: 'month',
-        label: '统计月份',
-        required: true,
-        default: '2026-08',
-      });
-      headerComponents.push({
-        id: 'hdr-month',
-        type: 'filterControl',
-        props: { filterId: 'report-month' },
-      });
-      ctx.defaultFilterBindings['report-month'] = { target: 'timePoint', queryField: '统计月份' };
-    }
-  }
-  const back = spec.header?.back ?? (spec.archetype === 'overview' ? false : 'auto');
-  const headerId = nextUniqueId(ctx, 'ioc-header', 'page-header');
-  const titleProp =
-    spec.archetype === 'profile' ? { param: 'project-name' } : spec.title;
-  return {
-    id: 'page-header-section',
-    container: 'plain',
-    components: [
-      {
-        id: headerId,
-        type: 'iocHeader',
-        layout: { span: 12 },
-        props: {
-          back,
-          identity: { title: titleProp },
-          ...(headerComponents.length > 0 ? { components: headerComponents } : {}),
-          presentation: {
-            layout: 'inline',
-            collapse: headerComponents.length > 4 ? 'overflow' : 'none',
-          },
-        },
-      },
-    ],
-  };
+  return buildScaffoldHeaderSection(ctx, spec.archetype, spec.title, rawPresets, spec.header);
 }
 
 function chooseSectionContainer(specs: readonly ComponentSlotSpec[]): 'plain' | 'card' | undefined {
@@ -434,57 +327,71 @@ function summarizeIntent(
   };
 }
 
+function buildScaffoldParams(
+  spec: PageScaffoldSpec,
+  paramDim: string,
+): Record<string, unknown> | undefined {
+  if (spec.archetype !== 'profile' && !spec.header?.paramDim?.trim()) {
+    return undefined;
+  }
+  return {
+    query: {
+      dimensions: [
+        {
+          id: 'entity-id',
+          dim_name: paramDim,
+          dim_value_list: ['ID-001'],
+          required: false,
+          label: spec.header?.paramDim?.trim() || '对象编码',
+        },
+      ],
+    },
+    ...(spec.archetype === 'profile'
+      ? { display: [{ id: 'project-name', type: 'string', value: spec.title, label: '名称' }] }
+      : {}),
+  };
+}
+
 export function scaffoldDashboardPage(spec: PageScaffoldSpec): PageScaffoldResult {
+  const paramDim = spec.header?.paramDim?.trim() || '__PENDING_PARAM_ID__';
+  const hasParam = spec.archetype === 'profile' || Boolean(spec.header?.paramDim?.trim());
   const ctx: ScaffoldBuildContext = {
     dataSources: {},
     filters: [],
     filterIds: new Set<string>(),
     defaultFilterBindings: {},
-    defaultParamBindings:
-      spec.archetype === 'profile'
-        ? { 'entity-id': { target: 'dimension', queryField: '__PENDING_PARAM_ID__' } }
-        : {},
+    defaultParamBindings: hasParam ? { 'entity-id': { target: 'dimension', queryField: paramDim } } : {},
     pendingSlots: [],
     usedComponentIds: new Set<string>(),
     seq: 0,
   };
   const sections = buildArchetypeSections(ctx, spec);
+  const params = buildScaffoldParams(spec, paramDim);
+  const groups = Array.isArray(spec.sectionGroups) && spec.sectionGroups.length > 0 ? spec.sectionGroups : undefined;
   const document: Record<string, unknown> = {
     schemaVersion: versionPolicy.current,
     id: spec.pageId,
     layout: 'dashboard',
     meta: { title: spec.title },
-    ...(spec.archetype === 'profile'
-      ? {
-          params: {
-            query: {
-              dimensions: [
-                {
-                  id: 'entity-id',
-                  dim_name: '__PENDING_PARAM_ID__',
-                  dim_value_list: ['ID-001'],
-                  required: false,
-                  label: '对象编码',
-                },
-              ],
-            },
-            display: [
-              { id: 'project-name', type: 'string', value: spec.title, label: '名称' },
-            ],
-          },
-        }
-      : {}),
+    ...(params ? { params } : {}),
     ...(ctx.filters.length > 0 ? { filters: ctx.filters } : {}),
     dataSources: ctx.dataSources,
     sections,
+    ...(groups ? { sectionGroups: groups, defaultSectionGroup: groups[0].id } : {}),
+    ...(spec.i18n
+      ? { i18n: { defaultLocale: 'zh-CN', locales: { 'en-US': { messages: { [spec.title]: spec.title } } } } }
+      : {}),
   };
   const intentSummary = summarizeIntent(document, ctx.pendingSlots);
   return { document, pendingSlots: ctx.pendingSlots, intentSummary };
 }
 
 export function validateScaffoldOutput(document: Record<string, unknown>): {
-  errors: ReturnType<typeof validate>;
+  errors: ReturnType<typeof parsePage>['errors'];
   lint: ReturnType<typeof lintPageTables>;
 } {
-  return { errors: validate(document), lint: lintPageTables(document) };
+  return {
+    errors: parsePage(document, { evaluation: DEFAULT_SCAFFOLD_EVALUATION }).errors,
+    lint: lintPageTables(document),
+  };
 }

@@ -195,7 +195,7 @@
     },
     {
       "file": "references/governed/mc-content.md",
-      "sha256": "526e3eadf706c7747ba7e4cab2162c45260755b5fbd64cbc4e4413aaf17512a3"
+      "sha256": "de2ad742916ee1e63e551e406068d93d24c0c27499608c016ce9b22a5ea22d46"
     },
     {
       "file": "references/governed/patterns/charts-and-filters.md",
@@ -403,7 +403,7 @@
     },
     {
       "file": "references/governed/workflows/new-page.md",
-      "sha256": "c2f58b9198e95398c2cf71749f28884131ea497164507ca27cba44e9dc0a5dd7"
+      "sha256": "53204a99a6da0ee6f1095a0b5c7562adefbce2389f0cc6c00618705cb54bbdc0"
     },
     {
       "file": "references/i18n-glossary.json",
@@ -1803,11 +1803,11 @@
     },
     {
       "file": "scripts/cli.mjs",
-      "sha256": "a0a82f828783ef322f62ed4e0c36aa3b890d9da6e2a8e7323b3c6ccfd1e38b37"
+      "sha256": "487037ffc42d071df893e31b6efca83a70bccba39b9934203f0fd474344eca62"
     },
     {
-      "file": "scripts/local-authoring-cli-core-SGYEXSC7.mjs",
-      "sha256": "20c8dda64871d980f1d0b1f06219ee8470124a95a5b32b82e35eafe0bf3dee81"
+      "file": "scripts/local-authoring-cli-core-WXYA7W5C.mjs",
+      "sha256": "2df308b678cb48d9996d49fcc3fc05ab8f99f67fabc06f376024d57beab749fb"
     },
     {
       "file": "scripts/THIRD-PARTY-LICENSES.md",
