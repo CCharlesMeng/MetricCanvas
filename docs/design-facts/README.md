@@ -29,7 +29,7 @@
 
 ```bash
 pnpm design:facts        # 设计稿变了重新生成
-pnpm design:facts:check  # 只校验,不写盘
+pnpm design:facts --check  # 只校验,不写盘
 pnpm test                # 同一批断言也在 tools/design-facts/tests 里跑
 ```
 

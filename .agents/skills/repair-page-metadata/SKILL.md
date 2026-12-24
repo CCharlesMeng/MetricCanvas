@@ -86,7 +86,7 @@ pnpm validate --json <file-or-directory>
 
 “`validate_page` 通过”只完成单文档结构和语义校验，不能单独作为查询正确、业务正确或呈现正确的完成证据。
 
-维护本 Skill 脚本或产品包导出时运行 `pnpm skills:repair:check`；两个核心入口的统一回归为 `pnpm skills:check`。协议与引擎行为的同步要求见仓库 `docs/agents/local-authoring-skill-maintenance.md`。
+维护本 Skill 脚本或产品包导出时运行 `pnpm verify skills`（覆盖两个核心入口的统一回归）。协议与引擎行为的同步要求见仓库 `docs/agents/local-authoring-skill-maintenance.md`。
 
 ## 6. 交付错误台账
 

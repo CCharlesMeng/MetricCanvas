@@ -4,7 +4,7 @@
 
 ```bash
 pnpm design:facts                          # 生成 docs/design-facts/*.json
-pnpm design:facts:check                    # 只校验,不写盘
+pnpm design:facts --check                    # 只校验,不写盘
 pnpm design:facts 路径/某份稿.html          # 指定源文件
 ```
 

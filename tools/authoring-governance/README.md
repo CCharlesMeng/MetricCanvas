@@ -12,5 +12,5 @@
 ## 运行门禁与测试
 
 ```sh
-pnpm governance:check   # 已接入 pnpm verify:fast 与 CI authoring job
+pnpm verify governance   # 已接入 pnpm verify:fast 与 CI authoring job
 ```

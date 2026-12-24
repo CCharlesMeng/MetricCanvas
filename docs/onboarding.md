@@ -40,13 +40,13 @@ flowchart LR
 ### 前置依赖
 
 1. **Node.js 22+** 与 **pnpm**（根目录运行 `pnpm install` 安装全部 12 个工作区依赖）。
-2. **新 clone 或新建 worktree 必跑物化命令**：仓库将生成契约镜像（`contracts/metriccanvas/page/{reference,conformance}/`）从 Git 解绑（由轻量指纹锁 `contracts/authoring-mirrors.lock.json` 守门）。运行 `pnpm test:page`、`pnpm authoring:check` 等契约相关测试前，先执行一次：
+2. **新 clone 或新建 worktree 必跑物化命令**：仓库将生成契约镜像（`contracts/metriccanvas/page/{reference,conformance}/`）从 Git 解绑（由轻量指纹锁 `contracts/authoring-mirrors.lock.json` 守门）。运行 `pnpm test packages/page`、`pnpm verify skills` 等契约相关测试前，先执行一次：
 
 ```bash
 pnpm authoring:materialize
 ```
 
-3. **Python 维护环境（可选，用于复杂度审计）**：运行 `pnpm complexity:check` 需要 `radon`（可通过 `METRICCANVAS_PYTHON` 指定已安装 `radon` 的 Python 解释器）；契约物化与 Relay 四件套已完全纯 Node.js 22+ 运行，不再依赖 Python 虚拟环境。
+3. **Python 维护环境（可选，用于复杂度审计）**：运行 `pnpm verify complexity` 需要 `radon`（可通过 `METRICCANVAS_PYTHON` 指定已安装 `radon` 的 Python 解释器）；契约物化与 Relay 四件套已完全纯 Node.js 22+ 运行，不再依赖 Python 虚拟环境。
 
 ---
 
@@ -80,19 +80,19 @@ pnpm authoring:materialize
 pnpm verify:fast
 
 # 2. 按改动范围跑定向测试
-pnpm test:page
-pnpm test:data-execution
-pnpm test:engine
-pnpm test:platform
-pnpm test:playground
+pnpm test packages/page
+pnpm test packages/data-execution
+pnpm test packages/engine
+pnpm test apps/platform
+pnpm test apps/playground
 
 # 3. 类型、Svelte 编译与逻辑复杂度门禁
 pnpm check
-pnpm complexity:check
+pnpm verify complexity
 
 # 4. 打包与分发产物校验（改动运行时/组件/打包配置时必跑）
 pnpm build
-pnpm packages:check
+pnpm verify packages
 ```
 
 > 每次新开发或恢复开发（尤其在并行工作树中）先同步最新 `origin/main` 并使用隔离 worktree，清理规则见 [git-cleanup.md](agents/git-cleanup.md)。
@@ -103,10 +103,10 @@ pnpm packages:check
 
 | 现象 | 常见根因 | 解决方法 |
 |---|---|---|
-| 新 clone 或新 worktree 跑 `pnpm test:page` / `pnpm authoring:check` 报 `contracts/metriccanvas/page/reference/...` 不存在 | 尚未物化从 Git 解绑的生成契约镜像 | 执行 `pnpm authoring:materialize` |
-| `pnpm complexity:check` 报缺少 `radon` 或某函数超出 `selfCC > 15` / `subtreeCC > 45` | 未指定安装有 `radon` 的 `METRICCANVAS_PYTHON`，或改动引入了过深分支/闭包 | 设置 `METRICCANVAS_PYTHON=<python-with-radon>`；用 `node tools/scripts/measure-ts-complexity.mjs <file>` 定位具体函数，按职责内聚拆解（不要拆无语义微碎壳） |
+| 新 clone 或新 worktree 跑 `pnpm test packages/page` / `pnpm verify skills` 报 `contracts/metriccanvas/page/reference/...` 不存在 | 尚未物化从 Git 解绑的生成契约镜像 | 执行 `pnpm authoring:materialize` |
+| `pnpm verify complexity` 报缺少 `radon` 或某函数超出 `selfCC > 15` / `subtreeCC > 45` | 未指定安装有 `radon` 的 `METRICCANVAS_PYTHON`，或改动引入了过深分支/闭包 | 设置 `METRICCANVAS_PYTHON=<python-with-radon>`；用 `node tools/scripts/measure-ts-complexity.mjs <file>` 定位具体函数，按职责内聚拆解（不要拆无语义微碎壳） |
 | 隔离 worktree 跑 `pnpm test:embed` 命中了主工作区的旧构建，或出现莫名断言偏差 | `packages/embed/playwright.config.ts` 在默认端口 `4175` 开启了 `reuseExistingServer: true` | 为 worktree 指定独立端口，例如 `MC_EMBED_EXAMPLE_PORT=4185 pnpm test:embed`，且在改源码后先 `pnpm build` |
-| `pnpm docs:check` 报 `prohibited-legacy-term`、`broken-relative-link`、`stale-source-path` 或 `unknown-pnpm-script` | 混用旧称、移动源码未更新贴身 `README.md`、或写了无效命令/断链 | 按报错行号对照 [CONTEXT.md](../CONTEXT.md) 与 [活文档规范](agents/03-docs-and-onboarding.md) 修正 |
-| `pnpm hygiene:check` 报 `forbidden-root-entry`、`forbidden-src-artifact` 或单文件超过 1 MB | 临时报告/日志/过程 JSON 放进了根目录、`src/` 或 `docs/evidence/` | 验证过程件一律放入已忽略的 `.scratch/`、`artifacts/` 或 `test-results/`；提交前跑 `node tools/scripts/check-repo-hygiene.mjs --staged` |
+| `pnpm verify docs` 报 `prohibited-legacy-term`、`broken-relative-link`、`stale-source-path` 或 `unknown-pnpm-script` | 混用旧称、移动源码未更新贴身 `README.md`、或写了无效命令/断链 | 按报错行号对照 [CONTEXT.md](../CONTEXT.md) 与 [活文档规范](agents/03-docs-and-onboarding.md) 修正 |
+| `pnpm verify hygiene` 报 `forbidden-root-entry`、`forbidden-src-artifact` 或单文件超过 1 MB | 临时报告/日志/过程 JSON 放进了根目录、`src/` 或 `docs/evidence/` | 验证过程件一律放入已忽略的 `.scratch/`、`artifacts/` 或 `test-results/`；提交前跑 `node tools/scripts/check-repo-hygiene.mjs --staged` |
 | 本地执行 `tests/authoring-export-isolation.test.ts` 偶发变慢或 90s 超时 | 本机默认 `$TMPDIR` 中堆积了大量历史 `tsx-*` 临时目录 | 使用干净临时目录运行，例如 `TMPDIR=/tmp/mc-clean-tmp pnpm exec vitest run tests/authoring-export-isolation.test.ts` |
 | Embed Shadow DOM 中新组件样式失效 | 新增纯渲染 Svelte 子组件漏写 `<svelte:options css="injected" />` | 在组件顶部补齐 `<svelte:options css="injected" />` 并用 `pnpm --filter @metriccanvas/embed build && pnpm test:embed` 复验 |

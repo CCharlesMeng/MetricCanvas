@@ -87,7 +87,7 @@
 1. 检查表格：同源知识有界读取、完整工具参数、来源覆盖对账，以及正常编译 ok、用户要求地图 gap、IOC 计划场景 invalid、旧版 6.0 页面 upgrade_required、未来版本 needs_review、真实保存与 Relay not_run。
 2. 点击“检查项”列排序，确认已有表格交互可用；390px 下检查页面可阅读，宽表在自己的滚动区域展示。
 3. 通过 `mc-content/scripts/mc_content.py schema --input <旧文件>` 检查兼容性；upgrade 不带输出目录只检查，带全新目录才输出 original、page 和 migration.json，原文件不变。
-4. 内容包更新后运行 `pnpm authoring:contracts` 和 `pnpm mc:content:fixtures`；`pnpm mc:content:fixtures --check` 校验页面与实际诊断一致，不能手改静态表格伪造通过。
+4. 内容包更新后运行 `pnpm authoring:materialize` 和 `pnpm mc:content:fixtures`；`pnpm mc:content:fixtures --check` 校验页面与实际诊断一致，不能手改静态表格伪造通过。
 
 “装配失败定位”来自真实本地装配的合成反例：查询投影缺少 region，结果字段仍声明 region。应显示 failed；正文按层级展示输入块 `/sections/0/blocks/0` 和候选页面 `/dataSources/sample/fields/region/queryField` 的校验位置，以便宽窄屏换行阅读。表格和真实回执保留原始 JSON Pointer；完整消息保存在测试消费的 `tools/fixtures/mc-content-layout/diagnostics.json` 的 composeFailure 中。修复只补齐真实缺失的投影关系，不能删字段或改业务口径。候选页面路径不作为最终 partial 页面的位置。本场景仅运行确定性工具，不执行 DQE、保存或预览交接。
 

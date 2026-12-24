@@ -2,7 +2,7 @@
  * 设计稿字面量抽取 CLI。
  *
  *   pnpm design:facts            # 重新生成 docs/design-facts/*.json
- *   pnpm design:facts:check      # 只校验已入库产物是否与设计稿一致(不写盘)
+ *   pnpm design:facts --check      # 只校验已入库产物是否与设计稿一致(不写盘)
  *   pnpm design:facts <a.html>   # 指定源文件
  *
  * 设计稿缺席时(`参考/` 被 gitignore,clone 下来没有)校验跳过并说明原因,不算失败。

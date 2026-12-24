@@ -4,7 +4,7 @@ export { type EngineUiMessages, engineUiMessages, formatUiMessage } from './ui-m
  * 引擎同源的通用 BI 与 IOC 高频基础术语表（en-US）。
  * 覆盖跨页面高频出现的通用 BI 词条与 IOC 标准页头/筛选/经营/行权/健康度高频词条；
  * 单页可通过顶层 `i18n.locales["en-US"].messages` 或 `overrides` 按需覆盖；
- * 由 `pnpm authoring:contracts`（`pnpm sync`）单源同步到 `metriccanvas-local-authoring`。
+ * 由 `pnpm authoring:materialize`（`pnpm sync`）单源同步到 `metriccanvas-local-authoring`。
  */
 export const BUILTIN_GLOSSARY_EN_US: Readonly<Record<string, string>> = {
   // ── 通用 BI 基础术语 ──────────────────────────────────────────────────────

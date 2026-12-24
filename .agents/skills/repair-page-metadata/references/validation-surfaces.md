@@ -52,7 +52,7 @@ pnpm exec tsx .agents/skills/repair-page-metadata/scripts/inspect-page-metadata.
 诊断工具与当前页面校验核心回归：
 
 ```bash
-pnpm skills:repair:check
+pnpm verify skills
 pnpm exec vitest run packages/page/tests/validate.test.ts
 pnpm --filter @metriccanvas/page check
 ```
@@ -66,4 +66,4 @@ python3 -m unittest discover -s metriccanvas-authoring/test-harness/tests -p tes
 
 Python 回归使用已安装 Bundle 锁定依赖的维护环境，不要求普通页面修复者安装或启动服务。真实数据上下文的探查先读取 `metriccanvas-authoring/scripts/check_data_context.py` 的帮助，并使用项目提供的适配器配置；该命令可能访问元数据服务，不能用本地快照校验替代真实执行。
 
-只运行本次根因涉及的精确测试；修改了共享 Schema、校验器或数据上下文合同时，再扩大到相关包和全仓检查。两个核心入口的统一回归为 `pnpm skills:check`。
+只运行本次根因涉及的精确测试；修改了共享 Schema、校验器或数据上下文合同时，再扩大到相关包和全仓检查。两个核心入口的统一回归为 `pnpm verify skills`。

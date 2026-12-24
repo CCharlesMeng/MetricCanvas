@@ -183,12 +183,12 @@ pnpm --filter platform exec playwright test tests/workbench/workbench-editing-an
 
 ```sh
 pnpm --filter platform check
-pnpm authoring:contracts:check
-pnpm skills:check
+pnpm verify authoring-contracts
+pnpm verify skills
 git diff --check
 ```
 
-修改产品或 Authoring 契约源时，先执行 `pnpm authoring:contracts`，再运行检查。契约副本、manifest 和镜像指纹锁由生成器管理。
+修改产品或 Authoring 契约源时，先执行 `pnpm authoring:materialize`，再运行检查。契约副本、manifest 和镜像指纹锁由生成器管理。
 
 **完成判据：** 命令全部退出为零，测试清单无漂移，契约与 Bundle 在准备提交的最终文件树上一致。
 

@@ -91,16 +91,16 @@ flowchart TB
 | 门禁命令 | 守护的不变式 | 规则说明 |
 |---|---|---|
 | `pnpm verify:fast` | 一次跑通 `lint` + `hygiene:check` + `architecture:check` + `docs:check` + `test:governance:check` + `floor:check`（秒级本地必跑基线） | [ci-delivery.md](docs/agents/ci-delivery.md) |
-| `pnpm floor:check` | Diff 级防降标守卫（仅扫描新增/修改行与未跟踪文本）：拦截消音注释、测试弱化、生产空 `catch`/占位抛错、维护 TS/Svelte 新增裸 `any` 与脱敏凭据泄漏（提交前支持 `--staged`） | [worker-contract.md](docs/agents/worker-contract.md) |
-| `pnpm architecture:check` | 零新增循环依赖、跨层违规与跨层深路径绕过（覆盖 `packages/` 全部层与 `apps/platform`、`apps/playground`）；五个纯逻辑层禁止引入 Svelte/ECharts/导出编码依赖 | [architecture-ratchet.md](docs/agents/architecture-ratchet.md) |
-| `pnpm complexity:check` | TS/JS/Svelte 与 Python 各自平均 `CC < 5`；新增函数 `selfCC ≤ 15`；生产/工具嵌套闭包 `subtreeCC ≤ 45`；存量台账只降不升（文件行数改为非阻断审计提醒，Svelte 剔除 `<style>` 统计） | [code-complexity.md](docs/agents/code-complexity.md) |
-| `pnpm hygiene:check` | 全部跟踪文件（加 `--staged` 查暂存区 blob）单文件 `≤ 1,000,000` 字节；`docs/evidence/` 仅留 `README.md`；强制根路径白名单、`src/` 过程件禁令与全仓遗留 `*-browser.mjs` 清零棘轮（禁止新增） | [03-docs-and-onboarding.md](docs/agents/03-docs-and-onboarding.md) |
-| `pnpm docs:check` | 5 合 1 活文档检查：禁用旧称、协议版本号漂移、相对链接存活、源码路径存活（含包内 `README.md`）、`pnpm` 命令一致性 | [03-docs-and-onboarding.md](docs/agents/03-docs-and-onboarding.md) |
-| `pnpm test:governance:check` | 测试治理门禁：零 `skip`/`only`/`fixme`、`waitForTimeout` 与浏览器 `setTimeout` 只降不升棘轮、PR 测试篡改 Diff 审计与 `test-health-ledger.json` 过期提醒 | [testing-governance.md](docs/agents/testing-governance.md) |
-| `pnpm coverage:check` | `@vitest/coverage-v8` 分包覆盖率采集与未覆盖分支数只降不升棘轮（`tools/scripts/coverage-ratchet.json`） | [testing-governance.md](docs/agents/testing-governance.md) |
+| `pnpm verify floor` | Diff 级防降标守卫（仅扫描新增/修改行与未跟踪文本）：拦截消音注释、测试弱化、生产空 `catch`/占位抛错、维护 TS/Svelte 新增裸 `any` 与脱敏凭据泄漏（提交前支持 `--staged`） | [worker-contract.md](docs/agents/worker-contract.md) |
+| `pnpm verify architecture` | 零新增循环依赖、跨层违规与跨层深路径绕过（覆盖 `packages/` 全部层与 `apps/platform`、`apps/playground`）；五个纯逻辑层禁止引入 Svelte/ECharts/导出编码依赖 | [architecture-ratchet.md](docs/agents/architecture-ratchet.md) |
+| `pnpm verify complexity` | TS/JS/Svelte 与 Python 各自平均 `CC < 5`；新增函数 `selfCC ≤ 15`；生产/工具嵌套闭包 `subtreeCC ≤ 45`；存量台账只降不升（文件行数改为非阻断审计提醒，Svelte 剔除 `<style>` 统计） | [code-complexity.md](docs/agents/code-complexity.md) |
+| `pnpm verify hygiene` | 全部跟踪文件（加 `--staged` 查暂存区 blob）单文件 `≤ 1,000,000` 字节；`docs/evidence/` 仅留 `README.md`；强制根路径白名单、`src/` 过程件禁令与全仓遗留 `*-browser.mjs` 清零棘轮（禁止新增） | [03-docs-and-onboarding.md](docs/agents/03-docs-and-onboarding.md) |
+| `pnpm verify docs` | 5 合 1 活文档检查：禁用旧称、协议版本号漂移、相对链接存活、源码路径存活（含包内 `README.md`）、`pnpm` 命令一致性 | [03-docs-and-onboarding.md](docs/agents/03-docs-and-onboarding.md) |
+| `pnpm verify test-governance` | 测试治理门禁：零 `skip`/`only`/`fixme`、`waitForTimeout` 与浏览器 `setTimeout` 只降不升棘轮、PR 测试篡改 Diff 审计与 `test-health-ledger.json` 过期提醒 | [testing-governance.md](docs/agents/testing-governance.md) |
+| `pnpm verify coverage` | `@vitest/coverage-v8` 分包覆盖率采集与未覆盖分支数只降不升棘轮（`tools/scripts/coverage-ratchet.json`） | [testing-governance.md](docs/agents/testing-governance.md) |
 | `pnpm authoring:materialize` | 一键幂等物化已从 Git 解绑的契约与本地 Skill 生成镜像（`contracts/metriccanvas/{authoring,page/reference,page/conformance}/` 与 `local-authoring` 生成目录），并以轻量指纹锁 `contracts/authoring-mirrors.lock.json` 校验零漂移 | [local-authoring-skill-maintenance.md](docs/agents/local-authoring-skill-maintenance.md) |
-| `pnpm lint` | Biome 静态代码检查（配合 `pnpm format:check` 核对变更格式） | `biome.json` |
-| `pnpm packages:check` | 校验真实 tarball 导出入口、`.d.ts` 类型声明与组件闭合；Embed 另受单 JS 文件 `≤ 1,000,000` 字节门禁约束 | [embed-distribution.md](docs/agents/embed-distribution.md) |
+| `pnpm lint` | Biome 静态代码检查（配合 `pnpm verify format` 核对变更格式） | `biome.json` |
+| `pnpm verify packages` | 校验真实 tarball 导出入口、`.d.ts` 类型声明与组件闭合；Embed 另受单 JS 文件 `≤ 1,000,000` 字节门禁约束 | [embed-distribution.md](docs/agents/embed-distribution.md) |
 
 ### 维护期六条架构不变量（Invariants）
 
@@ -109,14 +109,14 @@ flowchart TB
 3. **双视图 Schema（Compat Read vs Strict Authoring）**：运行期读取保持兼容（`contracts/metriccanvas/page/schema.json`）；面向 AI 与文档的纯净规范态视图（`contracts/metriccanvas/page/schema.authoring.json`，由 `packages/page/src/schema-canonical.ts` 同源派生）仅暴露单一当前版本并自动剥离所有 `.meta({ deprecated: true })` 字段。
 4. **深模块与显式边界（Deep Modules & Zero Bypass）**：禁止跨包或跨子目录绕过显式入口（`internal.ts`）深路径直连私有源码；对外公开包（`embed`、`engine`）不得重新导出 `@metriccanvas/page/internal`；`packages/engine/widgets` 保持纯渲染隔离，不发起查询也不读全局筛选状态。
 5. **声明式扩展与编译期穷尽（OCP）**：组件校验注册表、版本能力探测、一致性向量按领域/组件内聚组织；`component-dispatch/ComponentRenderer.svelte` 与 `component-dispatch/widget-host-state.ts` 采用三层 `Record<Component['type'], ...>` 编译期穷尽派发（漏接即 `pnpm check` 报错），纯渲染子组件统一声明 `<svelte:options css="injected" />` 严守 Embed Shadow DOM。
-6. **轻指令、重护栏（Harness-First AI-Native）**：凡能由 Biome、TypeScript、`svelte-check`、`architecture:check`、`complexity:check`、`hygiene:check`、`docs:check`、`floor:check` 与 CI 拦截的规则，不依赖自然语言提示词；新 clone 或新建 worktree 在运行依赖契约夹具的测试（如 `pnpm test:page`、`pnpm authoring:check`）前先执行一次 `pnpm authoring:materialize`。
+6. **轻指令、重护栏（Harness-First AI-Native）**：凡能由 Biome、TypeScript、`svelte-check`、`architecture:check`、`complexity:check`、`hygiene:check`、`docs:check`、`floor:check` 与 CI 拦截的规则，不依赖自然语言提示词；新 clone 或新建 worktree 在运行依赖契约夹具的测试（如 `pnpm test packages/page`、`pnpm verify skills`）前先执行一次 `pnpm authoring:materialize`。
 
 ## 3. 维护者改动落点决策树
 
 > “这次改动应该落在哪个包？”——自上而下匹配首个命中项：
 
 1. **改页面 JSON 字段、Schema 结构、版本号、语义校验、升级迁移或组件目录？**
-   → 落 `packages/page/src/`；先按 [page-metadata-changes.md](docs/agents/page-metadata-changes.md) 做 Schema 最小化评估，再同步 `pages/`、`docs/page-metadata/` 与 `pnpm authoring:contracts`。
+   → 落 `packages/page/src/`；先按 [page-metadata-changes.md](docs/agents/page-metadata-changes.md) 做 Schema 最小化评估，再同步 `pages/`、`docs/page-metadata/` 与 `pnpm authoring:materialize`。
 2. **改 DQE 请求/响应编码、筛选/定稿/候选异步准备、`pagedJoin` / `pagedUnion`、表格远程视图求值或 `compute` 算子？**
    → 落 `packages/data-execution/src/`（浏览器与 Node 共享，不引入 DOM 或 Svelte）。
 3. **改筛选状态机、URL 参数解析/清理、按需取数裁剪、数据源编排、缓存/竞态或导航意图解析？**
@@ -148,13 +148,13 @@ flowchart TB
 
 | 修改范围 | 定向快速验证 | 交付前必补门禁 |
 |---|---|---|
-| 任意源码或文档变更 | `pnpm verify:fast` | `pnpm hygiene:check`（提交前可加 `--staged`） |
-| `packages/page/` | `pnpm test:page`、`pnpm validate <file> --json` | `pnpm check`、`pnpm authoring:contracts:check`、`pnpm complexity:check` |
-| `packages/data-execution/` | `pnpm test:data-execution` | `pnpm test:engine`、`pnpm check`、`pnpm complexity:check` |
+| 任意源码或文档变更 | `pnpm verify:fast` | `pnpm verify hygiene`（提交前可加 `--staged`） |
+| `packages/page/` | `pnpm test packages/page`、`pnpm validate <file> --json` | `pnpm check`、`pnpm verify authoring-contracts`、`pnpm verify complexity` |
+| `packages/data-execution/` | `pnpm test packages/data-execution` | `pnpm test packages/engine`、`pnpm check`、`pnpm verify complexity` |
 | `packages/ui/` | `pnpm test:ui` | `pnpm --filter @metriccanvas/ui check`、`pnpm build:packages` |
-| `packages/engine/` | `pnpm test:engine` | `pnpm check`、`pnpm --filter @metriccanvas/embed build`、`pnpm complexity:check` |
-| `packages/metric-canvas/` | `pnpm --filter @metriccanvas/metric-canvas check` | `pnpm test:platform`、`pnpm build:packages`、`pnpm packages:check` |
-| `packages/embed/` | `pnpm --filter @metriccanvas/embed build && pnpm test:embed` | `pnpm --filter @metriccanvas/embed check`、`pnpm packages:check` |
-| `apps/platform/` | `pnpm test:platform` | `pnpm --filter platform check`、`pnpm --filter platform build` |
-| `apps/playground/` 或 `pages/` | `pnpm test:playground`、`pnpm validate <path> --json` | `pnpm build:playground`、`pnpm authoring:contracts:check`（若为引用夹具） |
-| 协议文档 / Skill / 契约真源 | `pnpm exec vitest run tests/page-reference.test.ts` | `pnpm authoring:contracts:check`、`pnpm skills:check` |
+| `packages/engine/` | `pnpm test packages/engine` | `pnpm check`、`pnpm --filter @metriccanvas/embed build`、`pnpm verify complexity` |
+| `packages/metric-canvas/` | `pnpm --filter @metriccanvas/metric-canvas check` | `pnpm test apps/platform`、`pnpm build:packages`、`pnpm verify packages` |
+| `packages/embed/` | `pnpm --filter @metriccanvas/embed build && pnpm test:embed` | `pnpm --filter @metriccanvas/embed check`、`pnpm verify packages` |
+| `apps/platform/` | `pnpm test apps/platform` | `pnpm --filter platform check`、`pnpm --filter platform build` |
+| `apps/playground/` 或 `pages/` | `pnpm test apps/playground`、`pnpm validate <path> --json` | `pnpm build:playground`、`pnpm verify authoring-contracts`（若为引用夹具） |
+| 协议文档 / Skill / 契约真源 | `pnpm exec vitest run tests/page-reference.test.ts` | `pnpm verify authoring-contracts`、`pnpm verify skills` |

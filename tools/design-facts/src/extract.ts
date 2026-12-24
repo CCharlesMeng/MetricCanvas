@@ -166,7 +166,7 @@ const READING_NOTES: Record<string, string> = {
   ].join(''),
   staleness: [
     '过期检测比对 source.sha256(设计稿原始字节的 sha256)与 artifactVersion(抽取语义版本)。',
-    '设计稿变了、或抽取器语义变了而产物没重生成,pnpm design:facts:check 与 tools/design-facts 的测试都会失败;',
+    '设计稿变了、或抽取器语义变了而产物没重生成,pnpm design:facts --check 与 tools/design-facts 的测试都会失败;',
     '设计稿不在本机时哈希那条跳过,版本那条仍然生效。',
   ].join(''),
   'children reconstruction':

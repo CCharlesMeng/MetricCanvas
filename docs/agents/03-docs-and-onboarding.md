@@ -16,7 +16,7 @@
 
 其余正式文档统一归位 `docs/`（如产品目标见 [docs/product-vision.md](../product-vision.md)，页面参数见 [docs/page-parameters.md](../page-parameters.md)）；业务页面多语言术语表归位 `contracts/i18n/glossary.json`。
 
-## 2. `pnpm docs:check` 机械一致性门禁
+## 2. `pnpm verify docs` 机械一致性门禁
 
 [check-docs-consistency.mjs](../../tools/scripts/check-docs-consistency.mjs) 与 [check-docs-links.mjs](../../tools/scripts/check-docs-links.mjs) 在每次 `pnpm verify:fast` 与 CI 中自动扫描全部现行文档（含根锚点、`docs/`、`docs/agents/`、`docs/page-metadata/`、以及 `packages/` 与 `apps/` 内的 `README.md`）：
 
@@ -26,7 +26,7 @@
 4. **源码路径存活**：拦截活跃文档与包内 `src/**/README.md` 中指向已删除/改名文件的反引号路径（改名或删除源码未同步对应 README 即报红）。
 5. **命令一致性**：拦截 `README.md`、`ARCHITECTURE.md`、`AGENTS.md`、`docs/onboarding.md` 与 `docs/agents/*.md` 中引用不存在的 `pnpm <script>` 命令。
 
-## 3. 源码树过程件禁令（`pnpm hygiene:check`）
+## 3. 源码树过程件禁令（`pnpm verify hygiene`）
 
 除 `docs/evidence/`（仅允许 `README.md`）与单文件 `≤ 1,000,000` 字节限制外，`hygiene:check` 同时拦截：
 

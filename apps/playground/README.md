@@ -89,7 +89,7 @@ Windows 首次使用还需：
 
 此行为只属于页面试验场，不改变引擎的 URL 协议或线上集成应用的路由。线上仍须提供对应地址并接收参数。现有旧入口重定向保留兼容；自动匹配不会推断 `opportunity-page` 与 `ioc-opportunity-analysis` 是同一页。
 
-完整内联场景：`/pages/playground-route-source` → `/pages/playground-route-target?project-id=P001`；[操作与证据边界](../../pages/capabilities/navigation/README.md#业务路由按-url-末段自动预览)。这项开发工具接线没有 Schema、校验器或独立创作 Skill 协议知识变化；新增演示纳入 MC 来源指纹，维护时通过 `pnpm authoring:contracts` 同步来源清单及对应锁文件。
+完整内联场景：`/pages/playground-route-source` → `/pages/playground-route-target?project-id=P001`；[操作与证据边界](../../pages/capabilities/navigation/README.md#业务路由按-url-末段自动预览)。这项开发工具接线没有 Schema、校验器或独立创作 Skill 协议知识变化；新增演示纳入 MC 来源指纹，维护时通过 `pnpm authoring:materialize` 同步来源清单及对应锁文件。
 
 页面发现、文件夹层级和分组直接来自 `pages/**/*.json`；标题和说明读取页面文档，布局形态与正式渲染使用相同规则。组件类型读取产品组件目录及完整组件树，数据来源只区分内联／静态、包含查询与文档无效。没有逐页配置、别名、标签、用途或运行环境登记表。
 
@@ -105,7 +105,7 @@ Windows 首次使用还需：
 
 ### 测试目录与评审/原型路由边界
 
-- **测试按领域分目录（`apps/playground/tests/`）**：按 `table/`、`filters/`、`ioc-header/`、`report/`、`charts/`、`data/`、`navigation/`、`core/` 划分。新增浏览器回归统一使用 Playwright `*.browser.ts`；遗留 `*-browser.mjs` / `*.browser.mjs` 脚本已在 Wave T4 全部清零退场，并在 `pnpm hygiene:check` 中禁止新增。
+- **测试按领域分目录（`apps/playground/tests/`）**：按 `table/`、`filters/`、`ioc-header/`、`report/`、`charts/`、`data/`、`navigation/`、`core/` 划分。新增浏览器回归统一使用 Playwright `*.browser.ts`；遗留 `*-browser.mjs` / `*.browser.mjs` 脚本已在 Wave T4 全部清零退场，并在 `pnpm verify hygiene` 中禁止新增。
 - **合成评审入口（保留且受 Playwright 回归与文档引用）**：
   - `/auth-required-review`：鉴权失效回调（`onAuthRequired`）401/403/419 仿真演示，由 `tests/core/auth-required.browser.ts`、`docs/host-contract.md`、`docs/page-metadata/validation.md` 引用。
   - `/loading-components-review`：19 类组件与 IOC 页头加载骨架集中重播入口，由 `tests/charts/loading-structure.browser.ts`、`pages/capabilities/layout/README.md` 引用。

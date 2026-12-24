@@ -16,7 +16,7 @@
 
 | 层级 | 覆盖范围 | 权威职责 |
 |---|---|---|
-| **L0 静态门禁** | 全仓 | `pnpm verify:fast`、`pnpm complexity:check`、`pnpm check` |
+| **L0 静态门禁** | 全仓 | `pnpm verify:fast`、`pnpm verify complexity`、`pnpm check` |
 | **L1 纯逻辑（Vitest）** | `packages/page`、`data-execution`、`engine/*`、`application-runtime` | Schema 与版本下限、取数与算子、筛选/竞态状态机、错误分类与纯函数 |
 | **L2 原语与画布** | `packages/ui`、`packages/metric-canvas` | 无领域 UI 原语微交互、搭建画布选框/拖拽事件 |
 | **L3 浏览器业务与边界** | `apps/playground`（业务真源）、`packages/embed`（分发/Shadow DOM/1 MB）、`apps/platform`（工作台/微前端） | 仅验证 L1 无法证明的真实 DOM、布局、联动、导出与打包产物边界 |
@@ -27,10 +27,10 @@
 测试失败先判因：**实现回归**锁定原测试只修源码；**Flaky 竞态**改用确定性断言；**已批准规格变更**确认后再同步更新测试与文档。
 
 ```sh
-pnpm test:governance:check   # 已接入 pnpm verify:fast 与 CI architecture
-pnpm coverage:check          # 分包 V8 未覆盖分支单向棘轮
-pnpm test:audit              # 按需查看测试密度与热点
-pnpm mutation:audit -- --base origin/main  # 按需增量变异审计
+pnpm verify test-governance   # 已接入 pnpm verify:fast 与 CI architecture
+pnpm verify coverage          # 分包 V8 未覆盖分支单向棘轮
+node tools/scripts/audit-test-health.mjs              # 按需查看测试密度与热点
+pnpm verify mutation -- --base origin/main  # 按需增量变异审计
 ```
 
 - **单向测试治理门禁（`tools/scripts/check-test-governance.mjs`）**：
@@ -41,7 +41,7 @@ pnpm mutation:audit -- --base origin/main  # 按需增量变异审计
 
 ## 4. 分包覆盖范围与台账
 
-`pnpm coverage:check` 先准备页面试验场所需的 SvelteKit 配置，再运行 V8 覆盖测试并检查 [未覆盖分支上限](../../tools/scripts/coverage-ratchet.json)。若复用已有报告，须确认它来自相同源码、配置与完整测试范围。单独执行 `node tools/scripts/check-coverage-ratchet.mjs` 只核对当前目录中的报告，无法证明报告的生成时间或执行了哪些测试。
+`pnpm verify coverage` 先准备页面试验场所需的 SvelteKit 配置，再运行 V8 覆盖测试并检查 [未覆盖分支上限](../../tools/scripts/coverage-ratchet.json)。若复用已有报告，须确认它来自相同源码、配置与完整测试范围。单独执行 `node tools/scripts/check-coverage-ratchet.mjs` 只核对当前目录中的报告，无法证明报告的生成时间或执行了哪些测试。
 
 - [Vitest 配置](../../vitest.config.ts) 只纳入 `packages/*/src/**/*.ts`、`packages/engine/*/src/**/*.ts` 和 `apps/platform/src/**/*.ts`。引擎四层分别计数。页面试验场源码、组件 `.svelte`、`.svelte.ts`、声明文件和测试目录均在分母之外。架构的 12 层中只有 11 层计入这份台账。组件渲染及交互仍由对应测试验证。
 - 检查器按当前配置枚举文件，先核对 `coverage/coverage-summary.json` 的逐文件分支数，再查分包未覆盖上限。缺失、无法解析、空报告、漏包、漏文件、规范化路径重复、额外文件、未知包及非法分支计数均失败。缺少报告时重跑完整命令，文件不一致时先核实生成环境及配置范围。

@@ -14,7 +14,7 @@ PR 和推送 `main` 触发 `.github/workflows/ci.yml`（已启用 PR 级 `concur
 | 任务 | 职责 |
 |---|---|
 | `architecture` | `hygiene:check`、`lint`、`design:facts:check`、`docs:check`、`architecture:check`、`floor:check`、`public-api:check`、工具单测与 `test:governance:check` |
-| `authoring` | 全仓单向 `complexity:check`、`validate`、单进程 `pnpm authoring:verify`（一次构建同时完成物化与镜像锁校验）+ `git diff --exit-code`、治理单测、Skill 类型与 `adr:index:check` |
+| `authoring` | 全仓单向 `complexity:check`、`validate`、单进程 `pnpm verify authoring`（一次构建同时完成物化与镜像锁校验）+ `git diff --exit-code`、治理单测、Skill 类型与 `adr:index:check` |
 | `tests` | Vitest 3 分片并行（自动物化供测试消费） |
 | `types` | 全仓 `pnpm check` |
 | `build` | `pnpm build` + [`select-pr-browser-targets.mjs`](../../tools/scripts/select-pr-browser-targets.mjs) 路径感知裁剪，复用 Runner 预装 `google-chrome` 跳过重复 `apt-get` 安装，按改动路径覆盖 `packages:check`、Embed、UI、搭建画布、Platform 与受影响 Playground spec |

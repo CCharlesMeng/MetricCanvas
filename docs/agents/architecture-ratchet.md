@@ -1,9 +1,9 @@
 # 源码依赖门禁
 
-`pnpm architecture:check` 对基准提交和候选源码使用同一套规则，**当前已锁定在 0 存量**：只要候选源码存在任何循环依赖、跨层违规或跨层深路径绕过入口导入（`current.size > 0`），检查即退出 1 并打印从导入者到被导入者的文件路径。CI 的 `architecture` 任务参与总门禁。PR 比较目标分支 SHA 与候选合并结果，推送 main 比较推送前的 SHA 与推送结果。本地默认比较 HEAD 与工作树，包括维护目录里的未跟踪源码。复验已提交的分支时可指定基准：
+`pnpm verify architecture` 对基准提交和候选源码使用同一套规则，**当前已锁定在 0 存量**：只要候选源码存在任何循环依赖、跨层违规或跨层深路径绕过入口导入（`current.size > 0`），检查即退出 1 并打印从导入者到被导入者的文件路径。CI 的 `architecture` 任务参与总门禁。PR 比较目标分支 SHA 与候选合并结果，推送 main 比较推送前的 SHA 与推送结果。本地默认比较 HEAD 与工作树，包括维护目录里的未跟踪源码。复验已提交的分支时可指定基准：
 
 ```sh
-METRICCANVAS_ARCHITECTURE_BASE=origin/main pnpm architecture:check
+METRICCANVAS_ARCHITECTURE_BASE=origin/main pnpm verify architecture
 node tools/architecture/check.mjs --list
 ```
 
