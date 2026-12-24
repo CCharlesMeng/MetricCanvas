@@ -149,6 +149,32 @@ it('clearing an optional choice restores absence and a same-value operation chan
     ),
   ).not.toContain('stacked');
 });
+it('passing explicit null deletes optional properties, table column options and metric row optional fields', (): void => {
+  const clearedSubtitle = apply('header', { kind: 'property', name: 'subtitle', value: null });
+  expect(clearedSubtitle.props).not.toHaveProperty('subtitle');
+  expect(clearedSubtitle.props.title).toBeDefined();
+
+  const withUnit = apply('metric', {
+    kind: 'metric-row',
+    rows: 'rows',
+    index: 0,
+    field: 'unit',
+    value: '万元',
+  });
+  const clearedUnit = editProperty(
+    withUnit.result,
+    { sectionId: 's', componentId: 'metric' },
+    { kind: 'metric-row', rows: 'rows', index: 0, field: 'unit', value: null },
+  );
+  expect(clearedUnit.ok).toBe(true);
+  if (clearedUnit.ok) {
+    const sections = clearedUnit.draft.pageDocument.sections as Array<{
+      components: Array<{ id: string; props: { rows: Array<Record<string, unknown>> } }>;
+    }>;
+    const metricRow = sections[0].components.find((c): boolean => c.id === 'metric')?.props.rows[0];
+    expect(metricRow).not.toHaveProperty('unit');
+  }
+});
 it('property edits preserve empty authoring sections outside the formal projection', (): void => {
   const draft = setup();
   (draft.canvasDocument.sections as unknown[]).push({ id: 'empty', components: [] });

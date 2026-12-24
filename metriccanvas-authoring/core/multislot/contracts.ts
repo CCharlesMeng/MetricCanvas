@@ -341,6 +341,7 @@ export const OUTPUT_SCHEMA: JsonRecord = {
   type: 'object',
   properties: {
     document: { type: ['object', 'null'] },
+    documentChanged: { type: 'boolean' },
     execution: { const: 'not-run' },
     saveStatus: { const: 'not_requested' },
   },

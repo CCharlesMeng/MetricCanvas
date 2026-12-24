@@ -390,7 +390,7 @@ function editExistingProperty(
       value = undefined;
     }
   }
-  if (value === undefined) {
+  if (value === undefined || value === null) {
     delete target[key];
   } else {
     target[key] = structuredClone(value);

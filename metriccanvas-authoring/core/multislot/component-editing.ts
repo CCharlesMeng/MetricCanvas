@@ -1,5 +1,10 @@
-import type { Component, DataSource, DraftPage, Section, TableColumn } from './model';
+import type { Component, DraftPage, Section, TableColumn } from './model';
 import type { ChildRecipe, Edit, NewComponent, SummaryEdit } from './edit-types';
+import {
+  type ComponentConversionField,
+  convertDataComponentProps,
+  isConvertibleDataComponentType,
+} from '../../../packages/page/src/edit/component-conversion';
 import {
   applyPresentationOperation,
   type PresentationOperation,
@@ -47,12 +52,57 @@ export function componentById(page: DraftPage, componentId: string): Component {
   return matches[0];
 }
 
-function patchObject(target: JsonRecord, changes: JsonRecord, allowed: ReadonlySet<string>): void {
+const TABLE_TOOLBAR_SUBKEYS: ReadonlySet<string> = new Set(['search', 'export']);
+
+function patchObject(
+  target: JsonRecord,
+  changes: JsonRecord,
+  allowed: ReadonlySet<string>,
+  nonNullable: ReadonlySet<string> = new Set(),
+): void {
   const keys = Object.keys(changes ?? {});
   if (keys.length === 0 || keys.some((key): boolean => !allowed.has(key))) {
     throw new EditFailure('PROPERTY_NOT_ALLOWED', '/properties');
   }
-  Object.assign(target, clone(changes));
+  for (const key of keys) {
+    const val = changes[key];
+    if (val === null) {
+      if (nonNullable.has(key)) {
+        throw new EditFailure('PROPERTY_NOT_ALLOWED', `/properties/${key}`);
+      }
+      delete target[key];
+    } else {
+      writeEntry<unknown>(target, key, clone(val));
+    }
+  }
+}
+
+function applyTableToolbarPatch(props: JsonRecord, toolbarPatch: unknown): void {
+  if (toolbarPatch === null) {
+    delete props.toolbar;
+    return;
+  }
+  if (!isPlainObject(toolbarPatch)) {
+    throw new EditFailure('PROPERTY_NOT_ALLOWED', '/properties/toolbar');
+  }
+  const subKeys = Object.keys(toolbarPatch);
+  if (subKeys.length === 0 || subKeys.some((key): boolean => !TABLE_TOOLBAR_SUBKEYS.has(key))) {
+    throw new EditFailure('PROPERTY_NOT_ALLOWED', '/properties/toolbar');
+  }
+  const nextToolbar: JsonRecord = isPlainObject(props.toolbar) ? clone(props.toolbar) : {};
+  for (const subKey of subKeys) {
+    const subVal = toolbarPatch[subKey];
+    if (subVal === null) {
+      delete nextToolbar[subKey];
+    } else {
+      writeEntry<unknown>(nextToolbar, subKey, clone(subVal));
+    }
+  }
+  if (Object.keys(nextToolbar).length === 0) {
+    delete props.toolbar;
+  } else {
+    props.toolbar = nextToolbar;
+  }
 }
 
 export function flattenTableColumns(
@@ -79,17 +129,36 @@ function setComponentLayout(page: DraftPage, op: Edit<'set_component_layout'>): 
   return [];
 }
 
-function requiresCurrentSchemaVersion(componentType: string, properties: JsonRecord): boolean {
-  if (componentType === 'table' && 'toolbar' in properties) {
+function requiresCurrentSchemaVersion(componentType: string, props: JsonRecord, properties: JsonRecord): boolean {
+  if (componentType === 'table' && 'toolbar' in properties && props.toolbar !== undefined) {
     return true;
   }
-  return componentType === 'tabContainer' && 'initialTabUrlParam' in properties;
+  return (
+    componentType === 'tabContainer' &&
+    'initialTabUrlParam' in properties &&
+    props.initialTabUrlParam !== undefined
+  );
 }
 
 function setProperties(page: DraftPage, op: Edit<'set_properties'>): unknown[] {
   const component = componentById(page, op.componentId);
-  patchObject(component.props, op.properties, PROPERTY_WHITELIST[component.type] ?? new Set());
-  if (requiresCurrentSchemaVersion(component.type, op.properties)) {
+  const allowed = PROPERTY_WHITELIST[component.type] ?? new Set();
+  const keys = Object.keys(op.properties ?? {});
+  if (keys.length === 0 || keys.some((key): boolean => !allowed.has(key))) {
+    throw new EditFailure('PROPERTY_NOT_ALLOWED', '/properties');
+  }
+  const rest: JsonRecord = {};
+  for (const key of keys) {
+    if (component.type === 'table' && key === 'toolbar') {
+      applyTableToolbarPatch(component.props, op.properties.toolbar);
+    } else {
+      writeEntry(rest, key, op.properties[key]);
+    }
+  }
+  if (Object.keys(rest).length > 0) {
+    patchObject(component.props, rest, allowed);
+  }
+  if (requiresCurrentSchemaVersion(component.type, component.props, op.properties)) {
     page.schemaVersion = versionPolicy.current;
   }
   return [];
@@ -118,7 +187,12 @@ function setMetricRow(page: DraftPage, op: Edit<'set_metric_row'>): unknown[] {
   if (op.index >= rows.length) {
     throw new EditFailure('ROW_NOT_FOUND', '/index');
   }
-  patchObject(rows[op.index], op.properties, new Set(['label', 'context', 'unit']));
+  patchObject(
+    rows[op.index],
+    op.properties,
+    new Set(['label', 'context', 'unit']),
+    new Set(['label']),
+  );
   return [];
 }
 
@@ -172,11 +246,51 @@ function setPageLayout(page: DraftPage, op: Edit<'set_page_layout'>): unknown[] 
   return impacts;
 }
 
-function buildConvertedComponent(
-  sourceId: string,
-  source: DataSource,
-  targetType: string,
-): Component {
+function resolvePieValueFieldId(rawBinding: unknown): string | undefined {
+  if (typeof rawBinding === 'string') {
+    return rawBinding;
+  }
+  if (isPlainObject(rawBinding) && typeof rawBinding.field === 'string') {
+    return rawBinding.field;
+  }
+  return undefined;
+}
+
+function pieHasNegativeBoundValues(
+  props: JsonRecord,
+  fields: Record<string, JsonRecord>,
+  rawType: string,
+  rows: readonly JsonRecord[],
+): boolean {
+  const fieldId = resolvePieValueFieldId(props.valueField);
+  if (fieldId === undefined || !Object.hasOwn(fields, fieldId)) {
+    return false;
+  }
+  const key = rawType === 'query' ? queryField(fields[fieldId], fieldId) : fieldId;
+  return rows.some((row): boolean => {
+    const val = ownValue(row, key);
+    return typeof val === 'number' && val < 0;
+  });
+}
+
+function resolveConvertibleSourceContext(
+  page: DraftPage,
+  component: Component,
+): {
+  fieldMap: Record<string, JsonRecord>;
+  rawType: string;
+  rows: readonly JsonRecord[];
+  rowCount: number;
+} {
+  const dataSlots = Object.keys(component.data ?? {});
+  const sourceId = component.data?.main;
+  if (dataSlots.length !== 1 || dataSlots[0] !== 'main' || sourceId === undefined) {
+    throw new EditFailure('TYPE_CHANGE_UNSUPPORTED', '/componentId', 'requires_single_main_slot');
+  }
+  const source = ownValue(page.dataSources, sourceId);
+  if (!source) {
+    throw new EditFailure('DATA_SOURCE_NOT_FOUND', '/componentId');
+  }
   if (source.compute !== undefined) {
     throw new EditFailure('TYPE_CHANGE_COMPUTED_SOURCE_UNSUPPORTED');
   }
@@ -184,29 +298,16 @@ function buildConvertedComponent(
   if (fieldIssues.length > 0) {
     throw new EditFailure('COMPONENT_SHAPE_MISMATCH');
   }
-  const raw = source.source;
-  const evidence = initialRows(raw);
+  const evidence = initialRows(source.source);
   if (!evidence) {
     throw new EditFailure('TYPE_CHANGE_REQUIRES_ROW_EVIDENCE');
   }
-  try {
-    return buildDataComponent(
-      {
-        dataSourceId: sourceId,
-        title: null,
-        fields: fieldMap,
-        intent: 'detail',
-        pinnedComponent: targetType,
-      },
-      { rows: evidence.rows, totalCount: evidence.totalCount ?? null },
-      0,
-    );
-  } catch (error) {
-    if (error instanceof PageBuildingIssue) {
-      throw new EditFailure('COMPONENT_SHAPE_MISMATCH', '/componentType');
-    }
-    throw error;
-  }
+  return {
+    fieldMap,
+    rawType: source.source.type,
+    rows: evidence.rows,
+    rowCount: evidence.totalCount ?? evidence.rows.length,
+  };
 }
 
 function changeComponentType(page: DraftPage, op: Edit<'change_component_type'>): unknown[] {
@@ -214,33 +315,30 @@ function changeComponentType(page: DraftPage, op: Edit<'change_component_type'>)
   if (component.type === op.componentType) {
     return [];
   }
-  if (!DATA_COMPONENTS.has(component.type)) {
+  if (!DATA_COMPONENTS.has(component.type) || !isConvertibleDataComponentType(op.componentType)) {
     throw new EditFailure('TYPE_CHANGE_UNSUPPORTED', '/componentId', 'component_type_not_data');
   }
-  const dataSlots = Object.keys(component.data ?? {});
-  if (dataSlots.length !== 1 || dataSlots[0] !== 'main') {
-    throw new EditFailure('TYPE_CHANGE_UNSUPPORTED', '/componentId', 'requires_single_main_slot');
+  const { fieldMap, rawType, rows, rowCount } = resolveConvertibleSourceContext(page, component);
+  const converted = convertDataComponentProps({
+    fromType: component.type,
+    fromProps: component.props,
+    toType: op.componentType,
+    fields: fieldMap as unknown as Record<string, ComponentConversionField>,
+    rowCount,
+  });
+  const invalidPie =
+    converted.ok &&
+    converted.type === 'pieChart' &&
+    pieHasNegativeBoundValues(converted.props, fieldMap, rawType, rows);
+  if (!converted.ok || invalidPie) {
+    throw new EditFailure('COMPONENT_SHAPE_MISMATCH', '/componentType');
   }
-  const sourceId = component.data?.main;
-  if (sourceId === undefined) {
-    throw new EditFailure('TYPE_CHANGE_UNSUPPORTED', '/componentId', 'requires_single_main_slot');
-  }
-  const built = buildConvertedComponent(sourceId, page.dataSources[sourceId], op.componentType);
-  const oldProps: JsonRecord = component.props;
-  for (const name of Object.keys(oldProps)) {
-    if (name in built.props || name === 'title' || name === 'actions') {
-      writeEntry(built.props, name, clone(oldProps[name]));
-    }
-  }
-  const dropped = Object.keys(oldProps)
-    .filter((name): boolean => !(name in built.props))
-    .sort();
-  component.type = built.type;
-  component.props = built.props;
-  if (built.type === 'metricCard' && 'variant' in built.props) {
+  component.type = converted.type;
+  component.props = converted.props;
+  if (converted.type === 'metricCard' && 'variant' in converted.props) {
     page.schemaVersion = versionPolicy.current;
   }
-  return dropped.map((name): string => `props.${name}`);
+  return converted.droppedProps;
 }
 
 function targetSectionForNewComponent(page: DraftPage, op: NewComponent): Section {
