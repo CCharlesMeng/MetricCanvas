@@ -9,6 +9,14 @@ import {
 } from '../editing/document-edit';
 import { buildCompositeMetadata } from './data-source-composite';
 import {
+  analyzeDataSourceUsage,
+  analyzeDataSourceUsageWithGraph,
+  buildDataSourceDependencyGraph,
+  resolveComponentSlotLabel,
+  slotSourceId,
+  type DataSourceDependencyGraph,
+} from './data-source-dependencies';
+import {
   asObject,
   fieldLabelOf,
   KIND_LABELS,
@@ -16,13 +24,18 @@ import {
   type ComponentDataSlotInfo,
   type DataSourceCompositeMember,
   type DataSourceComputeSummary,
+  type DataSourceConsumerKind,
+  type DataSourceConsumerRef,
   type DataSourceFieldItem,
   type DataSourceFilterItem,
   type DataSourceFilterLink,
   type DataSourceFormulaItem,
   type DataSourceKind,
+  type DataSourceSlotTarget,
   type DataSourceSortConfig,
   type DataSourceSummary,
+  type DataSourceUsageAnalysis,
+  type DataSourceUsageItem,
 } from './data-source-types';
 
 interface QuerySummaryFields {
@@ -35,69 +48,30 @@ interface QuerySummaryFields {
   filterConditions: string[];
 }
 
-export type {
-  ComponentDataSlotInfo,
-  DataSourceCompositeMember,
-  DataSourceComputeSummary,
-  DataSourceFieldItem,
-  DataSourceFilterItem,
-  DataSourceFilterLink,
-  DataSourceFormulaItem,
-  DataSourceKind,
-  DataSourceSortConfig,
-  DataSourceSummary,
-};
-
-const SLOT_LABELS: Record<string, string> = {
-  main: '主数据',
-  compare: '对比数据',
-  pinnedTop: '顶部汇总数据',
+export {
+  analyzeDataSourceUsage,
+  analyzeDataSourceUsageWithGraph,
+  buildDataSourceDependencyGraph,
+  type ComponentDataSlotInfo,
+  type DataSourceCompositeMember,
+  type DataSourceComputeSummary,
+  type DataSourceConsumerKind,
+  type DataSourceConsumerRef,
+  type DataSourceDependencyGraph,
+  type DataSourceFieldItem,
+  type DataSourceFilterItem,
+  type DataSourceFilterLink,
+  type DataSourceFormulaItem,
+  type DataSourceKind,
+  type DataSourceSlotTarget,
+  type DataSourceSortConfig,
+  type DataSourceSummary,
+  type DataSourceUsageAnalysis,
+  type DataSourceUsageItem,
 };
 
 function readStringArray(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item: unknown): item is string => typeof item === 'string') : [];
-}
-
-function componentDisplayTitle(comp: Record<string, unknown>): string {
-  const props = asObject(comp.props);
-  if (typeof props?.title === 'string' && props.title.trim()) {
-    return props.title;
-  }
-  const identity = asObject(props?.identity);
-  if (typeof identity?.title === 'string' && identity.title.trim()) {
-    return identity.title;
-  }
-  return String(comp.id ?? '');
-}
-
-function slotSourceId(ref: unknown): string | undefined {
-  if (typeof ref === 'string') {
-    return ref;
-  }
-  const source = asObject(ref)?.source;
-  return typeof source === 'string' ? source : undefined;
-}
-
-function collectConsumers(
-  doc: Record<string, unknown>,
-  dataSourceId: string,
-): Array<{ componentId: string; title: string }> {
-  const found: Array<{ componentId: string; title: string }> = [];
-  const seen = new Set<string>();
-  walkDocumentComponents(doc, (rawComponent): void => {
-    const comp = asObject(rawComponent);
-    const data = asObject(comp?.data);
-    if (!comp || !data) {
-      return;
-    }
-    const uses = Object.values(data).some((ref): boolean => slotSourceId(ref) === dataSourceId);
-    const id = String(comp.id ?? '');
-    if (uses && id && !seen.has(id)) {
-      seen.add(id);
-      found.push({ componentId: id, title: componentDisplayTitle(comp) });
-    }
-  });
-  return found;
 }
 
 function findComponentById(
@@ -129,20 +103,22 @@ export function componentDataSlots(
   if (!data) {
     return [];
   }
+  const graph = buildDataSourceDependencyGraph(doc);
   const slots: ComponentDataSlotInfo[] = [];
   for (const [slot, ref] of Object.entries(data)) {
     const dsId = slotSourceId(ref);
     if (!dsId) {
       continue;
     }
-    const sharedWith = collectConsumers(doc, dsId).filter(
-      (c): boolean => c.componentId !== targetId,
-    );
+    const usage = analyzeDataSourceUsageWithGraph(graph, dsId, {
+      componentId: targetId,
+      slot,
+    });
     slots.push({
       slot,
-      slotLabel: Object.hasOwn(SLOT_LABELS, slot) ? SLOT_LABELS[slot] : slot,
+      slotLabel: resolveComponentSlotLabel(target, slot),
       dataSourceId: dsId,
-      sharedWith,
+      sharedWith: usage.sharedWith,
     });
   }
   return slots;
@@ -506,11 +482,30 @@ export function inspectDataSource(
     formulaItems: readFormulaItems(ds.compute, fields),
     fields,
     filterLinks: readFilterLinks(doc, bindings),
-    consumers: collectConsumers(doc, dataSourceId),
+    consumers: analyzeDataSourceUsage(doc, dataSourceId).allConsumers,
   };
 }
 
-/** Clones a shared dataSource cleanly so edits only affect the currently selected component. */
+function buildDetachedDataSourceId(
+  dataSources: Record<string, unknown>,
+  oldId: string,
+  targetId: string,
+): string {
+  const sanitize = (raw: string): string =>
+    raw
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'detached-source';
+  let candidate = sanitize(`${oldId}-${targetId}`);
+  let suffix = 2;
+  while (Object.hasOwn(dataSources, candidate)) {
+    candidate = sanitize(`${oldId}-${targetId}-${suffix}`);
+    suffix += 1;
+  }
+  return candidate;
+}
+
+/** Clones a shared dataSource cleanly so edits only affect the currently selected component slot. */
 export function detachDataSourceForComponent(
   draft: CanvasAuthoringDraft,
   locator: ComponentLocator,
@@ -530,15 +525,11 @@ export function detachDataSourceForComponent(
   const data = asObject(target?.data);
   const oldRef = data?.[slot];
   const oldId = slotSourceId(oldRef);
-  if (!data || !oldId || !dataSources[oldId]) {
+  if (!data || !oldId || !Object.hasOwn(dataSources, oldId)) {
     return { result: { ok: false, message: '未找到要拆分的原数据源。' } };
   }
 
-  let candidate = `${oldId}-${targetId}`.replace(/[^a-zA-Z0-9_-]/g, '-');
-  let suffix = 2;
-  while (dataSources[candidate]) {
-    candidate = `${oldId}-${targetId}-${suffix++}`.replace(/[^a-zA-Z0-9_-]/g, '-');
-  }
+  const candidate = buildDetachedDataSourceId(dataSources, oldId, targetId);
   dataSources[candidate] = JSON.parse(JSON.stringify(dataSources[oldId]));
   if (typeof oldRef === 'string') {
     data[slot] = candidate;

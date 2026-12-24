@@ -36,9 +36,20 @@ interface DateFilter extends FilterTarget {
   bindings: DateBinding[];
   headerId?: string;
 }
+interface DateFilterUpdate extends FilterTarget {
+  declaration?: JsonRecord;
+  changes?: JsonRecord;
+  bindings?: DateBinding[];
+  headerId?: string;
+}
 interface RangeFilter extends FilterTarget {
   declaration: JsonRecord;
-  bindings: Array<{ dataSourceId: string }>;
+  bindings: Array<{ dataSourceId: string } & JsonRecord>;
+}
+interface RangeFilterUpdate extends FilterTarget {
+  declaration?: JsonRecord;
+  changes?: JsonRecord;
+  bindings?: Array<{ dataSourceId: string } & JsonRecord>;
 }
 
 interface PageEdits {
@@ -79,19 +90,19 @@ interface PageEdits {
   remove_component: ComponentTarget;
   add_dimension_filter: FilterTarget &
     JsonRecord & { bindings: DimensionBinding[]; declaration?: JsonRecord };
-  update_dimension_filter: FilterTarget & { bindings: DimensionBinding[]; changes: JsonRecord };
+  update_dimension_filter: FilterTarget & { bindings?: DimensionBinding[]; changes?: JsonRecord };
   remove_dimension_filter: FilterTarget;
   set_table_link: ColumnTarget & { navigate: JsonRecord };
   remove_table_link: ColumnTarget;
   add_date_filter: DateFilter;
-  update_date_filter: DateFilter;
+  update_date_filter: DateFilterUpdate;
   remove_date_filter: FilterTarget;
   set_report_header_filters: { headerId: string; filterIds: string[] };
   set_ioc_header: { header: unknown; dashboardToolbar?: unknown };
   set_time_program: FilterTarget & { declaration: JsonRecord; queries: Record<string, JsonRecord> };
   set_url_input_validation: { enabled: boolean };
   add_number_range_filter: RangeFilter;
-  update_number_range_filter: RangeFilter;
+  update_number_range_filter: RangeFilterUpdate;
 }
 
 export type Edit<K extends keyof PageEdits = keyof PageEdits> = {

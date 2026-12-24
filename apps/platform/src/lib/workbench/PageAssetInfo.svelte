@@ -9,11 +9,13 @@
   const {
     asset,
     disabled = false,
+    removeDisabled = false,
     allowMutation = true,
     onaction,
   }: {
     asset: AssetRef;
     disabled?: boolean;
+    removeDisabled?: boolean;
     allowMutation?: boolean;
     onaction: (action: 'remove' | 'restore', version?: number) => Promise<void>;
   } = $props();
@@ -70,15 +72,17 @@
     }
   }
   async function confirm(): Promise<void> {
-    if (disabled || busy || !confirmation) {
+    const action = confirmation;
+    const blocked = action === 'remove' ? removeDisabled : disabled;
+    if (blocked || busy || !action) {
       return;
     }
     busy = true;
     error = '';
     try {
-      await onaction(confirmation, restoreVersion);
+      await onaction(action, restoreVersion);
       confirmation = null;
-      if (!controller.signal.aborted) {
+      if (action === 'restore' && !controller.signal.aborted) {
         historyLoaded = false;
         await read();
       }
@@ -135,9 +139,9 @@
     </details>
     {#if allowMutation}<div class="remove"><ToolAction
         danger
-        disabled={disabled || busy}
+        disabled={removeDisabled || busy}
         onclick={(): string => (confirmation = 'remove')}
-      >删除当前记录</ToolAction>{#if disabled}<span class="hint">请先保存或处理未完成的修改。</span>{/if}</div>{/if}
+      >删除当前记录</ToolAction>{#if removeDisabled}<span class="hint">页面正在加载，请稍候。</span>{/if}</div>{/if}
   {/if}
   <Dialog
     open={confirmation !== null}
@@ -149,13 +153,13 @@
     }}
   >
     <p>{confirmation === 'remove'
-          ? '确认删除当前页面记录？删除后将从页面目录移除，请确认没有其他窗口正在编辑此页面。'
+          ? '确认删除当前页面记录？删除后将从页面目录移除，未保存的本地修改也会一并清除且不可恢复。'
           : `确认将当前草稿回退到版本 R${restoreVersion}？未保存的画布修改将被替换，请确认没有其他窗口正在编辑此页面。`}</p>
     {#snippet footer()}
       <ToolAction disabled={busy} onclick={(): null => (confirmation = null)}>取消</ToolAction>
       <PrimaryAction
         variant={confirmation === 'remove' ? 'danger' : 'primary'}
-        disabled={disabled || busy}
+        disabled={(confirmation === 'remove' ? removeDisabled : disabled) || busy}
         onclick={confirm}
       >{busy ? '处理中…' : '确认'}</PrimaryAction>
     {/snippet}

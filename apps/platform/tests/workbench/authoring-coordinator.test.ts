@@ -439,4 +439,58 @@ describe('工作副本同步挂接', (): void => {
     expect(JSON.stringify(reopened.coordinator.snapshot().draft)).toContain('仅按资源恢复的草稿');
     reopened.coordinator.dispose();
   });
+
+  it('协调器对外仅暴露受控契约，准备与语言租约的状态转移及锁定通知由协调器原子收敛', async (): Promise<void> => {
+    const { coordinator } = setup();
+    const exposedKeys = Object.keys(coordinator);
+    for (const forbiddenWriter of [
+      'patchState',
+      'emit',
+      'change',
+      'setLanguageLease',
+      'setPreparation',
+      'setOwnerToCurrentIdentity',
+    ]) {
+      expect(exposedKeys).not.toContain(forbiddenWriter);
+    }
+
+    await coordinator.load('p');
+    const lockStates: boolean[] = [];
+    const unsubscribe = coordinator.subscribe((snapshot): void => {
+      lockStates.push(snapshot.languageLocked);
+    });
+
+    const preparation = coordinator.beginPreparation();
+    expect(coordinator.snapshot().languageLocked).toBe(true);
+
+    preparation.flush((): void => {
+      const next = structuredClone(document);
+      next.sections[0].components[0].props.title = '准备阶段刷入';
+      const parsed = createCanvasAuthoringDraft(next);
+      if (!parsed.ok) {
+        throw Error(parsed.message);
+      }
+      expect(coordinator.replaceDraft(parsed.draft)).toBe(true);
+    });
+    expect(coordinator.snapshot().dirty).toBe(true);
+
+    const lease = preparation.acquire(undefined, true);
+    expect(preparation.current()).toBe(false);
+    expect(lease.current()).toBe(true);
+    expect(coordinator.snapshot().languageLocked).toBe(true);
+
+    const agentDoc = structuredClone(document);
+    agentDoc.sections[0].components[0].props.title = '租约更新工作副本';
+    await lease.applyDocument(agentDoc);
+    expect(lease.current()).toBe(true);
+    expect(JSON.stringify(coordinator.snapshot().draft)).toContain('租约更新工作副本');
+
+    lease.release();
+    expect(coordinator.snapshot().languageLocked).toBe(false);
+    expect(lockStates[0]).toBe(false);
+    expect(lockStates.at(-1)).toBe(false);
+
+    unsubscribe();
+    coordinator.dispose();
+  });
 });

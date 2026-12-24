@@ -86,6 +86,39 @@ describe('ECharts 呈现合并', (): void => {
     expect(mergeChartOption(base, { series: [] }).series).toEqual(base.series);
     expect(base.color).toEqual(['red', 'green']);
   });
+  it('legend 仅声明对侧锚点时自动清除基础默认同轴锚点，显式双侧声明则原样保留', (): void => {
+    const defaultTopLeft: EChartsOption = { legend: { top: 0, left: 0 } };
+    expect(mergeChartOption(defaultTopLeft, { legend: { right: 0 } }).legend).toEqual({
+      top: 0,
+      right: 0,
+    });
+    expect(mergeChartOption(defaultTopLeft, { legend: { bottom: 0 } }).legend).toEqual({
+      left: 0,
+      bottom: 0,
+    });
+    expect(
+      mergeChartOption(defaultTopLeft, { legend: { left: 'auto', right: 0 } }).legend,
+    ).toEqual({
+      top: 0,
+      left: 'auto',
+      right: 0,
+    });
+    expect(mergeChartOption(defaultTopLeft, { legend: { left: 12, right: 12 } }).legend).toEqual({
+      top: 0,
+      left: 12,
+      right: 12,
+    });
+    expect(mergeChartOption(defaultTopLeft, { legend: { right: 'auto' } }).legend).toEqual({
+      top: 0,
+      left: 0,
+      right: 'auto',
+    });
+    const forecastTopRight: EChartsOption = { legend: { top: 0, right: 0 } };
+    expect(mergeChartOption(forecastTopRight, { legend: { left: 0 } }).legend).toEqual({
+      top: 0,
+      left: 0,
+    });
+  });
   it('构造异常变成失败值，非法数据补丁不能回退绕过校验', (): void => {
     const diagnostic = {
       componentId: 'fixture',

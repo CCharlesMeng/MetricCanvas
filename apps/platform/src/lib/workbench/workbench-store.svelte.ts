@@ -218,6 +218,7 @@ export class WorkbenchStore {
   readonly confirmations: WorkbenchConfirmations;
   confirmationsClosed = false;
   directPublishing = false;
+  removed = false;
   readonly coordinator: ReturnType<typeof createAuthoringCoordinator>;
 
   authoring = $state.raw<AuthoringSnapshot>(INITIAL_AUTHORING_SNAPSHOT);
@@ -253,7 +254,7 @@ export class WorkbenchStore {
   metadataOpen = $state(false);
   previewOpen = $state(false);
   historyOpen = $state(false);
-  settingsOpen = $state(false);
+  #settingsOpen = $state(false);
   chatCollapsed = $state(false);
   chatWidth = $state(CHAT_WIDTH_DEFAULT);
   inspectorCollapsed = $state(true);
@@ -360,14 +361,41 @@ export class WorkbenchStore {
     this.savedPreviewStatus = undefined;
   }
 
+  get settingsOpen(): boolean {
+    return this.#settingsOpen;
+  }
+
+  set settingsOpen(value: boolean) {
+    this.#settingsOpen = value;
+    if (!value) {
+      this.historyOpen = false;
+    }
+  }
+
+  openSettings(): void {
+    this.settingsOpen = true;
+  }
+
+  closeSettings(): void {
+    this.settingsOpen = false;
+  }
+
   exitPreview(): void {
     this.previewOpen = false;
     this.previewRef = null;
+    this.resetSavedPreview();
   }
 
   togglePreview(): void {
+    const nextOpen = !this.previewOpen;
     this.previewRef = null;
-    this.previewOpen = !this.previewOpen;
+    this.resetSavedPreview();
+    if (nextOpen) {
+      this.closeSettings();
+      this.closeMobilePanel();
+      this.dataStudioSlot = null;
+    }
+    this.previewOpen = nextOpen;
   }
 
   toggleChatPanel(): void {
@@ -407,6 +435,9 @@ export class WorkbenchStore {
   }
 
   openRecoveryPreview(ref: DraftRef): void {
+    this.closeSettings();
+    this.closeMobilePanel();
+    this.dataStudioSlot = null;
     this.previewRef = ref;
     this.previewOpen = true;
   }

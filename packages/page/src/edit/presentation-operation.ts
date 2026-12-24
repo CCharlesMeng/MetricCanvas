@@ -1,3 +1,7 @@
+import {
+  convertDataComponentProps,
+  isConvertibleDataComponentType,
+} from './component-conversion';
 import { presentationTarget, type PresentationTarget } from './presentation-edit';
 import { parsePage } from '../validate';
 import { compatibleWriteVersion } from '../normalize/write-version';
@@ -24,7 +28,7 @@ function invalidConditionSlot(target: PresentationTarget, field: string): boolea
 }
 
 /** Controlled edits shared by the workbench and bundled Node Bridge. No arbitrary paths. */
-export function applyPresentationOperation(
+function runPresentationOperationEdit(
   document: unknown,
   operation: PresentationOperation,
 ): { ok: boolean; document?: Record<string, unknown>; errors: TypedError[] } {
@@ -85,3 +89,8 @@ export function applyPresentationOperation(
     ? { ok: true, document: next, errors: [] }
     : { ok: false, errors: parsed.errors };
 }
+
+export const applyPresentationOperation = Object.assign(runPresentationOperationEdit, {
+  convertDataComponentProps,
+  isConvertibleDataComponentType,
+});

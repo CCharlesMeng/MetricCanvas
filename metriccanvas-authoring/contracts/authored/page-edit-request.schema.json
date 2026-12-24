@@ -139,48 +139,90 @@
                 "minProperties": 1,
                 "properties": {
                   "showTrendArrows": {
-                    "type": "boolean"
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
                   },
                   "horizontal": {
-                    "type": "boolean"
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
                   },
                   "stacked": {
-                    "type": "boolean"
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
                   },
                   "rounded": {
-                    "type": "boolean"
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
                   },
                   "showSegmentLabels": {
-                    "type": "boolean"
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
                   },
                   "showStackTotalLabels": {
-                    "type": "boolean"
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
                   },
                   "smooth": {
-                    "type": "boolean"
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
                   },
                   "areaGradient": {
-                    "type": "boolean"
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
                   },
                   "showPointLabels": {
-                    "type": "boolean"
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
                   },
                   "hideYAxis": {
-                    "type": "boolean"
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
                   },
                   "labelLine": {
-                    "type": "boolean"
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
                   },
                   "subtitle": {
-                    "type": "string",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
                     "maxLength": 4000
                   },
                   "badge": {
-                    "type": "string",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
                     "maxLength": 4000
                   },
                   "tags": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "string",
                       "minLength": 1,
@@ -189,21 +231,32 @@
                     "maxItems": 50
                   },
                   "ring": {
-                    "type": "string",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
                     "pattern": "^\\d{1,2}%$"
                   },
                   "fit": {
                     "enum": [
                       "content",
-                      "container"
+                      "container",
+                      null
                     ]
                   },
                   "toolbar": {
-                    "type": "object",
+                    "type": [
+                      "object",
+                      "null"
+                    ],
                     "additionalProperties": false,
+                    "minProperties": 1,
                     "properties": {
                       "search": {
-                        "type": "object",
+                        "type": [
+                          "object",
+                          "null"
+                        ],
                         "additionalProperties": false,
                         "required": [
                           "fields"
@@ -227,7 +280,10 @@
                         }
                       },
                       "export": {
-                        "type": "object",
+                        "type": [
+                          "object",
+                          "null"
+                        ],
                         "additionalProperties": false,
                         "required": [
                           "format"
@@ -245,11 +301,17 @@
                     }
                   },
                   "initialTabUrlParam": {
-                    "type": "string",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
                     "minLength": 1
                   },
                   "defaultTab": {
-                    "type": "string",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
                     "minLength": 1
                   }
                 }
@@ -352,11 +414,17 @@
                     "maxLength": 4000
                   },
                   "context": {
-                    "type": "string",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
                     "maxLength": 4000
                   },
                   "unit": {
-                    "type": "string",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
                     "maxLength": 4000
                   }
                 },
@@ -414,23 +482,31 @@
                 "additionalProperties": false,
                 "properties": {
                   "title": {
-                    "type": "string",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
                     "maxLength": 4000
                   },
                   "width": {
-                    "type": "integer",
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
                     "minimum": 1
                   },
                   "fixed": {
                     "enum": [
                       "left",
-                      "right"
+                      "right",
+                      null
                     ]
                   },
                   "align": {
                     "enum": [
                       "left",
-                      "right"
+                      "right",
+                      null
                     ]
                   }
                 },
@@ -1665,6 +1741,7 @@
               "changes": {
                 "type": "object",
                 "additionalProperties": false,
+                "minProperties": 1,
                 "properties": {
                   "dimension": {
                     "type": "string",
@@ -1673,11 +1750,17 @@
                     "pattern": "\\S"
                   },
                   "label": {
-                    "type": "string",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
                     "maxLength": 4000
                   },
                   "emptyLabel": {
-                    "type": "string",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
                     "minLength": 1,
                     "maxLength": 4000,
                     "pattern": "\\S"
@@ -1687,21 +1770,31 @@
                       "select",
                       "tabs",
                       "tree",
-                      "search"
+                      "search",
+                      null
                     ]
                   },
                   "visible": {
-                    "type": "boolean"
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
                   },
                   "default": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "items": {
                       "type": "string"
                     },
                     "uniqueItems": true
                   },
                   "selection": {
-                    "type": "object",
+                    "type": [
+                      "object",
+                      "null"
+                    ],
                     "additionalProperties": false,
                     "properties": {
                       "mode": {
@@ -1725,7 +1818,10 @@
                     ]
                   },
                   "options": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "minItems": 1,
                     "maxItems": 1000,
                     "items": {
@@ -1751,7 +1847,10 @@
                     }
                   },
                   "treeSelection": {
-                    "const": "level"
+                    "enum": [
+                      "level",
+                      null
+                    ]
                   },
                   "hint": {
                     "oneOf": [
@@ -1760,11 +1859,17 @@
                       },
                       {
                         "type": "object"
+                      },
+                      {
+                        "type": "null"
                       }
                     ]
                   },
                   "hierarchy": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "minItems": 2,
                     "items": {
                       "type": "object",
@@ -1791,23 +1896,36 @@
                   "hierarchyPicker": {
                     "enum": [
                       "tabs",
-                      "hidden"
+                      "hidden",
+                      null
                     ]
                   },
                   "defaultLevel": {
-                    "type": "string",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
                     "minLength": 1
                   },
                   "initialParam": {
-                    "type": "string",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
                     "minLength": 1
                   },
                   "dependsOn": {
-                    "type": "string",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
                     "minLength": 1
                   },
                   "clearOnChangeOf": {
-                    "type": "array",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
                     "minItems": 1,
                     "items": {
                       "type": "string",
@@ -1816,7 +1934,10 @@
                     "uniqueItems": true
                   },
                   "candidateContext": {
-                    "type": "object",
+                    "type": [
+                      "object",
+                      "null"
+                    ],
                     "additionalProperties": false,
                     "properties": {
                       "filterIds": {
@@ -1841,7 +1962,10 @@
                     ]
                   },
                   "candidateWindow": {
-                    "type": "object"
+                    "type": [
+                      "object",
+                      "null"
+                    ]
                   }
                 }
               },
@@ -1904,9 +2028,19 @@
             "required": [
               "id",
               "type",
-              "filterId",
-              "changes",
-              "bindings"
+              "filterId"
+            ],
+            "anyOf": [
+              {
+                "required": [
+                  "changes"
+                ]
+              },
+              {
+                "required": [
+                  "bindings"
+                ]
+              }
             ]
           },
           {
@@ -2744,9 +2878,157 @@
                   }
                 ]
               },
+              "changes": {
+                "type": "object",
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                  "granularity": {
+                    "enum": [
+                      "month",
+                      "date"
+                    ]
+                  },
+                  "precision": {
+                    "enum": [
+                      "month",
+                      "date",
+                      "datetime",
+                      null
+                    ]
+                  },
+                  "label": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "visible": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "default": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "initialParam": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "required": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "display": {
+                    "enum": [
+                      "period",
+                      "modes",
+                      null
+                    ]
+                  },
+                  "initialMode": {
+                    "enum": [
+                      "year",
+                      "quarter",
+                      "month",
+                      null
+                    ]
+                  },
+                  "hint": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "clearOnChangeOf": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "minItems": 1,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uniqueItems": true
+                  },
+                  "min": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "max": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "disableFuture": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "availability": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "blockedRanges": {
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  },
+                  "presets": {
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  },
+                  "modes": {
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  },
+                  "defaultMode": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              },
               "bindings": {
                 "type": "array",
-                "minItems": 1,
+                "minItems": 0,
                 "items": {
                   "type": "object",
                   "additionalProperties": false,
@@ -2854,9 +3136,35 @@
             "required": [
               "id",
               "type",
-              "filterId",
-              "declaration",
-              "bindings"
+              "filterId"
+            ],
+            "not": {
+              "required": [
+                "declaration",
+                "changes"
+              ]
+            },
+            "anyOf": [
+              {
+                "required": [
+                  "declaration"
+                ]
+              },
+              {
+                "required": [
+                  "changes"
+                ]
+              },
+              {
+                "required": [
+                  "bindings"
+                ]
+              },
+              {
+                "required": [
+                  "headerId"
+                ]
+              }
             ]
           },
           {
@@ -3241,6 +3549,171 @@
                 "minLength": 1,
                 "maxLength": 128
               },
+              "changes": {
+                "type": "object",
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                  "label": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "visible": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "default": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "from": {
+                        "type": "number"
+                      },
+                      "to": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  "constraints": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "min": {
+                        "type": "number"
+                      },
+                      "max": {
+                        "type": "number"
+                      },
+                      "bounds": {
+                        "enum": [
+                          "strict",
+                          "inclusive"
+                        ]
+                      }
+                    }
+                  },
+                  "units": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "additionalProperties": false,
+                    "required": [
+                      "filterId",
+                      "cases"
+                    ],
+                    "properties": {
+                      "filterId": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "cases": {
+                        "type": "object",
+                        "minProperties": 1,
+                        "additionalProperties": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "currency",
+                            "label",
+                            "scale"
+                          ],
+                          "properties": {
+                            "currency": {
+                              "enum": [
+                                "CNY",
+                                "USD"
+                              ]
+                            },
+                            "label": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "scale": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "presets": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "minItems": 1,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "label",
+                        "range"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "label": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "range": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "from": {
+                              "type": "number"
+                            },
+                            "to": {
+                              "type": "number"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "hint": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "clearOnChangeOf": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uniqueItems": true,
+                    "minItems": 1
+                  }
+                }
+              },
               "declaration": {
                 "type": "object",
                 "additionalProperties": false,
@@ -3446,9 +3919,30 @@
             "required": [
               "id",
               "type",
-              "filterId",
-              "declaration",
-              "bindings"
+              "filterId"
+            ],
+            "not": {
+              "required": [
+                "declaration",
+                "changes"
+              ]
+            },
+            "anyOf": [
+              {
+                "required": [
+                  "declaration"
+                ]
+              },
+              {
+                "required": [
+                  "changes"
+                ]
+              },
+              {
+                "required": [
+                  "bindings"
+                ]
+              }
             ]
           },
           {
