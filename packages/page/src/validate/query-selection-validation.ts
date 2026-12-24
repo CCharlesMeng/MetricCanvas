@@ -85,7 +85,11 @@ function modeErrors(page: Page, selection: QueryModes, path: string): TypedError
   }
   return [...errors, ...caseErrors(selection, path)];
 }
-function mappingErrors(source: QueryDataSource, selection: QueryModes, path: string): TypedError[] {
+export function mappingErrors(source: QueryDataSource, path: string): TypedError[] {
+  const selection = source.source.query.queryModes;
+  if (!selection) {
+    return [];
+  }
   if (
     !Object.values(selection.cases).some(
       (leaf): Record<string, string> | undefined => leaf.fieldMappings,
@@ -107,7 +111,7 @@ function mappingErrors(source: QueryDataSource, selection: QueryModes, path: str
     errors.push(issue(path, 'queryModes不接受缺少分支证明的initial'));
   }
   for (const [key, leaf] of Object.entries(selection.cases)) {
-    const location = `${path}/queryModes/cases/${key}/fieldMappings`;
+    const location = `${path}/queryModes/cases/${escapePointer(key)}/fieldMappings`;
     if (!leaf.fieldMappings) {
       errors.push(issue(location, '每个case须显式声明完整fieldMappings'));
       continue;
@@ -176,10 +180,9 @@ export function querySelectionErrors(page: Page): TypedError[] {
       continue;
     }
     const query = source.source.query;
-    const path = `/dataSources/${id}/source/query`;
+    const path = `/dataSources/${escapePointer(id)}/source/query`;
     errors.push(...shapeErrors(page, query, path));
     const selection = source.source.query.queryModes;
-    errors.push(...mappingErrors(source as QueryDataSource, selection, path));
     errors.push(...modeErrors(page, selection, `${path}/queryModes`));
   }
   return errors;

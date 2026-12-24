@@ -34,6 +34,7 @@ import { canonicalizeJson } from '../../packages/page/src/canonical-json';
 import type { AuthoringProfile } from '../../packages/page/src/schema-profile';
 import { versionPolicy, supportedVersions } from '../../packages/page/src/version';
 import { stripDocSnippetAnnotations } from './check-doc-snippets';
+import { writeProfileProtocols } from './profile-protocols';
 import { writeProfileSchemaSlices } from './schema-slicer';
 
 export const PROFILE_OPERATION_NAMES: Readonly<Record<AuthoringProfile, readonly string[]>> = {
@@ -499,6 +500,8 @@ function buildToolsGuideCommandSection(): string[] {
     '| 读取 JSON 协议/样例 | `{ "topic": "schemas", "key": "spec" }`（`schemas`/`examples`/`protocols`/`root`） | `data.json` | 返回已解析 JSON 对象（无 `data.content`） |',
     '',
     '常用工具入参真源查询：',
+    '- `protocols/error-catalog` → `data.json.errors[code]`，按工具接口错误码和规则码检索。具体修复优先使用诊断的 path、fixOptions。',
+    '- `content.read({ "topic": "protocols", "key": "component-preconditions" })` → `data.content`，查看组件必填项和部署前置条件。',
     '- `PageBuildSpec` 完整结构与物化枚举：`content.read({ "topic": "schemas", "key": "spec" })` → `data.json`',
     '- `results.normalize.v2` `executions[]` 双形态契约：`content.read({ "topic": "schemas", "key": "executions" })` → `data.json`',
     '- 单组件完整 Schema 分片：`content.read({ "topic": "schemas", "key": "components/table" })` → `data.json`',
@@ -638,20 +641,18 @@ function compactMarkdownJsonFences(text: string): string {
 function compactExportedMarkdown(text: string): string {
   return compactMarkdownJsonFences(
     stripDocSnippetAnnotations(text)
+      // Keep the schema link and minimal example. The complete props tables already ship as JSON.
+      .replace(/^### `props` 属性与枚举\n[\s\S]*?(?=^### 最小合法组件 JSON 片段)/gm, '')
       .replace(/^<!-- AUTO-GENERATED-SCHEMA-REF:(?:START|END) -->\n?/gm, '')
       .replace(
         /> 由 `deriveProfileAuthoringSchema`（`[^`]+` 档位）自动派生；完整嵌套定义见 `content\.read\(topic="schemas", key="(?<key>[^"]+)"\)`。/g,
         '> 见`schemas/$<key>`',
       )
-      .replace(/其余 (?<count>\d+) 项见对应 `schemas\/components\/\*` 分片/g, '余$<count>项见schemas')
       .replaceAll('（共 58 项，全表见 specs/formats-and-conditions 或 schemas/shared）', '(58项,见schemas/shared)')
       .replaceAll('FieldBinding (string \\| { field, format?, ... })', 'FieldBinding')
       .replaceAll('TextValue (string \\| ref)', 'TextValue')
       .replaceAll('## Schema 真源速查（', '## Schema（')
-      .replaceAll('### `props` 属性与枚举', '### `props`')
-      .replaceAll('### 高频嵌套结构', '### 嵌套结构')
       .replaceAll('### 最小合法组件 JSON 片段', '### 最小片段')
-      .replaceAll('| 属性 | 必填 | 类型与合法枚举 |', '|属性|必填|类型|')
       .replace(/^\|[^\n]*$/gm, (line: string): string =>
         line.replaceAll('object { ', '{').replaceAll(' }', '}').replaceAll(' \\| ', '\\|'),
       )
@@ -702,7 +703,7 @@ function compactExportedJson(dir: string): void {
   }
 }
 
-function writeLeanContent(repoRoot: string, profile: AuthoringProfile, outputDir: string): void {
+function writeLeanContent(repoRoot: string, profile: AuthoringProfile, outputDir: string, operations: Record<string, unknown>): void {
   const sourceDir = resolve(repoRoot, 'tools/authoring-governance', profile);
   const contentDir = join(outputDir, 'mc-content');
   mkdirSync(join(contentDir, 'protocols'), { recursive: true });
@@ -759,6 +760,7 @@ function writeLeanContent(repoRoot: string, profile: AuthoringProfile, outputDir
     }
   }
   writeProfileSchemaSlices(repoRoot, profile, contentDir);
+  writeProfileProtocols(contentDir, profile, operations);
   compactExportedJson(contentDir);
   writeFileSync(join(contentDir, 'index.json'), canonicalLine(buildContentIndex(contentDir)));
 
@@ -882,11 +884,12 @@ export function buildProfilePack(
   const toolsDir = join(outputDir, 'mc-tools');
   mkdirSync(toolsDir, { recursive: true });
 
-  writeLeanContent(repoRoot, profile, outputDir);
+  const toolInterface = buildInterface(profile, interfaceVersion);
+  writeLeanContent(repoRoot, profile, outputDir, toolInterface.operations as Record<string, unknown>);
   bundleProfileCli(repoRoot, profile, toolsDir);
   writeFileSync(
     join(toolsDir, 'interface.json'),
-    canonicalLine(buildInterface(profile, interfaceVersion)),
+    canonicalLine(toolInterface),
   );
   writeFileSync(join(outputDir, 'mc-tools.md'), buildToolsGuide(profile, interfaceVersion));
 

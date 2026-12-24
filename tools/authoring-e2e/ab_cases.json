@@ -1,4 +1,18 @@
 {
+  "relay1079": {
+    "driver": "offline",
+    "operation": "page.validate",
+    "fixture": "pages/capabilities/filters/filters-controls-exclusions-and-visibility.json",
+    "repairHints": {
+      "missingOutput": ["映射值", "追加", "字段 ID"],
+      "fixedOutput": ["输出固定", "映射值"],
+      "missingMapping": ["补齐", "保留"],
+      "rootConflict": ["保留", "queryField", "output_metrics"]
+    },
+    "mixedCases": ["sameSourceMissingField", "otherSourceUnknownField", "missingBranchMappings", "missingSelector"],
+    "counts": { "valid": 0, "rootOnly": 1, "mixed": 25, "caseOnly": 24, "fixed": 0 },
+    "protocols": ["error-catalog.json", "component-preconditions.md"]
+  },
   "pageLintControls": {
     "driver": "offline",
     "operation": "page.lint",

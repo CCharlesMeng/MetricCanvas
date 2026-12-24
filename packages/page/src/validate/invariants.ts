@@ -19,6 +19,7 @@ import { pagedJoinErrors } from './validate-paged-join';
 import { pagedUnionErrors } from './validate-paged-union';
 import { queryResultBindingErrors } from './validate-query-results';
 import { componentErrors } from './components/registry';
+import { mappingErrors } from './query-selection-validation';
 import { computeErrors } from './compute';
 import { inlineRowErrors, queryContractErrors } from './data-sources';
 import {
@@ -57,8 +58,6 @@ export function invariantErrors(page: Page, evaluation?: TemporalEvaluation): Ty
     ...rowFilterErrors(page),
   );
 
-  checkDataSources(page, filtersById, errors);
-
   const sectionIds = new Set<string>();
   const componentIds = new Set<string>();
   checkPageSections(page, filterIds, sectionIds, componentIds, errors);
@@ -68,7 +67,10 @@ export function invariantErrors(page: Page, evaluation?: TemporalEvaluation): Ty
   errors.push(...hiddenHierarchyPickerErrors(page));
   errors.push(...queryPaginationErrors(page));
   errors.push(
-    ...rowExpansionErrors(page, (nested): TypedError[] => invariantErrors(nested, evaluation)),
+    ...rowExpansionErrors(page, (nested): TypedError[] => [
+      ...dataSourceErrors(nested),
+      ...invariantErrors(nested, evaluation),
+    ]),
   );
   return errors;
 }
@@ -91,11 +93,10 @@ function collectFilterIndex(
   return { filterIds, filtersById };
 }
 
-function checkDataSources(
-  page: Page,
-  filtersById: ReadonlyMap<string, FilterDeclaration>,
-  errors: TypedError[],
-): void {
+/** Source contracts depend on their own query leaves, never on the page selection product. */
+export function dataSourceErrors(page: Page): TypedError[] {
+  const errors: TypedError[] = [];
+  const filtersById = new Map((page.filters ?? []).map((filter): [string, FilterDeclaration] => [filter.id, filter]));
   for (const [sourceId, dataSource] of Object.entries(page.dataSources)) {
     const path = `/dataSources/${escapePointer(sourceId)}`;
     errors.push(...computeErrors(dataSource, path));
@@ -104,9 +105,11 @@ function checkDataSources(
       continue;
     }
     if (isQueryDataSource(dataSource)) {
+      errors.push(...mappingErrors(dataSource, `${path}/source/query`));
       errors.push(...queryContractErrors(dataSource, path, filtersById));
     }
   }
+  return errors;
 }
 
 function checkPageSections(
