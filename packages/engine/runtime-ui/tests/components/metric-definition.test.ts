@@ -103,3 +103,26 @@ it('rejects a mismatched receipt, surfaces failures and permits a successful ret
   );
   tip.close();
 });
+
+it('opens static definitions immediately without a gateway and cancels in-flight dynamic requests', async (): Promise<void> => {
+  const publish = vi.fn<(state?: MetricDefinitionTipState) => void>();
+  const tip = createMetricDefinitionTip(publish);
+  const fetch = vi.fn<Request>().mockImplementation(
+    (): Promise<MetricDefinition[]> => new Promise((): void => undefined),
+  );
+  tip.open(target(), fetch);
+  const staticAnchor = {} as HTMLButtonElement;
+  tip.open({ anchor: staticAnchor, title: '总闭环率', text: '静态口径说明', keyboard: false });
+  expect(fetch.mock.calls[0][1]?.signal?.aborted).toBe(true);
+  expect(publish).toHaveBeenLastCalledWith(
+    expect.objectContaining({ phase: 'static', title: '总闭环率', text: '静态口径说明', keyboard: false }),
+  );
+  tip.open({ anchor: staticAnchor, title: '总闭环率', text: '静态口径说明', keyboard: true });
+  expect(publish).toHaveBeenLastCalledWith(
+    expect.objectContaining({ phase: 'static', keyboard: true }),
+  );
+  await tip.retry();
+  expect(fetch).toHaveBeenCalledTimes(1);
+  tip.close();
+  expect(publish).toHaveBeenLastCalledWith(undefined);
+});

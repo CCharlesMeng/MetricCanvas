@@ -96,7 +96,7 @@ const SHORT_ENUM_MAX_ITEMS = 3;
 
 const IDENTITY_KEYS: ReadonlySet<string> = new Set([
   'title', 'subtitle', 'label', 'secondaryTitle', 'generatedBy', 'badge',
-  'metricLabel', 'note', 'tipCode', 'asOf', 'identity', 'tags',
+  'metricLabel', 'note', 'tipCode', 'definition', 'asOf', 'identity', 'tags',
 ]);
 
 const INTERACTION_KEYS: ReadonlySet<string> = new Set([

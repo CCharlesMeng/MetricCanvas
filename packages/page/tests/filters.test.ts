@@ -587,9 +587,9 @@ describe('filter-group', (): void => {
         /迁移为独立 filterGroup/,
       ],
     ];
-    it('accepts optional empty default on fixed-option select filterGroup from 6.154 and keeps queryModes required', (): void => {
+    it('accepts optional empty default on fixed-option select filterGroup from 6.155 and keeps queryModes required', (): void => {
       const document = copy();
-      document.schemaVersion = '6.154';
+      document.schemaVersion = '6.155';
       const control = document.sections[fgsSection()].components[0];
       control.props.display = 'select';
       delete document.filters[channelIdx()].default;
@@ -603,11 +603,11 @@ describe('filter-group', (): void => {
       document.filters[channelIdx()].default = [];
       expect(parsePage(document).ok).toBe(true);
 
-      document.schemaVersion = '6.153';
+      document.schemaVersion = '6.154';
       const oldParsed = parsePage(document);
       expect(oldParsed.ok).toBe(false);
       if (!oldParsed.ok) {
-        expect(oldParsed.errors.some((e): boolean => /6\.154/.test(e.message))).toBe(true);
+        expect(oldParsed.errors.some((e): boolean => /6\.155/.test(e.message))).toBe(true);
       }
     });
     it.each(cases)('rejects %s', (_name, change, message): void => {

@@ -133,6 +133,7 @@ export const COMPONENT_FIELD_LEDGER: ComponentFieldLedger = {
   metricCard: {
     title: TITLE,
     tipCode: STYLE,
+    definition: STYLE,
     variant: STYLE,
     secondaryTitle: STYLE,
     rows: collection('data', 'metric-rows'),

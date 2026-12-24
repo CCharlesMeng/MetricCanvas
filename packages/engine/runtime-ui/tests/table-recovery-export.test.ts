@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import ExcelJS from 'exceljs';
 import { parsePage } from '@metriccanvas/page';
 import type { Component, TableComponent } from '@metriccanvas/page/internal';
@@ -7,6 +7,7 @@ import { createTableRecoveryPreview } from '../../../../apps/playground/fixtures
 import { initialFilterValues } from '@metriccanvas/data-execution/runtime';
 import { prepareTableExport } from '../src/table/export/prepare';
 import { encodeTableWorkbook } from '../src/table/export/workbook';
+import { createDataInspector, orchestrate } from '../../runtime/src';
 import { requiredFixture } from '../../runtime/tests/required-fixture';
 
 for (const source of ['opinions', 'recov-rejection-overview']) {
@@ -53,3 +54,38 @@ for (const source of ['opinions', 'recov-rejection-overview']) {
     ).toContain('—');
   });
 }
+
+it('keeps recovered table warnings separate from direct issues and complete exports', async (): Promise<void> => {
+  const parsed = parsePage(fixture);
+  if (!parsed.ok) {
+    throw Error(JSON.stringify(parsed.errors));
+  }
+  const component = parsed.page.sections.flatMap((section): Component[] => section.components)
+    .find((item): item is TableComponent => item.type === 'table' && item.data.main === 'recov-opinions');
+  if (!component) {
+    throw Error('Expected the recovery table');
+  }
+  const page = { ...parsed.page, sections: [{ id: 'only', components: [component] }] };
+  const gateway = createTableRecoveryPreview().dataGateway;
+  const dataInspector = createDataInspector();
+  const stream = orchestrate(page, gateway, undefined, undefined, undefined, { dataInspector });
+  const stop = stream.subscribe((): void => {});
+  try {
+    const readSource = () => dataInspector.read()?.sources.find((source): boolean => source.id === component.data.main);
+    await vi.waitFor((): void => expect(readSource()?.status).toBe('ready'));
+    const screen = readSource();
+    expect(screen?.warnings).toContain('TABLE_RESULT_RECOVERED');
+    expect(dataInspector.currentIssues()).toEqual([]);
+    const data = await prepareTableExport({
+      page, component, gateway, queries: stream.captureQueries(), program: stream.getSourceProgram(),
+      controller: new AbortController(),
+      state: { currentYear: 2026, filters: initialFilterValues(page.filters ?? []), tables: {}, headerFilters: {} },
+    });
+    expect(data.main?.snapshot.rows).toHaveLength(6);
+    expect(dataInspector.read()?.history.some((item): boolean => item.purpose === 'export')).toBe(true);
+    expect(readSource()).toEqual(screen);
+    expect(dataInspector.currentIssues()).toEqual([]);
+  } finally {
+    stop();
+  }
+});

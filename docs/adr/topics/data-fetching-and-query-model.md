@@ -1,5 +1,7 @@
 # 数据获取与查询模型
 
+**实例数据诊断（[ADR-0135](../0135-instance-data-inspection.md)）**　运行态、编辑态和 Embed 复用执行证据与实例读取器。当前失败以屏幕采纳为准，候选、试跑及导出独立记录。
+
 **普通数值默认千分位（[ADR-0131](../0131-default-number-grouping-with-explicit-format-opt-out.md)）：** 用户确认旧页面随引擎使用分组默认，精度和原值保持，6.123新增ungrouped格式显式关闭；本次限定修订0051的既有字段语义兼容原则，不能援用零使用或作为其他语义变更的通用许可。
 
 **近一年字段聚合（Schema 6.97）：** 普通指标查询可显式声明 `periodAggregation` 的业务分组及逐字段 sum/avg。统一数据执行层复用已定义的完整月度查询，取得十二个月结果后执行受控跨月聚合；这是既有“不自动折叠已返回数据”规则的显式授权扩展，不根据字段名或页面角色推断可加性。首版限 complete 普通查询及本地分页，不恢复独立计算数据集或任意 SQL。声明、限制和验收见[期间字段聚合](../../page-metadata/queries-and-bindings.md#period-aggregation)。

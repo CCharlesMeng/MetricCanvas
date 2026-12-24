@@ -48,7 +48,50 @@ export interface DialoguePageInput {
   documentSha256: string | null;
   persistedRef: { pageId: string; resourceId: string; revisionId: string } | null;
 }
+type BodyEvidence =
+  | { state: 'complete'; body: PlatformJsonValue }
+  | { state: 'redacted' | 'partial'; reason: string; body: PlatformJsonValue }
+  | { state: 'unavailable'; reason: string };
+
+export type RepairEvidence = {
+  stage: 'config' | 'binding' | 'encode' | 'transport' | 'response' | 'mapping' | 'unknown';
+  dispatch: 'not_sent' | 'attempted' | 'responded' | 'unknown';
+  itemIndex?: number;
+  failure?: {
+    rule: string;
+    fieldId?: string;
+    binding?: string;
+    expected?: string;
+    observed?: string | readonly string[];
+    missingRows?: number;
+  };
+  prepared?: BodyEvidence;
+  request: BodyEvidence | { state: 'not_built' };
+  response: (BodyEvidence | { state: 'empty' } | { state: 'not_received' }) & {
+    httpStatus?: number;
+    sample?: {
+      returnedRows?: number;
+      checkedRows?: number;
+      rowNumbers: readonly number[];
+      selection: 'failure_and_control' | 'failure' | 'representative';
+      omittedRows?: number;
+    };
+  };
+};
+
+type RepairDetail = { path: string; upstreamCode?: never } | { upstreamCode: string; path?: never };
+
+export interface RepairIssue {
+  readonly dataSourceId: string;
+  readonly code: string;
+  readonly message: string;
+  readonly detail?: RepairDetail;
+  readonly evidence?: RepairEvidence;
+}
+
 export interface DialoguePageRequest {
+  /** Only on this user-initiated repair turn. Never persist as session context. */
+  readonly dataErrors?: readonly RepairIssue[];
   requestId: string;
   sessionId: string;
   intent: 'create' | 'adjust' | 'publish' | 'confirm-save';
@@ -56,13 +99,33 @@ export interface DialoguePageRequest {
   input: DialoguePageInput;
 }
 export interface DialogueAgentPort {
+  readonly supportsDataRepair?: true;
+  readonly repairEvidence?: 'redacted' | 'authorized-body';
+  /** Upper bound for the UTF-8 DialoguePageRequest. Required for complete bodies. */
+  readonly maxChatRequestBytes?: number;
+  /** Synchronous local deployment policy. No network calls or retention. */
+  readonly allowRepairBody?: (input: {
+    sessionId: string;
+    pageId: string;
+    dataSourceId: string;
+    request: PlatformJsonValue;
+    response: PlatformJsonValue;
+  }) => boolean;
   /** Missing ID creates a real session; supplied ID restores that exact session. */
-  openSession: (input: { sessionId?: string }, signal: AbortSignal) => Promise<{ sessionId: string }>;
+  openSession: (
+    input: { sessionId?: string },
+    signal: AbortSignal,
+  ) => Promise<{ sessionId: string }>;
   /** Resolves after the turn and existing component updates have finished, not on enqueue. */
   send: (
     request: DialoguePageRequest,
     signal: AbortSignal,
-  ) => Promise<{ requestId: string; status: 'completed' | 'failed' | 'unknown'; message?: string }>;
+  ) => Promise<{
+    requestId: string;
+    status: 'completed' | 'failed' | 'unknown';
+    message?: string;
+    repairPreviewJson?: string;
+  }>;
 }
 export interface DialogueMountContext {
   sessionId?: string;
@@ -125,6 +188,46 @@ export interface DataContextPort {
 }
 export type PlatformRoutingMode = 'browser' | 'memory';
 
+/** Public read-only inspection subset. Portal consumers need no engine dependency. */
+export type PlatformDataIssue = Omit<RepairIssue, 'evidence'>;
+export interface PlatformDataInspector {
+  read(): {
+    pageId: string;
+    revisionId?: string;
+    fieldLabels: Record<string, Record<string, string>>;
+    components: readonly {
+      id: string;
+      title: string;
+      section?: string;
+      slots: Record<string, string>;
+      fields: readonly string[];
+      upstream: readonly string[];
+    }[];
+    sources: readonly {
+      id: string;
+      status: string;
+      origin: string;
+      rows?: number;
+      totalCount?: number;
+      error?: PlatformDataIssue;
+      warnings: readonly string[];
+      dependencies: readonly string[];
+      blockedBy?: readonly string[];
+    }[];
+    history: readonly {
+      sourceIds: readonly string[];
+      purpose: string;
+      startedAt: number;
+      disposition?: string;
+      errorCode?: string;
+    }[];
+    dropped: number;
+  } | undefined;
+  currentIssues(): readonly PlatformDataIssue[] | undefined;
+  issueToken?(sourceId: string): object | undefined;
+  subscribe(listener: () => void): () => void;
+}
+
 /**
  * Host-supplied rendering bindings aligned with `@metriccanvas/embed` `RuntimeInput`
  * (excluding per-page `document`, `execution`, `initialSearch`, `navigation`).
@@ -144,8 +247,14 @@ export interface PlatformRuntimeBindings {
   >;
   /** Host-owned RegionMapAdapter (`{ geography?, resolveViewport?, displayNames? }`). */
   regionMap?: unknown;
-  /** Host-owned Excel export permission; only literal `true` grants export when `permissions` is provided. */
-  permissions?: { canExport?: boolean; funcAuthority?: readonly unknown[] };
+  /** Register the active reader for this surface only. Return a disposer to release it. */
+  onDataInspector?: (reader: PlatformDataInspector) => () => void;
+  /** Explicit host grants. Embedded surfaces require literal true for data inspection. */
+  permissions?: {
+    canInspectData?: boolean;
+    canExport?: boolean;
+    funcAuthority?: readonly unknown[];
+  };
   /** Host-owned single-sheet table export handler. */
   exportHandler?: unknown;
   /** Host-owned AI summary config (`{ generate, ... }`). */

@@ -1,4 +1,4 @@
-import { debugWarn, preservedQueryError } from '@metriccanvas/data-execution/runtime';
+import { type QueryObservation, debugWarn, preservedQueryError } from '@metriccanvas/data-execution/runtime';
 import {
   affectedSourceIds,
   comparisonFilterIds,
@@ -27,6 +27,8 @@ import {
   scheduleProgressPublish,
 } from './snapshots';
 import type { OrchestratorSessionContext } from './types';
+
+type Trigger = NonNullable<import('../inspection/model').InspectionRecord['trigger']>;
 
 export function reconcileSessionColumns(ctx: OrchestratorSessionContext): Set<string> {
   const context = buildTableContext(ctx);
@@ -103,19 +105,25 @@ async function fetchSourceRoot(
   controller: AbortController,
   {
     capturedToken,
+    trigger,
     generation,
     seeds,
     freshness,
   }: {
     capturedToken?: number;
+    trigger: Trigger;
     generation?: number;
     seeds: Map<string, DataSnapshot>;
     freshness: 'refresh' | 'reuse';
   },
 ): Promise<void> {
+  const inspector = ctx.inspector;
   try {
     for await (const update of ctx.program.read({
       roots: [root],
+      onQuery: inspector && Object.assign((fact: QueryObservation): void => {
+        inspector.record(root, fact, !isStaleSourceProgress(ctx, root, controller, root, capturedToken), capturedToken, trigger);
+      }, { captureFailure: inspector.captureFailure }),
       conditions: ctx.values,
       views: captureTableViews(ctx),
       pinnedViews: captureLocalTableViews(ctx),
@@ -167,6 +175,7 @@ function dispatchTargetFetch(
   capturedTokens: ReadonlyMap<string, number>,
   generations: ReadonlyMap<string, number>,
   seeds: Map<string, DataSnapshot>,
+  trigger: Trigger,
 ): void {
   ctx.requests.get(root)?.abort();
   void ctx.program.prepareInputs(root, ctx.values).catch((cause: unknown): void => {
@@ -195,6 +204,7 @@ function dispatchTargetFetch(
   const freshness = ctx.resumed.delete(root) ? ('refresh' as const) : ('reuse' as const);
   void fetchSourceRoot(ctx, root, controller, {
     capturedToken: capturedTokens.get(root),
+    trigger,
     generation: generations.get(root),
     seeds,
     freshness,
@@ -230,6 +240,9 @@ function prepareRefetchTargets(
   );
   const seeds = new Map(ctx.raw);
   for (const id of targets) {
+    if (!ctx.pendingInitial.has(id)) {
+      ctx.inspector?.begin(id);
+    }
     ctx.unionProgress.reset(id);
     ctx.progress.delete(id);
     seeds.delete(id);
@@ -245,6 +258,7 @@ export function refetchSources(
   initialChanged: Set<string>,
   firstRead = false,
   releaseInitial = false,
+  trigger: Trigger = 'viewChange',
 ): void {
   if (ctx.disposed) {
     return;
@@ -274,7 +288,7 @@ export function refetchSources(
     publishSessionSnapshots(ctx);
   }
   for (const root of targets) {
-    dispatchTargetFetch(ctx, root, capturedTokens, generations, seeds);
+    dispatchTargetFetch(ctx, root, capturedTokens, generations, seeds, trigger);
   }
 }
 
@@ -341,7 +355,7 @@ export function handleFilterChange(ctx: OrchestratorSessionContext, next: Filter
     ctx.raw.set(id, { status: 'loading' });
   }
   if (targets.size > 0) {
-    refetchSources(ctx, targets, false, true);
+    refetchSources(ctx, targets, false, true, 'filterChange');
   }
   if (changed.size > 0) {
     publishSessionSnapshots(ctx);

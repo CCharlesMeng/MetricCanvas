@@ -263,7 +263,11 @@ export class PageLifecycleController {
       publish: this.publish,
       syncPresentation: (page: Page): void => this.syncPresentation(page),
     };
+    const previousInspector = this.inputTracker.appliedInput?.dataInspector;
     if (this.inputTracker.tryAbsorb(absorbPorts, next, adapter, emit)) {
+      if (previousInspector !== next.dataInspector) {
+        this.currentStream?.setDataInspector?.(next.dataInspector);
+      }
       return;
     }
     const prevInput = this.inputTracker.appliedInput;

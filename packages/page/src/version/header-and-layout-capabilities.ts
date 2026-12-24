@@ -255,7 +255,7 @@ export const headerAndLayoutCapabilities = {
     usedAt: (document): string[] => componentPaths(document, (c): boolean => c.type === 'iocHeader'),
   },
   'filter-group-optional-select': {
-    minor: 154,
+    minor: 155,
     legacyReadable: false,
     description: '固定选项独立筛选下拉允许空选',
     usedAt: (document): string[] => {

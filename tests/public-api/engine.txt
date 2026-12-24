@@ -5,6 +5,9 @@ BooleanFilterValue
 DEFAULT_EXPORT_BATCH_SIZE
 DataGateway
 DataGatewayResult
+DataInspection
+DataInspector
+DataIssue
 DimensionFilterValue
 DimensionValueCandidate
 DimensionValuesGateway
@@ -50,10 +53,12 @@ PageSnapshotStream
 QueryDiagnosticContext
 RuntimeDataGateway
 SearchFilterValue
+SourceInspection
 Subscribable
 TimePointFilterValue
 TimeRangeFilterValue
 applyComputation
+createDataInspector
 createDimensionValuesLoader
 createFilterState
 createLastFilterRecorder
@@ -63,6 +68,7 @@ initialFilterValues
 initializePageParams
 isDisplayInputs
 loadExecution
+markWorkbenchCacheHit
 navigationHref
 orchestrate
 pageParamSearch
@@ -200,6 +206,9 @@ DrillReturnBrowser
 DrillReturnContext
 createBrowserDrillReturn
 preserveNavigationEntry
+
+## ./ui/inspector
+DataInspectorPanel
 
 ## ./ui/composition
 ComponentContent

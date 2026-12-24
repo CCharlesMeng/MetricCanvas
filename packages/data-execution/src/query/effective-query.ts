@@ -1,3 +1,4 @@
+import { markIntersection, recordFieldWarnings } from './inspection';
 import { debugWarn } from '../debug-warnings';
 import { resolvePeriodComparison, type DisplayInputsSnapshot } from '@metriccanvas/page/internal';
 import { evaluateCondition } from '@metriccanvas/page/internal';
@@ -406,6 +407,7 @@ export async function executeQuery(
   try {
     const combined = intersectQueryFilters(query);
     if (!combined) {
+      markIntersection(diagnosticContext);
       return { status: 'empty', totalCount: 0 };
     }
     if (combined.periodAggregation) {
@@ -416,6 +418,7 @@ export async function executeQuery(
       );
     }
     const result = await gateway.fetchData(combined, diagnosticContext, signal);
+    recordFieldWarnings(diagnosticContext, result.warnings, combined.fieldMappings);
     if ((result.warnings?.length ?? 0) > 0) {
       debugWarn('[MetricCanvas][QUERY_VALUE_FALLBACK] 查询标量异常；保留可用数据', {
         ...diagnosticContext,

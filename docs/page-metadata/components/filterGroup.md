@@ -69,6 +69,6 @@ Dashboard 正文中的独立固定单选筛选组件，也可放入组合卡。�
 
 `/pages/chart-include-exclude` 将同一代表处字段的“包含范围”和“排除范围”两个多选下拉放在图表右上角。各自使用数据源候选和独立筛选器 id，通过 `filterBindings` 的 `=` 与 `!=` 共同约束同一次查询；图表和明细共享该查询结果。集合合成及清空规则见[维度绑定包含与排除](../queries-and-bindings.md#dimension-binding-operator)。
 
-## 固定选项下拉默认不选中与占位文案（6.154）
+## 固定选项下拉默认不选中与占位文案（6.155）
 
-6.154 起，非 `queryModes` / `fieldSelection` 的固定选项 `display:"select"` 允许省略 `default` 或写 `default:[]` 并支持清空；两类 `filterGroup` 下拉统一复用 `emptyLabel`（缺省“请选择”）。示例：`/pages/filters-controls-exclusions-and-visibility#fg-optional-select`。
+6.155 起，非 `queryModes` / `fieldSelection` 的固定选项 `display:"select"` 允许省略 `default` 或写 `default:[]` 并支持清空；两类 `filterGroup` 下拉统一复用 `emptyLabel`（缺省“请选择”）。示例：`/pages/filters-controls-exclusions-and-visibility#fg-optional-select`。

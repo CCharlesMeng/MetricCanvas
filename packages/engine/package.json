@@ -18,6 +18,10 @@
       "default": "./runtime-ui/src/index.ts"
     },
     "./ui/types": "./runtime-ui/src/types.ts",
+    "./ui/inspector": {
+      "svelte": "./runtime-ui/src/inspector.ts",
+      "default": "./runtime-ui/src/inspector.ts"
+    },
     "./ui/composition": {
       "svelte": "./runtime-ui/src/composition.ts",
       "default": "./runtime-ui/src/composition.ts"
@@ -70,6 +74,11 @@
       "./ui/types": {
         "types": "./dist/runtime-ui/src/types.d.ts",
         "default": "./dist/runtime-ui/src/types.js"
+      },
+      "./ui/inspector": {
+        "types": "./dist/runtime-ui/src/inspector.d.ts",
+        "svelte": "./dist/runtime-ui/src/inspector.js",
+        "default": "./dist/runtime-ui/src/inspector.js"
       },
       "./ui/composition": {
         "types": "./dist/runtime-ui/src/composition.d.ts",

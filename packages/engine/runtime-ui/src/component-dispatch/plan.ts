@@ -357,7 +357,10 @@ interface MetricCardPlan {
   type: 'metricCard';
   host: WidgetHostEnvelope;
   tipCode?: string;
+  definition?: string;
   canShowDefinition: boolean;
+  canShowStaticDefinition: boolean;
+  hasRowStaticDefinition: boolean;
   props: {
     loading: boolean;
     data: ResolvedRenderState['metricData'];
@@ -546,13 +549,19 @@ export const COMPONENT_DISPATCH = {
 
   metricCard: (ctx: ComponentDispatchContext<'metricCard'>): MetricCardPlan => {
     const { component, entry, state, runtime } = ctx;
+    const interactiveTips = !runtime.exportMode && !state.screen.retained;
+    const hasRowStaticDefinition = [
+      ...(component.props.rows ?? []),
+      ...(component.props.secondaryRows ?? []),
+    ].some((row): boolean => typeof row.definition === 'string' && row.definition.trim().length > 0);
     return {
       type: 'metricCard' as const,
       host: hostFor(ctx),
       tipCode: component.props.tipCode,
-      canShowDefinition: Boolean(
-        !runtime.exportMode && !state.screen.retained && runtime.metricDefinitionTips?.available(),
-      ),
+      definition: component.props.definition,
+      canShowDefinition: Boolean(interactiveTips && runtime.metricDefinitionTips?.available()),
+      canShowStaticDefinition: Boolean(interactiveTips && runtime.metricDefinitionTips !== undefined),
+      hasRowStaticDefinition,
       props: {
         loading: entry.snapshot.status === 'loading',
         data: state.metricData,

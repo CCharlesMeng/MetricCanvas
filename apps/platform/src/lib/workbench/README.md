@@ -2,6 +2,8 @@
 
 本目录承载 MetricCanvas 页面搭建工作台的核心编辑、会话协调、数据源工作室、发布审查与 AI 桥接模块，按五个业务子域分桶组织：
 
+数据诊断操作由 [RepairControls](ai-bridge/RepairControls.svelte) 注入面板。[证据构造](ai-bridge/repair-evidence.ts)限制当前直接失败和样本预算，[单轮授权](ai-bridge/repair-turn.ts)核对本地凭据、文档和变更范围。[工作副本代理](ai-bridge/working-copy-agent.ts)复用普通创作的锁、快照和回执流程。修复时拒绝无轮次的页面通知。详见[盘古接入](../../../../../docs/pangu-data-repair-integration.md)。
+
 ## 目录结构
 
 | 路径 | 职责边界 |
@@ -47,3 +49,9 @@
 
 - 正式页面协议的底层内部工具统一经由 [`../page-bridge.ts`](../page-bridge.ts) 接入，避免各子域散落直接依赖 `@metriccanvas/page/internal`。
 - 渲染与取数统一复用 `@metriccanvas/metric-canvas` 与 `@metriccanvas/engine`；工作台不另建第二套渲染路径。
+
+## 数据诊断入口
+
+工作台和可编辑的独立阅读页默认提供「数据诊断」。嵌入 Platform 需明确授予 `runtime.permissions.canInspectData: true`，显式关闭时释放读取器。操作区通过 `DiagnosticAction` 按需加载面板。编辑态可跟随选中组件，定位绑定或查看数据源。阅读与预览仅查看。
+
+接入方可提供 `runtime.onDataInspector(reader)`，返回注销函数，按实例保存并在注销时移除引用。读取器可以在面板关闭时使用。切换编辑和预览时重新绑定，异步操作发送前再检查当前文档和读取器。仅在授权后使用 `reader.currentIssues()`，不要转发面板的完整内容。

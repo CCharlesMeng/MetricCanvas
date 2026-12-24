@@ -31,7 +31,7 @@
 | `type` | 是 | "filterGroup" \| "barChart" \| "lineChart" \| "mapChart" \| "metricCard" \| "pieChart" |
 | `layout` | 是 | object { span, connectPrevious, layer } \| object { span, connectPrevious, layer, before } |
 | `visibleWhen` | 否 | Condition |
-| `props` | 是 | object { filterId, display, align, options } \| object { title, emptyBehavior, echartsOption, variant, … } \| object { title, emptyBehavior, echartsOption, xField, … } \| object { valueField, value, title, emptyBehavior, … } \| object { valueField, value, format, unit, … } \| object { title, tipCode, variant, secondaryTitle, … } \| object { valueField, value, sort, categoryOrder, … } \| object { valueField, value, format, unit, … } |
+| `props` | 是 | object { filterId, display, align, options } \| object { title, emptyBehavior, echartsOption, variant, … } \| object { title, emptyBehavior, echartsOption, xField, … } \| object { valueField, value, title, emptyBehavior, … } \| object { valueField, value, format, unit, … } \| object { title, tipCode, definition, variant, … } \| object { valueField, value, sort, categoryOrder, … } \| object { valueField, value, format, unit, … } |
 | `data` | 条件 | object { main } \| object { main, compare, target } |
 
 ### 最小合法组件 JSON 片段

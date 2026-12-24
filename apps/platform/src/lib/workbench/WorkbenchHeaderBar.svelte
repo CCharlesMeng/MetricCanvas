@@ -30,6 +30,7 @@
     autoSavedLabel = '',
     publishDisabled = true,
     publishTooltip = '发布页面',
+    diagnostics,
     onExitPreview,
     onChangePreviewSource,
     onNavigateBack,
@@ -65,6 +66,7 @@
     autoSavedLabel?: string;
     publishDisabled?: boolean;
     publishTooltip?: string;
+    diagnostics?: import('svelte').Snippet;
     onExitPreview: () => void;
     onChangePreviewSource: (value: string) => void;
     onNavigateBack: () => void;
@@ -102,6 +104,7 @@
           onchange={onChangePreviewSource}
         />
       {/if}
+      {@render diagnostics?.()}
     </ReadingHeader>
   </div>
 {:else}
@@ -147,6 +150,7 @@
       {/if}
     </div>
     <div class="r" data-testid="document-actions">
+      {@render diagnostics?.()}
       {#if onToggleChatPanel}
         <ToolAction
           icon="panel-left"

@@ -45,29 +45,61 @@ function metricCodePlacementErrors(page: Page): TypedError[] {
   return errors;
 }
 
+function schemaError(path: string, message: string): TypedError {
+  return { type: 'SCHEMA_ERROR', path, message };
+}
+
 function metricCardRowDefinitionErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
   walkPageComponents(page, (component, path): void => {
     if (component.type !== 'metricCard') {
       return;
     }
+    const { definition, tipCode } = component.props;
+    if (definition !== undefined) {
+      if (isBlankTextLiteral(definition)) {
+        errors.push(schemaError(`${path}/props/definition`, '静态指标说明不能为空白'));
+      } else if (tipCode !== undefined) {
+        errors.push(schemaError(`${path}/props/definition`, '同一指标卡的 tipCode 与 definition 互斥'));
+      }
+    }
     for (const key of ['rows', 'secondaryRows'] as const) {
       component.props[key]?.forEach((row, index): void => {
-        if (row.showDefinition !== true) {
-          return;
+        const rowPath = `${path}/props/${key}/${index}`;
+        const staticIssue =
+          row.definition !== undefined ? metricRowStaticDefinitionIssue(component, row) : undefined;
+        if (staticIssue) {
+          errors.push(schemaError(`${rowPath}/definition`, staticIssue));
         }
-        const message = metricRowDefinitionIssue(page, component, row);
-        if (message) {
-          errors.push({
-            type: 'SCHEMA_ERROR',
-            path: `${path}/props/${key}/${index}/showDefinition`,
-            message,
-          });
+        const dynIssue =
+          row.showDefinition === true ? metricRowDefinitionIssue(page, component, row) : undefined;
+        if (dynIssue) {
+          errors.push(schemaError(`${rowPath}/showDefinition`, dynIssue));
         }
       });
     }
   });
   return errors;
+}
+
+function isBlankTextLiteral(value: unknown): boolean {
+  return typeof value === 'string' && value.trim().length === 0;
+}
+
+function metricRowStaticDefinitionIssue(
+  component: Extract<Component, { type: 'metricCard' }>,
+  row: MetricCardRow,
+): string | undefined {
+  if (isBlankTextLiteral(row.definition)) {
+    return '静态指标说明不能为空白';
+  }
+  if (row.showDefinition === true) {
+    return '同一指标行的 definition 与 showDefinition: true 互斥';
+  }
+  if (component.props.tipCode !== undefined || component.props.definition !== undefined) {
+    return '同一指标卡的卡片级气泡与行级 definition 互斥';
+  }
+  return undefined;
 }
 
 function metricRowDefinitionIssue(
@@ -77,6 +109,9 @@ function metricRowDefinitionIssue(
 ): string | undefined {
   if (component.props.tipCode !== undefined) {
     return '同一指标卡的 tipCode 与 showDefinition: true 互斥';
+  }
+  if (component.props.definition !== undefined) {
+    return '同一指标卡的 definition 与 showDefinition: true 互斥';
   }
   for (const binding of fieldBindingLeaves(row.valueField)) {
     const sourceId = component.data[fieldSlot(binding) as keyof typeof component.data];
@@ -112,7 +147,10 @@ function hasTipLabel(value: unknown): boolean {
 export function metricCardTipTitleErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
   walkPageComponents(page, (component, path): void => {
-    if (component.type !== 'metricCard' || component.props.tipCode === undefined) {
+    if (
+      component.type !== 'metricCard' ||
+      (component.props.tipCode === undefined && component.props.definition === undefined)
+    ) {
       return;
     }
     if (!metricCardTipAnchor(component.props)) {

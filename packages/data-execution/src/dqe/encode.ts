@@ -128,7 +128,7 @@ function normalizeMetricTime(item: JsonObject): void {
     if (!(error instanceof QueryTimeRangeError)) {
       throw error;
     }
-    throw new DqeGatewayError('DQE_QUERY_REJECTED', `${error.code}: filter.time.${error.field}`);
+    throw new DqeGatewayError('DQE_QUERY_REJECTED', `${error.code}: filter.time.${error.field}`, { path: `filter.time.${error.field}` });
   }
 }
 

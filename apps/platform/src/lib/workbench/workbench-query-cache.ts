@@ -1,3 +1,4 @@
+import { markWorkbenchCacheHit } from '@metriccanvas/engine';
 import type { DataGateway, DataGatewayResult, QueryDiagnosticContext } from '@metriccanvas/engine';
 import { canonicalizeJson } from '@metriccanvas/page';
 
@@ -101,6 +102,7 @@ export function withWorkbenchQueryCache<T extends DataGateway>(
       const key = buildQueryCacheKey(query, diagnosticContext, options.scopeKey);
       const cached = readCached(key);
       if (cached) {
+        markWorkbenchCacheHit(diagnosticContext);
         return cached;
       }
 

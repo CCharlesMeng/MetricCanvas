@@ -8,6 +8,7 @@
   const { pageAssets, runtime } = usePlatformServices();
 
   const {
+    dataInspector,
     pageId,
     revisionId,
     readRevision = pageAssets.getRevision,
@@ -15,6 +16,7 @@
     navigation,
     initialSearch,
   }: {
+    dataInspector?: import('@metriccanvas/engine').DataInspector;
     pageId: string;
     revisionId: string;
     navigation?: RuntimeNavigation;
@@ -133,6 +135,7 @@
     </div>
   {:else if revision}
     <RuntimeView
+      {dataInspector}
       aiSummary={runtime.aiSummary}
       displayInputs={runtime.displayInputs}
       displayDictionaries={runtime.displayDictionaries}

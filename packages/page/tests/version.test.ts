@@ -32,6 +32,7 @@ import { parseRuntimePage } from '../src/internal';
 
 // 固定能力引入版本表，避免用高分支三元表达式维护同一份期望。
 const VERSION_INTRODUCED_AT: Record<string, number> = {
+    'metric-card-static-definition': 154,
     'ioc-header-currency-filter': 153,
     'data-source-row-filter': 151,
     'table-default-sort-order': 150,
@@ -261,7 +262,7 @@ const VERSION_INTRODUCED_AT: Record<string, number> = {
     'table-pinned-top-linked': 144,
   'data-source-distinct': 152,
   'object-period-range-binding': 152,
-  'filter-group-optional-select': 154,
+  'filter-group-optional-select': 155,
 };
 
 describe('version', (): void => {

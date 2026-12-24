@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.154",
+  "schemaVersion": "6.155",
   "id": "golden-dashboard-ioc-overview",
   "layout": "dashboard",
   "meta": {
@@ -354,7 +354,8 @@
                   "secondaryRows": [
                     {
                       "label": "在跟机会数",
-                      "valueField": "cnt"
+                      "valueField": "cnt",
+                      "definition": "当前在跟商机总数"
                     }
                   ]
                 }

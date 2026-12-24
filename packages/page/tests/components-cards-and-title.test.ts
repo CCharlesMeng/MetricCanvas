@@ -945,6 +945,142 @@ describe('metric-card', (): void => {
       );
     });
 
+    it('支持 6.154 指标卡及指标行静态 definition 说明并校验互斥、空白与版本下限', (): void => {
+      const makeDoc = (
+        schemaVersion: string,
+        props: Record<string, unknown>,
+      ): RawPageFixture => ({
+        schemaVersion,
+        id: 'metric-static-definition',
+        layout: 'dashboard',
+        dataSources: {
+          summary: {
+            fields: {
+              rate: { type: 'number', role: 'measure', metricCode: 'M_RATE' },
+              pending: { type: 'number', role: 'measure' },
+            },
+            source: { type: 'inline', rows: [{ rate: 0.95, pending: 12 }] },
+          },
+        },
+        sections: [
+          {
+            id: 'overview',
+            components: [
+              {
+                id: 'kpi',
+                type: 'metricCard',
+                layout: { span: 4 },
+                data: { main: 'summary' },
+                props,
+              },
+            ],
+          },
+        ],
+      });
+
+      expect(
+        validate(
+          makeDoc('6.154', {
+            variant: 'primaryDetail',
+            rows: [{ label: '总闭环率', valueField: 'rate', definition: '已完成闭环 / 应闭环总数' }],
+            secondaryRows: [{ label: '待闭环数', valueField: 'pending', definition: '尚未闭环的事项数' }],
+          }),
+        ),
+      ).toEqual([]);
+
+      expect(
+        validate(
+          makeDoc('6.154', {
+            title: '核心指标',
+            definition: '场景口径说明\n不含作废单据',
+            rows: [{ label: '总闭环率', valueField: 'rate' }],
+          }),
+        ),
+      ).toEqual([]);
+
+      expect(
+        validate(
+          makeDoc('6.153', {
+            rows: [{ label: '总闭环率', valueField: 'rate', definition: '静态说明' }],
+          }),
+        ).some((err): boolean => err.message.includes('6.154')),
+      ).toBe(true);
+
+      expect(
+        validate(
+          makeDoc('6.154', {
+            rows: [{ label: '总闭环率', valueField: 'rate', definition: '   ' }],
+          }),
+        ),
+      ).toContainEqual(
+        expect.objectContaining({
+          path: '/sections/0/components/0/props/rows/0/definition',
+          message: '静态指标说明不能为空白',
+        }),
+      );
+
+      expect(
+        validate(
+          makeDoc('6.154', {
+            rows: [{ label: '总闭环率', valueField: 'rate', showDefinition: true, definition: '静态说明' }],
+          }),
+        ),
+      ).toContainEqual(
+        expect.objectContaining({
+          path: '/sections/0/components/0/props/rows/0/definition',
+          message: '同一指标行的 definition 与 showDefinition: true 互斥',
+        }),
+      );
+
+      expect(
+        validate(
+          makeDoc('6.154', {
+            title: '核心指标',
+            tipCode: 'M_RATE',
+            definition: '静态说明',
+            rows: [{ label: '总闭环率', valueField: 'rate' }],
+          }),
+        ),
+      ).toContainEqual(
+        expect.objectContaining({
+          path: '/sections/0/components/0/props/definition',
+          message: '同一指标卡的 tipCode 与 definition 互斥',
+        }),
+      );
+
+      expect(
+        validate(
+          makeDoc('6.154', {
+            title: '核心指标',
+            definition: '卡片说明',
+            rows: [{ label: '总闭环率', valueField: 'rate', definition: '行说明' }],
+          }),
+        ),
+      ).toContainEqual(
+        expect.objectContaining({
+          path: '/sections/0/components/0/props/rows/0/definition',
+          message: '同一指标卡的卡片级气泡与行级 definition 互斥',
+        }),
+      );
+
+      expect(
+        validate(
+          makeDoc('6.154', {
+            definition: '卡片说明',
+            rows: [
+              { label: '总闭环率', valueField: 'rate' },
+              { label: '待闭环数', valueField: 'pending' },
+            ],
+          }),
+        ),
+      ).toContainEqual(
+        expect.objectContaining({
+          path: '/sections/0/components/0/props/title',
+          message: '指标定义气泡需要非空主标题，或仅有一个带标签的主指标行',
+        }),
+      );
+    });
+
     const buildMetricChangeCardProps = (
       changeAction: Record<string, unknown>,
       onSecondary: boolean,

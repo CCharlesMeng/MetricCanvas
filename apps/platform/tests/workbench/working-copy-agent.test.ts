@@ -1,5 +1,14 @@
 import { type Mock, expect, it, vi } from 'vitest';
-import type { PageDocument } from '@metriccanvas/page';
+import { canonicalizeJson, type PageDocument } from '@metriccanvas/page';
+import type { SourceInspection } from '@metriccanvas/engine';
+import { readFileSync } from 'node:fs';
+import {
+  captureBody,
+  complete,
+  createRepairPlan,
+  type RepairContext,
+} from '../../src/lib/workbench/ai-bridge/repair-turn';
+import { concise, issueOf, repairTargets } from '../../src/lib/workbench/ai-bridge/repair-evidence';
 import type { DialogueAgentPort, DialoguePageRequest } from '../../src/lib/integration/contract';
 import { createWorkingCopyAgent } from '../../src/lib/workbench/ai-bridge/working-copy-agent';
 import {
@@ -313,3 +322,198 @@ it('stops applying a receipt after dispose and preserves the original page', asy
   agent.dispose();
   f.coordinator.dispose();
 });
+
+const chart = JSON.parse(
+  readFileSync(new URL('./fixtures/document-edit.json', import.meta.url), 'utf8'),
+) as PageDocument;
+
+function repairFixture(): {
+  ctx: RepairContext;
+  token: object;
+  source: SourceInspection;
+  chosen: Map<string, object>;
+  f: AgentFixture;
+} {
+  const f = fixture();
+  const page = structuredClone(chart);
+  page.id = 'p';
+  for (const entry of Object.values(page.dataSources)) {
+    if (entry.source.type === 'query') {
+      delete entry.source.initial;
+    }
+  }
+  const id = 'region-tokens';
+  const token = {};
+  const issue = { dataSourceId: id, code: 'DQE_FIELD_MAPPING_ERROR', message: 'private' } as const;
+  const source: SourceInspection = {
+    id,
+    status: 'error',
+    origin: 'dqe',
+    warnings: [],
+    dependencies: [],
+    error: issue,
+    fact: {
+      sourceIds: [id],
+      startedAt: 1,
+      origin: 'dqe',
+      errorCode: issue.code,
+      stage: 'mapping',
+      dispatch: 'responded',
+      fieldId: 'region',
+      httpStatus: 200,
+      shape: {
+        resultIndex: 0,
+        rows: 1,
+        checked: 1,
+        kind: 'array',
+        invalidRows: 0,
+        extra: 1,
+        omitted: 0,
+        columns: [],
+      },
+    },
+  };
+  f.revision.document = page;
+  const ctx: RepairContext = {
+    document: page,
+    sessionId: 'session',
+    port: {
+      supportsDataRepair: true,
+      repairEvidence: 'authorized-body',
+      allowRepairBody: () => true,
+      maxChatRequestBytes: 100000,
+      openSession: vi.fn(),
+      send: vi.fn(),
+    },
+    reader: {
+      read: () => ({
+        pageId: 'p',
+        components: [],
+        sources: [source],
+        history: [],
+        fieldLabels: {},
+        dropped: 0,
+      }),
+      currentIssues: () => [issue],
+      issueToken: () => token,
+      subscribe: () => (): void => {},
+    },
+  };
+  return { ctx, f, source, token, chosen: new Map([[id, token]]) };
+}
+
+it('keeps pre-transport failures distinct from missing network observations', (): void => {
+  const { ctx, source } = repairFixture();
+  const fact = requireFixtureValue(source.fact, 'query');
+  const issue = { dataSourceId: source.id, code: 'DQE_CONFIG_ERROR', message: 'private' } as const;
+  const target = { token: {}, issue, consumers: 1 };
+  expect(issueOf(target, 5).evidence?.dispatch).toBe('unknown');
+  const local = issueOf(
+    {
+      ...target,
+      fact: { ...fact, stage: 'encode', dispatch: 'not_sent', path: 'filter.time.start' },
+    },
+    5,
+  );
+  expect(local.evidence).toMatchObject({
+    stage: 'encode',
+    dispatch: 'not_sent',
+    request: { state: 'not_built' },
+    response: { state: 'not_received' },
+  });
+  expect(JSON.stringify(local)).not.toMatch(/private|httpStatus/);
+  fact.upstreamCode = 'NO_PERMISSION';
+  expect(repairTargets(ctx.reader, 'p').size).toBe(0);
+});
+
+it('rejects stale selections, disabled full disclosure, injected credentials and oversize messages before sending', (): void => {
+  const { ctx, token, chosen, source } = repairFixture();
+  const request: DialoguePageRequest = {
+    requestId: 'request',
+    sessionId: 'session',
+    intent: 'adjust',
+    question: 'test',
+    input: {
+      pageId: 'p',
+      documentJson: canonicalizeJson(ctx.document),
+      documentSha256: null,
+      persistedRef: null,
+    },
+  };
+  const target = requireFixtureValue(
+    repairTargets(ctx.reader, 'p').get(source.id),
+    'current failure',
+  );
+  captureBody(token, '{"dsl_list":[{}]}', { results: [{ authorization: 'private' }] }, 5000);
+  expect(() => complete(ctx, target)).toThrow(/不可用/);
+  captureBody(
+    token,
+    '{"dsl_list":[{}]}',
+    { results: [{ code: 'SUCCESS', data: [{ amount: 50 }] }] },
+    5000,
+  );
+  const full = createRepairPlan(ctx, () => ctx, chosen, JSON.stringify([complete(ctx, target)]));
+  const normal = createRepairPlan(ctx, () => ctx, chosen);
+  expect(full.build(request, ctx.port)[0].evidence?.response.state).toBe('complete');
+  expect(normal.build(request, ctx.port)[0].evidence?.response.state).toBe('partial');
+  Object.assign(ctx.port, { allowRepairBody: () => false });
+  expect(() => full.build(request, ctx.port)).toThrow(/未获授权/);
+  Object.assign(ctx.port, { maxChatRequestBytes: 32 });
+  expect(() => normal.build(request, ctx.port)).toThrow(/大小限制/);
+  expect(() =>
+    concise([{ ...target, issue: { ...target.issue, dataSourceId: '多'.repeat(6000) } }], true),
+  ).toThrow(/16 KiB/);
+  ctx.reader.issueToken = () => ({});
+  expect(() => normal.build(request, ctx.port)).toThrow(/变化/);
+  expect(ctx.port.send).not.toHaveBeenCalled();
+});
+
+it.each(['mapping', 'title', 'other', 'expired'] as const)(
+  'limits repair replies to current selected query mappings (%s)',
+  async (mode) => {
+    const { ctx, f, chosen } = repairFixture();
+    await f.coordinator.load('p');
+    ctx.document = requireFixtureValue(f.coordinator.snapshot().draft, 'draft')
+      .pageDocument as unknown as PageDocument;
+    const candidate = structuredClone(ctx.document);
+    const id = mode === 'other' ? 'monthly-tokens' : 'region-tokens';
+    const entry = candidate.dataSources[id] as unknown as {
+      fields: { tokens: { queryField: string } };
+      source: { query: { body: { dsl_list: Array<{ output_metrics: string[] }> } } };
+    };
+    entry.fields.tokens.queryField = '新字段';
+    entry.source.query.body.dsl_list[0].output_metrics = ['新字段'];
+    if (mode === 'title') {
+      candidate.sections[0].components[0].props.title = '越界';
+    }
+    const send = vi.fn(async (request: DialoguePageRequest) => {
+      if (mode === 'expired') {
+        ctx.reader.issueToken = () => ({});
+      }
+      return {
+        requestId: request.requestId,
+        status: 'completed' as const,
+        repairPreviewJson: JSON.stringify(candidate),
+      };
+    });
+    ctx.port.send = send;
+    const agent = createWorkingCopyAgent({
+      coordinator: f.coordinator,
+      port: ctx.port,
+      sessionId: ctx.sessionId,
+      flushInput: () => {},
+      readPage: f.getLatest,
+    });
+    await agent.startDataRepair(createRepairPlan(ctx, () => ctx, chosen));
+    expect(send, agent.snapshot().message).toHaveBeenCalledTimes(1);
+    expect(agent.snapshot().phase, agent.snapshot().message).toBe(
+      mode === 'mapping' ? 'completed' : 'failed',
+    );
+    expect(JSON.stringify(f.coordinator.snapshot().draft).includes('新字段')).toBe(
+      mode === 'mapping',
+    );
+    expect(f.saveRevision).not.toHaveBeenCalled();
+    await agent.start('普通对话');
+    expect(send.mock.calls[1][0]).not.toHaveProperty('dataErrors');
+  },
+);

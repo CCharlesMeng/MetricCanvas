@@ -8,6 +8,7 @@ const publicPath = '/copied-project/static/metriccanvas/';
 const runtimeExports = [
   'ExecutionError',
   'ExportViewError',
+  'createDataInspector',
   'createDqeGateway',
   'createHeaderSharedState',
   'createLastFilterRecorder',
@@ -94,6 +95,7 @@ test('copied ESM entry mounts synchronously and shares chunks with the global en
       await MetricCanvas.ready;
       const esm: typeof import('../../src') = await import(url);
       return (
+        MetricCanvas.createDataInspector === esm.createDataInspector &&
         MetricCanvas.mount === esm.mount &&
         window.metric_canvas.downloadReport === esm.downloadReport &&
         window.metric_canvas.downloadReportPdf === esm.downloadReportPdf

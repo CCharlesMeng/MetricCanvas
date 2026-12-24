@@ -2,6 +2,7 @@ import {
   initializePageParams,
   previewPageDataSource,
   type DataGateway,
+  type DataInspector,
 } from '@metriccanvas/engine';
 import { DqeGatewayError } from '@metriccanvas/engine/dqe';
 import { parsePage, resolvePageParams, type PageDocument } from '@metriccanvas/page';
@@ -26,6 +27,7 @@ export async function executeDataSourcePreview(
   dataGateway: DataGateway,
   signal: AbortSignal,
   maxRows = 10,
+  dataInspector?: DataInspector,
 ): Promise<PreviewExecutionResult> {
   if (signal.aborted) {
     throw new Error('试跑已取消');
@@ -45,6 +47,7 @@ export async function executeDataSourcePreview(
     page,
     targetSourceId: targetId,
     gateway: dataGateway,
+    dataInspector,
     signal,
     maxRows,
   });
@@ -123,6 +126,7 @@ export async function verifyCandidateDraftWithGateway(
   fieldLabel: string,
   dataGateway: DataGateway,
   signal: AbortSignal,
+  dataInspector?: DataInspector,
 ): Promise<FieldVerificationResult> {
   try {
     const result = await executeDataSourcePreview(
@@ -131,6 +135,7 @@ export async function verifyCandidateDraftWithGateway(
       dataGateway,
       signal,
       5,
+      dataInspector,
     );
     return { ok: true, rowCount: result.rows.length };
   } catch (cause) {

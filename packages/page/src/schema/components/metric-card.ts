@@ -39,6 +39,7 @@ const metricCardRowZ = z
       .boolean()
       .optional()
       .describe('开启后沿 valueField 读取 metricCode，并在该指标名称右侧显示问号。'),
+    definition: nonEmptyTextValueZ.optional().describe('行级静态指标说明'),
     /** 显式将该行的非空主值声明为组件 actions 的触发入口。 */
     link: z.boolean().optional(),
     action: metricRowActionZ
@@ -88,6 +89,7 @@ export const metricCardComponentZ = z
         tipCode: metricCodeZ
           .optional()
           .describe('指标定义气泡使用的静态指标编码，展示于主标题或无主标题单行卡片的指标名称旁。'),
+        definition: nonEmptyTextValueZ.optional().describe('卡片级静态指标说明'),
         variant: z
           .enum([
             'summary',

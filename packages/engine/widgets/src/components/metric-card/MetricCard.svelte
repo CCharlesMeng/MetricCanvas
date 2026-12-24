@@ -21,6 +21,7 @@
     loading?: boolean;
     definitionTip?: Snippet<[string]>;
     rowDefinitionTip?: Snippet<[title: string, code: string]>;
+    rowStaticDefinitionTip?: Snippet<[title: string, text: string]>;
     /** 屏幕呈现时启用加载骨架扫光。 */
     animate?: boolean;
     /** 只由声明了 link 的非空值触发。 */
@@ -36,6 +37,7 @@
     animate: shimmer = true,
     definitionTip,
     rowDefinitionTip,
+    rowStaticDefinitionTip,
     onlink,
     linkHref,
     onaction,
@@ -62,7 +64,7 @@
     if (!title || props.rows[0].label.trim() !== title) {
       return false;
     }
-    return !rowAccessory && !rowDefinitionTip;
+    return !rowAccessory && !rowDefinitionTip && !rowStaticDefinitionTip;
   }
   const defaultCardRows = $derived.by((): MetricCardRow[] => {
     if (shouldHideDuplicateSingleTitle()) {
@@ -99,6 +101,7 @@
           showTrendArrows={props.showTrendArrows}
           accessory={primary ? rowAccessory : undefined}
           {rowDefinitionTip}
+          {rowStaticDefinitionTip}
           {onlink}
           {linkHref}
           {onaction}
@@ -127,6 +130,7 @@
     {titleAccessory}
     {rowAccessory}
     {rowDefinitionTip}
+    {rowStaticDefinitionTip}
     {progress}
     secondaryPanel={hasSecondaryPanel ? secondaryMetricPanel : undefined}
     {onlink}
@@ -142,6 +146,7 @@
     {titleAccessory}
     {rowAccessory}
     {rowDefinitionTip}
+    {rowStaticDefinitionTip}
     {progress}
     secondaryPanel={hasSecondaryPanel ? secondaryMetricPanel : undefined}
     {onlink}
@@ -157,6 +162,7 @@
     {titleAccessory}
     {rowAccessory}
     {rowDefinitionTip}
+    {rowStaticDefinitionTip}
     {progress}
     {onlink}
     {linkHref}
@@ -201,6 +207,7 @@
             showTrendArrows={props.showTrendArrows}
             accessory={rowAccessory}
             {rowDefinitionTip}
+            {rowStaticDefinitionTip}
             {onlink}
             {linkHref}
             {onaction}

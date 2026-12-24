@@ -3,7 +3,7 @@
  * Eliminates macOS `._*` AppleDouble pollution and OS `tar` behavioral differences.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, normalize, resolve, sep } from 'node:path';
+import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 
 const BLOCK_SIZE = 512;
@@ -64,12 +64,12 @@ export function createDeterministicTarGz(
   relativePaths: readonly string[],
 ): Buffer {
   const chunks: Buffer[] = [];
-  const extOf = (p: string): string => {
-    const dot = p.lastIndexOf('.');
-    return dot >= 0 ? p.slice(dot) : '';
-  };
+  // Group files by extension and directory so deflate's 32KB sliding window shares dictionary across JSON/Markdown.
   const ordered = [...relativePaths].sort(
-    (a, b): number => extOf(a).localeCompare(extOf(b)) || a.localeCompare(b),
+    (a, b): number =>
+      extname(a).localeCompare(extname(b)) ||
+      dirname(a).localeCompare(dirname(b)) ||
+      a.localeCompare(b),
   );
   for (const rel of ordered) {
     const content = readFileSync(join(rootDir, rel));
