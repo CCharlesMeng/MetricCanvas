@@ -122,9 +122,11 @@ export function isWorkbenchHistoryShortcutBlocked(
   >,
   active: boolean,
 ): boolean {
-  const primaryDialogOpen = store.previewOpen || store.metadataOpen || store.settingsOpen;
+  const settingsDialogVisible = store.settingsOpen && !store.previewOpen;
+  const primaryDialogOpen = store.previewOpen || store.metadataOpen || settingsDialogVisible;
+  const visibleHistoryOpen = settingsDialogVisible && store.historyOpen;
   const secondaryDialogOpen =
-    store.historyOpen || store.publicationOpen || store.parameterReviewOpen;
+    visibleHistoryOpen || store.publicationOpen || store.parameterReviewOpen;
   if (!active || primaryDialogOpen || secondaryDialogOpen) {
     return true;
   }

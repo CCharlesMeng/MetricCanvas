@@ -10,7 +10,7 @@ export interface EnrichedTypedError extends TypedError {
   invariantId?: string;
 }
 
-type RelatedMode = 'none' | 'dslTime' | 'queryRoot' | 'filters' | 'headerComps' | 'headerFilterIds' | 'sections' | 'variant' | 'tipCode';
+type RelatedMode = 'none' | 'dslTime' | 'queryRoot' | 'mapping' | 'filters' | 'headerComps' | 'headerFilterIds' | 'sections' | 'variant' | 'tipCode';
 
 type RuleTuple = readonly [
   code: string,
@@ -98,8 +98,8 @@ const RULE_TUPLES: readonly RuleTuple[] = [
     'QUERY_MODES_FIELD_MAPPING_MISMATCH',
     'query-modes-vs-body',
     ['queryModes的queryField映射只在各case.fieldMappings声明', '每个case须显式声明完整fieldMappings'],
-    'queryRoot',
-    ['移除根 fields[].queryField，并在每个 cases.<k>.fieldMappings 中完整映射外部字段'],
+    'mapping',
+    ['根 fields 只移除 queryField 属性，保留全部字段及类型。每个 case 的 fieldMappings 键是页面字段 ID，值是上游输出名。已确认的映射值逐字保留，按分支将缺少的维度、指标分别补入 dsl_list[0].output_dims、output_metrics，保留原输出及筛选排序。'],
   ],
   [
     'IOC_HEADER_COMPONENTS_FILTER_IDS_CONFLICT',
@@ -169,12 +169,15 @@ function resolveRelatedPaths(mode: RelatedMode, path: string): readonly string[]
     const ds = QUERY_BINDING_DS_RE.exec(path)?.groups?.ds;
     return ds ? [`/dataSources/${ds}/source/query/body/dsl_list/0/filter/time`] : [];
   }
-  if (mode === 'queryRoot') {
+  if (mode === 'queryRoot' || mode === 'mapping') {
     const ds = QUERY_ROOT_DS_RE.exec(path)?.groups?.ds;
     if (!ds) {
       return [];
     }
     const base = `/dataSources/${ds}/source/query`;
+    if (mode === 'mapping') {
+      return [`/dataSources/${ds}/fields`, `${base}/queryModes/cases`];
+    }
     return [`${base}/body`, `${base}/filterBindings`, `${base}/paramBindings`];
   }
   if (mode === 'filters') {
@@ -223,9 +226,27 @@ function matchFilterDefaultArray(error: TypedError): EnrichedTypedError | undefi
   };
 }
 
+function branchMappingFix(message: string): string {
+  if (message.endsWith('不在 DQE 输出字段中')) {
+    return '映射值已确认时，原样追加到本分支的对应输出列表，勿替换成字段 ID 或删字段。若输出固定，按实际输出名或公式别名纠正映射值。';
+  }
+  if (message.endsWith('缺少显式 queryField 映射')) {
+    return '保留该输出。输出固定时，将对应页面字段的映射值改为这个输出名或公式别名。';
+  }
+  return '核对当前 case 的 fieldMappings 与该分支的 DQE 输出名称、公式别名，补齐缺失映射并消除重复映射';
+}
+
 function matchQueryMappingFix(error: TypedError): EnrichedTypedError | undefined {
   if (error.type !== 'QUERY_MAPPING_ERROR' || (error.fixOptions && error.fixOptions.length > 0)) {
     return undefined;
+  }
+  if (error.path.includes('/queryModes/cases/') && error.path.includes('/fieldMappings')) {
+    const branch = error.path.slice(0, error.path.lastIndexOf('/fieldMappings'));
+    return {
+      ...error,
+      relatedPaths: [`${branch}/body/dsl_list/0`],
+      fixOptions: [branchMappingFix(error.message)],
+    };
   }
   return {
     ...error,
@@ -236,6 +257,12 @@ function matchQueryMappingFix(error: TypedError): EnrichedTypedError | undefined
 }
 
 export function enrichSemanticDiagnostic(error: TypedError): EnrichedTypedError {
+  if (error.message.startsWith('fieldMappings缺少页面字段:') && !error.fixOptions) {
+    return {
+      ...error,
+      fixOptions: ['保留根字段，按该 case 的业务口径补齐缺失的 fieldMappings 键值对。保留其他映射，不要用字段 ID 猜测上游指标名。'],
+    };
+  }
   const defaultArrayHit = matchFilterDefaultArray(error);
   if (defaultArrayHit) {
     return defaultArrayHit;

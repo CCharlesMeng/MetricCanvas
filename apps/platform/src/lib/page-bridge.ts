@@ -6,6 +6,19 @@
  * When external hosts need an authoring SDK, this contract can be promoted to
  * `@metriccanvas/page/authoring` cleanly.
  */
+import { applyPresentationOperation as internalApplyPresentationOperation } from '@metriccanvas/page/internal';
+
+export const convertDataComponentProps =
+  internalApplyPresentationOperation.convertDataComponentProps;
+export const isConvertibleDataComponentType =
+  internalApplyPresentationOperation.isConvertibleDataComponentType;
+export type ComponentConversionField = Parameters<
+  typeof convertDataComponentProps
+>[0]['fields'][string];
+export type ComponentConversionInput = Parameters<typeof convertDataComponentProps>[0];
+export type ComponentConversionResult = ReturnType<typeof convertDataComponentProps>;
+export type ConvertibleDataComponentType = ComponentConversionInput['toType'];
+
 export {
   applyPresentationOperation,
   buildComponentFieldManifest,

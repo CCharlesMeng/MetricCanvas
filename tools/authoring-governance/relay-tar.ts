@@ -75,7 +75,8 @@ export function createDeterministicTarGz(
   }
   chunks.push(Buffer.alloc(BLOCK_SIZE * 2, 0));
   const tarBytes = Buffer.concat(chunks);
-  const gz = gzipSync(tarBytes, { level: 9 });
+  // Smaller deflate blocks compress the mixed CLI, JSON and Markdown payload better.
+  const gz = gzipSync(tarBytes, { level: 9, memLevel: 6 });
   // Normalize gzip header mtime (bytes 4..7) and OS flag (byte 9 = 0xff unknown) for bit-reproducibility
   gz[4] = 0;
   gz[5] = 0;

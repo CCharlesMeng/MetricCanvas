@@ -2,20 +2,26 @@ import type { RevisionHistoryPage } from './authoring-history';
 import { canonicalizeJson, type PageDocument } from '@metriccanvas/page';
 import { type ReadSavedDraft, type SavedDraft, unavailableDraftReader } from '../../dialogue/port';
 import type { PageRevision } from '../../page-assets/contract';
+import { serializePlatformError } from '../../page-assets/error-guidance';
+import { emitPlatformDiagnostic } from '../../platform-diagnostics';
 import { createCanvasAuthoringDraft, type CanvasAuthoringDraft } from '../editing/document-edit';
-import type { createAuthoringSync } from './authoring-sync';
+import type { createAuthoringSync, DurableAuthoringState } from './authoring-sync';
 import {
   assertValidTemplatePublication,
   type AuthoringCapabilities,
   type AuthoringCoordinatorOptions,
   type AuthoringPort,
   type AuthoringSnapshot,
+  buildSyncStorageScope,
+  buildTargetScope,
   confirmedPageAssetCapabilities,
   coordinatorErrorMessage,
   type DraftRef,
+  hasPendingLocalWork,
   identityScopeKey,
   isIncompatibleSavedDraft,
   type LocalWorkRecord,
+  normalizeStorageIdentity,
   type OperationContext,
   parsePreviewDraftInput,
   refOf,
@@ -25,6 +31,7 @@ import {
 } from './coordinator-helpers';
 import {
   type CoordinatorIoHost,
+  type DirectSaveStart,
   type ResolvedSyncRecord,
   runCoordinatorAttachSync,
   runCoordinatorListHistory,
@@ -95,11 +102,11 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     sync: null,
   };
   private epoch = 0;
-  languageLease: symbol | null = null;
-  preparation: symbol | null = null;
+  private languageLease: symbol | null = null;
+  private preparation: symbol | null = null;
   private flushing = false;
   private unmodifiedPreview = false;
-  owner: string | null = null;
+  private owner: string | null = null;
   syncConfig: SyncConfig | null = null;
   sync: ReturnType<typeof createAuthoringSync> | null = null;
   retainDimensionValues = true;
@@ -138,29 +145,17 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     return this.options.manualSave ?? null;
   }
 
-  get hasSyncConfig(): boolean {
-    return this.syncConfig !== null;
-  }
-
-  get activeReadSignal(): AbortSignal | undefined {
-    return this.read?.signal;
-  }
-
-  identity(): { actorId: string; workspaceId: string } {
-    return this.options.identity();
-  }
-
   snapshot(): AuthoringSnapshot {
     return structuredClone(this.state);
   }
 
-  emit(): void {
+  private emit(): void {
     for (const listener of this.listeners) {
       listener(this.snapshot());
     }
   }
 
-  identityKey(): string {
+  private identityKey(): string {
     return identityScopeKey(this.options.identity());
   }
 
@@ -168,42 +163,19 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     return `${this.epoch}`;
   }
 
-  setOwnerToCurrentIdentity(): void {
-    this.owner = this.identityKey();
+  isLanguageLeaseActive(token: symbol, expectedScope: string): boolean {
+    return !this.disposed && this.languageLease === token && this.scope() === expectedScope;
   }
 
-  setFlushing(value: boolean): void {
-    this.flushing = value;
+  isPreparationActive(token: symbol): boolean {
+    return !this.disposed && this.preparation === token;
   }
 
-  setLanguageLease(token: symbol | null): void {
-    this.languageLease = token;
+  isLoadReadOutdated(signal: AbortSignal, expected: string): boolean {
+    return this.disposed || signal.aborted || this.scope() !== expected;
   }
 
-  setPreparation(token: symbol | null): void {
-    this.preparation = token;
-  }
-
-  patchState(patch: Partial<AuthoringSnapshot>): void {
-    if (patch.dirty === false) {
-      this.unmodifiedPreview = false;
-    }
-    this.state = { ...this.state, ...patch };
-  }
-
-  startNewRead(): AbortSignal {
-    this.epoch++;
-    this.read?.abort();
-    this.read = new AbortController();
-    return this.read.signal;
-  }
-
-  advanceEpochAndAbortRead(): void {
-    this.epoch++;
-    this.read?.abort();
-  }
-
-  recoveryLocked(): boolean {
+  private recoveryLocked(): boolean {
     return (
       this.state.sync?.phase === 'rejected' ||
       this.state.save?.status === 'unknown' ||
@@ -230,7 +202,7 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     );
   }
 
-  workBlocked(): boolean {
+  private workBlocked(): boolean {
     return !!this.preparation || !!this.languageLease || this.disposed || this.unresolved();
   }
 
@@ -242,7 +214,7 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     return !(this.preparation && this.preparation !== permit) && !this.languageLease && !this.disposed;
   }
 
-  saveBlockedByReceipt(): boolean {
+  private saveBlockedByReceipt(): boolean {
     const syncBlocking = !!this.sync && this.state.sync?.protection === 'failed';
     const pendingOrUnknown =
       this.state.loading ||
@@ -274,13 +246,13 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     return !this.disposed && this.scope() === expected;
   }
 
-  change(draft: CanvasAuthoringDraft): void {
+  private change(draft: CanvasAuthoringDraft): void {
     this.epoch++;
     this.read?.abort();
     this.state = { ...this.state, draft: structuredClone(draft), loading: false, error: '' };
   }
 
-  adoptLoadedRevision(revision: PageRevision, pageId: string): void {
+  private adoptLoadedRevision(revision: PageRevision, pageId: string): void {
     const expectedPageId = pageId || revision.pageId;
     if (!expectedPageId || revision.pageId !== expectedPageId || revision.document.id !== expectedPageId) {
       throw new Error('RESPONSE_MISMATCH：页面身份不匹配。');
@@ -296,12 +268,12 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     this.state = { ...this.state, ref, dirty: false, save: null };
   }
 
-  disposeActiveSync(): void {
+  private disposeActiveSync(): void {
     this.sync?.dispose();
     this.sync = null;
   }
 
-  bindSyncInstance(active: ReturnType<typeof createAuthoringSync>): void {
+  private bindSyncInstance(active: ReturnType<typeof createAuthoringSync>): void {
     this.sync = active;
     active.subscribe((value): void => {
       if (this.disposed || this.sync !== active) {
@@ -322,13 +294,365 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     });
   }
 
-  attachSync(
+  private attachSync(
     prepared?: LocalWorkRecord | ResolvedSyncRecord | null,
     incoming = false,
     receipt?: PageRevision,
     undoDraft?: CanvasAuthoringDraft,
   ): Promise<void> {
     return runCoordinatorAttachSync(this, prepared, incoming, receipt, undoDraft);
+  }
+
+  beginSyncAttach(): {
+    config: SyncConfig;
+    expected: string;
+    storageScope: DurableAuthoringState['scope'];
+  } | null {
+    const config = this.syncConfig;
+    const draft = this.state.draft;
+    if (!config || !draft) {
+      return null;
+    }
+    this.disposeActiveSync();
+    const identity = this.options.identity();
+    const expected = this.scope();
+    const storageScope = buildSyncStorageScope({
+      identity,
+      targetScope: buildTargetScope(this.options.storageTarget, this.options.localTaskId),
+      pageId: String(draft.pageDocument.id),
+      resourceId: this.state.ref?.resourceId,
+      hasAssets: !!this.options.port.assets,
+      localTaskId: this.options.localTaskId,
+    });
+    this.state = { ...this.state, loading: true, sync: null };
+    this.emit();
+    return { config, expected, storageScope };
+  }
+
+  applyStoredSyncRecord(
+    config: SyncConfig,
+    expected: string,
+    stored: LocalWorkRecord | null,
+  ): { draft: CanvasAuthoringDraft; ref: DraftRef | null } | null {
+    const currentDraft = this.state.draft;
+    if (this.syncConfig !== config || !this.currentScopeMatches(expected) || !currentDraft) {
+      return null;
+    }
+    if (!stored) {
+      return { draft: currentDraft, ref: this.state.ref };
+    }
+    const nextDirty = hasPendingLocalWork(stored);
+    if (!nextDirty) {
+      this.unmodifiedPreview = false;
+    }
+    const nextDraft = stored.value.draft;
+    const nextRef = stored.value.base;
+    this.state = {
+      ...this.state,
+      draft: nextDraft,
+      ref: nextRef,
+      dirty: nextDirty,
+    };
+    return { draft: nextDraft, ref: nextRef };
+  }
+
+  completeSyncAttach(active: ReturnType<typeof createAuthoringSync>): void {
+    this.bindSyncInstance(active);
+    this.state = { ...this.state, loading: false };
+    this.emit();
+    active.start();
+  }
+
+  failSyncAttach(config: SyncConfig, expected: string, error: unknown): void {
+    if (this.syncConfig !== config || !this.currentScopeMatches(expected)) {
+      return;
+    }
+    emitPlatformDiagnostic(
+      'warn',
+      '[MetricCanvas][workbench-sync] 本地草稿保护未就绪，已降级为内存编辑：',
+      error,
+    );
+    this.state = {
+      ...this.state,
+      loading: false,
+      sync: {
+        pending: 0,
+        protection: 'failed',
+        phase: 'storage-failed',
+        message: coordinatorErrorMessage(error),
+        base: this.state.ref,
+        lastSaved: null,
+      },
+    };
+    this.emit();
+  }
+
+  private refreshBlockedReason(pageId: string, refresh: boolean): string | undefined {
+    if (!refresh) {
+      return undefined;
+    }
+    if (this.state.ref && pageId && this.state.ref.pageId !== pageId) {
+      return '通知属于其他页面，保留当前页面。';
+    }
+    if (this.state.dirty) {
+      return '当前页面有未保存修改，保留当前页面。';
+    }
+    if (this.state.loading) {
+      return '当前页面正在加载，请等待加载完成后再应用更新。';
+    }
+    if (this.workBlocked()) {
+      return '当前操作尚未结束，请稍后再应用更新。';
+    }
+    if (!this.options.port.capabilities.currentRead) {
+      return 'CAPABILITY_UNAVAILABLE：当前页面读取未接通。';
+    }
+    return undefined;
+  }
+
+  recordCoordinatorError(message: string): void {
+    this.state = { ...this.state, error: message };
+    this.emit();
+  }
+
+  beginLoadRead(
+    pageId: string,
+    refreshCurrent: boolean,
+  ): { signal: AbortSignal; expected: string } | null {
+    const blocked = this.refreshBlockedReason(pageId, refreshCurrent);
+    if (blocked) {
+      this.recordCoordinatorError(blocked);
+      return null;
+    }
+    if (this.workBlocked()) {
+      return null;
+    }
+    this.epoch++;
+    this.read?.abort();
+    this.read = new AbortController();
+    const signal = this.read.signal;
+    const expected = this.scope();
+    this.state = { ...this.state, loading: true, error: '' };
+    this.emit();
+    return { signal, expected };
+  }
+
+  async restoreLocalWork(stored: LocalWorkRecord, restoredVersion?: number): Promise<void> {
+    const nextDirty = hasPendingLocalWork(stored);
+    this.owner = this.identityKey();
+    if (!nextDirty) {
+      this.unmodifiedPreview = false;
+    }
+    this.change(stored.value.draft);
+    this.state = {
+      ...this.state,
+      ref: stored.value.base,
+      dirty: nextDirty,
+      save: null,
+    };
+    await this.attachSync({ stored, restoredVersion });
+  }
+
+  async completeLoadedRevision(
+    revision: PageRevision,
+    expectedPageId: string,
+    resolved: ResolvedSyncRecord,
+  ): Promise<void> {
+    this.adoptLoadedRevision(revision, expectedPageId);
+    await this.attachSync(resolved, true);
+    this.emit();
+  }
+
+  failLoadRead(signal: AbortSignal, expected: string, cause: unknown): void {
+    if (this.isLoadReadOutdated(signal, expected)) {
+      return;
+    }
+    this.state = { ...this.state, error: serializePlatformError(cause) };
+  }
+
+  finishLoadRead(signal: AbortSignal): void {
+    if (!this.disposed && this.read?.signal === signal) {
+      this.state = { ...this.state, loading: false };
+      this.emit();
+    }
+  }
+
+  beginDirectSave(): DirectSaveStart {
+    if (this.saveBlockedByReceipt()) {
+      return { blocked: true, outcome: this.state.save };
+    }
+    const draft = this.state.draft;
+    if (!draft) {
+      return { blocked: true, outcome: null };
+    }
+    const identity = normalizeStorageIdentity(this.options.identity());
+    const context: OperationContext = {
+      ...identity,
+      origin: { kind: 'manual' },
+      operationId: this.options.operationId?.() ?? crypto.randomUUID(),
+    };
+    const document = structuredClone(draft.pageDocument);
+    const pageId = String(document.id);
+    const base = this.state.ref ? structuredClone(this.state.ref) : null;
+    this.epoch++;
+    this.read?.abort();
+    const expected = this.scope();
+    this.state = {
+      ...this.state,
+      loading: false,
+      error: '',
+      save: { status: 'pending', context, message: '保存中…' },
+    };
+    this.emit();
+    return { blocked: false, expected, pageId, base, document, context };
+  }
+
+  settleDirectSave(expected: string, outcome: SaveOutcome): SaveOutcome {
+    if (this.disposed) {
+      return outcome;
+    }
+    const resolved: SaveOutcome =
+      this.scope() !== expected
+        ? { status: 'unknown', context: outcome.context, message: '工作副本已变化，保存结果需核实。' }
+        : outcome;
+    if (resolved.status === 'saved') {
+      this.unmodifiedPreview = false;
+    }
+    this.state = {
+      ...this.state,
+      save: resolved,
+      ...(resolved.status === 'saved' ? { ref: resolved.ref, dirty: false } : {}),
+    };
+    this.emit();
+    return resolved;
+  }
+
+  async commitLeaseWorkingCopy(
+    draft: CanvasAuthoringDraft,
+    onScopeAdvance: (nextScope: string) => void,
+  ): Promise<void> {
+    if (this.state.draft && draft.pageDocument.id !== this.state.draft.pageDocument.id) {
+      throw Error('本轮页面身份不匹配。');
+    }
+    this.owner = this.identityKey();
+    this.change(draft);
+    this.state = { ...this.state, dirty: true };
+    onScopeAdvance(this.scope());
+    this.emit();
+    if (!this.sync && this.syncConfig) {
+      await this.attachSync();
+    }
+    if (this.sync) {
+      await this.sync.enqueue(draft, 'Agent 组件更新工作副本', this.retainDimensionValues, {
+        forceOperation: true,
+      });
+    }
+    onScopeAdvance(this.scope());
+  }
+
+  async commitLeaseRevision(
+    revision: PageRevision,
+    onScopeAdvance: (nextScope: string) => void,
+  ): Promise<void> {
+    const pageId = String(this.state.draft?.pageDocument.id ?? revision.pageId);
+    this.adoptLoadedRevision(revision, pageId);
+    onScopeAdvance(this.scope());
+    await this.attachSync(undefined, true, revision);
+    onScopeAdvance(this.scope());
+    this.emit();
+  }
+
+  releaseLanguageLease(token: symbol): void {
+    if (this.languageLease !== token) {
+      return;
+    }
+    this.languageLease = null;
+    this.state = { ...this.state, languageLocked: this.recoveryLocked() };
+    this.emit();
+  }
+
+  withPreparationFlush(token: symbol, callback: () => void): void {
+    if (!this.isPreparationActive(token)) {
+      throw Error('工作范围已变化。');
+    }
+    this.flushing = true;
+    try {
+      callback();
+    } finally {
+      this.flushing = false;
+    }
+  }
+
+  async commitTitleRebase(revision: PageRevision, draft: CanvasAuthoringDraft): Promise<void> {
+    const ref = refOf(revision);
+    if (this.sync) {
+      await this.sync.rebase(revision, draft);
+    }
+    const nextDirty = !sameCanonicalJson(draft.pageDocument, revision.document);
+    if (!nextDirty) {
+      this.unmodifiedPreview = false;
+    }
+    this.change(draft);
+    this.state = {
+      ...this.state,
+      ref,
+      dirty: nextDirty,
+    };
+    this.emit();
+  }
+
+  private canAdoptPreparationLatest(token: symbol): boolean {
+    return this.isPreparationActive(token) && !this.state.dirty && !this.languageBlocked();
+  }
+
+  async adoptPreparationLatest(token: symbol, revision: PageRevision): Promise<void> {
+    if (!this.canAdoptPreparationLatest(token)) {
+      throw Error('工作范围已变化。');
+    }
+    const targetRef = refOf(revision);
+    if (
+      sameCanonicalJson(this.state.ref, targetRef) &&
+      sameCanonicalJson(this.state.draft?.pageDocument, revision.document)
+    ) {
+      return;
+    }
+    const parsed = createCanvasAuthoringDraft({ ...revision.document });
+    if (!parsed.ok) {
+      throw Error(parsed.message);
+    }
+    this.unmodifiedPreview = false;
+    this.change(parsed.draft);
+    this.state = { ...this.state, ref: targetRef, dirty: false, save: null };
+    await this.attachSync(undefined, true);
+    this.emit();
+    if (!this.isPreparationActive(token) || this.state.sync?.protection === 'failed') {
+      throw Error('最新工作副本保护失败。');
+    }
+  }
+
+  promotePreparationToLanguage(
+    token: symbol,
+    newPageId?: string,
+    workingCopy = false,
+  ): LanguageLease {
+    if (!this.isPreparationActive(token)) {
+      throw Error('工作范围已变化。');
+    }
+    this.preparation = null;
+    try {
+      return this.beginLanguage(newPageId, workingCopy);
+    } catch (error) {
+      this.preparation = token;
+      throw error;
+    }
+  }
+
+  releasePreparationLease(token: symbol): void {
+    if (this.preparation !== token) {
+      return;
+    }
+    this.preparation = null;
+    this.state = { ...this.state, languageLocked: this.recoveryLocked() };
+    this.emit();
   }
 
   enableAutoSync(config: SyncConfig): void {
@@ -379,7 +703,7 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     this.languageLease = token;
     this.state = { ...this.state, languageLocked: true };
     this.emit();
-    return createLanguageLease(this, token, identity, newPageId, workingCopy);
+    return createLanguageLease(this, token, this.scope(), identity, newPageId, workingCopy);
   }
 
   /** Locks new writers before draining already-started input. Sync itself remains live. */

@@ -1186,3 +1186,644 @@ it('preserves own field names and limits issue guidance to declared codes', (): 
   expect(Object.entries(grouped.paths)).toEqual([[key, '/fields/dimensions/__proto__']]);
   expect(issueDetails('constructor')).toMatchObject({ action: 'correct_affected_input' });
 });
+
+describe('Lane C: 双入口编辑意图保全与批量完成度解耦（问题 01 / 02 / 07 / 03）', (): void => {
+  function makeIntentRichBaseline(): RecordMap {
+    return {
+      schemaVersion: versionPolicy.current,
+      layout: 'dashboard',
+      id: 'lane-c-intent-baseline',
+      params: {
+        query: {
+          times: [
+            {
+              id: 'report-month',
+              granularity: 'month',
+              required: true,
+              start: '2026-01',
+              end: '2026-03',
+            },
+          ],
+        },
+      },
+      filters: [
+        {
+          id: 'region-filter',
+          type: 'dimension',
+          dimension: 'region',
+          label: '区域',
+          emptyLabel: '全部区域',
+          default: ['华东'],
+          hint: '点击选择区域',
+        },
+        {
+          id: 'period-filter',
+          type: 'timeRange',
+          precision: 'month',
+          label: '统计月份',
+          initialParam: 'report-month',
+          hint: '默认一季度',
+        },
+        {
+          id: 'snapshot-date',
+          type: 'timePoint',
+          granularity: 'month',
+          label: '快照月',
+          default: '2026-03',
+          min: '2025-01',
+        },
+        {
+          id: 'amount-range',
+          type: 'numberRange',
+          label: '金额范围',
+          visible: true,
+          default: { from: 10, to: 500 },
+          constraints: { min: 0, max: 1000, bounds: 'inclusive' },
+          hint: '按消耗额过滤',
+        },
+      ],
+      dataSources: {
+        perf: {
+          fields: {
+            month: { queryField: '月份', type: 'date', role: 'dimension', label: '月份' },
+            region: { queryField: '区域', type: 'string', role: 'dimension', label: '区域' },
+            channel: { queryField: '渠道', type: 'string', role: 'dimension', label: '渠道' },
+            actual: { queryField: '实际消耗', type: 'number', role: 'measure', label: '实际消耗', unit: '元' },
+            budget: { queryField: '预算', type: 'number', role: 'measure', label: '预算', unit: '元' },
+          },
+          source: {
+            type: 'query',
+            resultScope: 'complete',
+            query: {
+              language: 'dqe',
+              body: {
+                dsl_list: [
+                  {
+                    output_dims: ['月份', '区域', '渠道'],
+                    output_metrics: ['实际消耗', '预算'],
+                    filter: { time: { period: 'month' }, dims: [], metrics: [] },
+                    order: {},
+                  },
+                ],
+              },
+              filterBindings: {
+                'region-filter': { target: 'dimension', queryField: '区域' },
+                'period-filter': { target: 'time' },
+                'snapshot-date': { target: 'timePoint', queryField: '月份' },
+                'amount-range': { target: 'numberRange', metric: '实际消耗' },
+              },
+            },
+            initial: {
+              capturedAt: '2026-04-01T00:00:00Z',
+              rows: [
+                { 月份: '2026-01-01', 区域: '华东', 渠道: '直客', 实际消耗: 120, 预算: 150 },
+                { 月份: '2026-02-01', 区域: '华南', 渠道: '代理', 实际消耗: 90, 预算: 100 },
+              ],
+              totalCount: 2,
+            },
+          },
+        },
+        secondary: {
+          fields: {
+            region: { queryField: '区域', type: 'string', role: 'dimension', label: '区域' },
+            actual: { queryField: '实际消耗', type: 'number', role: 'measure', label: '实际消耗', unit: '元' },
+          },
+          source: {
+            type: 'query',
+            resultScope: 'complete',
+            query: {
+              language: 'dqe',
+              body: {
+                dsl_list: [
+                  {
+                    output_dims: ['区域'],
+                    output_metrics: ['实际消耗'],
+                    filter: { time: { period: 'month' }, dims: [], metrics: [] },
+                    order: {},
+                  },
+                ],
+              },
+              filterBindings: {
+                'region-filter': { target: 'dimension', queryField: '区域' },
+                'period-filter': { target: 'time' },
+                'amount-range': { target: 'numberRange', metric: '实际消耗' },
+              },
+            },
+            initial: {
+              capturedAt: '2026-04-01T00:00:00Z',
+              rows: [{ 区域: '华东', 实际消耗: 120 }],
+              totalCount: 1,
+            },
+          },
+        },
+      },
+      sections: [
+        {
+          id: 'main',
+          container: 'panel',
+          components: [
+            {
+              id: 'grouped-bar',
+              type: 'barChart',
+              layout: { span: 6 },
+              data: { main: 'perf' },
+              props: {
+                title: '渠道消耗',
+                categoryField: 'region',
+                seriesField: 'channel',
+                series: [{ field: 'actual', label: '实际消耗（自定义）' }],
+                rounded: true,
+                horizontal: true,
+                actions: [{ on: 'click', writeFilter: 'region-filter', field: 'region' }],
+              },
+            },
+            {
+              id: 'detail-table',
+              type: 'table',
+              layout: { span: 6 },
+              data: { main: 'perf' },
+              props: {
+                title: '消耗明细表',
+                subtitle: '含搜索与导出',
+                fit: 'container',
+                toolbar: {
+                  search: { fields: ['region', 'channel'], placeholder: '搜区域或渠道' },
+                  export: { format: 'xlsx', filename: '消耗明细' },
+                },
+                columns: [
+                  { field: 'region', title: '区域', width: 140, fixed: 'left' },
+                  { field: 'actual', title: '实际消耗', align: 'right' },
+                ],
+              },
+            },
+            {
+              id: 'single-metric',
+              type: 'metricCard',
+              layout: { span: 12 },
+              data: { main: 'secondary' },
+              props: {
+                title: '华东消耗',
+                variant: 'primaryDetail',
+                showTrendArrows: true,
+                rows: [{ label: '实际消耗', valueField: 'actual', context: 'Q1累计', unit: '元' }],
+              },
+            },
+          ],
+        },
+      ],
+    };
+  }
+
+  it('问题 01：page.edit.v2 change_component_type 保全已选度量子集、seriesField、非首维度、自定义标签与 droppedProps', (): void => {
+    const baseline = makeIntentRichBaseline();
+    const toLine = runMultislotOperation('page.edit.v2', {
+      baseline,
+      resultRecords: {},
+      request: {
+        operations: [
+          {
+            id: 'bar-to-line',
+            type: 'change_component_type',
+            componentId: 'grouped-bar',
+            componentType: 'lineChart',
+          },
+        ],
+      },
+    });
+    expect(toLine.status).toBe('ok');
+    const lineDoc = toLine.data.document as SampleDocument;
+    const lineChart = lineDoc.sections[0].components[0];
+    expect(lineChart.type).toBe('lineChart');
+    expect(lineChart.props).toEqual({
+      title: '渠道消耗',
+      xField: 'region',
+      seriesField: 'channel',
+      series: [{ field: 'actual', label: '实际消耗（自定义）' }],
+      actions: [{ on: 'click', writeFilter: 'region-filter', field: 'region' }],
+    });
+    const opOutcome = (toLine.data.operations as Array<{ adjustments: string[] }>)[0];
+    expect(opOutcome.adjustments).toEqual(['props.horizontal', 'props.rounded']);
+
+    // 降维到 pieChart 时保留主维度与单度量，并在 adjustments 中显式记录被裁剪的 props.seriesField
+    const toPie = runMultislotOperation('page.edit.v2', {
+      baseline: lineDoc,
+      resultRecords: {},
+      request: {
+        operations: [
+          {
+            id: 'line-to-pie',
+            type: 'change_component_type',
+            componentId: 'grouped-bar',
+            componentType: 'pieChart',
+          },
+        ],
+      },
+    });
+    expect(toPie.status).toBe('ok');
+    const pieDoc = toPie.data.document as SampleDocument;
+    expect(pieDoc.sections[0].components[0].props).toEqual({
+      title: '渠道消耗',
+      categoryField: 'region',
+      valueField: 'actual',
+      actions: [{ on: 'click', writeFilter: 'region-filter', field: 'region' }],
+    });
+    expect((toPie.data.operations as Array<{ adjustments: string[] }>)[0].adjustments).toEqual([
+      'props.seriesField',
+    ]);
+  });
+
+  it('问题 02：table.props.toolbar 支持 search/export 单项合并与 null 显式删除，可选属性支持 null 删除', (): void => {
+    const baseline = makeIntentRichBaseline();
+
+    // 1) 只改 toolbar.search，保留既有 toolbar.export
+    const updateSearchOnly = runMultislotOperation('page.edit.v2', {
+      baseline,
+      resultRecords: {},
+      request: {
+        operations: [
+          {
+            id: 'patch-search',
+            type: 'set_properties',
+            componentId: 'detail-table',
+            properties: {
+              toolbar: { search: { fields: ['region'], placeholder: '仅搜区域' } },
+            },
+          },
+        ],
+      },
+    });
+    expect(updateSearchOnly.status).toBe('ok');
+    const doc1 = updateSearchOnly.data.document as SampleDocument;
+    expect(doc1.sections[0].components[1].props.toolbar).toEqual({
+      search: { fields: ['region'], placeholder: '仅搜区域' },
+      export: { format: 'xlsx', filename: '消耗明细' },
+    });
+
+    // 2) 只改 toolbar.export，保留既有 toolbar.search
+    const updateExportOnly = runMultislotOperation('page.edit.v2', {
+      baseline: doc1,
+      resultRecords: {},
+      request: {
+        operations: [
+          {
+            id: 'patch-export',
+            type: 'set_properties',
+            componentId: 'detail-table',
+            properties: {
+              toolbar: { export: { format: 'xlsx', filename: '新文件名' } },
+            },
+          },
+        ],
+      },
+    });
+    expect(updateExportOnly.status).toBe('ok');
+    const doc2 = updateExportOnly.data.document as SampleDocument;
+    expect(doc2.sections[0].components[1].props.toolbar).toEqual({
+      search: { fields: ['region'], placeholder: '仅搜区域' },
+      export: { format: 'xlsx', filename: '新文件名' },
+    });
+
+    // 3) 显式删除 toolbar.search: null（保留 export），并同时测试组件/列/指标行可选属性 null 删除
+    const deleteSubItems = runMultislotOperation('page.edit.v2', {
+      baseline: doc2,
+      resultRecords: {},
+      request: {
+        operations: [
+          {
+            id: 'del-search-and-subtitle',
+            type: 'set_properties',
+            componentId: 'detail-table',
+            properties: { toolbar: { search: null }, subtitle: null, fit: null },
+          },
+          {
+            id: 'del-col-props',
+            type: 'set_table_column',
+            componentId: 'detail-table',
+            fieldId: 'region',
+            properties: { width: null, fixed: null },
+          },
+          {
+            id: 'del-metric-row-props',
+            type: 'set_metric_row',
+            componentId: 'single-metric',
+            index: 0,
+            properties: { context: null, unit: null },
+          },
+        ],
+      },
+    });
+    expect(deleteSubItems.status).toBe('ok');
+    const doc3 = deleteSubItems.data.document as SampleDocument;
+    const tableProps = doc3.sections[0].components[1].props;
+    expect(tableProps.toolbar).toEqual({ export: { format: 'xlsx', filename: '新文件名' } });
+    expect(tableProps).not.toHaveProperty('subtitle');
+    expect(tableProps).not.toHaveProperty('fit');
+    expect((tableProps.columns as RecordMap[])[0]).toEqual({ field: 'region', title: '区域' });
+    expect((doc3.sections[0].components[2].props.rows as RecordMap[])[0]).toEqual({
+      label: '实际消耗',
+      valueField: 'actual',
+    });
+
+    // 4) 删除最后一个子项 export: null 时自动移除空 toolbar；直接传 toolbar: null 也可显式删除整块 toolbar
+    const deleteLastSub = runMultislotOperation('page.edit.v2', {
+      baseline: doc3,
+      resultRecords: {},
+      request: {
+        operations: [
+          {
+            id: 'del-export',
+            type: 'set_properties',
+            componentId: 'detail-table',
+            properties: { toolbar: { export: null } },
+          },
+        ],
+      },
+    });
+    expect(deleteLastSub.status).toBe('ok');
+    expect(
+      (deleteLastSub.data.document as SampleDocument).sections[0].components[1].props,
+    ).not.toHaveProperty('toolbar');
+
+    const deleteWholeToolbar = runMultislotOperation('page.edit.v2', {
+      baseline,
+      resultRecords: {},
+      request: {
+        operations: [
+          {
+            id: 'del-whole-toolbar',
+            type: 'set_properties',
+            componentId: 'detail-table',
+            properties: { toolbar: null },
+          },
+        ],
+      },
+    });
+    expect(deleteWholeToolbar.status).toBe('ok');
+    expect(
+      (deleteWholeToolbar.data.document as SampleDocument).sections[0].components[1].props,
+    ).not.toHaveProperty('toolbar');
+  });
+
+  it('问题 07：三类筛选器局部修改声明与 null 删除可选字段时不丢失跨源绑定，显式传 bindings 或不兼容变更时精确生效', (): void => {
+    const baseline = makeIntentRichBaseline();
+
+    // 1) 三类筛选器均不传 bindings，仅增量修改 label/default 并用 null 删除可选字段
+    const localOnly = runMultislotOperation('page.edit.v2', {
+      baseline,
+      resultRecords: {},
+      request: {
+        operations: [
+          {
+            id: 'upd-dim-label',
+            type: 'update_dimension_filter',
+            filterId: 'region-filter',
+            changes: { label: '业务大区', hint: null, emptyLabel: null },
+          },
+          {
+            id: 'upd-range-label',
+            type: 'update_date_filter',
+            filterId: 'period-filter',
+            changes: { label: '考核周期', hint: null },
+          },
+          {
+            id: 'upd-point-label',
+            type: 'update_date_filter',
+            filterId: 'snapshot-date',
+            changes: { label: '统计快照月', min: null },
+          },
+          {
+            id: 'upd-num-label',
+            type: 'update_number_range_filter',
+            filterId: 'amount-range',
+            changes: { label: '消耗区间（元）', hint: null, constraints: null },
+          },
+        ],
+      },
+    });
+    expect(localOnly.status).toBe('ok');
+    const updatedDoc = localOnly.data.document as RecordMap;
+    const filters = updatedDoc.filters as RecordMap[];
+    expect(filters[0]).toEqual({
+      id: 'region-filter',
+      type: 'dimension',
+      dimension: 'region',
+      label: '业务大区',
+      default: ['华东'],
+    });
+    // period-filter 未提及的 initialParam 与 precision 完整保留，params.query.times 未被误删
+    expect(filters[1]).toEqual({
+      id: 'period-filter',
+      type: 'timeRange',
+      precision: 'month',
+      label: '考核周期',
+      initialParam: 'report-month',
+    });
+    expect(updatedDoc.params).toEqual(baseline.params);
+    expect(filters[2]).toEqual({
+      id: 'snapshot-date',
+      type: 'timePoint',
+      granularity: 'month',
+      label: '统计快照月',
+      default: '2026-03',
+    });
+    expect(filters[3]).toEqual({
+      id: 'amount-range',
+      type: 'numberRange',
+      label: '消耗区间（元）',
+      visible: true,
+      default: { from: 10, to: 500 },
+    });
+
+    // 跨两个数据源的全部既有 filterBindings 100% 原样保留！
+    const dataSources = updatedDoc.dataSources as Record<
+      string,
+      { source: { query: { filterBindings: RecordMap } } }
+    >;
+    expect(dataSources.perf.source.query.filterBindings).toEqual({
+      'region-filter': { target: 'dimension', queryField: '区域' },
+      'period-filter': { target: 'time' },
+      'snapshot-date': { target: 'timePoint', queryField: '月份' },
+      'amount-range': { target: 'numberRange', metric: '实际消耗' },
+    });
+    expect(dataSources.secondary.source.query.filterBindings).toEqual({
+      'region-filter': { target: 'dimension', queryField: '区域' },
+      'period-filter': { target: 'time' },
+      'amount-range': { target: 'numberRange', metric: '实际消耗' },
+    });
+
+    // 2) 仅传 bindings（包括空数组 []）不传 changes 时，只更新绑定不篡改声明
+    const unbindSecondary = runMultislotOperation('page.edit.v2', {
+      baseline: updatedDoc,
+      resultRecords: {},
+      request: {
+        operations: [
+          {
+            id: 'rebind-dim-only',
+            type: 'update_dimension_filter',
+            filterId: 'region-filter',
+            bindings: [{ dataSourceId: 'perf', queryField: '区域' }],
+          },
+          {
+            id: 'clear-num-bindings',
+            type: 'update_number_range_filter',
+            filterId: 'amount-range',
+            bindings: [],
+          },
+        ],
+      },
+    });
+    expect(unbindSecondary.status).toBe('ok');
+    const reboundSources = (unbindSecondary.data.document as RecordMap).dataSources as Record<
+      string,
+      { source: { query: { filterBindings?: RecordMap } } }
+    >;
+    expect(reboundSources.secondary.source.query.filterBindings).toEqual({
+      'period-filter': { target: 'time' },
+    });
+    expect(reboundSources.perf.source.query.filterBindings).toEqual({
+      'region-filter': { target: 'dimension', queryField: '区域' },
+      'period-filter': { target: 'time' },
+      'snapshot-date': { target: 'timePoint', queryField: '月份' },
+    });
+
+    // 3) 不传 bindings 却把 timeRange 完整替换为 timePoint 导致既有无 window 的 time 绑定不兼容时，明确报错拒绝
+    const incompatibleDateSwitch = runMultislotOperation('page.edit.v2', {
+      baseline: updatedDoc,
+      resultRecords: {},
+      request: {
+        operations: [
+          {
+            id: 'bad-type-switch',
+            type: 'update_date_filter',
+            filterId: 'period-filter',
+            declaration: { type: 'timePoint', granularity: 'month', label: '改单点但漏改绑定' },
+          },
+        ],
+      },
+    });
+    expect(incompatibleDateSwitch.status).toBe('error');
+    expect(incompatibleDateSwitch.diagnostics[0]?.code).toBe('DATE_WINDOW_REQUIRED');
+  });
+
+  it('问题 03：五组批量操作对照——严格解耦任务完成度（status）与页面净差异（documentChanged）', (): void => {
+    const baseline = makeIntentRichBaseline();
+
+    // 对照 1：全部步骤成功且页面变化 → top: 'ok', data.status: 'changed', documentChanged: true
+    const allAppliedChanged = invokeMultislotOperation('page.edit.v2', {
+      baseline,
+      resultRecords: {},
+      request: {
+        operations: [
+          { id: 'op-1', type: 'set_title', componentId: 'grouped-bar', title: '新渠道标题' },
+        ],
+      },
+    });
+    expect(allAppliedChanged.status).toBe('ok');
+    expect(allAppliedChanged.data.status).toBe('changed');
+    expect(allAppliedChanged.data.documentChanged).toBe(true);
+    expect(allAppliedChanged.data.document).not.toBeNull();
+
+    // 对照 2：全部步骤成功但净变化为零（先改标题再改回原标题）→ top: 'ok', data.status: 'unchanged', documentChanged: false
+    const allSucceededZeroDiff = invokeMultislotOperation('page.edit.v2', {
+      baseline,
+      resultRecords: {},
+      request: {
+        operations: [
+          { id: 'op-1', type: 'set_title', componentId: 'grouped-bar', title: '临时标题' },
+          {
+            id: 'op-2',
+            type: 'set_title',
+            componentId: 'grouped-bar',
+            title: '渠道消耗',
+            dependsOn: ['op-1'],
+          },
+        ],
+      },
+    });
+    expect(allSucceededZeroDiff.status).toBe('ok');
+    expect(allSucceededZeroDiff.data.status).toBe('unchanged');
+    expect(allSucceededZeroDiff.data.documentChanged).toBe(false);
+    expect(allSucceededZeroDiff.data.document).toBeNull();
+    expect(allSucceededZeroDiff.diagnostics).toEqual([]);
+
+    // 对照 3：部分成功（页面已变化）+ 部分失败/跳过 → top: 'partial', data.status: 'partial', documentChanged: true
+    const partialWithDiff = invokeMultislotOperation('page.edit.v2', {
+      baseline,
+      resultRecords: {},
+      request: {
+        operations: [
+          { id: 'op-ok', type: 'set_title', componentId: 'grouped-bar', title: '有效修改' },
+          { id: 'op-fail', type: 'set_title', componentId: 'non-existent', title: '失败' },
+          {
+            id: 'op-skip',
+            type: 'set_title',
+            componentId: 'grouped-bar',
+            title: '被跳过',
+            dependsOn: ['op-fail'],
+          },
+        ],
+      },
+    });
+    expect(partialWithDiff.status).toBe('partial');
+    expect(partialWithDiff.data.status).toBe('partial');
+    expect(partialWithDiff.data.documentChanged).toBe(true);
+    expect(partialWithDiff.data.document).not.toBeNull();
+    expect(partialWithDiff.diagnostics.map((d): unknown => d.code)).toEqual([
+      'COMPONENT_NOT_FOUND',
+      'DEPENDENCY_NOT_SUCCEEDED',
+    ]);
+
+    // 对照 4（核心回归）：无变化成功（unchanged）+ 失败（failed）+ 跳过（skipped），净变化为零
+    // 绝不伪装成顶层 'ok' / 'unchanged'，必须返回 top: 'partial', data.status: 'partial', documentChanged: false！
+    const partialZeroDiff = runMultislotOperation('page.edit.v2', {
+      baseline,
+      resultRecords: {},
+      request: {
+        operations: [
+          { id: 'op-noop', type: 'set_title', componentId: 'grouped-bar', title: '渠道消耗' },
+          { id: 'op-fail', type: 'set_title', componentId: 'missing-id', title: '不存在' },
+          {
+            id: 'op-skip',
+            type: 'set_title',
+            componentId: 'detail-table',
+            title: '跳过修改',
+            dependsOn: ['op-fail'],
+          },
+        ],
+      },
+    });
+    expect(partialZeroDiff.status).toBe('partial');
+    expect(partialZeroDiff.data.status).toBe('partial');
+    expect(partialZeroDiff.data.documentChanged).toBe(false);
+    expect(partialZeroDiff.data.document).toBeNull();
+    expect(
+      (partialZeroDiff.data.operations as Array<{ status: string }>).map((o): string => o.status),
+    ).toEqual(['unchanged', 'failed', 'skipped']);
+    expect(partialZeroDiff.diagnostics.map((d): unknown => d.code)).toEqual([
+      'COMPONENT_NOT_FOUND',
+      'DEPENDENCY_NOT_SUCCEEDED',
+    ]);
+
+    // 对照 5：全部失败/跳过 → top: 'error', data.status: 'failed', documentChanged: false
+    const allFailed = invokeMultislotOperation('page.edit.v2', {
+      baseline,
+      resultRecords: {},
+      request: {
+        operations: [
+          { id: 'op-fail', type: 'set_title', componentId: 'missing-id', title: '不存在' },
+          {
+            id: 'op-skip',
+            type: 'set_title',
+            componentId: 'grouped-bar',
+            title: '跳过',
+            dependsOn: ['op-fail'],
+          },
+        ],
+      },
+    });
+    expect(allFailed.status).toBe('error');
+    expect(allFailed.data.status).toBe('failed');
+    expect(allFailed.data.documentChanged).toBe(false);
+    expect(allFailed.data.document).toBeNull();
+  });
+});

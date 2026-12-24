@@ -8,7 +8,7 @@
 
 | 类别 | `topic` | 可用 `key` |
 | :--- | :--- | :--- |
-| **流程（纯步骤）** | `workflows` | `new-report`、`edit-report` |
+| **流程（纯步骤）** | `workflows` | `new-report`、`edit-report`、`repair-data-error` |
 | **报告范式** | `patterns` | `business-report`、`comparison-ranking-report` |
 | **组件契约（12 类）** | `components` | `index` 或具体组件名（如 `aiSummary`、`reportHeader`、`metricCard`、`barChart`、`lineChart`、`pieChart`、`table`、`text`） |
 | **横切机制（2 张）** | `specs` | `data-sources`、`formats-and-conditions` |
@@ -23,6 +23,7 @@
 | :--- | :--- |
 | 数据先行新建报告 | `topic: "workflows", key: "new-report"` |
 | 局部修改已有报告（含给指定章节补加模块 AI 总结） | `topic: "workflows", key: "edit-report"` |
+| 排查或修复当前报告数据异常（收到 `dataErrors`；无关改标题等不进入） | `topic: "workflows", key: "repair-data-error"` |
 
 ## 3. 校验与预检工具入参速查（`invoke_mc_tool`）
 

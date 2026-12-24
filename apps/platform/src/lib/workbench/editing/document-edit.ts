@@ -5,15 +5,17 @@
  * 沉淀与 metadata 的唯一输入。组件类型替换由工作台局部构造器推导 props，
  * 不运行整页装配器；共同规则由浏览器/Python 共享用例验证。
  */
-import { constructComponent, resultShapeOfUnit, type ComponentInput } from './component-building';
-import { retainChartConstants } from './chart-value-conversion';
+import { resultShapeOfUnit, type ComponentInput } from './component-building';
 import { recommendComponents, type ComponentCandidate } from './component-selection';
-import { canonicalizeJson, normalizePageDocument, validate } from '@metriccanvas/page';
+import { canonicalizeJson, normalizePageDocument, validate, versionPolicy } from '@metriccanvas/page';
 import {
+  convertDataComponentProps,
   isChartOptionError,
+  isConvertibleDataComponentType,
   isFilterTextValueReference,
   isTextValueComposition,
   isTextValueReference,
+  type ComponentConversionField,
   type QueryFieldDefinition,
 } from '../../page-bridge';
 import {
@@ -148,10 +150,50 @@ export function componentCandidatesFor(
   return recommendComponents(resultShapeOfUnit(unit));
 }
 
+function conversionSourceOf(
+  document: Record<string, unknown>,
+  dataSourceId: string,
+): { fields: Record<string, ComponentConversionField>; rowCount?: number } | null {
+  const dataSources = recordOf(document.dataSources);
+  const dataSource = recordOf(dataSources?.[dataSourceId]);
+  const source = recordOf(dataSource?.source);
+  const fields = recordOf(dataSource?.fields);
+  if (!source || !fields) {
+    return null;
+  }
+  if (source.type === 'query') {
+    if (!recordOf(source.query)) {
+      return null;
+    }
+    const initial = recordOf(source.initial);
+    const rows = Array.isArray(initial?.rows) ? initial.rows : undefined;
+    const rowCount =
+      typeof initial?.totalCount === 'number' ? initial.totalCount : rows?.length;
+    return {
+      fields: fields as Record<string, ComponentConversionField>,
+      ...(rowCount !== undefined ? { rowCount } : {}),
+    };
+  }
+  if (source.type === 'inline' && Array.isArray(source.rows)) {
+    return {
+      fields: fields as Record<string, ComponentConversionField>,
+      rowCount: source.rows.length,
+    };
+  }
+  return null;
+}
+
+function schemaMinorOf(version: unknown): number {
+  if (typeof version !== 'string') {
+    return 0;
+  }
+  const minor = Number(version.split('.')[1]);
+  return Number.isFinite(minor) ? minor : 0;
+}
+
 /**
- * 单组件类型替换:反推数据源字段并以目标类型局部构造,
- * 取出新组件的 type/props 替换进原文档(保留组件 id、
- * 用户调过的宽度与数据槽),出口整体 validate。
+ * 单组件类型替换：基于原组件已选语义槽位执行形态转换（不重跑新建推荐），
+ * 保留组件 id、用户调过的宽度、数据槽及已选维度/度量子集，出口整体 validate。
  */
 export function changeComponentType(
   draft: CanvasAuthoringDraft,
@@ -166,33 +208,34 @@ export function changeComponentType(
   if (component.type === newType) {
     return projectCanvasDraft(next);
   }
-  const dataSourceId = recordOf(component.data)?.main;
+  const dataRecord = recordOf(component.data);
+  const dataSourceId = dataRecord?.main;
   if (typeof dataSourceId !== 'string' || !dataSourceId) {
     return { ok: false, message: '该组件不消费页面数据源,无法切换形态' };
   }
+  if (Object.keys(dataRecord ?? {}).some((slot): boolean => slot !== 'main')) {
+    return { ok: false, message: '多数据槽组件不支持直接切换形态' };
+  }
+  if (!isConvertibleDataComponentType(newType)) {
+    return { ok: false, message: '页面搭建工作台不支持该组件的形态转换' };
+  }
 
-  const currentTitle = recordOf(component.props)?.title;
-  const unit = unitOfDataSource(next, dataSourceId, {
-    ...(typeof currentTitle === 'string' ? { title: currentTitle } : {}),
-    pinnedComponent: newType,
-  });
-  if (!unit) {
+  const sourceContext = conversionSourceOf(next, dataSourceId);
+  if (!sourceContext) {
     return { ok: false, message: '无法从文档反推取数单元' };
   }
 
-  const built = constructComponent(unit, newType);
-  if (!built.ok) {
-    return built;
+  const converted = convertDataComponentProps({
+    fromType: component.type,
+    fromProps: recordOf(component.props) ?? {},
+    toType: newType,
+    fields: sourceContext.fields,
+    rowCount: sourceContext.rowCount,
+  });
+  if (!converted.ok) {
+    return { ok: false, message: converted.message };
   }
-  const retained = retainChartConstants(
-    recordOf(component.props) ?? {},
-    newType,
-    built.component.props,
-  );
-  if (!retained.ok) {
-    return retained;
-  }
-  if (recordOf(component.props)?.echartsOption !== undefined) {
+  if (converted.droppedProps.includes('props.echartsOption')) {
     emitPlatformDiagnostic('warn', '[MetricCanvas][CHART_OPTION_DROPPED]', {
       componentId: component.id,
       from: component.type,
@@ -200,8 +243,15 @@ export function changeComponentType(
       path: 'props.echartsOption',
     });
   }
-  component.type = built.component.type;
-  component.props = retained.props;
+  if (
+    converted.type === 'metricCard' &&
+    converted.props.variant === 'primaryDetail' &&
+    schemaMinorOf(next.schemaVersion) < 65
+  ) {
+    next.schemaVersion = versionPolicy.current;
+  }
+  component.type = converted.type;
+  component.props = converted.props;
   return projectCanvasDraft(next);
 }
 

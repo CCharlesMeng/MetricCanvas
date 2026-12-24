@@ -66,9 +66,25 @@
     listHistory: Parameters<typeof AuthoringHistory>[1]['list'];
     restoreRevision: Parameters<typeof AuthoringHistory>[1]['restore'];
   } = $props();
+
+  function resetEmbeddedPanels(): void {
+    if (historyOpen) {
+      onToggleHistory();
+    }
+  }
+
+  function handleClose(): void {
+    resetEmbeddedPanels();
+    onClose();
+  }
+
+  function handleOpenMetadata(): void {
+    resetEmbeddedPanels();
+    onOpenMetadata?.();
+  }
 </script>
 
-<Dialog {open} title="页面设置与更多" onclose={onClose}>
+<Dialog {open} title="页面设置与更多" onclose={handleClose}>
   <h2 class="settings-heading">创作与发布</h2>
   <div class="settings-actions">
     <ToolAction onclick={onNewPage}>新建页面</ToolAction>
@@ -121,6 +137,7 @@
         asset={authoring.ref}
         allowMutation={!hasCloudAgent}
         disabled={authoring.dirty || saveBlocked || loading}
+        removeDisabled={loading}
         onaction={onManagePageRecord}
       />
     {/key}
@@ -139,7 +156,7 @@
           testId="metadata-json-entry"
           ariaLabel="查看元数据"
           disabled={!hasCurrentDocument}
-          onclick={onOpenMetadata}
+          onclick={handleOpenMetadata}
         >
           查看页面元数据（JSON）
         </ToolAction>
@@ -147,7 +164,7 @@
     </details>
   {/if}
   {#snippet footer()}
-    <ToolAction onclick={onClose}>关闭</ToolAction>
+    <ToolAction onclick={handleClose}>关闭</ToolAction>
   {/snippet}
 </Dialog>
 

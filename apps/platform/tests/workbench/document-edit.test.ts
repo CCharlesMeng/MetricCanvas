@@ -477,3 +477,178 @@ it('preserves dynamic TextValue section titles (param ref, filter ref, and parts
     expect(validate(restored.draft.pageDocument)).toEqual([]);
   }
 });
+
+describe('工作台组件形态转换意图保全（剥离新建推荐）', (): void => {
+  function multiMeasureDocument(): Record<string, unknown> {
+    return {
+      schemaVersion: supportedVersions().at(-1),
+      id: 'workbench-conversion-intent',
+      layout: 'dashboard',
+      filters: [{ id: 'region-filter', type: 'dimension', dimension: 'region', label: '大区' }],
+      dataSources: {
+        perf: {
+          fields: {
+            month: { queryField: '月份', type: 'date', role: 'dimension', label: '月份' },
+            region: { queryField: '大区', type: 'string', role: 'dimension', label: '大区' },
+            channel: { queryField: '渠道', type: 'string', role: 'dimension', label: '渠道' },
+            actual: { queryField: '实际消耗', type: 'number', role: 'measure', label: '实际消耗', unit: '元' },
+            budget: { queryField: '预算', type: 'number', role: 'measure', label: '预算', unit: '元' },
+            rate: { queryField: '达成率', type: 'number', role: 'measure', label: '达成率', unit: '%' },
+          },
+          source: {
+            type: 'query',
+            initial: {
+              capturedAt: '2026-08-13T00:00:00+08:00',
+              rows: [
+                { 月份: '2026-06-01', 大区: '华东', 渠道: '直客', 实际消耗: 120, 预算: 150, 达成率: 0.8 },
+                { 月份: '2026-07-01', 大区: '华南', 渠道: '代理', 实际消耗: 90, 预算: 100, 达成率: 0.9 },
+              ],
+              totalCount: 2,
+            },
+            query: {
+              language: 'dqe',
+              body: {
+                dsl_list: [
+                  {
+                    output_dims: ['月份', '大区', '渠道'],
+                    output_metrics: ['实际消耗', '预算', '达成率'],
+                    filter: { dims: [], metrics: [] },
+                    order: {},
+                  },
+                ],
+              },
+              filterBindings: {
+                'region-filter': { target: 'dimension', queryField: '大区' },
+              },
+            },
+          },
+        },
+      },
+      sections: [
+        {
+          id: 'main',
+          components: [
+            {
+              id: 'grouped-bar',
+              type: 'barChart',
+              layout: { span: 8 },
+              data: { main: 'perf' },
+              props: {
+                title: '渠道消耗对比',
+                categoryField: 'region',
+                seriesField: 'channel',
+                series: [
+                  {
+                    field: { field: 'actual', format: 'number' },
+                    label: '实际消耗（用户命名）',
+                  },
+                ],
+                actions: [{ on: 'click', writeFilter: 'region-filter', field: 'region' }],
+                rounded: true,
+              },
+            },
+          ],
+        },
+      ],
+    };
+  }
+
+  it('柱折往返互换保留已选度量子集、非首维度、分组维度 seriesField、自定义标签与 actions，绝不混入未选度量', (): void => {
+    const draft = authoringDraftOf(multiMeasureDocument());
+    const locator = { sectionId: 'main', componentId: 'grouped-bar' };
+
+    const toLine = changeComponentType(draft, locator, 'lineChart');
+    expect(toLine.ok).toBe(true);
+    if (!toLine.ok) {
+      throw Error(toLine.message);
+    }
+    const lineComp = componentAt(toLine.draft.pageDocument, 0);
+    expect(lineComp).toEqual({
+      id: 'grouped-bar',
+      type: 'lineChart',
+      layout: { span: 8 },
+      data: { main: 'perf' },
+      props: {
+        title: '渠道消耗对比',
+        xField: 'region',
+        seriesField: 'channel',
+        series: [
+          {
+            field: { field: 'actual', format: 'number' },
+            label: '实际消耗（用户命名）',
+          },
+        ],
+        actions: [{ on: 'click', writeFilter: 'region-filter', field: 'region' }],
+      },
+    });
+
+    const backToBar = changeComponentType(toLine.draft, locator, 'barChart');
+    expect(backToBar.ok).toBe(true);
+    if (!backToBar.ok) {
+      throw Error(backToBar.message);
+    }
+    const barComp = componentAt(backToBar.draft.pageDocument, 0);
+    expect(barComp.props).toEqual({
+      title: '渠道消耗对比',
+      categoryField: 'region',
+      seriesField: 'channel',
+      series: [
+        {
+          field: { field: 'actual', format: 'number' },
+          label: '实际消耗（用户命名）',
+        },
+      ],
+      actions: [{ on: 'click', writeFilter: 'region-filter', field: 'region' }],
+    });
+    expect(validate(backToBar.draft.pageDocument)).toEqual([]);
+  });
+
+  it('支持内联页面数据源形态切换，并在旧版本页面切换为 primaryDetail 指标卡时自动升级协议版本', (): void => {
+    const inlineSingleRow: Record<string, unknown> = {
+      schemaVersion: '6.5',
+      id: 'inline-single-row',
+      layout: 'dashboard',
+      dataSources: {
+        kpi: {
+          fields: {
+            actual: { type: 'number', role: 'measure', label: '实际消耗' },
+            budget: { type: 'number', role: 'measure', label: '预算' },
+          },
+          source: { type: 'inline', rows: [{ actual: 100, budget: 120 }] },
+        },
+      },
+      sections: [
+        {
+          id: 'main',
+          components: [
+            {
+              id: 'kpi-gauge',
+              type: 'gauge',
+              layout: { span: 4 },
+              data: { main: 'kpi' },
+              props: { title: '核心消耗', valueField: 'actual', label: '实际（自定义）' },
+            },
+          ],
+        },
+      ],
+    };
+    const draft = authoringDraftOf(inlineSingleRow);
+    const toMetric = changeComponentType(
+      draft,
+      { sectionId: 'main', componentId: 'kpi-gauge' },
+      'metricCard',
+    );
+    expect(toMetric.ok).toBe(true);
+    if (!toMetric.ok) {
+      throw Error(toMetric.message);
+    }
+    const card = componentAt(toMetric.draft.pageDocument, 0);
+    expect(card.type).toBe('metricCard');
+    expect(card.props).toEqual({
+      title: '核心消耗',
+      variant: 'primaryDetail',
+      rows: [{ label: '实际（自定义）', valueField: 'actual' }],
+    });
+    expect(validate(toMetric.draft.pageDocument)).toEqual([]);
+  });
+});
