@@ -64,9 +64,12 @@ export function createDeterministicTarGz(
   relativePaths: readonly string[],
 ): Buffer {
   const chunks: Buffer[] = [];
-  // Group files by extension so deflate's 32KB sliding window shares dictionary across JSON/Markdown.
+  // Group files by extension and directory so deflate's 32KB sliding window shares dictionary across JSON/Markdown.
   const ordered = [...relativePaths].sort(
-    (a, b): number => extname(a).localeCompare(extname(b)) || a.localeCompare(b),
+    (a, b): number =>
+      extname(a).localeCompare(extname(b)) ||
+      dirname(a).localeCompare(dirname(b)) ||
+      a.localeCompare(b),
   );
   for (const rel of ordered) {
     const content = readFileSync(join(rootDir, rel));

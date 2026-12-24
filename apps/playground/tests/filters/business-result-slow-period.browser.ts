@@ -34,7 +34,8 @@ function gate(blocked: boolean): { ready: Promise<void>; release: () => void } {
 function receipt(query: Query): DqeReceipt {
   const region =
     query.output_dims.includes('地区部') || query.output_dims.includes('region-dept-code');
-  const office = query.output_dims.includes('代表处');
+  const office =
+    query.output_dims.includes('代表处') || query.output_dims.includes('rep-office-code');
   const names = region || office ? ['A', 'B', 'C'] : ['A'];
   if (office && query.output_metrics.includes(monthlyMetric)) {
     names.push('D');
@@ -65,7 +66,7 @@ function dimensionValue(field: string, suffix: string, index: number): string {
     return 'R99';
   }
   if (field === 'rep-office-code') {
-    return '上海代表处';
+    return `合成代表处${suffix}`;
   }
   if (field === '决策业务类型') {
     return '商务';
@@ -86,10 +87,11 @@ async function installDqe(
   const month = gate(!!options.holdMonth);
   const business: Query[] = [];
   let dates = 0;
+  const activeEndpoint = options.workspace ? `${endpoint}-${options.workspace}` : endpoint;
   await page.addInitScript(
     (config): typeof window => Object.assign(window, { __METRICCANVAS__: config }),
     {
-      dqeEndpoint: endpoint,
+      dqeEndpoint: activeEndpoint,
       pageMetadataBaseUrl: '/pages',
       authToken: 'synthetic',
       operatorId: 'synthetic',
@@ -109,7 +111,7 @@ async function installDqe(
       },
     },
   );
-  await page.route(`**${endpoint}`, async (route): Promise<void> => {
+  await page.route(`**${activeEndpoint}`, async (route): Promise<void> => {
     const queries: Query[] = route.request().postDataJSON().dsl_list;
     const results = await Promise.all(
       queries.map(async (query): Promise<DqeReceipt> => {

@@ -254,6 +254,32 @@ export const headerAndLayoutCapabilities = {
     description: 'IOC 页头作为首分区首组件',
     usedAt: (document): string[] => componentPaths(document, (c): boolean => c.type === 'iocHeader'),
   },
+  'filter-group-optional-select': {
+    minor: 155,
+    legacyReadable: false,
+    description: '固定选项独立筛选下拉允许空选',
+    usedAt: (document): string[] => {
+      const emptyIds = new Set(
+        (arrayValue(record(document)?.filters) ?? []).flatMap((item): string[] => {
+          const f = record(item);
+          return f?.type === 'dimension' &&
+            typeof f.id === 'string' &&
+            (f.default === undefined || (Array.isArray(f.default) && f.default.length === 0))
+            ? [f.id]
+            : [];
+        }),
+      );
+      return componentPaths(document, (c): boolean => {
+        const p = c.type === 'filterGroup' ? props(c) : undefined;
+        return (
+          p?.display === 'select' &&
+          Array.isArray(p.options) &&
+          typeof p.filterId === 'string' &&
+          emptyIds.has(p.filterId)
+        );
+      });
+    },
+  },
   'filter-group-presentation': {
     minor: 47,
     legacyReadable: false,

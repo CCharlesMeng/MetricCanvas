@@ -24,6 +24,8 @@
     source,
     value,
     label,
+    emptyLabel,
+    required = true,
     exportMode = false,
     disabled = false,
     onchange,
@@ -32,18 +34,22 @@
     source?: SourceFilterBinding;
     value?: string;
     label: string;
+    emptyLabel?: string;
+    required?: boolean;
     exportMode?: boolean;
     disabled?: boolean;
-    onchange: (value: string) => void;
+    onchange: (value: string | undefined) => void;
   } = $props();
   const readUi = useUiMessages();
   const ui = $derived(readUi());
+  const defaultSelectPlaceholder = $derived(emptyLabel ?? ui.selectPlaceholder);
+  const sourceEmptyLabel = $derived(source?.declaration.emptyLabel ?? ui.selectPlaceholder);
   const selectedLabels = $derived(
     source
       ? source.values.map((itemValue): string => selectedLabel(source, itemValue)).join(ui.listSeparator) ||
-          source.declaration.emptyLabel ||
-          ui.all
-      : control.options?.find((option): boolean => option.value === value)?.label,
+          sourceEmptyLabel
+      : (control.options?.find((option): boolean => option.value === value)?.label ??
+          (control.display === 'select' ? defaultSelectPlaceholder : undefined)),
   );
   const currencyButtons = $derived(
     !source && control.display !== 'select' && isCurrencyOptionSet(control.options ?? []),
@@ -70,7 +76,7 @@
       snapshot={source.candidates}
       required={source.declaration.selection?.required}
       searchable={source.declaration.searchable ?? true}
-      emptyLabel={source.declaration.emptyLabel}
+      emptyLabel={sourceEmptyLabel}
       onchange={({ values, level }): void => source.onchange(values, level)}
       onretry={source.onretry}
     />
@@ -85,7 +91,7 @@
       explicitParents
       treeSelection="independent"
       searchable={source.declaration.searchable ?? true}
-      emptyLabel={source.declaration.emptyLabel}
+      emptyLabel={sourceEmptyLabel}
       pagination={source.pagination}
       showExclusions={!!source.declaration.defaultWhen}
       onchange={source.onchange}
@@ -97,11 +103,13 @@
       {disabled}
       candidates={{ status: 'ready', candidates: control.options ?? [] }}
       value={value ? [value] : []}
-      selection={{ mode: 'single', required: true }}
+      selection={{ mode: 'single', required }}
       searchable={false}
+      emptyLabel={defaultSelectPlaceholder}
       onchange={(values): void => {
-        if (values[0] && values[0] !== value) {
-          onchange(values[0]);
+        const next = values[0];
+        if (next !== value) {
+          onchange(next);
         }
       }}
     />

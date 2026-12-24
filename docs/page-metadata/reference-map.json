@@ -2091,6 +2091,7 @@
   },
   "enumNotes": {
     "100": "ratio输出乘100，匹配百分比原值展示。",
+    "#/properties/schemaVersion=\"6.155\"": "非模式切换固定选项 filterGroup 下拉支持默认不选中与清空，统一复用 emptyLabel（缺省“请选择”）。",
     "#/properties/schemaVersion=\"6.154\"": "指标卡 props.definition 与主/次指标行 definition 支持静态指标说明气泡，不依赖外部指标定义服务。",
     "#/properties/schemaVersion=\"6.153\"": "IOC 页头新增标准内置币种切换控件 currencyFilter（自动拥有 currency，display:tabs 单选必填）；同步对齐运行时标题 tooltip 位置与创作期两级页头筛选顺序诊断。",
     "#/properties/schemaVersion=\"6.152\"": "完整数据源 compute 支持按声明键严格去重（distinct）；对象查询显式日期范围绑定（queryField + valueFormat）支持组合 periodPolicy 同步覆写周期类型并下推日历闭区间。",
@@ -2366,7 +2367,7 @@
     "6.46": "必选多选、显式无依赖候选和单位case中的币种档位。",
     "#/properties/schemaVersion=\"6.47\"": "独立固定单选筛选支持下拉呈现和左右对齐。",
     "#/definitions/filterGroupComponent/properties/props/properties/display=\"buttons\"": "固定单选按钮，省略display时保持此呈现。",
-    "#/definitions/filterGroupComponent/properties/props/properties/display=\"select\"": "复用维度下拉，固定候选且必选单选。",
+    "#/definitions/filterGroupComponent/properties/props/properties/display=\"select\"": "复用维度下拉；6.155 起非模式切换固定候选允许空选与清空，复用 emptyLabel。",
     "#/properties/schemaVersion=\"6.48\"": "普通表格和子表格支持独立的自动序号列。",
     "6.49": "Tab 混合普通内容与组合卡、显式12列栅格、按需取数及保活恢复。",
     "6.50": "固定单选选择不同数据对象的完整静态DQE查询分支，共享结果字段契约与SourceProgram执行。",
@@ -3901,7 +3902,8 @@
     "components/button.md": [],
     "components/filterGroup.md": [
       "固定单选下拉与对齐（6.47）",
-      "数据源候选下拉（6.90）"
+      "数据源候选下拉（6.90）",
+      "固定选项下拉默认不选中与占位文案（6.155）"
     ],
     "components/iocHeader.md": [
       "页头子控件（6.91）",

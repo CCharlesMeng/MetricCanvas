@@ -262,6 +262,7 @@ const VERSION_INTRODUCED_AT: Record<string, number> = {
     'table-pinned-top-linked': 144,
   'data-source-distinct': 152,
   'object-period-range-binding': 152,
+  'filter-group-optional-select': 155,
 };
 
 describe('version', (): void => {

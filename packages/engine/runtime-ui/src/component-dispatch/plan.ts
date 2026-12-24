@@ -285,9 +285,11 @@ type FilterGroupPlan = DirectPlan<'filterGroup'> & {
     control: ComponentOfType<'filterGroup'>['props'];
     value?: string;
     label: string;
+    emptyLabel?: string;
+    required: boolean;
     exportMode: boolean;
     disabled: boolean;
-    onchange: (value: string) => void;
+    onchange: (value: string | undefined) => void;
   };
 };
 
@@ -427,23 +429,26 @@ export const COMPONENT_DISPATCH = {
     component,
     state,
     runtime,
-  }: ComponentDispatchContext<'filterGroup'>): FilterGroupPlan => ({
-    type: 'filterGroup' as const,
-    host: DIRECT_HOST,
-    props: {
-      source: runtime.sourceFilters?.(component.props.filterId),
-      control: component.props,
-      value: runtime.filterGroupValue?.(component),
-      label:
-        runtime
-          .presentation?.()
-          ?.context.declarations.find((filter): boolean => filter.id === component.props.filterId)?.label ??
-        engineUiMessages(runtime.locale).filterLabel,
-      exportMode: runtime.exportMode,
-      disabled: runtime.filterGroupReadOnly || state.gate?.enabled === false,
-      onchange: (value: string): void => runtime.onfiltergroup?.(component, value),
-    },
-  }),
+  }: ComponentDispatchContext<'filterGroup'>): FilterGroupPlan => {
+    const declaration = runtime
+      .presentation?.()
+      ?.context.declarations.find((filter): boolean => filter.id === component.props.filterId);
+    return {
+      type: 'filterGroup' as const,
+      host: DIRECT_HOST,
+      props: {
+        source: runtime.sourceFilters?.(component.props.filterId),
+        control: component.props,
+        value: runtime.filterGroupValue?.(component),
+        label: declaration?.label ?? engineUiMessages(runtime.locale).filterLabel,
+        emptyLabel: declaration?.type === 'dimension' ? declaration.emptyLabel : undefined,
+        required: !(runtime.optionalFilterGroupIds?.has(component.props.filterId) ?? false),
+        exportMode: runtime.exportMode,
+        disabled: runtime.filterGroupReadOnly || state.gate?.enabled === false,
+        onchange: (value: string | undefined): void => runtime.onfiltergroup?.(component, value),
+      },
+    };
+  },
 
   button: ({ component, entry, state, runtime }: ComponentDispatchContext<'button'>): ButtonPlan => ({
     type: 'button' as const,

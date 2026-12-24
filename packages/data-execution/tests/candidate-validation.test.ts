@@ -146,3 +146,47 @@ it('validates shared execution dependencies only once after all directly bound f
   await validator.verify('request', new Map(), new AbortController().signal);
   expect(requested).toEqual(['industry', 'band', 'left', 'right', 'shared']);
 });
+
+it('trusts empty selection for optional fixed-option select filterGroup', (): void => {
+  const page = load('ioc-header-unconfigured');
+  page.filters = [{ id: 'region', type: 'dimension', dimension: 'region', label: '区域' }];
+  if (page.dataSources.request.source.type === 'query') {
+    page.dataSources.request.source.query.filterBindings = {
+      region: { target: 'dimension', queryField: 'region' },
+    };
+  }
+  page.sections = [
+    {
+      id: 'main',
+      components: [
+        {
+          id: 'region-select',
+          type: 'filterGroup',
+          layout: { span: 6 },
+          props: {
+            filterId: 'region',
+            display: 'select',
+            options: [
+              { label: '华东', value: 'east' },
+              { label: '华南', value: 'south' },
+            ],
+          },
+        },
+      ],
+    },
+  ];
+  const validator = createCandidateValidator(page, gateway);
+  expect(validator.trusted('request', new Map())).toBe(true);
+  expect(
+    validator.trusted(
+      'request',
+      new Map([['region', { type: 'dimension', dimension: 'region', values: [] }]]),
+    ),
+  ).toBe(true);
+  expect(
+    validator.trusted(
+      'request',
+      new Map([['region', { type: 'dimension', dimension: 'region', values: ['east'] }]]),
+    ),
+  ).toBe(true);
+});

@@ -30,15 +30,29 @@ function singleOptionSelected(options: readonly string[], value?: FilterValue): 
   );
 }
 
+function isEmptyDimensionValue(value?: FilterValue): boolean {
+  return value == null || (value.type === 'dimension' && value.values.length === 0);
+}
+
+function validLocalOptionValue(
+  options: readonly string[],
+  value: FilterValue | undefined,
+  optional: boolean,
+): boolean {
+  return (optional && isEmptyDimensionValue(value)) || singleOptionSelected(options, value);
+}
+
 export function localFilterInitializationIssue(
   optionsById: ReadonlyMap<string, readonly string[]>,
   values: Map<string, FilterValue>,
-  bootstrap?: ExecutionBootstrap,
+  bootstrap?: Pick<ExecutionBootstrap, 'filters'>,
   strict = false,
+  optionalIds: ReadonlySet<string> = new Set(),
 ): TypedError | undefined {
   for (const [id, options] of optionsById) {
+    const optional = optionalIds.has(id);
     const value = values.get(id);
-    if (value != null && !singleOptionSelected(options, value)) {
+    if (value != null && !validLocalOptionValue(options, value, optional)) {
       if (strict) {
         return {
           type: 'DATA_CONTEXT_ERROR',
@@ -48,7 +62,7 @@ export function localFilterInitializationIssue(
       }
       values.delete(id);
     }
-    if (bootstrap != null && !singleOptionSelected(options, bootstrap.filters.get(id))) {
+    if (bootstrap != null && !validLocalOptionValue(options, bootstrap.filters.get(id), optional)) {
       return {
         type: 'DATA_CONTEXT_ERROR',
         path: '/filters',

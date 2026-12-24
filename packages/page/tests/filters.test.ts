@@ -32,7 +32,7 @@ import {
   parsePage as __m_parsePage_11,
   parsePage as __m_parsePage_12,
 } from '../src/validate';
-import { filterGroupOptions } from '../src/filters/filter-group';
+import { filterGroupOptions, optionalFilterGroupIds } from '../src/filters/filter-group';
 import { dimensionSelectionIssue, filterScopeErrors } from '../src/filters/filter-dependencies';
 import { filterOverrideErrors } from '../src/filters/filter-overrides';
 import { versionPolicy } from '../src/version';
@@ -587,6 +587,29 @@ describe('filter-group', (): void => {
         /迁移为独立 filterGroup/,
       ],
     ];
+    it('accepts optional empty default on fixed-option select filterGroup from 6.155 and keeps queryModes required', (): void => {
+      const document = copy();
+      document.schemaVersion = '6.155';
+      const control = document.sections[fgsSection()].components[0];
+      control.props.display = 'select';
+      delete document.filters[channelIdx()].default;
+      document.filters[channelIdx()].emptyLabel = '请选择渠道';
+      const parsed = parsePage(document);
+      expect(parsed.ok, JSON.stringify(parsed.ok ? [] : parsed.errors)).toBe(true);
+      if (parsed.ok) {
+        expect(optionalFilterGroupIds(parsed.page).has('fgs-channel')).toBe(true);
+      }
+
+      document.filters[channelIdx()].default = [];
+      expect(parsePage(document).ok).toBe(true);
+
+      document.schemaVersion = '6.154';
+      const oldParsed = parsePage(document);
+      expect(oldParsed.ok).toBe(false);
+      if (!oldParsed.ok) {
+        expect(oldParsed.errors.some((e): boolean => /6\.155/.test(e.message))).toBe(true);
+      }
+    });
     it.each(cases)('rejects %s', (_name, change, message): void => {
       const d = copy();
       change(d);

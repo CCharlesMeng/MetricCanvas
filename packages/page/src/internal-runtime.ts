@@ -46,7 +46,7 @@ export {
   filterExecutionDependencies,
   matchingDimensionDefault,
 } from './filters/filter-dependencies';
-export { filterGroupOptions } from './filters/filter-group';
+export { filterGroupOptions, optionalFilterGroupIds } from './filters/filter-group';
 export {
   filterOverrideTargets,
   IOC_KEY_OFFICE_FILTER_IDS,

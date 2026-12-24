@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.143",
+  "schemaVersion": "6.155",
   "id": "filters-controls-exclusions-and-visibility",
   "layout": "dashboard",
   "meta": {
@@ -24,6 +24,20 @@
       "default": [
         "all"
       ]
+    },
+    {
+      "id": "fg-opt-region",
+      "type": "dimension",
+      "dimension": "region",
+      "label": "区域",
+      "emptyLabel": "请选择区域"
+    },
+    {
+      "id": "fg-opt-channel",
+      "type": "dimension",
+      "dimension": "channel",
+      "label": "渠道",
+      "default": []
     },
     {
       "id": "fgp-metric",
@@ -1510,6 +1524,53 @@
                 ],
                 "output_metrics": [
                   "amount"
+                ],
+                "filter": {
+                  "dims": [],
+                  "metrics": []
+                },
+                "order": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    "fg-opt-chart-data": {
+      "fields": {
+        "month": {
+          "type": "string",
+          "role": "dimension",
+          "queryField": "toolbar_parallel_month"
+        },
+        "value": {
+          "type": "number",
+          "role": "measure",
+          "queryField": "toolbar_parallel_value"
+        }
+      },
+      "source": {
+        "type": "query",
+        "query": {
+          "language": "dqe",
+          "filterBindings": {
+            "fg-opt-region": {
+              "target": "dimension",
+              "queryField": "toolbar_parallel_region"
+            },
+            "fg-opt-channel": {
+              "target": "dimension",
+              "queryField": "toolbar_parallel_channel"
+            }
+          },
+          "body": {
+            "dsl_list": [
+              {
+                "output_dims": [
+                  "toolbar_parallel_month"
+                ],
+                "output_metrics": [
+                  "toolbar_parallel_value"
                 ],
                 "filter": {
                   "dims": [],
@@ -3576,6 +3637,88 @@
                     {
                       "field": "amount",
                       "label": "金额"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fg-optional-select",
+      "components": [
+        {
+          "id": "fg-optional-card",
+          "type": "compositeCard",
+          "layout": {
+            "span": 12
+          },
+          "props": {
+            "title": "固定选项下拉：默认不选中与 placeholder",
+            "variant": "metricGrid",
+            "filterLayout": "toolbar",
+            "components": [
+              {
+                "id": "fg-opt-region-select",
+                "type": "filterGroup",
+                "layout": {
+                  "span": 6
+                },
+                "props": {
+                  "filterId": "fg-opt-region",
+                  "display": "select",
+                  "align": "right",
+                  "options": [
+                    {
+                      "label": "华东",
+                      "value": "east"
+                    },
+                    {
+                      "label": "华南",
+                      "value": "south"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "fg-opt-channel-select",
+                "type": "filterGroup",
+                "layout": {
+                  "span": 6
+                },
+                "props": {
+                  "filterId": "fg-opt-channel",
+                  "display": "select",
+                  "align": "right",
+                  "options": [
+                    {
+                      "label": "直营",
+                      "value": "direct"
+                    },
+                    {
+                      "label": "合作伙伴",
+                      "value": "partner"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "fg-opt-chart",
+                "type": "barChart",
+                "layout": {
+                  "span": 12
+                },
+                "data": {
+                  "main": "fg-opt-chart-data"
+                },
+                "props": {
+                  "categoryField": "month",
+                  "series": [
+                    {
+                      "field": "value",
+                      "label": "营业收入"
                     }
                   ]
                 }

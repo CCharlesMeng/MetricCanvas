@@ -13,6 +13,7 @@ import {
   isIocRegionFilterId,
   isUnrestrictedIocRegion,
   numberRangeIssue,
+  optionalFilterGroupIds,
   overriddenFilterIds,
   type Page,
   queryFilterIds,
@@ -47,6 +48,7 @@ interface ValidatorModel {
   declarations: readonly FilterDeclaration[];
   byId: ReadonlyMap<string, FilterDeclaration>;
   localOptions: ReadonlyMap<string, readonly string[]>;
+  optionalLocalIds: ReadonlySet<string>;
   exclusions: ReadonlySet<string>;
   context: CandidateValidatorContext;
 }
@@ -171,10 +173,17 @@ function isDimensionSelectionValid(
   filter: DimensionFilter,
   values: FilterValues,
   localOptions: ReadonlyMap<string, readonly string[]>,
+  optionalLocalIds: ReadonlySet<string>,
 ): boolean {
   const value = values.get(filter.id);
   const local = localOptions.get(filter.id);
   if (local) {
+    if (
+      optionalLocalIds.has(filter.id) &&
+      (!value || (value.type === 'dimension' && value.values.length === 0))
+    ) {
+      return true;
+    }
     return (
       value?.type === 'dimension' && value.values.length === 1 && local.includes(value.values[0])
     );
@@ -194,7 +203,7 @@ function isSelectionValid(
     return isNumberRangeSelectionValid(filter, values);
   }
   if (filter.type === 'dimension') {
-    return isDimensionSelectionValid(filter, values, model.localOptions);
+    return isDimensionSelectionValid(filter, values, model.localOptions, model.optionalLocalIds);
   }
   return true;
 }
@@ -408,6 +417,7 @@ export function createCandidateValidator(
     declarations,
     byId: new Map(declarations.map((filter): [string, FilterDeclaration] => [filter.id, filter])),
     localOptions: filterGroupOptions(page),
+    optionalLocalIds: optionalFilterGroupIds(page),
     exclusions: independentExclusionFilterIds(page),
     context,
   };

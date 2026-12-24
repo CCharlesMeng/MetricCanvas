@@ -53,7 +53,8 @@ export interface ComponentDispatchRuntime {
   exportMode: boolean;
   filterGroupReadOnly: boolean;
   filterGroupValue?: (component: Component) => string | undefined;
-  onfiltergroup?: (component: Component, value: string) => void;
+  optionalFilterGroupIds?: ReadonlySet<string>;
+  onfiltergroup?: (component: Component, value: string | undefined) => void;
   headerControls?: Snippet<[string[]]>;
   headerPeriod?: (component: ComponentOfType<'reportHeader'>) => string | undefined;
   initialTabs?: ReadonlyMap<string, string>;
