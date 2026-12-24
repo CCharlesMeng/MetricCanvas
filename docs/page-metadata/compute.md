@@ -69,7 +69,7 @@ groupSubtotal在每组明细后插小计；grandTotal只累计明细、不重复
 
 其中 `state=zeroTotal` 将合成响应的 total_count 均设为0，地区部、代表处仍显示15个组织，顶部卡片按独立整体行计算。`empty`、`truncated`、`duplicate`、`error` 分别核对真实空结果、非零总数矛盾、重复键和查询失败。页面 JSON 无需新增开关或升级 Schema；只升级运行时即可应用兼容。
 
-- 源码/验证定位：`apps/playground/fixtures/organization-union/partner-health-union-null-probe.json`、`tests/partner-health-union.test.ts`。。
+- 源码/验证定位：`pages/business/dashboard/ioc/partner/partner-health-union-null-probe.json`、`tests/partner-health-union.test.ts`。
 
 ## 空组织键兼容
 

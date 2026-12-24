@@ -5,7 +5,7 @@
 ## 伙伴健康度组织并集与缺项（DQE 仿真预览）
 
 - 入口：`/pages/partner-health-union-null-probe`（[页面文档](partner-health-union-null-probe.json)）
-- 说明：保留组织键并集、缺项得分归零与零总数兼容的业务排查版本。本地可在页面试验场配合 DQE 仿真（`pnpm dev:dqe`）访问 `/pages/partner-health-union-null-probe?state=zeroTotal` 验证；其配套夹具真源位于 `apps/playground/fixtures/organization-union/partner-health-union-null-probe.json`。
+- 说明：保留组织键并集、缺项得分归零与零总数兼容的业务排查版本。本地可在页面试验场配合 DQE 仿真（`pnpm dev:dqe`）访问 `/pages/partner-health-union-null-probe?state=zeroTotal` 验证；其页面真源即本目录 `pages/business/dashboard/ioc/partner/partner-health-union-null-probe.json`。
 
 ## 伙伴健康度（不查询声音闭环率得分排查版）
 

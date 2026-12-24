@@ -17,7 +17,7 @@
     },
     "contracts/metriccanvas/page/reference": {
       "fileCount": 972,
-      "treeSha256": "58df960f14f030e1dfcb21294193162789a6f724f7db0a51460aa5c8ff9f65d1",
+      "treeSha256": "f66329c9aa563db72313d95da2cfb6cce0d9761bdfec57c9a6309889de914179",
       "pageSchemaVersion": "6.153",
       "productContractVersion": "1.0.0-rc.4"
     },

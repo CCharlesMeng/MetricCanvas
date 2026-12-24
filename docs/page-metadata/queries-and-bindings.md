@@ -355,7 +355,7 @@ SourceProgram、Node执行入口、分页/组合查询、导出统一选择合�
 
 业务完整对比场景使用普通 DQE 网关，无专属集成应用事实或候选字典。全局、地区部、代表处、时间切换和独立合计说明以 `/pages/business-result-metrics` 及产品契约为准。普通维度候选可以复用网关的真实维度查询，并附上请求已声明的层级；不编造跨层级父子归属，时间/布尔上下文不受支持时明确不可用。
 
-- 源码/验证定位：`tools/dqe-sim/fixtures/business-result-metrics-2.json`、`tools/dqe-sim/tests/business-result-metrics.test.ts`、`packages/data-execution/tests/source-preparation-error.test.ts`。
+- 源码/验证定位：`pages/business/dashboard/ioc-archive/business-result-metrics-2.json`、`tools/dqe-sim/tests/business-result-metrics.test.ts`、`packages/data-execution/tests/source-preparation-error.test.ts`。
 
 ### 按可信统计截止日期比较（6.77）
 

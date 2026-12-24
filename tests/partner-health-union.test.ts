@@ -166,7 +166,7 @@ describe('partner-health-union', (): void => {
       expect(partnerHealthUnionGateway('partner-health', real)).toBe(real);
       const preview: { dataSources: Record<string, object>; sections: object[] } = JSON.parse(
         readFileSync(
-          'apps/playground/fixtures/organization-union/partner-health-union-null-probe.json',
+          'pages/business/dashboard/ioc/partner/partner-health-union-null-probe.json',
           'utf8',
         ),
       );

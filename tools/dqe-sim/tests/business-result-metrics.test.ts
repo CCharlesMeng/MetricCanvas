@@ -13,7 +13,7 @@ import type {
   Row,
 } from '../../../packages/page/src/internal';
 import { resolvePeriodSelection } from '../../../packages/page/src/internal';
-import businessResultMetrics2Fixture from '../fixtures/business-result-metrics-2.json';
+import businessResultMetrics2Fixture from '../../../pages/business/dashboard/ioc-archive/business-result-metrics-2.json';
 import { executeDqeItem } from '../src/execute';
 import { createDqeSimServer, DQE_EXECUTE_PATH } from '../src/server';
 

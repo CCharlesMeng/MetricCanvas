@@ -16,7 +16,7 @@ import {
   type EffectiveQuery,
   type QueryDataSource,
 } from '@metriccanvas/page/internal';
-import document from './partner-health-union-null-probe.json';
+import document from '../../../../pages/business/dashboard/ioc/partner/partner-health-union-null-probe.json';
 import mock from './mock.json';
 import {
   organizationDimensionValues,
