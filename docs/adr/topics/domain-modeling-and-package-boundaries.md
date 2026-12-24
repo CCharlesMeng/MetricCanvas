@@ -9,6 +9,8 @@
 
 **人工搭建与旧链路隔离的后续裁决([ADR-0074](../0074-browser-component-building-and-isolated-legacy-baseline.md)，#102)：** 人工组件切换和沉淀的最小能力归页面搭建工作台，浏览器与 Python 同步支持全部可装配组件（当前十类），共享用例约束共同规则；AI 整页装配仍归 Python，搭建画布不接管文档与业务规则。旧服务链以完整仓库提交和固定 tag 保存为可复现历史基线，按需在仓外检出；主线完成活能力、客户端和契约生成解耦后移除相应旧实现，依赖可达性与实际构建产物共同验证隔离。旧基线不进入默认安装、开发、测试、构建或 CI，主线保留有来源的验收用例。生产门槛继续保留，但不再要求为等待它们而把旧代码留在主线。旧 Java 停止交付，旧适配器待新客户端验证后退场；`ioc-data-dev/` 退主线，页面资产与 DQE 仿真保留，顶层模板播种随模板库退场。#122–#125 已建立基线并完成主体解耦清理，以下早期条目须按此边界理解。
 
+**平台侧边编辑器语义映射与治理（[ADR-0134](../0134-platform-inspector-semantic-mapping-and-governance.md)）：** 页面搭建工作台侧边检查器不再直读编译后 JSON Schema 反向猜测控件，也不在协议内嵌入 UI 提示，而是以 `z.registry()` 在 `@metriccanvas/page` 就地标注纯领域语义并经 `internal-design.ts` 导出 `ComponentFieldManifest`（不进入 `z.toJSONSchema()` 与公开契约面），`apps/platform` 经 `page-bridge.ts` 消费并承担全部 UI 映射。平台取消跨组件全局 `TIER2_COMPOSITE_KEYS`，按组件建立 `Record<keyof ComponentProps<T>, FieldBinding>` 五态编译期穷尽账本（`compiled` / `collection` / `custom` / `protected` / `hidden`）与 `Record<SemanticKind, ControlAdapter>` 确定性控件编译器，配套统一 `CollectionEditor` 集合钻取骨架、全字段往返矩阵、DOM 探针、覆盖率单向棘轮与 20 类 Kitchen-Sink 交互预算门禁；脱敏逃逸/瞬时撤回反证信号保留为默认关闭的可选端口。
+
 **页面试验场的开发工具定位（[ADR-0075](../0075-page-playground-as-development-tool.md)，#102）：** 原 Canvas 应用更名为**页面试验场（Page Playground）**，目录 `apps/playground`、包名 `playground`。保留仓库页面浏览与 JSON 即时预览，移除旧平台 API 来源；按需启动和构建，不参加默认产品启动与交付，测试与类型检查继续覆盖。平台、搭建画布 `MetricCanvas` 与渲染引擎的职责不变。这补齐 ADR-0074 留给 #102 的去留单项，其余旧服务与静态化由 #125/#104 接续。**本节后文按原措辞提到的 `apps/canvas` 指的就是它**，历史 ADR 正文不改写。
 
 **共享页面取数（[ADR-0105](../0105-shared-page-data-execution-and-initial-consumption.md)）：** 新增纯TS/JS交付物`@metriccanvas/data-execution`，依赖page，供引擎与Relay单次Node执行进程共用。局部修订下文0060/0061的Python-only执行依赖与0071的取数实现归属；不新增常驻Node服务，不迁移Python创作取数。页面定义、initial快照消费与展示计算仍按原职责区分。

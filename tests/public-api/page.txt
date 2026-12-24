@@ -61,7 +61,10 @@ ComponentCapabilities
 ComponentCatalogEntry
 ComponentData
 ComponentDataMode
+ComponentFieldManifest
+ComponentFieldManifestEntry
 ComponentLayout
+ComponentType
 ComponentValueSource
 CompositeCardChild
 CompositeCardComponent
@@ -123,9 +126,13 @@ FieldBinding
 FieldContractIssue
 FieldContractViolation
 FieldDefinition
+FieldDomainGroup
 FieldReference
 FieldResolutionSlots
 FieldRole
+FieldRoleConstraint
+FieldSemanticKind
+FieldSemanticMeta
 FieldTextComponent
 FieldTextProps
 FieldType
@@ -398,6 +405,7 @@ basicNumberFormat
 bindingOwnedDqeBody
 bindingQueryField
 bindingQueryFields
+buildComponentFieldManifest
 calendarDateClock
 calendarEndpoint
 candidateDependencies
@@ -424,6 +432,7 @@ columnSelectionLevelPaths
 comparisonFilterIds
 componentCatalog
 componentCatalogEntry
+componentFieldManifest
 compositeCardChildTypes
 computeDependencies
 computeOutputFields
@@ -468,6 +477,7 @@ fieldName
 fieldSelectionErrors
 fieldSelectionIds
 fieldSelectionVariants
+fieldSemanticRegistry
 fieldSlot
 fileNameErrors
 filterDependencies

@@ -23,6 +23,7 @@ import type { PlatformNavigation } from './navigation';
 import type { DialogueAdapter } from '../dialogue/port';
 import { createDefaultDialogueAdapter } from '../dialogue';
 import type { AuthoringIntegration } from '../dialogue/authoring-integration';
+import type { InspectorTelemetryPort } from '../workbench/editing/inspector-telemetry';
 export const PLATFORM_CONTEXT = Symbol('platform-services');
 
 function resolveDialogueServices(
@@ -61,6 +62,7 @@ export function createPlatformServices(
     pageInfo?: PageInfoPort;
     dataContext?: DataContextPort;
     aiSummary?: AiSummaryConfig;
+    inspectorTelemetry?: InspectorTelemetryPort;
   },
 ): PlatformServices {
   if (options.displayInputs !== undefined && !isDisplayInputs(options.displayInputs)) {
@@ -153,6 +155,7 @@ export function createPlatformServices(
     dialogueAdapter,
     authoring: options.authoring ?? null,
     dataContext: options.dataContext ?? null,
+    ...(options.inspectorTelemetry ? { inspectorTelemetry: options.inspectorTelemetry } : {}),
   };
 }
 type RuntimeStore = ReturnType<typeof createRuntimeBindingsStore>;
@@ -175,6 +178,7 @@ export type PlatformServices = ReturnType<typeof createPageAssetServices> & {
   dialogueAdapter: DialogueAdapter;
   authoring: AuthoringIntegration | null;
   dataContext: DataContextPort | null;
+  inspectorTelemetry?: InspectorTelemetryPort;
 };
 export function usePlatformServices(): PlatformServices {
   const services = getContext<PlatformServices>(PLATFORM_CONTEXT);

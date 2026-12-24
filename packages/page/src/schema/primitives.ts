@@ -8,6 +8,10 @@ export const idPattern = '^[a-z0-9][a-z0-9-]*$';
 export const fieldPattern = '^[A-Za-z_][A-Za-z0-9_-]*$';
 
 export const idZ = z.string().regex(new RegExp(idPattern));
+/** 对页面筛选器 ID 的领域语义引用；结构校验与 `idZ` 完全一致。 */
+export const filterIdRefZ = idZ.clone();
+/** 对 Tab 容器页签 ID 的领域语义引用；结构校验与 `idZ` 完全一致。 */
+export const tabIdRefZ = idZ.clone();
 export const fieldNameZ = z.string().regex(new RegExp(fieldPattern));
 export const componentIdZ = idZ.meta({ id: 'componentId' });
 

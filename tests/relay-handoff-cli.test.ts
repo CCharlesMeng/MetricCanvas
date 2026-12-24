@@ -18,6 +18,7 @@ describe('pure-JS Relay 3.0.0 dual-pack handoff CLI', (): void => {
       const manifest = buildRelayHandoffBundle(repoRoot, outDir) as {
         engine: string;
         runtime: { pythonRequired: boolean };
+        docs: Record<string, { file: string; bytes: number; sha256: string }>;
         packs: Record<string, { archiveBytes: number; contentBytes: number; releaseId: string }>;
       };
 
@@ -43,10 +44,17 @@ describe('pure-JS Relay 3.0.0 dual-pack handoff CLI', (): void => {
       expect(existsSync(join(installDest, 'report/mc-tools/cli.mjs'))).toBe(true);
       expect(existsSync(join(installDest, 'dashboard/mc-tools/requirements.txt'))).toBe(false);
       expect(existsSync(join(outDir, 'DASHBOARD-PROMPT-DICTIONARY.md'))).toBe(true);
-      expect(readFileSync(join(outDir, 'README.md'), 'utf8')).toContain('node install.mjs --dest');
-      expect(readFileSync(join(outDir, 'README.md'), 'utf8')).toContain(
-        'DASHBOARD-PROMPT-DICTIONARY.md',
+      expect(existsSync(join(outDir, 'RELAY-DASHBOARD-INTEGRATION-GUIDE.md'))).toBe(true);
+      expect(manifest.docs.relayDashboardIntegrationGuide.file).toBe(
+        'RELAY-DASHBOARD-INTEGRATION-GUIDE.md',
       );
+      expect(manifest.docs.relayDashboardIntegrationGuide.bytes).toBeGreaterThan(0);
+      expect(manifest.docs.relayDashboardIntegrationGuide.sha256).toMatch(/^[a-f0-9]{64}$/);
+      const readme = readFileSync(join(outDir, 'README.md'), 'utf8');
+      expect(readme).toContain('node install.mjs --dest');
+      expect(readme).toContain('DASHBOARD-PROMPT-DICTIONARY.md');
+      expect(readme).toContain('RELAY-DASHBOARD-INTEGRATION-GUIDE.md');
+      expect(readme).toContain('mc_patch_draft');
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }

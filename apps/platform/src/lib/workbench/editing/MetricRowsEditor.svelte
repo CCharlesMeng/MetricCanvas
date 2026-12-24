@@ -1,5 +1,13 @@
 <script lang="ts">
   import { Input } from '@metriccanvas/ui';
+  import CollectionEditor from './CollectionEditor.svelte';
+  import type { CollectionItemSummary } from './collection-editor-helpers';
+  import { moveMetricRow } from './collection-mutations';
+  import type {
+    CanvasAuthoringDraft,
+    ComponentLocator,
+    DocumentEditResult,
+  } from './document-edit';
   import type { PropertyControl, PropertyEdit } from './property-edit';
 
   interface MetricRowEntry {
@@ -12,12 +20,18 @@
 
   const {
     controls,
+    draft = null,
+    locator = null,
     busy = false,
     onEdit,
+    onApplyDraft,
   }: {
     controls: PropertyControl[];
+    draft?: CanvasAuthoringDraft | null;
+    locator?: ComponentLocator | null;
     busy?: boolean;
     onEdit: (edit: PropertyEdit) => string | void;
+    onApplyDraft?: (result: DocumentEditResult) => void;
   } = $props();
 
   let activeKey = $state<string | null>(null);
@@ -49,6 +63,22 @@
     return [...seen.values()];
   });
 
+  const collectionItems = $derived.by((): CollectionItemSummary[] => {
+    const primaryCount = rowEntries.filter((entry): boolean => entry.rows === 'rows').length;
+    const total = rowEntries.length;
+    return rowEntries.map(
+      (entry): CollectionItemSummary => ({
+        key: entry.key,
+        title: entry.title,
+        meta: entry.badge,
+        groupStart: entry.rows === 'rows' ? 0 : primaryCount,
+        groupEnd: entry.rows === 'rows' ? primaryCount : total,
+      }),
+    );
+  });
+
+  const canReorder = $derived(Boolean(draft && locator && onApplyDraft));
+
   const activeEntry = $derived(
     activeKey ? (rowEntries.find((item): boolean => item.key === activeKey) ?? null) : null,
   );
@@ -70,6 +100,18 @@
     }
   });
 
+  function handleReorder(fromIndex: number, toIndex: number): void {
+    if (!draft || !locator || !onApplyDraft) {
+      return;
+    }
+    const fromEntry = rowEntries[fromIndex];
+    const toEntry = rowEntries[toIndex];
+    if (!fromEntry || !toEntry || fromEntry.rows !== toEntry.rows) {
+      return;
+    }
+    onApplyDraft(moveMetricRow(draft, locator, fromEntry.rows, fromEntry.index, toEntry.index));
+  }
+
   function fieldLabel(control: PropertyControl): string {
     if (control.target.kind !== 'metric-row') {
       return control.label;
@@ -87,120 +129,41 @@
   }
 </script>
 
-{#if activeEntry}
-  <div class="drill-view">
-    <button
-      type="button"
-      class="drill-back"
-      disabled={busy}
-      onclick={(): void => {
-        activeKey = null;
-      }}
-    >
-      <span>‹</span>
-      <span>返回指标行</span>
-    </button>
-
-    <div class="prop-rows">
-      {#each activeControls as control (control.id)}
-        <div class="field-group">
-          <span class="field-label">{fieldLabel(control)}</span>
-          <Input
-            label={control.label}
-            value={textOf(control.value)}
-            disabled={busy}
-            oncommit={(val): ReturnType<typeof onEdit> => onEdit({ ...control.target, value: val })}
-          />
-        </div>
-      {/each}
-    </div>
-  </div>
-{:else if rowEntries.length > 0}
-  <div class="rows-panel">
-    <div class="section-head">指标行（{rowEntries.length}）</div>
-    <div class="drill-list" role="list" aria-label="指标行列表">
-      {#each rowEntries as entry (entry.key)}
-        <button
-          type="button"
-          class="drill-row"
-          disabled={busy}
-          onclick={(): void => {
-            activeKey = entry.key;
-          }}
-        >
-          <span class="row-title">{entry.title}</span>
-          <span class="row-meta">{entry.badge} ›</span>
-        </button>
-      {/each}
-    </div>
-  </div>
+{#if rowEntries.length > 0}
+  <CollectionEditor
+    heading="指标行"
+    listAriaLabel="指标行列表"
+    listRole="list"
+    backLabel="指标行"
+    items={collectionItems}
+    {activeKey}
+    {busy}
+    fieldBinding="metricCard.rows"
+    onSelect={(key): void => {
+      activeKey = key;
+    }}
+    onReorder={canReorder ? handleReorder : undefined}
+  >
+    {#snippet detail()}
+      <div class="prop-rows">
+        {#each activeControls as control (control.id)}
+          <div class="field-group">
+            <span class="field-label">{fieldLabel(control)}</span>
+            <Input
+              label={control.label}
+              value={textOf(control.value)}
+              disabled={busy}
+              oncommit={(val): ReturnType<typeof onEdit> =>
+                onEdit({ ...control.target, value: val })}
+            />
+          </div>
+        {/each}
+      </div>
+    {/snippet}
+  </CollectionEditor>
 {/if}
 
 <style>
-  .rows-panel,
-  .drill-view {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .section-head {
-    font-size: var(--tv-font-size-sm, 12px);
-    color: var(--tv-color-text-weaken, #808080);
-  }
-  .drill-list {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .drill-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    width: calc(100% + 16px);
-    margin: 0 -8px;
-    padding: 7px 8px;
-    border: 0;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--tv-color-text, #191919);
-    font: inherit;
-    font-size: var(--tv-font-size-sm, 12px);
-    text-align: left;
-    cursor: pointer;
-    transition: background 0.12s ease;
-  }
-  .drill-row:hover:not(:disabled) {
-    background: rgba(25, 25, 25, 0.045);
-  }
-  .row-title {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-weight: 500;
-  }
-  .row-meta {
-    flex: none;
-    color: var(--tv-color-text-weaken, #808080);
-  }
-  .drill-back {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    align-self: flex-start;
-    padding: 2px 0 6px;
-    border: 0;
-    background: transparent;
-    color: var(--tv-color-text-secondary, #595959);
-    font: inherit;
-    font-size: var(--tv-font-size-sm, 12px);
-    font-weight: 500;
-    cursor: pointer;
-  }
-  .drill-back:hover:not(:disabled) {
-    color: var(--tv-color-text, #191919);
-  }
   .prop-rows {
     display: flex;
     flex-direction: column;

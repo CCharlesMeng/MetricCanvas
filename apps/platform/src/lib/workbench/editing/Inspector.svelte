@@ -23,6 +23,7 @@
   } from './component-editor-registry';
   import type { ComponentCandidate } from './component-selection';
   import type { ConditionFilter } from './condition-editor';
+  import { applyCompiledFieldEdit, compileComponentControls } from './control-compiler';
   import {
     editSectionTitle,
     readCanvasComponentProps,
@@ -32,12 +33,7 @@
   } from './document-edit';
   import { presentationControls, type PropertyControl, type PropertyEdit } from './property-edit';
   import type { ReportDateEdit } from './report-date-edit';
-  import {
-    applySchemaScalarEdit,
-    inspectComponentSchema,
-    migrateLegacyHeaderInDraft,
-    projectInspectorScalars,
-  } from './schema-editor';
+  import { migrateLegacyHeaderInDraft } from './schema-editor';
 
   /**
    * 检查器（双栏分页设计）：
@@ -72,10 +68,12 @@
     onClearSelection,
     onApplyDraft,
     onOpenDataStudio,
+    onRecordFieldEdit,
   }: {
     onClearSelection?: () => void;
     onApplyDraft?: (result: DocumentEditResult) => void;
     onOpenDataStudio?: (slot: ComponentDataSlotInfo) => void;
+    onRecordFieldEdit?: (componentType: string, fieldKey: string) => void;
     dateDraft?: CanvasAuthoringDraft | null;
     onDateEdit?: (edit: ReportDateEdit) => void;
     pageModel: WorkbenchPageViewModel | null;
@@ -128,8 +126,12 @@
     }
   }
 
+  const selectedSelectionKey = $derived(locatorKey(selected));
+  const selectedTitle = $derived(selectedView?.title ?? '');
+
   $effect((): void => {
-    titleDraft = selectedView?.title ?? '';
+    void selectedSelectionKey;
+    titleDraft = selectedTitle;
   });
 
   $effect((): void => {
@@ -154,9 +156,6 @@
   const dynamicTitle = $derived(
     selectedView ? hasDynamicComponentTitle(selectedView.componentType, selectedRawProps) : false,
   );
-  const schemaInspection = $derived(
-    selectedView ? inspectComponentSchema(selectedView.componentType, selectedRawProps) : null,
-  );
   const coveredSchemaKeys = $derived.by((): Set<string> => {
     const keys = new Set(properties.map((p): string => p.id));
     if (keys.has('chart-empty')) {
@@ -164,10 +163,10 @@
     }
     return keys;
   });
-  const extraSchemaScalars = $derived(
-    selectedView
-      ? projectInspectorScalars(selectedView.componentType, selectedRawProps, coveredSchemaKeys)
-      : [],
+  const compiledControls = $derived(
+    dateDraft && selected
+      ? compileComponentControls(dateDraft, selected, coveredSchemaKeys)
+      : { styleControls: [], dataControls: [], protectedItems: [] },
   );
   const conditionControls = $derived(
     properties.filter((p): boolean => p.target.kind === 'presentation'),
@@ -179,7 +178,11 @@
     if (spec?.dataTabLabel) {
       return spec.dataTabLabel;
     }
-    return dataSlots.length > 0 || selectedView.dataSourceId ? '数据' : null;
+    return dataSlots.length > 0 ||
+      selectedView.dataSourceId ||
+      compiledControls.dataControls.length > 0
+      ? '数据'
+      : null;
   });
   const legacyHeaderDetected = $derived(hasLegacyRootHeader(dateDraft?.canvasDocument ?? null));
   const editableSections = $derived.by(
@@ -254,11 +257,15 @@
     onApplyDraft(editSectionTitle(dateDraft, sectionId, nextTitle));
   }
 
-  function commitSchemaScalar(key: string, value: unknown): void {
+  function commitCompiledField(key: string, value: unknown): void {
     if (!dateDraft || !selected || !onApplyDraft) {
       return;
     }
-    onApplyDraft(applySchemaScalarEdit(dateDraft, selected, key, value));
+    const result = applyCompiledFieldEdit(dateDraft, selected, key, value);
+    onApplyDraft(result);
+    if (result.ok && selectedView) {
+      onRecordFieldEdit?.(selectedView.componentType, key);
+    }
   }
 
   function handleMigrateLegacyHeader(): void {
@@ -366,6 +373,9 @@
         {#if showTitleInput}
           <form
             class="title-field"
+            data-field-binding={selectedView.componentType === 'iocHeader'
+              ? 'iocHeader.identity'
+              : `${selectedView.componentType}.title`}
             onsubmit={(event): void => {
               event.preventDefault();
               commitInlineTitle();
@@ -557,10 +567,12 @@
             dateDraft={dateDraft ?? null}
             {selected}
             {properties}
+            dataControls={compiledControls.dataControls}
             {filters}
             {busy}
             {onOpenDataStudio}
             {onApplyDraft}
+            onCommitField={commitCompiledField}
             {onPropertyEdit}
             {onDateEdit}
             onSelectLocator={selectTargetLocator}
@@ -577,16 +589,16 @@
             {selectedColumnCount}
             {candidates}
             {properties}
-            extraScalars={extraSchemaScalars}
+            styleControls={compiledControls.styleControls}
             {conditionControls}
-            complexFallbacks={schemaInspection?.complexFallbacks ?? []}
+            protectedItems={compiledControls.protectedItems}
             {filters}
             {busy}
             {onSelectType}
             {onEdit}
             {onPropertyEdit}
             {onApplyDraft}
-            onCommitScalar={commitSchemaScalar}
+            onCommitField={commitCompiledField}
             onSelectLocator={selectTargetLocator}
             {onMoveChild}
             {onDeleteChild}
