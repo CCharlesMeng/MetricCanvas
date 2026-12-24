@@ -61,6 +61,7 @@ export const PROP_LABELS: Record<string, string> = {
   currency: '币种',
   missingText: '缺省占位文字',
   tipCode: '口径编码',
+  definition: '指标说明',
   secondaryTitle: '次级标题',
   panelLayout: '指标排布',
   sort: '排序方向',

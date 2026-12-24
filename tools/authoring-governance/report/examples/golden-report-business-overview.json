@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.153",
+  "schemaVersion": "6.154",
   "id": "golden-report-business-overview",
   "layout": "report",
   "meta": {
@@ -153,7 +153,7 @@
               }
             ],
             "secondaryRows": [
-              { "label": "签约件数", "valueField": "dealCount" }
+              { "label": "签约件数", "valueField": "dealCount", "definition": "统计期内完成签约的合同总件数。" }
             ]
           }
         },

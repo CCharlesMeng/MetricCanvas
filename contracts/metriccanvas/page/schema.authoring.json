@@ -4,8 +4,8 @@
   "properties": {
     "schemaVersion": {
       "type": "string",
-      "const": "6.153",
-      "description": "页面文档契约版本；新页面须声明当前版本 6.153"
+      "const": "6.154",
+      "description": "页面文档契约版本；新页面须声明当前版本 6.154"
     },
     "id": {
       "type": "string",
@@ -7547,6 +7547,14 @@
               "type": "string",
               "pattern": "^\\S+$"
             },
+            "definition": {
+              "description": "指标定义气泡使用的静态说明文案，展示于主标题或无主标题单行卡片的指标名称旁，不依赖外部指标定义服务。",
+              "allOf": [
+                {
+                  "$ref": "#/definitions/nonEmptyTextValue"
+                }
+              ]
+            },
             "variant": {
               "type": "string",
               "enum": [
@@ -7588,6 +7596,14 @@
                   "showDefinition": {
                     "description": "开启后沿 valueField 读取 metricCode，并在该指标名称右侧显示问号。",
                     "type": "boolean"
+                  },
+                  "definition": {
+                    "description": "该指标行的静态指标说明文案，悬停或点击问号后在气泡内直接展示，不依赖外部指标定义服务。",
+                    "allOf": [
+                      {
+                        "$ref": "#/definitions/nonEmptyTextValue"
+                      }
+                    ]
                   },
                   "link": {
                     "type": "boolean"
@@ -7702,6 +7718,14 @@
                   "showDefinition": {
                     "description": "开启后沿 valueField 读取 metricCode，并在该指标名称右侧显示问号。",
                     "type": "boolean"
+                  },
+                  "definition": {
+                    "description": "该指标行的静态指标说明文案，悬停或点击问号后在气泡内直接展示，不依赖外部指标定义服务。",
+                    "allOf": [
+                      {
+                        "$ref": "#/definitions/nonEmptyTextValue"
+                      }
+                    ]
                   },
                   "link": {
                     "type": "boolean"
@@ -15050,5 +15074,5 @@
       "description": "单个目标语种的页面译文集合，至少包含一条 messages 或 overrides"
     }
   },
-  "$id": "https://metriccanvas/page/authoring/v6.153"
+  "$id": "https://metriccanvas/page/authoring/v6.154"
 }

@@ -111,27 +111,34 @@
   }
 </script>
 
-<div bind:this={panel} id={panelId} class="metric-definition-panel" data-metric-definition-panel
-  popover="manual" role="dialog" aria-labelledby={`${panelId}-title`} tabindex="-1"
+<div bind:this={panel} id={panelId} class="metric-definition-panel" class:static={state.phase === 'static'} data-metric-definition-panel
+  popover="manual" role="dialog"
+  aria-labelledby={state.phase === 'static' ? undefined : `${panelId}-title`}
+  aria-label={state.phase === 'static' ? state.title : undefined}
+  tabindex="-1"
   onpointerenter={onenter} onpointerleave={onleave} onfocusout={onleave}>
-  <h2 id={`${panelId}-title`}>{state.title}</h2>
-  {#if state.phase === 'loading'}
-    <p class="notice" role="status"><span class="spinner" aria-hidden="true"></span>{messages.loading}</p>
-  {:else if state.phase === 'error'}
-    <p class="notice" role="status"><span class="error-icon" aria-hidden="true">!</span>{messages.error}</p>
-    <footer><button type="button" onclick={retry}>{messages.retry}</button></footer>
-  {:else if definition}
-    <dl>
-      <div><dt>{messages.name}</dt><dd>{messages.nameWithCode(definition.name, definition.code)}</dd></div>
-      <div><dt>{messages.definition}</dt><dd>{definition.definition}</dd></div>
-      <div><dt>{messages.formula}</dt><dd>{definition.formula}</dd></div>
-      <div><dt>{messages.manager}</dt><dd>{definition.manager}</dd></div>
-    </dl>
-    {#if definition.latestUpdateTime}
-      <p class="update"><span aria-hidden="true">*</span>{messages.updated(definition.latestUpdateTime)}</p>
-    {/if}
-    {#if href}
-      <footer><a {href} target="_blank" rel="noopener noreferrer">{definition.latestUpdateTime ? messages.latest : messages.more}</a></footer>
+  {#if state.phase === 'static'}
+    <p class="static-definition">{state.text}</p>
+  {:else}
+    <h2 id={`${panelId}-title`}>{state.title}</h2>
+    {#if state.phase === 'loading'}
+      <p class="notice" role="status"><span class="spinner" aria-hidden="true"></span>{messages.loading}</p>
+    {:else if state.phase === 'error'}
+      <p class="notice" role="status"><span class="error-icon" aria-hidden="true">!</span>{messages.error}</p>
+      <footer><button type="button" onclick={retry}>{messages.retry}</button></footer>
+    {:else if definition}
+      <dl>
+        <div><dt>{messages.name}</dt><dd>{messages.nameWithCode(definition.name, definition.code)}</dd></div>
+        <div><dt>{messages.definition}</dt><dd>{definition.definition}</dd></div>
+        <div><dt>{messages.formula}</dt><dd>{definition.formula}</dd></div>
+        <div><dt>{messages.manager}</dt><dd>{definition.manager}</dd></div>
+      </dl>
+      {#if definition.latestUpdateTime}
+        <p class="update"><span aria-hidden="true">*</span>{messages.updated(definition.latestUpdateTime)}</p>
+      {/if}
+      {#if href}
+        <footer><a {href} target="_blank" rel="noopener noreferrer">{definition.latestUpdateTime ? messages.latest : messages.more}</a></footer>
+      {/if}
     {/if}
   {/if}
 </div>
@@ -164,6 +171,8 @@
   dt { font-size: 14px; font-weight: 600; line-height: 20px; }
   dd, p { color: #595959; font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
   dd { margin-top: 5px; white-space: pre-wrap; }
+  .metric-definition-panel.static { padding: 12px 14px; }
+  .static-definition { white-space: pre-wrap; }
   dl > div + div { margin-top: 16px; }
   .update { margin-top: 16px; }
   .update span { margin-right: 4px; color: #d53641; font-weight: 600; }

@@ -78,6 +78,16 @@ export function resolveRowDefinitionCode(
   return field?.role === 'measure' ? field.metricCode : undefined;
 }
 
+export function resolveRowStaticDefinition(
+  row: MetricCardRow,
+  hasRowStaticDefinitionTip: boolean,
+): string | undefined {
+  if (!hasRowStaticDefinitionTip || !row.label.trim()) {
+    return undefined;
+  }
+  return typeof row.definition === 'string' && row.definition.trim() ? row.definition : undefined;
+}
+
 export function formatMetricFieldText(
   field: FieldBinding,
   data: MetricDataSlots,

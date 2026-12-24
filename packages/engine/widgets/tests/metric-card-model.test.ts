@@ -12,6 +12,7 @@ import {
   resolveMetricProgress,
   resolveMetricValueDisplay,
   resolveRowDefinitionCode,
+  resolveRowStaticDefinition,
 } from '../src/components/metric-card/metric-card-model';
 
 const sampleData: MetricDataSlots = {
@@ -59,6 +60,14 @@ describe('metric-card-model pure helpers', (): void => {
         true,
       ),
     ).toBeUndefined();
+  });
+
+  it('resolves static row definition only when enabled with non-blank label and text', (): void => {
+    const row: MetricCardRow = { label: '营收', valueField: 'revenue', definition: '不含税收入\n按月汇总' };
+    expect(resolveRowStaticDefinition(row, true)).toBe('不含税收入\n按月汇总');
+    expect(resolveRowStaticDefinition(row, false)).toBeUndefined();
+    expect(resolveRowStaticDefinition({ ...row, label: '   ' }, true)).toBeUndefined();
+    expect(resolveRowStaticDefinition({ ...row, definition: '   ' }, true)).toBeUndefined();
   });
 
   it('formats primary values, units, and explicit color rules', (): void => {

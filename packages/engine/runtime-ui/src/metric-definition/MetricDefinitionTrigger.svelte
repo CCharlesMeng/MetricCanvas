@@ -7,7 +7,12 @@
   const readLocale = useRuntimeLocale();
   const text = $derived(metricDefinitionMessagesFor(readLocale()));
 
-  const { title, code, tips }: { title: string; code: string; tips: MetricDefinitionTips } = $props();
+  const { title, code, text: staticText, tips }: {
+    title: string;
+    code?: string;
+    text?: string;
+    tips: MetricDefinitionTips;
+  } = $props();
   let anchor = $state<HTMLButtonElement>();
 
   $effect((): () => void => {
@@ -20,11 +25,15 @@
   });
 
   function open(node: HTMLButtonElement, keyboard: boolean): void {
-    tips.open({ anchor: node, title, code, keyboard });
+    if (staticText !== undefined) {
+      tips.open({ anchor: node, title, text: staticText, keyboard });
+    } else if (code !== undefined) {
+      tips.open({ anchor: node, title, code, keyboard });
+    }
   }
 </script>
 
-{#key `${code}\u0000${title}`}
+{#key `${staticText !== undefined ? `s:${staticText}` : `c:${code ?? ''}`}\u0000${title}`}
   <button
     bind:this={anchor}
     class="metric-definition-trigger"

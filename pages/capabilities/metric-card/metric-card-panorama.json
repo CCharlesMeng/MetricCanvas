@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "6.149",
+  "schemaVersion": "6.154",
   "id": "metric-card-panorama",
   "layout": "dashboard",
   "meta": {
@@ -288,8 +288,16 @@
               }
             ],
             "secondaryRows": [
-              { "label": "目标毛利率", "valueField": "targetMargin" },
-              { "label": "签约件数", "valueField": "dealCount" }
+              {
+                "label": "目标毛利率",
+                "valueField": "targetMargin",
+                "definition": "年度经营预算下发的综合毛利率基线目标。"
+              },
+              {
+                "label": "签约件数",
+                "valueField": "dealCount",
+                "definition": "统计周期内完成正式签署的合同总件数（不含作废与变更单）。"
+              }
             ]
           }
         },
@@ -303,7 +311,8 @@
             "rows": [
               {
                 "label": "活跃客户数（纯单值）",
-                "valueField": "customers"
+                "valueField": "customers",
+                "definition": "统计周期内至少产生一笔有效订单或回款记录的去重客户总数。\n口径说明：按客户主数据 ID 去重，不含内部测试账号。"
               }
             ]
           }

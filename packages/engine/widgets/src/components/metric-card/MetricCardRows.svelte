@@ -15,6 +15,7 @@
     resolveMetricRowRecord,
     resolveMetricValueDisplay,
     resolveRowDefinitionCode,
+    resolveRowStaticDefinition,
   } from './metric-card-model';
 
   interface Props {
@@ -25,6 +26,7 @@
     showTrendArrows?: boolean;
     accessory?: Snippet<[string]>;
     rowDefinitionTip?: Snippet<[title: string, code: string]>;
+    rowStaticDefinitionTip?: Snippet<[title: string, text: string]>;
     onlink?: (row: Row, event: MouseEvent) => void;
     linkHref?: (row: Row) => string | undefined;
     onaction?: (action: NonNullable<MetricCardRow['action']>) => void;
@@ -38,6 +40,7 @@
     showTrendArrows = false,
     accessory,
     rowDefinitionTip,
+    rowStaticDefinitionTip,
     onlink,
     linkHref,
     onaction,
@@ -100,12 +103,15 @@
   {@const display = resolveMetricValueDisplay(row, data, loading)}
   {@const action = row.action}
   {@const code = resolveRowDefinitionCode(row, data, rowDefinitionTip !== undefined)}
+  {@const staticDefinition = resolveRowStaticDefinition(row, rowStaticDefinitionTip !== undefined)}
   {@const rowRecord = resolveMetricRowRecord(row.valueField, data) ?? {}}
   {@const href = linkHref?.(rowRecord)}
   <div class="metric-row">
-    {#if row.label || code || accessory}
-      <span class="row-label" class:with-title-accessory={accessory !== undefined || code !== undefined}>
-        {#if code}
+    {#if row.label || code || staticDefinition || accessory}
+      <span class="row-label" class:with-title-accessory={accessory !== undefined || code !== undefined || staticDefinition !== undefined}>
+        {#if staticDefinition}
+          <span>{row.label}</span>{@render rowStaticDefinitionTip?.(row.label, staticDefinition)}
+        {:else if code}
           <span>{row.label}</span>{@render rowDefinitionTip?.(row.label, code)}
         {:else}
           {row.label}{@render accessory?.(row.label)}

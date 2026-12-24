@@ -528,9 +528,39 @@ describe('dispatch parity per component family', (): void => {
     expect(plan.props.loading).toBe(true);
     expect(plan.props.data.main.snapshot.rows).toEqual([{ value: 99 }]);
     expect(plan.canShowDefinition).toBe(true);
+    expect(plan.canShowStaticDefinition).toBe(true);
+    expect(plan.hasRowStaticDefinition).toBe(false);
     expect(plan.tipCode).toBe('M_REV');
     plan.props.onaction?.({ on: 'click', selectTab: { componentId: 'c-tabs', tabId: 't1' } });
     expect(selectFromMetric).toHaveBeenCalledWith('c-metric', 'c-tabs', 't1');
+
+    const staticCard = {
+      ...SAMPLE_COMPONENTS.metricCard,
+      props: {
+        ...SAMPLE_COMPONENTS.metricCard.props,
+        tipCode: undefined,
+        rows: [{ label: '营收', valueField: 'value', definition: '静态口径说明' }],
+      },
+    };
+    const staticPlan = resolveComponentDispatch(
+      makeEntry(staticCard),
+      makeRuntime({
+        metricDefinitionTips: {
+          available: (): boolean => false,
+          expanded: (): boolean => false,
+          open: vi.fn(),
+          leave: vi.fn(),
+          remove: vi.fn(),
+          panelId: 'tip-panel',
+        },
+      }),
+    );
+    expect(staticPlan.type).toBe('metricCard');
+    if (staticPlan.type === 'metricCard') {
+      expect(staticPlan.canShowDefinition).toBe(false);
+      expect(staticPlan.canShowStaticDefinition).toBe(true);
+      expect(staticPlan.hasRowStaticDefinition).toBe(true);
+    }
   });
 
   it('wires metricCard filterTable and combined actions via metricRowAction and disables in export or gated states', (): void => {
