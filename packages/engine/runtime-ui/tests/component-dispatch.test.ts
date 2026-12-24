@@ -397,23 +397,33 @@ describe('dispatch parity per component family', (): void => {
     const onclick = vi.fn();
     const presentation = (): Presentation | null =>
       ({
-        context: { declarations: [{ id: 'region', label: '区域' }] },
+        context: {
+          declarations: [{ id: 'region', type: 'dimension', label: '区域', emptyLabel: '请选择区域' }],
+        },
         component: (): { enabled: boolean } => ({ enabled: false }),
         gate: (): { enabled: boolean } => ({ enabled: false }),
       }) as unknown as ReturnType<NonNullable<ComponentDispatchRuntime['presentation']>>;
 
     const fg = resolveComponentDispatch(
       makeEntry(SAMPLE_COMPONENTS.filterGroup),
-      makeRuntime({ presentation, onfiltergroup }),
+      makeRuntime({
+        presentation,
+        onfiltergroup,
+        optionalFilterGroupIds: new Set(['region']),
+      }),
     );
     expect(fg.type).toBe('filterGroup');
     if (fg.type !== 'filterGroup') {
       return;
     }
     expect(fg.props.label).toBe('区域');
+    expect(fg.props.emptyLabel).toBe('请选择区域');
+    expect(fg.props.required).toBe(false);
     expect(fg.props.disabled).toBe(true);
     fg.props.onchange('east');
     expect(onfiltergroup).toHaveBeenCalledWith(SAMPLE_COMPONENTS.filterGroup, 'east');
+    fg.props.onchange(undefined);
+    expect(onfiltergroup).toHaveBeenCalledWith(SAMPLE_COMPONENTS.filterGroup, undefined);
 
     const btn = resolveComponentDispatch(
       makeEntry(SAMPLE_COMPONENTS.button, { onchartclick: onclick }),

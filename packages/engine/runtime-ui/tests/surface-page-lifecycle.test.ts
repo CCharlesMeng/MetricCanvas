@@ -111,6 +111,19 @@ describe('surface/page-lifecycle', (): void => {
     ]);
     const issue = localFilterInitializationIssue(options, strictValues, undefined, true);
     expect(issue).toMatchObject({ type: 'DATA_CONTEXT_ERROR', path: '/filters/region' });
+
+    const optionalEmpty = new Map([
+      ['region', { type: 'dimension' as const, dimension: 'region', values: [] }],
+    ]);
+    expect(
+      localFilterInitializationIssue(
+        options,
+        optionalEmpty,
+        { filters: new Map(), tables: {}, headerFilters: {}, currentYear: 2026 },
+        true,
+        new Set(['region']),
+      ),
+    ).toBeUndefined();
   });
 
   it('computes period-fact keys and seeds pending initial time filters once', (): void => {

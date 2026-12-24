@@ -1,5 +1,7 @@
 import { queryFilterIds } from './amount-filter';
 import { filterDependencies } from './filter-dependencies';
+import { fieldSelectionIds } from '../fields/field-selection';
+import { querySelectors } from '../query/query-selection';
 import {
   flattenPageComponents,
   walkPageComponents,
@@ -22,6 +24,20 @@ export function filterGroupOptions(page: {
               component.props.options.map((option): string => option.value),
             ] as const,
           ]
+        : [],
+    ),
+  );
+}
+
+export function optionalFilterGroupIds(page: Page): Set<string> {
+  const locked = new Set([...querySelectors(page).keys(), ...fieldSelectionIds(page)]);
+  return new Set(
+    flattenPageComponents(page).flatMap((component): string[] =>
+      component.type === 'filterGroup' &&
+      component.props.display === 'select' &&
+      Boolean(component.props.options) &&
+      !locked.has(component.props.filterId)
+        ? [component.props.filterId]
         : [],
     ),
   );
@@ -77,6 +93,7 @@ function isInvalidCandidateFilterGroup(
 export function filterGroupErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
   const owners = new Set<string>();
+  const optionalIds = optionalFilterGroupIds(page);
   const error = (path: string, message: string, details?: Partial<TypedError>): number =>
     errors.push({ type: 'SCHEMA_ERROR', path, message, ...details });
   walkPageComponents(page, (component, path): void => {
@@ -113,7 +130,7 @@ export function filterGroupErrors(page: Page): TypedError[] {
       error(`${location}/filterId`, '同一个筛选器只能声明一个筛选按钮组');
     }
     owners.add(declaration.id);
-    errors.push(...fixedGroupErrors(page, control, declaration, location));
+    errors.push(...fixedGroupErrors(page, control, declaration, location, optionalIds));
     if (
       !Object.values(page.dataSources).some(
         (source): boolean =>
@@ -154,11 +171,23 @@ export function obsoleteChartFilterErrors(document: unknown): TypedError[] {
   return errors;
 }
 
+function isValidFixedGroupDefault(
+  declaration: DimensionFilterDeclaration,
+  values: readonly string[],
+  optional: boolean,
+): boolean {
+  if (optional && (!declaration.default || declaration.default.length === 0)) {
+    return true;
+  }
+  return declaration.default?.length === 1 && values.includes(declaration.default[0]);
+}
+
 function fixedGroupErrors(
   page: Page,
   control: FilterGroupComponent['props'],
   declaration: DimensionFilterDeclaration,
   location: string,
+  optionalIds: ReadonlySet<string>,
 ): TypedError[] {
   if (!control.options) {
     return [];
@@ -170,7 +199,7 @@ function fixedGroupErrors(
   if (new Set(values).size !== values.length) {
     error(`${location}/options`, '筛选按钮组选项的 value 不得重复');
   }
-  if (declaration.default?.length !== 1 || !values.includes(declaration.default[0])) {
+  if (!isValidFixedGroupDefault(declaration, values, optionalIds.has(declaration.id))) {
     error(`${location}/filterId`, '筛选按钮组 default 必须是候选项中的一个值');
   }
   if (

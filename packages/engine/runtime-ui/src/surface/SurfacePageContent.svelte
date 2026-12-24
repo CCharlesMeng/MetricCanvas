@@ -6,6 +6,7 @@
     type Component,
     type FilterDeclaration,
     formatUiMessage,
+    optionalFilterGroupIds,
     resolvePageCompatibility,
   } from '@metriccanvas/page/internal';
   import { useRuntimeLocale, useUiMessages } from '../../../widgets/src/internal';
@@ -123,7 +124,9 @@
     return value?.type === 'dimension' ? value.values[0] : undefined;
   }
 
-  function handleFilterGroupChange(component: Component, value: string): void {
+  const optionalFilterGroups = $derived(optionalFilterGroupIds(readyPage));
+
+  function handleFilterGroupChange(component: Component, value: string | undefined): void {
     if (component.type !== 'filterGroup') {
       return;
     }
@@ -134,7 +137,7 @@
       (item): boolean => item.id === component.props.filterId,
     );
     if (declaration?.type === 'dimension') {
-      lifecycle.writeDimension(declaration, [value]);
+      lifecycle.writeDimension(declaration, value === undefined ? [] : [value]);
     }
   }
 
@@ -224,6 +227,7 @@
       filterGroupReadOnly={pageReadOnly}
       {headerControls}
       filterGroupValue={readFilterGroupValue}
+      optionalFilterGroupIds={optionalFilterGroups}
       onfiltergroup={handleFilterGroupChange}
       headerPeriod={(reportHeader): string | undefined =>
         headerPeriod(

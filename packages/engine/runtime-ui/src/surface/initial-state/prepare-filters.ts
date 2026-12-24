@@ -3,6 +3,7 @@ import type { Page, TypedError } from '@metriccanvas/page';
 import {
   type FilterDeclaration,
   filterGroupOptions,
+  optionalFilterGroupIds,
   IOC_REGION_FILTER_ID,
   type NavigationTarget,
 } from '@metriccanvas/page/internal';
@@ -132,6 +133,7 @@ export async function prepareSessionFilters(
     fromURL,
     bootstrap,
     loaded.strictURLInputs === true,
+    optionalFilterGroupIds(loaded),
   );
   if (localIssue) {
     publishFilterError(host, localIssue, emit);

@@ -73,7 +73,8 @@
     exportMode?: boolean;
     filterGroupReadOnly?: boolean;
     filterGroupValue?: (component: Component) => string | undefined;
-    onfiltergroup?: (component: Component, value: string) => void;
+    optionalFilterGroupIds?: ReadonlySet<string>;
+    onfiltergroup?: (component: Component, value: string | undefined) => void;
     headerControls?: Snippet<[string[]]>;
     headerPeriod?: (component: Extract<Component, { type: 'reportHeader' }>) => string | undefined;
     /** 已投影的数据槽:表格的 main 槽已按当前视图状态裁剪。 */
@@ -107,6 +108,7 @@
     exportMode = false,
     filterGroupReadOnly = false,
     filterGroupValue,
+    optionalFilterGroupIds,
     onfiltergroup,
     headerControls,
     headerPeriod,
@@ -131,6 +133,7 @@
       exportMode,
       filterGroupReadOnly,
       filterGroupValue,
+      optionalFilterGroupIds,
       onfiltergroup,
       headerControls,
       headerPeriod,
