@@ -154,17 +154,25 @@ Relay 统一通过 `node mc-tools/cli.mjs invoke <operation>` 调用，stdin 传
 2. 优先按 `relatedPaths` 与 `fixOptions` 定位跨节点不对齐（如 `pagedJoin` 误配 `defaultSort`、补列成员开 `sortable`、`barChart` 双轴与 `order` 互斥、`rowExpansion` 与 `toolbar.export` 互斥等）。
 3. 若静态零错误且 `runtimePreconditions` 命中，则转交数据网关 / DQE 侧核查。
 
-### 4.5 强烈推荐：Relay 编排层有状态草稿模式（彻底消除 Flash 模型重吐大 JSON 截断）
+### 4.5 推荐实践：模型输出上限配置与 Relay 编排层有状态草稿模式
 
-在实际接入 Flash 等轻量高速模型时，**最大失败根因并非协议理解错误，而是让模型把 400+ 行整页 `document` JSON 塞进工具入参导致 `[INVALID_JSON_ARGS]` 截断**。建议将完整页面文档留在 Relay 编排层会话内存（`currentDraft`）中，对外只暴露不含 `document` 参数的增量修补与交付工具：
+#### 1) 混合推理模型（如 `deepseek-v4-flash`）的 `max_tokens` 与截断检测红线
 
-| 维度 | 无状态整页透传（不推荐） | Relay 编排层有状态草稿模式（强烈推荐） |
+混合推理模型默认开启思考链时，**`reasoning_tokens` 会计入 `max_tokens` 总额度**（复杂看板单轮思考常占 4,000–6,000 tokens，再叠加 2,800–3,500 tokens 的整页工具调用参数，总计约 7,500–9,500 tokens）。若调用方或评测脚本把 `max_tokens` 写死为 `4096` 或 `8192`，模型会在输出工具入参中途被服务端截断（`finish_reason: "length"`），容易被误判为「模型无法生成大 JSON / `[INVALID_JSON_ARGS]`」。
+
+- **调用方必做**：对接 `deepseek-v4-flash` 等混合推理模型时，**`max_tokens` 至少设为 `32768` 或不显式传该上限**，并在解析 `tool_calls[].function.arguments` 前**先判断 `finish_reason === "length"`**，将截断显式归类为 `OUTPUT_TRUNCATED_MAX_TOKENS` 而非协议错误。
+
+#### 2) 可选进阶优化：Relay 编排层有状态草稿模式（降 Token、降时延、抗低上限网关）
+
+即使放宽了 `max_tokens`，若在多轮修补中每轮都让模型重吐 400+ 行整页 `document` JSON，仍会带来显著的输出 Token 开销与延迟。推荐将完整页面文档留在 Relay 编排层会话内存（`currentDraft`）中，对外只暴露不含 `document` 参数的增量修补与交付工具：
+
+| 维度 | 无状态整页透传（需 `max_tokens ≥ 32768`） | Relay 编排层有状态草稿模式（推荐优化） |
 | :--- | :--- | :--- |
 | **整页 `document` 存放位置** | 每轮由模型在工具入参里完整重吐 | 常驻 Relay 会话内存 `session.currentDraft` |
 | **模型修补调用入参** | `page.dry-run({ document: <400行JSON>, patch })` | `mc_patch_draft({ patch })`（通常仅 3~15 行 RFC 6902 Patch） |
-| **工具返回给模型的内容** | 整页大文档 + 全量回执（挤爆上下文） | 仅返回 `{ ok, summary, findings }`（以及按需 `page.scan` 摘要） |
+| **工具返回给模型的内容** | 整页大文档 + 全量回执（占用较多上下文） | 仅返回 `{ ok, summary, findings }`（以及按需 `page.scan` 摘要） |
 | **最终交付动作** | 模型再次重吐整页 JSON 给保存接口 | 模型调 `mc_deliver_draft()`，零重吐保存并生成预览 |
-| **实测效果** | Flash 模型高频触发 `[INVALID_JSON_ARGS]` 截断重试 | 消除 **90%+** 参数截断失败，显著降低单轮耗时与输出 Token |
+| **工程收益** | 架构简单，但依赖高 `max_tokens` 预算且多轮耗时偏高 | 彻底消除重复吐页的 Token 与时延开销，兼容低上限网关 |
 
 以下 Node / TypeScript 胶水代码可直接嵌入 Relay 编排层（假设 `invokeMc(op, input)` 封装了对 `node mc-tools/cli.mjs invoke <op>` 的标准信封调用）：
 
