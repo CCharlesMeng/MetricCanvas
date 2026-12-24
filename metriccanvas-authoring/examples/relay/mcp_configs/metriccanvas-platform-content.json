@@ -1,9 +1,0 @@
-{
-  "mcpServers": {
-    "metriccanvas-platform-content": {
-      "command": "<absolute-bundle-path>/.venv/bin/metriccanvas-platform-content",
-      "args": [],
-      "env": {}
-    }
-  }
-}

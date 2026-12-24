@@ -40,21 +40,13 @@ flowchart LR
 ### 前置依赖
 
 1. **Node.js 22+** 与 **pnpm**（根目录运行 `pnpm install` 安装全部 12 个工作区依赖）。
-2. **新 clone 或新建 worktree 必跑物化命令**：仓库将 4 份生成契约镜像从 Git 解绑（由轻量指纹锁 `contracts/authoring-mirrors.lock.json` 守门）。运行 `pnpm test:page`、`pnpm authoring:check`、`pnpm mc:content:check` 等契约相关测试前，先执行一次：
+2. **新 clone 或新建 worktree 必跑物化命令**：仓库将生成契约镜像（`contracts/metriccanvas/page/{reference,conformance}/`）从 Git 解绑（由轻量指纹锁 `contracts/authoring-mirrors.lock.json` 守门）。运行 `pnpm test:page`、`pnpm authoring:check` 等契约相关测试前，先执行一次：
 
 ```bash
 pnpm authoring:materialize
 ```
 
-3. **Python 维护环境（`.venv`）**：运行 `pnpm complexity:check`（需要 `radon`）以及 `pnpm authoring:materialize` / `pnpm authoring:contracts:check` / `pnpm authoring:test`（需要 `fastmcp` 等）时，需指向项目 Python 虚拟环境：
-
-```bash
-# 运行复杂度门禁（指定 Python 解释器）
-METRICCANVAS_PYTHON="<repo>/metriccanvas-authoring/tool/.venv/bin/python" pnpm complexity:check
-
-# 运行契约物化 / 漂移校验（将 .venv/bin 置于 PATH 最前）
-PATH="<repo>/metriccanvas-authoring/tool/.venv/bin:$PATH" pnpm authoring:contracts:check
-```
+3. **Python 维护环境（可选，用于复杂度审计）**：运行 `pnpm complexity:check` 需要 `radon`（可通过 `METRICCANVAS_PYTHON` 指定已安装 `radon` 的 Python 解释器）；契约物化与 Relay 四件套已完全纯 Node.js 22+ 运行，不再依赖 Python 虚拟环境。
 
 ---
 
@@ -111,9 +103,8 @@ pnpm packages:check
 
 | 现象 | 常见根因 | 解决方法 |
 |---|---|---|
-| 新 clone 或新 worktree 跑 `pnpm test:page` / `pnpm authoring:check` 报 `contracts/metriccanvas/page/reference/...` 不存在 | 尚未物化从 Git 解绑的生成契约镜像 | 执行 `pnpm authoring:materialize`（确保 `.venv/bin` 在 `PATH` 最前） |
-| `pnpm authoring:materialize` / `pnpm authoring:contracts:check` 报 `ModuleNotFoundError: No module named 'fastmcp'` | 命中了系统 `python3` 而非项目 `.venv` | 将 `<repo>/metriccanvas-authoring/tool/.venv/bin` 置于 `PATH` 之前再执行 |
-| `pnpm complexity:check` 报缺少 `radon` 或某函数超出 `selfCC > 15` / `subtreeCC > 45` | 未指定 `METRICCANVAS_PYTHON`，或改动引入了过深分支/闭包 | 设置 `METRICCANVAS_PYTHON=<repo>/metriccanvas-authoring/tool/.venv/bin/python`；用 `node tools/scripts/measure-ts-complexity.mjs <file>` 定位具体函数，按职责内聚拆解（不要拆无语义微碎壳） |
+| 新 clone 或新 worktree 跑 `pnpm test:page` / `pnpm authoring:check` 报 `contracts/metriccanvas/page/reference/...` 不存在 | 尚未物化从 Git 解绑的生成契约镜像 | 执行 `pnpm authoring:materialize` |
+| `pnpm complexity:check` 报缺少 `radon` 或某函数超出 `selfCC > 15` / `subtreeCC > 45` | 未指定安装有 `radon` 的 `METRICCANVAS_PYTHON`，或改动引入了过深分支/闭包 | 设置 `METRICCANVAS_PYTHON=<python-with-radon>`；用 `node tools/scripts/measure-ts-complexity.mjs <file>` 定位具体函数，按职责内聚拆解（不要拆无语义微碎壳） |
 | 隔离 worktree 跑 `pnpm test:embed` 命中了主工作区的旧构建，或出现莫名断言偏差 | `packages/embed/playwright.config.ts` 在默认端口 `4175` 开启了 `reuseExistingServer: true` | 为 worktree 指定独立端口，例如 `MC_EMBED_EXAMPLE_PORT=4185 pnpm test:embed`，且在改源码后先 `pnpm build` |
 | `pnpm docs:check` 报 `prohibited-legacy-term`、`broken-relative-link`、`stale-source-path` 或 `unknown-pnpm-script` | 混用旧称、移动源码未更新贴身 `README.md`、或写了无效命令/断链 | 按报错行号对照 [CONTEXT.md](../CONTEXT.md) 与 [活文档规范](agents/03-docs-and-onboarding.md) 修正 |
 | `pnpm hygiene:check` 报 `forbidden-root-entry`、`forbidden-src-artifact` 或单文件超过 1 MB | 临时报告/日志/过程 JSON 放进了根目录、`src/` 或 `docs/evidence/` | 验证过程件一律放入已忽略的 `.scratch/`、`artifacts/` 或 `test-results/`；提交前跑 `node tools/scripts/check-repo-hygiene.mjs --staged` |

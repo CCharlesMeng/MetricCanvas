@@ -16,11 +16,11 @@
 | 协议语义正文、示例路由 | docs/page-metadata/ 与 tools/scripts/page-reference.ts |
 | 两个 Skill 的排障交接 | [页面排障交接](page-diagnostic-handoff.md)是共享原文，仓内直接引用，导出器生成独立安装副本 |
 | 成型页面范式 | `tools/scripts/local-authoring/local-authoring-patterns.ts` 选择 `pages/` 中页面并提炼结构；形态识别及分支范式卡由 Skill 作者维护 |
-| PC Report章节组合参考 | `tools/mc-content/layouts/report-composition.md`为单一作者源；经`localPagePatternOutputs`生成到本地`references/page-patterns/report-composition.md`，MC与Platform参考同源。勿在安装目录另维护一份 |
+| PC Report章节组合参考 | `tools/authoring-governance/report/report-composition.md`为单一作者源；经`localPagePatternOutputs`生成到本地`references/page-patterns/report-composition.md`。勿在安装目录另维护一份 |
 | 治理知识与 Schema 分片 | `tools/authoring-governance/{dashboard,report}` 与 `schema-slicer.ts`，经 `local-authoring-governed.ts` 净化投影到 `references/governed/`（零 Relay MCP 指令泄露） |
 | 目录封闭、参考净化与校验器打包 | tools/scripts/local-authoring/local-authoring-projection.ts、tools/scripts/local-authoring/local-authoring-validator.ts |
 | 实际地图地名 | 产品底图，经导出器投影；保留源摘要，移除仓库路径 |
-| 注册与分发 | metriccanvas-authoring/bundle.json、scripts/check_bundle.py |
+| 注册与分发 | `tools/scripts/authoring-contracts/skill-projections.ts`、`tools/scripts/skill-release.py` |
 | 精确知识主题与结构 | `reference-map.json` 的 `authoringTopics` / `authoringContracts`、`local-authoring-knowledge.ts` 与纯读取核心；语义从产品参考原文分块，不另写摘要 |
 | 页面用数、MD 索引与报告/候选检查 | `metriccanvas-authoring/core/page/data-scan.ts`、`data-scope.ts`、`data-read*.ts` 维护无 I/O 扫描、局部事实和读取闭包；`local-authoring-data-analysis.ts` 保留 MD/报告及兼容导出，`local-authoring-data-cli.ts` 保留文件、hash、manifest 和退出码；组件字段位置沿产品 Schema 和组件树遍历发现 |
 | 旧页面继续开发与确定性升级 | `packages/page/src/upgrade/upgrade-document.ts`、`packages/page/src/upgrade/upgrade-chart-filters.ts` 与 `tools/scripts/local-authoring/local-authoring-upgrade.ts`；生成 `scripts/cli.mjs upgrade`，作者流程在 `references/page-upgrade.md` |
@@ -77,9 +77,9 @@ pnpm skills:check
 pnpm exec tsc --noEmit -p tests/tsconfig.json
 ```
 
-> 说明：`metriccanvas-authoring/contract-snapshot/`、`metriccanvas-authoring/mc-content/`、`metriccanvas-authoring/skill/metriccanvas-page-builder/references/page-metadata/` 以及 `contracts/metriccanvas/page/{reference,conformance}/` 已收敛为未跟踪生成镜像，由 `pnpm authoring:materialize` 一键幂等物化，Git 仅跟踪轻量指纹锁 `contracts/authoring-mirrors.lock.json` 与核心单源契约（含运行期兼容 `schema.json` 与面向 AI 创作的纯净规范态 `schema.authoring.json`）。`metriccanvas-authoring/skill/metriccanvas-local-authoring/` 保留在 Git 中以确保 `.agents/skills/metriccanvas-local-authoring` 开箱即用，并同步投影 `references/page-metadata/schema.authoring.json`。
+> 说明：`contracts/metriccanvas/page/{reference,conformance}/` 已收敛为未跟踪生成镜像，由 `pnpm authoring:materialize` 一键幂等物化，Git 仅跟踪轻量指纹锁 `contracts/authoring-mirrors.lock.json` 与核心单源契约（含运行期兼容 `schema.json` 与面向 AI 创作的纯净规范态 `schema.authoring.json`）。`metriccanvas-authoring/skill/metriccanvas-local-authoring/` 保留在 Git 中以确保 `.agents/skills/metriccanvas-local-authoring` 开箱即用，并同步投影 `references/page-metadata/schema.authoring.json`。
 
-Python 测试需要 Bundle 锁定依赖；使用已装依赖的环境执行，不能把缺依赖当成产品失败。独立安装运行校验只需 Node.js 22+，无需上述维护工具链。
+独立安装运行校验只需 Node.js 22+，无需上述维护工具链。
 
 检查生成差异、第三方许可证、注册入口及完整目录链接闭合。tests/local-authoring/local-authoring-skill.test.ts 会复制实体至临时位置，核对生成哈希、短片段/完整样例、快照与产品契约向量的一致性；导出隔离测试验证生成漂移与作者文件保留。显式暂存本次真源和对应派生物，保持其他任务的源文件与本地证据不变。
 
@@ -103,11 +103,9 @@ Python 测试需要 Bundle 锁定依赖；使用已装依赖的环境执行，�
 
 升级与回退均交付完整Skill目录，重新核对版本、哈希及用户页面。Skill内知识清单覆盖生成文件；作者文件随完整目录/仓库提交版本保存，Bundle锁覆盖所有分发文件。
 
-## MC 同步完成条件
+## 契约同步完成条件
 
-页面 Schema、验证器、迁移、组件目录、语义章节/规则/例子、发现/查询/参数或工具契约更新（包括不升 Schema 的语义修复），同批执行 `pnpm authoring:contracts` 与 `pnpm mc:content:check`。原有导出入口从同一产品输出图生成 MC 和 local-authoring；完整 MC 覆盖检查使用产品注册/reference-map/活动工具注册作为分母，不能只核对已有文件 hash。不要从安装副本回读事实。
-
-定期全量及发布前验证执行完整的 MC 独立分发链路。MC 独立归档使用 `pnpm mc:content:pack --output <new-path>`，源树/内容/归档摘要和部署状态分开记录。每次发布补旧页可读/可迁移/人工处理矩阵及受影响产品引擎回放；真实 Relay/DQE/保存/预览由部署方另验。local-authoring 仍整目录仓外安装，不依赖 MC 兄弟目录。说明与验收入口见 `tools/mc-content/README.md`、`HANDOFF.md` 和 `docs/archive/plan-cleanup-2026-11-30/2026-10-24-layout-standards/mc-content-completeness-plan.md`。
+页面 Schema、验证器、迁移、组件目录、语义章节/规则/例子、发现/查询/参数或工具契约更新（包括不升 Schema 的语义修复），同批执行 `pnpm authoring:contracts` 与 `pnpm skills:check`。Relay 纯 JS 四件套另按 `pnpm relay:handoff` 构建与校验。不要从安装副本回读事实。
 
 ## 局部读取与委派的效果复测
 

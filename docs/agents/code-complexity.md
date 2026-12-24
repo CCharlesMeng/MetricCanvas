@@ -21,4 +21,4 @@ pnpm sync
 
 1. **按职责收敛**：优先用提前返回、判别联合分派与命名纯函数降低嵌套，不通过套壳匿名闭包或透传层规避 `selfCC`。
 2. **不留额外仪式**：日常交付无需手写“函数前后复杂度对比表”；跑过 `pnpm complexity:check`（以及减债时按需 `pnpm sync`）即可。
-3. **固定测量口径**：TS/JS 使用 [AST 测量器](../../tools/scripts/measure-ts-complexity.mjs)（`metriccanvas-ts-ast/1`，`?.` 不计入 `selfCC`）；Python 使用 Radon 6.0.1（创作公共模块另由 `tools/scripts/check-authoring-complexity.py` 独立守门）。
+3. **固定测量口径**：TS/JS 使用 [AST 测量器](../../tools/scripts/measure-ts-complexity.mjs)（`metriccanvas-ts-ast/1`，`?.` 不计入 `selfCC`）；Python 使用 Radon 6.0.1，均由 `pnpm complexity:check` 统一守门。

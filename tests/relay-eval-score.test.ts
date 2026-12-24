@@ -24,7 +24,6 @@ import {
   scoreCaseOutput,
   summarizePackResults,
 } from '../tools/authoring-governance/relay-eval/score';
-import { canUpdateBaseline } from '../tools/scripts/run-edd-eval.mjs';
 
 function buildSampleEfficiencyEvents(): Parameters<typeof computeEfficiencyMetrics>[0] {
   return [
@@ -431,21 +430,6 @@ describe('offline report adapters', (): void => {
     );
     expect(platform?.missing).toBe(2);
     expect(platform?.exitCode).toBe(2);
-  });
-  it('protects existing baselines from failed, partial or incompatible runs', (): void => {
-    const report = {
-      tier: 'smoke',
-      model: 'script',
-      cases: [{ id: 'one', passed: true }],
-      repeats: 2,
-      passed: true,
-    };
-    const opts = { cases: [], tier: 'smoke', updateBaseline: true };
-    expect(canUpdateBaseline(report, report, opts, 0)).toBe(true);
-    expect(canUpdateBaseline(report, report, opts, 1)).toBe(false);
-    expect(canUpdateBaseline(report, report, { ...opts, cases: ['one'] }, 0)).toBe(false);
-    expect(canUpdateBaseline(report, { ...report, model: 'other' }, opts, 0)).toBe(false);
-    expect(canUpdateBaseline(report, report, { ...opts, updateBaseline: false }, 0)).toBe(false);
   });
 });
 

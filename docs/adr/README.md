@@ -145,7 +145,7 @@
 | [0126](./0126-folded-child-table-session-cache.md) | 已成功的子表查询会话可在父行折叠后恢复 | 现行；用户确认实现同一页面会话内的子表折叠缓存，条件或权限变化失效，失败与取消不缓存 |
 | [0127](./0127-query-paged-period-comparison-and-row-computation.md) | 期间比较复用组合查询分页并在投影后执行逐行计算 | 现行；用户确认主查询选页、本页业务键补查历史期及组合后计算，批准实施方案 |
 | [0128](./0128-table-header-filter-declared-defaults.md) | 表格列声明默认筛选意图并复用会话查询视图 | 现行；用户确认 select 固定默认值并授权按 Schema 与架构冲突方案实施 |
-| [0129](./0129-four-artifact-product-tools-and-relay-execution.md) | MC 交付稳定的资源与纯产品工具，Relay 拥有线上执行和 MCP 装配 | 现行；目标职责与稳定发行裁决；MC 纯核心与四项分发已完成本地集成验收；真实 Relay 迁移未完成 |
+| [0129](./0129-four-artifact-product-tools-and-relay-execution.md) | MC 交付稳定的资源与纯产品工具，Relay 拥有线上执行和 MCP 装配 | 现行；目标职责与稳定发行裁决；纯 JS 四件套已完成本地验收，旧 Python 创作服务与旧 MC 内容包已于 2026-12-23 从本仓退役 |
 | [0130](./0130-table-header-parameters-seed-session-view.md) | 页面参数初始化表头，会话拥有后续选择 | 现行；用户确认 URL 只供初值、表头会话拥有后续状态并授权实施 |
 | [0131](./0131-default-number-grouping-with-explicit-format-opt-out.md) | ADR-0131：普通数值默认千分位，format 显式关闭 | 现行；用户确认旧页面随引擎采用默认千分位；6.123新增ungrouped格式；限定修订0051既有语义兼容原则 |
 | [0132](./0132-read-pages-with-understated-capability-versions.md) | 统一运行时读取声明次版本偏低的可执行页面 | 现行；限定修订0051的运行时能力下限拦截 |

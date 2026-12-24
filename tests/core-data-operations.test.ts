@@ -1,9 +1,7 @@
-import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildSync } from 'esbuild';
 import { requiredFixture } from './fixtures/required-fixture';
-import { resolveMetricCanvasPython } from '../tools/scripts/resolve-python.mjs';
 import sourceFormatConformance from '../metriccanvas-authoring/contracts/authored/source-format.conformance.json';
 import {
   applyFieldPresentation,
@@ -26,26 +24,6 @@ import {
 import presentationConformance from '../metriccanvas-authoring/core/presentation/conformance.json';
 
 const worktreeRoot = resolve(import.meta.dirname, '..');
-const pythonExecutable = resolveMetricCanvasPython(worktreeRoot);
-const REQUIRED_PYTHON_PACKAGES = ['jsonschema'] as const;
-
-/** 跨语言对等验证必需的 Python 包；缺失时在执行前报出包名与修复入口。 */
-function assertPythonDependencies(): void {
-  for (const pkg of REQUIRED_PYTHON_PACKAGES) {
-    try {
-      execFileSync(pythonExecutable, ['-c', `import ${pkg}`], { stdio: 'ignore' });
-    } catch {
-      throw new Error(
-        [
-          `Python 解释器 ${pythonExecutable} 缺少依赖包 "${pkg}"。修复入口：`,
-          '在 metriccanvas-authoring/tool 下创建 .venv 并执行 ',
-          '`.venv/bin/python -m pip install -r requirements.lock`，',
-          '或设置 METRICCANVAS_PYTHON 指向已安装依赖的解释器。',
-        ].join(''),
-      );
-    }
-  }
-}
 
 interface QueryFixture extends Record<string, unknown> {
   spec: {
@@ -147,36 +125,6 @@ function makeSourceDescriptor(
     rules: [],
     unresolved: [],
   };
-}
-
-function runPythonBatch(
-  cases: ReadonlyArray<{ name: string; operation: string; input: unknown }>,
-): Array<{ name: string; result: unknown }> {
-  const pyScript = [
-    'import json, sys',
-    'from metriccanvas_authoring.data import product_operations, presentation_operations',
-    'cases = json.loads(sys.stdin.read())',
-    'out = []',
-    'for item in cases:',
-    '    op = item["operation"]',
-    '    mod = presentation_operations if op == "results.normalize.v2" else product_operations',
-    '    out.append({"name": item["name"], "result": mod.invoke(op, item["input"])})',
-    'print(json.dumps(out, ensure_ascii=False))',
-  ].join('\n');
-
-  assertPythonDependencies();
-  const raw = execFileSync(pythonExecutable, ['-c', pyScript], {
-    cwd: worktreeRoot,
-    env: {
-      ...process.env,
-      PYTHONPATH: resolve(worktreeRoot, 'metriccanvas-authoring/tool'),
-      PYTHONDONTWRITEBYTECODE: '1',
-    },
-    input: JSON.stringify(cases),
-    encoding: 'utf8',
-    maxBuffer: 16 * 1024 * 1024,
-  });
-  return JSON.parse(raw) as Array<{ name: string; result: unknown }>;
 }
 
 describe('core data operations: descriptors & self-tests', (): void => {
@@ -550,14 +498,22 @@ describe('core data operations: results.normalize.v2 presentation & row contract
   });
 });
 
-function buildParityCases(): Array<{ name: string; operation: string; input: unknown }> {
-  const cases: Array<{ name: string; operation: string; input: unknown }> = DATA_SELF_TESTS.slice(
-    0,
-    3,
-  ).map((vec, idx): { name: string; operation: typeof vec.operation; input: typeof vec.input } => ({
+function buildParityCases(): Array<{
+  name: string;
+  operation: string;
+  input: unknown;
+  expectedStatus: string;
+}> {
+  const cases: Array<{
+    name: string;
+    operation: string;
+    input: unknown;
+    expectedStatus: string;
+  }> = DATA_SELF_TESTS.slice(0, 3).map((vec, idx) => ({
     name: `self-test-${idx}-${vec.operation}`,
     operation: vec.operation,
     input: structuredClone(vec.input),
+    expectedStatus: vec.expectedStatus,
   }));
 
   const tokensNormalize = baseNormalizeInput();
@@ -570,6 +526,7 @@ function buildParityCases(): Array<{ name: string; operation: string; input: unk
     name: 'normalize-v2-tokens-million',
     operation: 'results.normalize.v2',
     input: tokensNormalize,
+    expectedStatus: 'ok',
   });
 
   const truncatedNormalize = structuredClone(tokensNormalize);
@@ -578,6 +535,7 @@ function buildParityCases(): Array<{ name: string; operation: string; input: unk
     name: 'normalize-v2-truncated-coverage',
     operation: 'results.normalize.v2',
     input: truncatedNormalize,
+    expectedStatus: 'ok',
   });
 
   const formulaAliases = baseQueryInput();
@@ -597,12 +555,14 @@ function buildParityCases(): Array<{ name: string; operation: string; input: unk
     name: 'prepare-formula-alias-governance-warning',
     operation: 'query.prepare',
     input: formulaAliases,
+    expectedStatus: 'ok',
   });
 
   cases.push({
     name: 'prepare-stable-field-ids',
     operation: 'query.prepare',
     input: { ...structuredClone(formulaAliases), stableFieldIds: true },
+    expectedStatus: 'ok',
   });
 
   const base = baseQueryInput();
@@ -630,33 +590,46 @@ function buildParityCases(): Array<{ name: string; operation: string; input: unk
         },
       ],
     },
+    expectedStatus: 'ok',
   });
 
   const badCalendar = baseQueryInput();
   badCalendar.spec.units[0].time.start = '2026-13';
-  cases.push({ name: 'error-calendar-invalid', operation: 'query.prepare', input: badCalendar });
+  cases.push({
+    name: 'error-calendar-invalid',
+    operation: 'query.prepare',
+    input: badCalendar,
+    expectedStatus: 'error',
+  });
 
   const badRow = baseNormalizeInput();
   badRow.executions[0].rows = [{ 区域: '华东', Tokens请求量: true }];
-  cases.push({ name: 'error-row-type-mismatch', operation: 'results.normalize.v2', input: badRow });
+  cases.push({
+    name: 'error-row-type-mismatch',
+    operation: 'results.normalize.v2',
+    input: badRow,
+    expectedStatus: 'error',
+  });
 
   return cases;
 }
 
-describe('core data operations: exact JSON parity with Python & esbuild standalone closure', (): void => {
-  it('produces byte-identical JSON receipts to the Python reference implementation', (): void => {
+describe('core data operations: deterministic TS receipts & esbuild standalone closure', (): void => {
+  it('produces deterministic, self-consistent receipts across all regression cases', (): void => {
     const cases = buildParityCases();
-    const pythonResults = runPythonBatch(cases);
-    expect(pythonResults.length).toBe(cases.length);
+    expect(cases.length).toBeGreaterThan(0);
 
-    for (let i = 0; i < cases.length; i++) {
-      const testCase = cases[i];
-      const pyReceipt = pythonResults[i].result;
-      const tsReceipt = runDataOperation(testCase.operation, structuredClone(testCase.input));
-      expect(tsReceipt, `parity mismatch on ${testCase.name}`).toEqual(pyReceipt);
+    for (const testCase of cases) {
+      const first = runDataOperation(testCase.operation, structuredClone(testCase.input));
+      const second = runDataOperation(testCase.operation, structuredClone(testCase.input));
+      expect(first, `determinism mismatch on ${testCase.name}`).toEqual(second);
+      expect(first.status, `${testCase.name} status`).toBe(testCase.expectedStatus);
+      if (testCase.expectedStatus === 'error') {
+        expect(first.diagnostics.length, `${testCase.name} diagnostics`).toBeGreaterThan(0);
+      }
     }
 
-    // Relay 1.0.2 pure-JS upgrades: inner time-pattern diagnostic enrichment beyond legacy Python
+    // Relay 1.0.2 pure-JS upgrades: inner time-pattern diagnostic enrichment
     const badPrecision = baseQueryInput();
     badPrecision.spec.units[0].time.start = '2026-08-01';
     const tsBadTime = runDataOperation('query.prepare', badPrecision);

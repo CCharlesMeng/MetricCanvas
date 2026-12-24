@@ -1,5 +1,0 @@
-{
-  "description": "Python 创作期预检已对齐 ADR-0062 导出的全部 Page conformance 向量。新增向量必须直接通过，不得通过 pending 清单静默豁免。",
-  "pendingValid": [],
-  "pending": []
-}

@@ -11,9 +11,6 @@ const PNPM_CMD_RE = /`pnpm\s+(?<cmd>[a-z][a-z0-9:_-]*)(?:\s|`)/g;
 const MATERIALIZED_PREFIXES = [
   'contracts/metriccanvas/page/reference/',
   'contracts/metriccanvas/page/conformance/',
-  'metriccanvas-authoring/contract-snapshot/',
-  'metriccanvas-authoring/mc-content/',
-  'metriccanvas-authoring/skill/metriccanvas-page-builder/references/page-metadata/',
 ];
 
 const PNPM_BUILTINS = new Set([

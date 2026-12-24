@@ -60,16 +60,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-          cache: pip
-          cache-dependency-path: metriccanvas-authoring/tool/requirements.lock
 
-      - name: 安装创作 Bundle 依赖
-        run: python -m pip install --require-hashes -r metriccanvas-authoring/tool/requirements.lock
-
-      - name: 检查创作公共模块圈复杂度
-        run: |
-          python -m pip install radon==6.0.1
-          python tools/scripts/check-authoring-complexity.py
+      - name: 安装复杂度审计工具（radon）
+        run: python -m pip install radon==6.0.1
 
       - name: 审计全项目平均圈复杂度与函数热点
         env:
@@ -95,7 +88,7 @@ jobs:
           fi
           exit "$code"
 
-      - name: 单次构建物化并校验创作契约、锁与 MC 覆盖率（Layer 1 + Layer 2）
+      - name: 单次构建物化并校验创作契约与镜像指纹锁（Layer 1 + Layer 2）
         run: pnpm authoring:verify
 
       - name: 检查已跟踪契约与镜像指纹锁无漂移（Layer 2）
@@ -119,13 +112,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-workspace
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-          cache: pip
-          cache-dependency-path: metriccanvas-authoring/tool/requirements.lock
-      - name: 安装契约注册探查依赖
-        run: python -m pip install --require-hashes -r metriccanvas-authoring/tool/requirements.lock
       - name: 物化契约与知识镜像供回归测试消费
         run: pnpm authoring:materialize
       - name: 运行常规回归

@@ -33,7 +33,7 @@ interface ParameterFixture {
 
 const vector: ParameterFixture = JSON.parse(
   readFileSync(
-    'metriccanvas-authoring/contract-snapshot/page/conformance/parameter-extraction.json',
+    'contracts/metriccanvas/page/conformance/parameter-extraction.json',
     'utf8',
   ),
 );

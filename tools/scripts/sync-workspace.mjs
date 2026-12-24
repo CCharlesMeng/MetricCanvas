@@ -2,30 +2,18 @@
 import { execFileSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { resolveMetricCanvasPython } from './resolve-python.mjs';
 
 const defaultRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
 export function buildSyncSteps(options = {}) {
-  const cwd = options.cwd ?? defaultRoot;
   const steps = [];
   if (!options.skipMaterialize) {
-    const python = options.python ?? resolveMetricCanvasPython(cwd);
-    steps.push(
-      {
-        id: 'authoring-materialize',
-        label: 'Materialize authoring contracts, Skill projections, and MC content',
-        command: process.execPath,
-        args: ['--import', 'tsx', 'tools/scripts/export-authoring-contracts.ts'],
-      },
-      {
-        id: 'mc-content-fixtures',
-        label: 'Refresh MC content layout and diagnostic fixtures',
-        command: python,
-        args: ['tools/scripts/mc-content/mc-content-fixtures.py'],
-        env: { PYTHONDONTWRITEBYTECODE: '1' },
-      },
-    );
+    steps.push({
+      id: 'authoring-materialize',
+      label: 'Materialize authoring contracts and local-authoring Skill projections',
+      command: process.execPath,
+      args: ['--import', 'tsx', 'tools/scripts/export-authoring-contracts.ts'],
+    });
   }
   if (!options.skipPublicApi) {
     steps.push({
@@ -50,14 +38,6 @@ export function buildSyncSteps(options = {}) {
         args: ['tools/scripts/check-test-governance.mjs', '--write-debt'],
       },
     );
-  }
-  if (!options.skipEdd) {
-    steps.push({
-      id: 'edd-check',
-      label: 'Verify authoring bundle locks and deterministic EDD checks',
-      command: process.execPath,
-      args: ['tools/scripts/run-edd-eval.mjs', 'check'],
-    });
   }
   return steps;
 }
@@ -88,7 +68,6 @@ function parseCliArgs(argv) {
     skipMaterialize: argv.includes('--skip-materialize'),
     skipPublicApi: argv.includes('--skip-public-api'),
     skipDebt: argv.includes('--skip-debt'),
-    skipEdd: argv.includes('--skip-edd'),
   };
 }
 
