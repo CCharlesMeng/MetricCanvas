@@ -188,6 +188,46 @@ export interface DataContextPort {
 }
 export type PlatformRoutingMode = 'browser' | 'memory';
 
+/** Public read-only inspection subset. Portal consumers need no engine dependency. */
+export type PlatformDataIssue = Omit<RepairIssue, 'evidence'>;
+export interface PlatformDataInspector {
+  read(): {
+    pageId: string;
+    revisionId?: string;
+    fieldLabels: Record<string, Record<string, string>>;
+    components: readonly {
+      id: string;
+      title: string;
+      section?: string;
+      slots: Record<string, string>;
+      fields: readonly string[];
+      upstream: readonly string[];
+    }[];
+    sources: readonly {
+      id: string;
+      status: string;
+      origin: string;
+      rows?: number;
+      totalCount?: number;
+      error?: PlatformDataIssue;
+      warnings: readonly string[];
+      dependencies: readonly string[];
+      blockedBy?: readonly string[];
+    }[];
+    history: readonly {
+      sourceIds: readonly string[];
+      purpose: string;
+      startedAt: number;
+      disposition?: string;
+      errorCode?: string;
+    }[];
+    dropped: number;
+  } | undefined;
+  currentIssues(): readonly PlatformDataIssue[] | undefined;
+  issueToken?(sourceId: string): object | undefined;
+  subscribe(listener: () => void): () => void;
+}
+
 /**
  * Host-supplied rendering bindings aligned with `@metriccanvas/embed` `RuntimeInput`
  * (excluding per-page `document`, `execution`, `initialSearch`, `navigation`).
@@ -208,7 +248,7 @@ export interface PlatformRuntimeBindings {
   /** Host-owned RegionMapAdapter (`{ geography?, resolveViewport?, displayNames? }`). */
   regionMap?: unknown;
   /** Register the active reader for this surface only. Return a disposer to release it. */
-  onDataInspector?: (reader: import('@metriccanvas/engine').DataInspector) => () => void;
+  onDataInspector?: (reader: PlatformDataInspector) => () => void;
   /** Explicit host grants. Embedded surfaces require literal true for data inspection. */
   permissions?: {
     canInspectData?: boolean;

@@ -67,7 +67,7 @@ export type QueryRowsNormalizationResult =
 export function normalizeQueryRows(
   value: unknown,
   fieldMappings: Record<string, QueryDataSourceFieldDefinition>,
-  nullableCounts?: Map<string, number>,
+  onExplicitNull?: (fieldId: string) => void,
 ): QueryRowsNormalizationResult {
   if (!Array.isArray(value)) {
     return { ok: false, issues: [{ code: 'ROWS_NOT_ARRAY' }] };
@@ -117,15 +117,16 @@ export function normalizeQueryRows(
         continue;
       }
 
-      if (nullableCounts && rawRow[mapping.queryField] === null && mapping.nullable !== false) {
-        nullableCounts.set(fieldId, (nullableCounts.get(fieldId) ?? 0) + 1);
+      const raw = rawRow[mapping.queryField];
+      if (raw === null) {
+        onExplicitNull?.(fieldId);
       }
       const mapped =
         mapping.type === 'recordList'
-          ? mapDetailItems(rawRow[mapping.queryField], mapping, rowIndex, fieldId, numericValue)
+          ? mapDetailItems(raw, mapping, rowIndex, fieldId, numericValue)
           : {
               value: normalizeScalar(
-                rawRow[mapping.queryField],
+                raw,
                 mapping,
                 { fieldId, queryField: mapping.queryField },
                 warnings,
