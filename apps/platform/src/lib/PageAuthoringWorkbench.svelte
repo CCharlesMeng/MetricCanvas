@@ -1,5 +1,6 @@
 <script lang="ts">
   import { createDataInspector } from '@metriccanvas/engine';
+  import { captureBody, fullEnabled, type RepairContext, type RepairPlan } from './workbench/ai-bridge/repair-turn';
   import DiagnosticAction from './DiagnosticAction.svelte';
   import { activeTargetComponentId, locatorOfAnyComponent } from './workbench/editing/child-locator';
   import { componentDataSlots } from './workbench/data-studio/data-source-studio';
@@ -101,8 +102,41 @@
   const inspectorScope = $derived(store.previewOpen ? store.previewRef ?? 'preview' : store.authoring.ref?.pageId ?? 'edit');
   const dataInspector = $derived.by(() => {
     void inspectorScope;
+    const port = dialogueAdapter.agent;
+    const allow = !store.previewOpen && taskUrl?.searchParams.get('sessionId') && fullEnabled(port);
+    const limit = port?.maxChatRequestBytes ?? 0;
     return active && (services.runtime.canInspectData ?? !services.embedded) === true
-      ? createDataInspector() : undefined;
+      ? createDataInspector(allow ? (token, request, response): void => {
+        if (store.cloudAgent && fullEnabled(port)) captureBody(token, request, response, limit);
+      } : undefined) : undefined;
+  });
+  let repairProgress = $state('');
+  function repairContext(): RepairContext | undefined {
+    const port = dialogueAdapter.agent;
+    const sessionId = store.dialogueContext?.sessionId;
+    if (!active || store.previewOpen || store.instanceState.document || !store.cloudAgent ||
+      !port?.supportsDataRepair || !sessionId || !store.currentDocument || !dataInspector ||
+      store.loading || store.publicationOpen || store.parameterReviewOpen) return undefined;
+    return { port, reader:dataInspector, document:store.currentDocument as unknown as RepairContext['document'], sessionId };
+  }
+  async function sendRepair(plan: RepairPlan, ids: string[]): Promise<void> {
+    const agent = store.cloudAgent;
+    if (!agent || store.saveBlocked || !plan.current()) return;
+    store.chatCollapsed = false;
+    if (isNarrowViewport()) store.mobilePanel = 'chat';
+    const prefix = ids.join('、') + ' · ';
+    repairProgress = prefix + '正在排查，仅修改当前工作副本';
+    await agent.startDataRepair(plan);
+    const result = agent.snapshot();
+    if (result.phase === 'completed') {
+      repairProgress = prefix + '对话已结束，请按原条件复验。';
+    } else {
+      repairProgress = prefix + (result.phase === 'unknown' ? '结果待核实，请先查看对话。' : result.message);
+    }
+  }
+  $effect(() => {
+    void inspectorScope;
+    repairProgress = '';
   });
   const inspectorTelemetry = createInspectorTelemetryTracker(services.inspectorTelemetry);
   const recordManager = createAssetManagement(
@@ -434,6 +468,8 @@
   {#snippet diagnostics()}
     {#if active && dataInspector && store.currentDocument && !store.parameterReviewOpen && !store.publicationOpen}
       <DiagnosticAction surface={diagnosticSurface} reader={dataInspector} register={services.runtime.onDataInspector} locale={services.runtime.locale}
+        repair={store.previewOpen || store.instanceState.document ? undefined : repairContext}
+        send={sendRepair} progress={repairProgress} busy={store.saveBlocked || store.loading}
         selected={store.previewOpen ? null : activeTargetComponentId(store.selectedComponent)}
         locate={store.previewOpen || store.instanceState.document ? undefined : locateData} />
     {/if}

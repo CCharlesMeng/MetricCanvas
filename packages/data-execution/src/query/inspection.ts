@@ -6,9 +6,11 @@ import type { QueryRunner } from '../query-runner';
 export interface QueryObservation {
   sourceIds: readonly string[];
   origin: 'gateway' | 'local' | 'dqe' | 'intersection' | 'cache' | 'workbench';
-  stage?: 'encode' | 'transport' | 'response' | 'mapping';
+  stage?: 'config' | 'binding' | 'encode' | 'transport' | 'response' | 'mapping';
   startedAt: number;
   elapsedMs?: number;
+  dispatch?: 'not_sent' | 'attempted' | 'responded';
+  httpStatus?: number;
   executionId?: string;
   batchId?: string;
   request?: {
@@ -123,6 +125,15 @@ export function recordResponse(
   }
 }
 
+export function observePreflightFailure(
+  observe: (fact: QueryObservation) => void, id: string, code: QueryError['code'],
+): void {
+  deliver(observe, {
+    sourceIds: [id], origin: 'local', startedAt: Date.now(), dispatch: 'not_sent',
+    stage: code === 'DQE_FILTER_BINDING_ERROR' ? 'binding' : 'config', errorCode: code,
+  });
+}
+
 export function observeLocalIntersection(observe: (fact: QueryObservation) => void, id: string): void {
   deliver(observe, { sourceIds: [id], origin: 'intersection', startedAt: Date.now() });
 }
@@ -135,7 +146,22 @@ function deliver(observe: (fact: QueryObservation) => void, fact: QueryObservati
   }
 }
 
-export function observedRunner(runner: QueryRunner, observe?: (fact: QueryObservation) => void): QueryRunner {
+type Observer = ((fact: QueryObservation) => void) & {
+  captureFailure?: (fact: QueryObservation, request: string, response: unknown) => void;
+};
+const captures = new WeakMap<QueryObservation, NonNullable<Observer['captureFailure']>>();
+
+export function captureFailure(fact: QueryObservation | undefined, request: string, response: unknown): void {
+  if (fact && request) {
+    try {
+      captures.get(fact)?.(fact, request, response);
+    } catch {
+      // A private observer cannot change the original failure.
+    }
+  }
+}
+
+export function observedRunner(runner: QueryRunner, observe?: Observer): QueryRunner {
   if (!observe) {
     return runner;
   }
@@ -151,8 +177,12 @@ export function observedRunner(runner: QueryRunner, observe?: (fact: QueryObserv
       };
       const token = {};
       observations.set(token, fact);
+      if (observe.captureFailure) {
+        captures.set(fact, observe.captureFailure);
+      }
       const carrier: Carrier = { ...context, [inspection]: token };
       const snapshot = await runner.run(query, carrier, scope, signal, background);
+      captures.delete(fact);
       if (snapshot.status === 'error') {
         fact.errorCode = snapshot.error.code;
       } else if (snapshot.status !== 'loading') {

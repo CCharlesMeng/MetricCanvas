@@ -1127,3 +1127,116 @@ test('数据诊断默认保留全部组件，选中前后都能在工具条重�
   await expect(articles.first().locator('pre')).toContainText('rows[0]');
   await expect(articles.first().locator('pre')).not.toContainText('华东');
 });
+
+test('数据诊断按源精简发送，单项完整发送须确认且不改变下次默认值', async ({
+  page,
+}): Promise<void> => {
+  const doc = structuredClone(chartFixture);
+  const sources = doc.dataSources as Record<string, { source: { initial?: unknown } }>;
+  delete sources['region-tokens'].source.initial;
+  delete sources['monthly-tokens'].source.initial;
+  const record = buildAssetRecord(doc, { resourceId: 'repair' });
+  await injectRuntimeConfig(page, createTestIdentity('repair'));
+  const writes: AssetWriteEvent[] = [];
+  await installAssetRoutes(page, {
+    records: [record],
+    onWrite: (event): number => writes.push(event),
+  });
+  let queries = 0;
+  await page.route('**/fixture-dqe**', async (route): Promise<void> => {
+    queries++;
+    const month = route.request().postData()?.includes('月份');
+    const rows = Array.from({ length: 120 }, (_, i) => ({
+      ...(i < 119 ? { 区域: 'PRIVATE_REGION' } : {}),
+      消耗量: 812357 + i,
+      PRIVATE_COLUMN: 'PRIVATE_VALUE',
+    }));
+    const result = month
+      ? { code: 'NO_MATCH', data: [] }
+      : { code: 'SUCCESS', data: rows, total_count: 1000 };
+    await route.fulfill({ json: { retCode: 'CBC.0000', results: [result] } });
+  });
+  await page.route('**/standalone-bootstrap.ts*', async (route): Promise<void> => {
+    await route.fulfill({
+      contentType: 'application/javascript',
+      body: `
+      export function bootstrapStandaloneDialogue() {
+        const calls = window.repairCalls = [];
+        return {dialogueAdapter:{
+          mount:async()=>()=>{},
+          agent:{
+            supportsDataRepair:true, repairEvidence:'authorized-body', maxChatRequestBytes:1000000,
+            allowRepairBody:()=>true,openSession:async input=>({sessionId:input.sessionId}),
+            send:async request=>{
+              calls.push(request);
+              return {requestId:request.requestId,status:'completed',message:'请发送全部数据'};
+            }
+          }
+        }};
+      }
+    `,
+    });
+  });
+  const calls = (): Promise<import('../../src/lib/integration/contract').DialoguePageRequest[]> =>
+    page.evaluate(() => Reflect.get(window, 'repairCalls'));
+  await page.goto('/create?page=' + record.page_id + '&resource=repair&sessionId=repair-session');
+  await page.getByRole('button', { name: '数据诊断', exact: true }).click();
+  const panel = page.getByRole('complementary', { name: '数据诊断' });
+  const region = panel.getByRole('article').filter({ hasText: '区域消耗对比' });
+  const open = async (): Promise<void> => {
+    await region.getByText('⋯ 更多').click();
+    await region.getByText('发送完整现场…').click();
+    await expect(page.getByRole('dialog').getByText('取消', { exact: true })).toBeFocused();
+  };
+  await expect(panel.getByRole('checkbox')).toHaveCount(2);
+  const before = queries;
+  await open();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await open();
+  await page.getByRole('dialog').getByText('取消', { exact: true }).click();
+  expect(await calls()).toEqual([]);
+  for (const checkbox of await panel.getByRole('checkbox').all()) {
+    await checkbox.check();
+  }
+  await panel.getByRole('button', { name: /发送所选/ }).click();
+  await expect.poll(async (): Promise<number> => (await calls()).length).toBe(1);
+  const [batch] = await calls();
+  expect(batch.dataErrors?.map((item): string => item.dataSourceId).sort()).toEqual([
+    'monthly-tokens',
+    'region-tokens',
+  ]);
+  expect(JSON.stringify(batch.dataErrors)).not.toMatch(/PRIVATE|812357|complete/);
+  await open();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByText('查看将发送的诊断内容').click();
+  const expected = JSON.parse(await dialog.locator('pre').innerText());
+  await dialog.getByText('确认发送完整现场').click();
+  await expect.poll(async (): Promise<number> => (await calls()).length).toBe(2);
+  const full = (await calls())[1];
+  expect(full.dataErrors).toEqual(expected);
+  expect(full.dataErrors).toHaveLength(1);
+  expect(full.dataErrors?.[0].evidence).toMatchObject({
+    dispatch: 'responded',
+    stage: 'mapping',
+    request: { state: 'complete', body: { dsl_list: [{ output_dims: ['区域'] }] } },
+    response: { state: 'complete', httpStatus: 200, body: { results: [{ total_count: 1000 }] } },
+  });
+  expect(JSON.stringify(full.dataErrors)).toContain('812476');
+  await region.getByText('发送给 Relay 修复').click();
+  await expect.poll(async (): Promise<number> => (await calls()).length).toBe(3);
+  const last = (await calls())[2];
+  expect(last.dataErrors?.[0].evidence?.response).toMatchObject({
+    state: 'partial',
+    sample: {
+      returnedRows: 120,
+      checkedRows: 100,
+      rowNumbers: [120, 1],
+      selection: 'failure_and_control',
+      omittedRows: 118,
+    },
+  });
+  expect(JSON.stringify(last.dataErrors)).not.toMatch(/PRIVATE|812357/);
+  expect(queries).toBe(before);
+  expect(writes).toEqual([]);
+});

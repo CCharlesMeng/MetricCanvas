@@ -23,6 +23,8 @@ export interface ResponseShape {
   extra: number;
   omitted: number;
   columns: Column[];
+  /** Failing row and first row, no values or unknown column names. */
+  samples?: Array<{ row: number; types: Record<string, Kind> }>;
 }
 
 function kindOf(value: unknown): Kind {
@@ -101,6 +103,32 @@ function sampleRows(shape: ResponseShape, data: unknown[], keys: string[], names
     shape.columns.forEach((column, j): void => {
       observeCell(column, row as Record<string, unknown>, keys[j], i === 0);
     });
+  }
+}
+
+// Only inspect the row identified by normalization and the first row for comparison.
+// The triggering row can be outside the first 100 checked by the shape summary.
+export function mappingSamples(shape: ResponseShape | undefined, rows: unknown, fields: Fields, index: number): void {
+  if (!shape || !Array.isArray(rows)) {
+    return;
+  }
+  try {
+    for (const i of new Set([index, 0])) {
+      const row = rows[i];
+      if (!row || typeof row !== 'object' || Array.isArray(row)) {
+        continue;
+      }
+      const types = Object.create(null) as Record<string, Kind>;
+      for (const column of shape.columns) {
+        const key = fields[column.id]?.queryField;
+        if (typeof key === 'string' && Object.hasOwn(row,key)) {
+          types[column.id] = kindOf(row[key]);
+        }
+      }
+      (shape.samples ??= []).push({row:i + 1, types});
+    }
+  } catch {
+    // The gateway must still report the original error.
   }
 }
 

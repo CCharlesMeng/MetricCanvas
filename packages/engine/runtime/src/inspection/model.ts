@@ -55,6 +55,8 @@ export interface DataInspection {
 export interface DataInspector {
   read(): DataInspection | undefined;
   currentIssues(): readonly DataIssue[] | undefined;
+  /** Opaque local identity, invalid at the next read attempt. Never serialized. */
+  issueToken?(sourceId: string): object | undefined;
   subscribe(listener: () => void): () => void;
 }
 

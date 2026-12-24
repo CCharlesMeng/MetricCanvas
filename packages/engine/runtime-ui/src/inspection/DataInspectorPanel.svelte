@@ -1,6 +1,6 @@
 <svelte:options css="injected" />
 <script lang="ts">
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, type Snippet } from 'svelte';
   import { isEnglishUiLocale } from '@metriccanvas/ui';
   import type { DataInspection, DataInspector } from '../../../runtime/src';
   import { inspectionMessages } from '../../../runtime/src/internal';
@@ -8,8 +8,9 @@
   import InspectionDetails from './InspectionDetails.svelte';
   import { entries, priority, verdict, type Entry, type View } from './entries';
 
-  const { reader, surface, selected, locale, onclose, locate } : {
+  const { reader, surface, selected, locale, onclose, locate, actions } : {
     reader: DataInspector;
+    actions?: Snippet<[id?: string]>;
     surface?: HTMLElement;
     selected?: string | null;
     locale?: string;
@@ -126,6 +127,7 @@
   onMount(() => {
     const previous = document.activeElement;
     const handleEscape = (event: KeyboardEvent): void => {
+      if (event.target instanceof Element && event.target.closest('dialog[open]')) return;
       if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
       event.preventDefault();
       event.stopPropagation();
@@ -209,6 +211,7 @@
   {#if view === 'history' && data?.dropped}<small>{ui.dropped} · {data.dropped}</small>{/if}
   {#if fallback}<textarea readonly aria-label={ui.copy} value={fallback}></textarea>{/if}
   {#if surface}<small>{ui.highlightHint}</small>{/if}
+  {#if view !== 'history'}{@render actions?.()}{/if}
   <div class="list" bind:this={list}>
     {#each rows as row (row.componentId ?? (view === 'sources' ? row.name : row))}
       {@const ids = links(row)}
@@ -246,6 +249,7 @@
             {#if section.action && section.action !== ui.noChange}
               <p><strong>{ui.next}</strong>　{section.action}</p>
             {/if}
+            {#if view !== 'history'}{@render actions?.(section.id)}{/if}
             <InspectionDetails {section} {ui} subtitle={row.subtitle} />
             <div class="actions">
               <button type="button" onclick={(): Promise<void> => copy(summary)}>{copied === summary ? ui.copied : section.copyLabel}</button>

@@ -1,3 +1,4 @@
+import { mappingSamples } from '../query/response-shape';
 import {
   type EffectiveQuery,
   type JsonObject,
@@ -211,6 +212,9 @@ function normalizeRows(
   if (observation) {
     observation.stage = 'mapping';
     const issue = normalized.issues[0];
+    if (issue.code === 'MISSING_QUERY_FIELD') {
+      mappingSamples(observation.shape, value, query.fieldMappings, issue.rowIndex);
+    }
     if ('fieldId' in issue) {
       observation.fieldId = issue.fieldId;
     }

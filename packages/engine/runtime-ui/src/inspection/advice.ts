@@ -112,7 +112,7 @@ function errorDecision(input: Input, code: string): Decision {
   if (input.source?.blockedBy?.length) {
     return ['fail', ui.upstream + ' · ' + input.source.blockedBy.join(', '), ui.blocked, ui.contact];
   }
-  if (fact?.stage === 'encode') {
+  if (fact?.dispatch === 'not_sent' || fact?.stage === 'encode') {
     return ['fail', ui.notLaunched, check, ui.contact];
   }
   if (fact?.upstreamCode === 'NO_PERMISSION' || code === 'DQE_FORBIDDEN') {

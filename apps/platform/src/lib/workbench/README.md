@@ -2,6 +2,8 @@
 
 本目录承载 MetricCanvas 页面搭建工作台的核心编辑、会话协调、数据源工作室、发布审查与 AI 桥接模块，按五个业务子域分桶组织：
 
+数据诊断操作由 [RepairControls](ai-bridge/RepairControls.svelte) 注入面板。[证据构造](ai-bridge/repair-evidence.ts)限制当前直接失败和样本预算，[单轮授权](ai-bridge/repair-turn.ts)核对本地凭据、文档和变更范围。[工作副本代理](ai-bridge/working-copy-agent.ts)复用普通创作的锁、快照和回执流程。修复时拒绝无轮次的页面通知。详见[盘古接入](../../../../../docs/pangu-data-repair-integration.md)。
+
 ## 目录结构
 
 | 路径 | 职责边界 |

@@ -1,4 +1,4 @@
-import { debugWarn, preservedQueryError } from '@metriccanvas/data-execution/runtime';
+import { type QueryObservation, debugWarn, preservedQueryError } from '@metriccanvas/data-execution/runtime';
 import {
   affectedSourceIds,
   comparisonFilterIds,
@@ -121,9 +121,9 @@ async function fetchSourceRoot(
   try {
     for await (const update of ctx.program.read({
       roots: [root],
-      onQuery: inspector && ((fact): void => {
+      onQuery: inspector && Object.assign((fact: QueryObservation): void => {
         inspector.record(root, fact, !isStaleSourceProgress(ctx, root, controller, root, capturedToken), capturedToken, trigger);
-      }),
+      }, { captureFailure: inspector.captureFailure }),
       conditions: ctx.values,
       views: captureTableViews(ctx),
       pinnedViews: captureLocalTableViews(ctx),

@@ -49,7 +49,22 @@ function describe(
   return next;
 }
 
+type Capture = (token: object, request: string, response: unknown) => void;
+const tokens = new WeakMap<object, object>();
+function tokenFor(owner: object): object {
+  const token = tokens.get(owner) ?? {};
+  tokens.set(owner, token);
+  return token;
+}
+
 class InspectionSession {
+  captureFailure?: (fact: QueryObservation, request: string, response: unknown) => void;
+
+  issueToken(id: string): object | undefined {
+    const source = this.sources.get(id);
+    return source?.error && this.direct.has(id) ? tokenFor(source.fact ?? source) : undefined;
+  }
+
   readonly sources = new Map<string, SourceInspection>();
   readonly history: InspectionRecord[] = [];
   private dropped = 0;
@@ -106,6 +121,7 @@ class InspectionSession {
     this.initial.delete(id);
     this.initialFields.delete(id);
     this.direct.delete(id);
+    this.changed();
   }
 
   private append(record: InspectionRecord): void {
@@ -292,14 +308,16 @@ class InspectionSession {
 
 interface Owner {
   current?: InspectionSession;
+  capture?: Capture;
   changed: () => void;
 }
 const owners = new WeakMap<DataInspector, Owner>();
 
-export function createDataInspector(): DataInspector {
+export function createDataInspector(capture?: Capture): DataInspector {
   const listeners = new Set<() => void>();
   let pending = false;
   const owner: Owner = {
+    capture,
     changed(): void {
       if (pending || !listeners.size) {
         return;
@@ -315,6 +333,7 @@ export function createDataInspector(): DataInspector {
   };
   const reader: DataInspector = {
     read: (): DataInspection | undefined => owner.current?.read(),
+    issueToken: (id): object | undefined => owner.current?.issueToken(id),
     currentIssues: (): DataIssue[] | undefined => owner.current?.issues(),
     subscribe(listener): () => void {
       listeners.add(listener);
@@ -342,6 +361,10 @@ export function attachInspector(
     owner.current = undefined;
     owner.changed();
   });
+  const capture = owner.capture;
+  if (capture) {
+    owner.current.captureFailure = (fact, request, response): void => capture(tokenFor(fact), request, response);
+  }
   owner.changed();
   return owner.current;
 }

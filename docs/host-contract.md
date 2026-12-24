@@ -26,6 +26,8 @@ MetricCanvas 统一运行时（渲染引擎）不拥有应用路由器、返回�
 - `read()` 提供当前来源、状态、字段摘要、依赖及历史的隔离副本。可用 `fieldLabels` 解释 `request` 和 `firstRowFields` 中已声明的字段标识。查询项的 `shape` 记录返回结构，`snapshotShape` 仅描述页面快照。最多检查前 100 行与 32 个声明字段，统计实际类型、缺失次数和空值次数。抽样仅作对照，筛选值和业务明细均省略。仅保留最近 100 条，超出时同时显示淘汰数量。单次字段摘要最多 32 项。取消、过期、恢复以及候选、试跑、导出记录不作为新的屏幕失败。
 - `currentIssues()` 在无会话时返回 `undefined`，无当前直接失败时返回空数组。调用者可在确认文档、身份和读取轮次后包装为 `{ dataErrors: issues }`。若仍在加载或无法核对归属，应停止交接。每项仅有 `dataSourceId`、`code`、固定描述 `message` 和可选的 `detail.path` 或 `detail.upstreamCode`。不自动上传。现有 `data-error` 和登录处理保持不变。
 
+- 可编辑工作副本可通过 [盘古 Runtime 对接](pangu-data-repair-integration.md) 显式启用修复。按当前失败标记 `issueToken(id)` 校验本轮归属，禁止持久化或向外发送标记。常规诊断读取权限不授予完整报文发送权。阅读、修订预览、历史记录和纯挂载适配器不投递。
+
 ## DQE 401 / 403 / 419 登录处理
 
 JS `mount` / `update` 与 Svelte `RuntimeView` 接受可选 `onAuthRequired(event)`。集成应用只增加这个方法，既有 `createDqeGateway`、请求头和拦截器无需调整：

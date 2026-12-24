@@ -1005,6 +1005,7 @@ describe('工作台工作副本与保存状态', (): void => {
     store.cloudAgent = {
       snapshot: () => ({ phase: 'idle' as const, message: '' }),
       start: cloudStart,
+      startDataRepair: vi.fn(),
       applyPreview: vi.fn(),
       applyPage: vi.fn(),
       subscribe: (): (() => void) => (): void => {},
