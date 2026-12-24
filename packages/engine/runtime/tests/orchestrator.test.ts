@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { type Page, parsePage } from '@metriccanvas/page';
 import { QUERY_ERROR_CODES, type EffectiveQuery } from '@metriccanvas/page/internal';
 import { createFilterState, type FilterValues } from '../src/filter-state';
+import { createDataInspector } from '../src/inspection/session';
 import { orchestrate, type PageDataSnapshots } from '../src/orchestrator';
 import { type DataGateway, type QueryDiagnosticContext } from '../src/ports';
 import { sameFilterValues } from '../src/filter-state/normalize';
@@ -98,6 +99,155 @@ describe('orchestrator', (): void => {
       ],
     };
   }
+
+  describe('independent inspection session', (): void => {
+    function observedPage(response: unknown) {
+      const dataInspector = createDataInspector();
+      const fetchImpl = vi.fn(async (): Promise<Response> =>
+        Response.json({ retCode: 'CBC.0000', results: [response] }));
+      const gateway = createDqeGateway({ fetchImpl });
+      const stream = orchestrate(page(), gateway, undefined, { pageRevisionId: 'r1' }, undefined, { dataInspector });
+      const snapshots: PageDataSnapshots[] = [];
+      const stop = stream.subscribe((value): void => { snapshots.push(value); });
+      return { dataInspector, fetchImpl, stream, snapshots, stop };
+    }
+
+    it('distinguishes upstream empty from initial data without changing reads', async (): Promise<void> => {
+      const { dataInspector, fetchImpl, stop } = observedPage({ code: 'SUCCESS', data: [], total_count: 0 });
+      const changed = vi.fn();
+      const release = dataInspector.subscribe(changed);
+      await flush();
+      expect(dataInspector.read()?.sources).toEqual(expect.arrayContaining([
+        expect.objectContaining({ id: 'sales', status: 'empty', origin: 'dqe', rows: 0 }),
+        expect.objectContaining({ id: 'target', status: 'ready', origin: 'inline', rows: 1 }),
+      ]));
+      expect(dataInspector.currentIssues()).toEqual([]);
+      expect(changed).toHaveBeenCalled();
+      release();
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+      stop();
+      expect(dataInspector.read()).toBeUndefined();
+      expect(dataInspector.currentIssues()).toBeUndefined();
+    });
+
+    it('groups shared execution but retains each failed source once across component bindings', async (): Promise<void> => {
+      const current = page();
+      current.dataSources.alias = structuredClone(current.dataSources.sales);
+      const components = current.sections[0].components;
+      const table = components[1];
+      if (table.type !== 'table') {
+        throw new Error('Expected a sales table in the fixture');
+      }
+      for (const id of ['sales', 'alias']) {
+        components.push({ ...structuredClone(table), id: id + '-copy', data: { main: id } });
+      }
+      const dataInspector = createDataInspector();
+      const gateway = createDqeGateway({
+        fetchImpl: async (): Promise<Response> => Response.json({
+          retCode: 'CBC.0000', results: [{ code: 'NO_MATCH', data: [] }],
+        }),
+      });
+      const stop = orchestrate(current, gateway, undefined, undefined, undefined, { dataInspector })
+        .subscribe((): void => {});
+      await flush();
+      const history = dataInspector.read()?.history;
+      expect(history).toHaveLength(1);
+      expect(history?.[0]).toMatchObject({ shared: true, upstreamCode: 'NO_MATCH' });
+      expect(history?.[0].sourceIds.slice().sort()).toEqual(['alias', 'sales']);
+      expect(dataInspector.currentIssues()?.map((issue): string => issue.dataSourceId).sort()).toEqual(['alias', 'sales']);
+      stop();
+    });
+
+    it('disconnects the old reader without restarting a query or transferring its history', async (): Promise<void> => {
+      const { dataInspector, fetchImpl, stop, stream } = observedPage({ code: 'SUCCESS', data: [], total_count: 0 });
+      await flush();
+      const later = createDataInspector();
+      stream.setDataInspector?.(later);
+      expect(dataInspector.read()).toBeUndefined();
+      expect(later.read()?.history).toEqual([]);
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+      stream.refreshQuery('sales');
+      await flush();
+      expect(later.read()?.history).toHaveLength(1);
+      expect(dataInspector.currentIssues()).toBeUndefined();
+      stop();
+    });
+
+    it('distinguishes nullable and zero values and keeps field counts local', async (): Promise<void> => {
+      const dataInspector = createDataInspector();
+      const current = page();
+      current.dataSources.sales.fields.revenue.nullable = true;
+      const gateway = createDqeGateway({
+        fetchImpl: async (): Promise<Response> => Response.json({
+          retCode: 'CBC.0000',
+          results: [{ code: 'SUCCESS', data: [{ 地区: 'a', 收入: null }, { 地区: 'b', 收入: 0 }], total_count: 2 }],
+        }),
+      });
+      const stop = orchestrate(current, gateway, undefined, undefined, undefined, { dataInspector })
+        .subscribe((): void => {});
+      await flush();
+      expect(dataInspector.read()?.history[0]?.fields).toEqual([
+        { code: 'NULL_VALUE', fieldId: 'revenue', count: 1 },
+      ]);
+      expect(dataInspector.currentIssues()).toEqual([]);
+      stop();
+    });
+
+    it('drops unrecognized response text and separates compatible results from rejections', async (): Promise<void> => {
+      const rejected = observedPage({ code: 'PRIVATE-CODE', data: [], retDesc: 'PRIVATE-DESCRIPTION' });
+      const compatible = observedPage({ code: 'ERROR', data: [{ 地区: 'a', 收入: 0 }], total_count: 1 });
+      await flush();
+      expect(rejected.dataInspector.currentIssues()).toEqual([
+        { dataSourceId: 'sales', code: 'DQE_QUERY_REJECTED', message: 'Query rejected' },
+      ]);
+      expect(JSON.stringify(rejected.dataInspector.read())).not.toContain('PRIVATE');
+      expect(compatible.dataInspector.currentIssues()).toEqual([]);
+      expect(compatible.dataInspector.read()?.history[0]?.upstreamCode).toBe('ERROR');
+      rejected.stop();
+      compatible.stop();
+    });
+
+    it('reports only current safe evidence, isolates failing observers and clears on retry', async (): Promise<void> => {
+      const { dataInspector, fetchImpl, stop, stream } = observedPage({
+        code: 'NO_MATCH', data: [], retDesc: 'PRIVATE-BODY',
+      });
+      const failed = dataInspector.subscribe((): never => { throw new Error('observer'); });
+      const changed = vi.fn();
+      const release = dataInspector.subscribe(changed);
+      await flush();
+      expect(dataInspector.currentIssues()).toEqual([{
+        dataSourceId: 'sales', code: 'DQE_QUERY_REJECTED', message: 'Query rejected',
+        detail: { upstreamCode: 'NO_MATCH' },
+      }]);
+      expect(JSON.stringify(dataInspector.read())).not.toContain('PRIVATE');
+      expect(changed).toHaveBeenCalled();
+      fetchImpl.mockImplementationOnce(async (): Promise<Response> => Response.json({
+        retCode: 'CBC.0000', results: [{ code: 'SUCCESS', data: [{ 地区: 'PRIVATE-ROW', 收入: 0 }], total_count: 1 }],
+      }));
+      stream.refreshAllQueries?.();
+      expect(dataInspector.currentIssues()).toEqual([]);
+      await flush();
+      expect(dataInspector.read()?.history).toHaveLength(2);
+      expect(dataInspector.currentIssues()).toEqual([]);
+      expect(JSON.stringify(dataInspector.read())).not.toContain('PRIVATE');
+      failed();
+      release();
+      stop();
+    });
+
+    it('preserves nonblocking missing numeric evidence without exposing business values', async (): Promise<void> => {
+      const { dataInspector, stop } = observedPage({
+        code: 'SUCCESS', data: [{ 地区: 'PRIVATE-ROW' }], total_count: 1,
+      });
+      await flush();
+      expect(dataInspector.read()?.history[0]?.fields).toEqual([
+        { fieldId: 'revenue', code: 'MISSING_NUMERIC_QUERY_FIELD', count: 1 },
+      ]);
+      expect(dataInspector.currentIssues()).toEqual([]);
+      expect(JSON.stringify(dataInspector.read())).not.toContain('PRIVATE');
+      stop();
+    });
+  });
 
   describe('页面数据源快照编排', (): void => {
     it('inline 同步就绪，DQE 从 loading 进入 ready', async (): Promise<void> => {

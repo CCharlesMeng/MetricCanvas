@@ -113,9 +113,13 @@ async function fetchSourceRoot(
     freshness: 'refresh' | 'reuse';
   },
 ): Promise<void> {
+  const inspector = ctx.inspector;
   try {
     for await (const update of ctx.program.read({
       roots: [root],
+      onQuery: inspector && ((fact): void => {
+        inspector.record(root, fact, !isStaleSourceProgress(ctx, root, controller, root, capturedToken));
+      }),
       conditions: ctx.values,
       views: captureTableViews(ctx),
       pinnedViews: captureLocalTableViews(ctx),
@@ -230,6 +234,9 @@ function prepareRefetchTargets(
   );
   const seeds = new Map(ctx.raw);
   for (const id of targets) {
+    if (!ctx.pendingInitial.has(id)) {
+      ctx.inspector?.begin(id);
+    }
     ctx.unionProgress.reset(id);
     ctx.progress.delete(id);
     seeds.delete(id);

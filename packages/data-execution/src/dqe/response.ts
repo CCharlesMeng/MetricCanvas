@@ -4,6 +4,7 @@ import {
   normalizeDisplayQueryRows,
   normalizeQueryRows,
 } from '@metriccanvas/page/internal';
+import type { QueryObservation } from '../query/inspection';
 import { validateCandidatePage } from '../candidates/column-candidates';
 import type {
   ColumnCandidate,
@@ -45,7 +46,11 @@ export function envelopeResults(envelope: unknown, expected: number): unknown[] 
   return envelope.results;
 }
 
-export function unpackBatchResult(rawResult: unknown, query: EffectiveQuery): DataGatewayResult {
+export function unpackBatchResult(
+  rawResult: unknown,
+  query: EffectiveQuery,
+  observation?: QueryObservation,
+): DataGatewayResult {
   if (!isRecord(rawResult)) {
     throw new DqeGatewayError(
       'DQE_ITEM_ERROR',
@@ -62,7 +67,7 @@ export function unpackBatchResult(rawResult: unknown, query: EffectiveQuery): Da
       { resultCode: String(rawResult.code) },
     );
   }
-  const normalized = normalizeRows(rawResult.data, query);
+  const normalized = normalizeRows(rawResult.data, query, observation);
   const totalCount = resultTotal(rawResult.total_count, query.resultPolicy);
   return { ...normalized, totalCount };
 }
@@ -183,17 +188,31 @@ function resultTotal(value: unknown, policy?: 'display'): number | undefined {
   });
 }
 
-function normalizeRows(value: unknown, query: EffectiveQuery): DataGatewayResult {
+function normalizeRows(
+  value: unknown, query: EffectiveQuery, observation?: QueryObservation,
+): DataGatewayResult {
   if (query.resultPolicy === 'display') {
     return normalizeDisplayQueryRows(value, query.fieldMappings);
   }
-  const normalized = normalizeQueryRows(value, query.fieldMappings);
+  const counts = observation ? new Map<string, number>() : undefined;
+  const normalized = normalizeQueryRows(value, query.fieldMappings, counts);
+  if (observation && counts?.size) {
+    observation.fields = [...counts].slice(0, 32)
+      .map(([fieldId, count]) => ({ code: 'NULL_VALUE', fieldId, count }));
+  }
   if (normalized.ok) {
     return {
       rows: normalized.rows,
       ...(normalized.cellFallbacks ? { cellFallbacks: normalized.cellFallbacks } : {}),
       ...(normalized.warnings ? { warnings: normalized.warnings } : {}),
     };
+  }
+  if (observation) {
+    observation.stage = 'mapping';
+    const issue = normalized.issues[0];
+    if ('fieldId' in issue) {
+      observation.fieldId = issue.fieldId;
+    }
   }
   throw gatewayNormalizationError(normalized.issues[0]);
 }

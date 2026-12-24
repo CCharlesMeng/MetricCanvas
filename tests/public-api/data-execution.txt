@@ -48,6 +48,7 @@ FilterValues
 FinalizationSourceDefinition
 NumberRangeFilterValue
 QueryHeaderFilters
+QueryObservation
 ScreenProgress
 SearchFilterValue
 SortOrder
@@ -112,6 +113,7 @@ joinAggregate
 localColumnCandidates
 lookupSortOrderRank
 lookupValueSetMembership
+markWorkbenchCacheHit
 metricCardPresentation
 observeQueryHttpError
 presentationQuerySources

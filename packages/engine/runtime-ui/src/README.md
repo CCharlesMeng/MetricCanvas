@@ -12,3 +12,7 @@
 | 导出任务、快照与静态组件树 | `export/` | `task-lifecycle.ts` 管理任务，`export-render-state.ts` 固定渲染输入，`ExportView.svelte` 消费固定输入。报告捕获与编码见 [report-export](report-export/README.md)，表格文件交付见 [table](table/README.md)。 |
 
 跨页页头状态由 `header-shared-state.ts`、`header-shared-adapt.ts` 与 `ioc-region-default.ts` 协作维护。地址归属在 `url-search.ts`，浏览器历史在 `browser-drill-return.ts`，挂载面的同步由 `surface/url-param-sync.ts` 执行。更改任一入口时核查主页面、详情与导出各自所需的上下文。
+
+## 可选数据诊断
+
+运行视图向编排会话传递可选的 `dataInspector`，由集成应用在操作区独立加载 `@metriccanvas/engine/ui/inspector` 的 `DataInspectorPanel`。传入 `reader` 和 `onclose`，编辑态可提供 `selected` 和 `locate`。关闭面板只解除面板订阅。业务组件、空态和导出不依赖诊断模块。

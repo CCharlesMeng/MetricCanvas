@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { createDataInspector } from '@metriccanvas/engine';
+  import DiagnosticAction from './DiagnosticAction.svelte';
+  import { activeTargetComponentId, locatorOfAnyComponent } from './workbench/editing/child-locator';
+  import { componentDataSlots } from './workbench/data-studio/data-source-studio';
   import type { AuthoringIntegration } from './dialogue/authoring-integration';
   import { onDestroy, onMount, tick, untrack } from 'svelte';
   import PanguDialogue from './dialogue/PanguDialogue.svelte';
@@ -92,6 +96,12 @@
   const store = new WorkbenchStore(coordinator, {
     confirmations: getWorkbenchConfirmations(),
     settingsOpen: untrack((): boolean => taskUrl?.searchParams.get('info') === '1'),
+  });
+  const inspectorScope = $derived(store.previewOpen ? store.previewRef ?? 'preview' : store.authoring.ref?.pageId ?? 'edit');
+  const dataInspector = $derived.by(() => {
+    void inspectorScope;
+    return active && (services.runtime.canInspectData ?? !services.embedded) === true
+      ? createDataInspector() : undefined;
   });
   const inspectorTelemetry = createInspectorTelemetryTracker(services.inspectorTelemetry);
   const recordManager = createAssetManagement(
@@ -379,6 +389,21 @@
     },
   );
 
+  async function locateData(component: string, slot: string, id: string, studio: boolean): Promise<void> {
+    const draft = store.currentDraft;
+    if (!draft || store.previewOpen || store.loading || store.savePending) return;
+    const locator = locatorOfAnyComponent(draft.canvasDocument, component);
+    const target = componentDataSlots(draft, locator).find((s): boolean => s.slot === slot && s.dataSourceId === id);
+    if (!locator || !target) return;
+    selectWorkbenchLocator(store, locator);
+    if (isNarrowViewport()) store.mobilePanel = 'inspector';
+    else store.inspectorCollapsed = false;
+    await tick();
+    if (studio && store.currentDraft === draft && !store.previewOpen && locatorKey(store.selectedComponent) === locatorKey(locator)) {
+      store.dataStudioSlot = target;
+    }
+  }
+
   function handleToggleInspectorPanel(): void {
     if (isNarrowViewport()) {
       store.toggleMobilePanel('inspector');
@@ -402,7 +427,15 @@
   style:--analysis-rail-w={`${store.chatWidth}px`}
   data-testid="workbench"
 >
+  {#snippet diagnostics()}
+    {#if active && dataInspector && store.currentDocument && !store.parameterReviewOpen && !store.publicationOpen}
+      <DiagnosticAction reader={dataInspector} register={services.runtime.onDataInspector} locale={services.runtime.locale}
+        selected={store.previewOpen ? null : activeTargetComponentId(store.selectedComponent)}
+        locate={store.previewOpen || store.instanceState.document ? undefined : locateData} />
+    {/if}
+  {/snippet}
   <WorkbenchHeaderBar
+    {diagnostics}
     previewOpen={store.previewOpen} previewRef={store.previewRef}
     savedPreviewTitle={store.savedPreviewTitle} savedPreviewNumber={store.savedPreviewNumber}
     savedPreviewStatus={store.savedPreviewStatus} displayTitle={store.displayTitle}
@@ -516,6 +549,7 @@
     />
 
     <WorkbenchCanvasStage
+      {dataInspector}
       {active} previewOpen={store.previewOpen} previewRef={store.previewRef}
       parameterReviewOpen={store.parameterReviewOpen} parameterReview={store.parameterReview}
       publicationOpen={store.publicationOpen} publication={store.publication}

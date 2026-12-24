@@ -39,7 +39,7 @@ node tools/architecture/check.mjs --list
 - `runtime`：`index.ts`、`internal.ts`
 - `widgets`：`index.ts`、`internal.ts`、`internal-skeleton.ts`、`internal-summary.ts`
 - `data-gateway`：`index.ts`
-- `runtime-ui`：`index.ts`、`types.ts`、`composition.ts`、`browser-drill-return.ts`、`ai-summary/adapters/yunbao-assistant.ts`
+- `runtime-ui`：`index.ts`、`types.ts`、`composition.ts`、`inspector.ts`、`browser-drill-return.ts`、`ai-summary/adapters/yunbao-assistant.ts`
 
 同层内部导入（如 `runtime-ui/src/a.ts -> runtime-ui/src/sub/b.ts`）不受此限制；跨层绕过入口记录为 `deep import: <from> -> <to>`，同样锁定在 0 存量。
 

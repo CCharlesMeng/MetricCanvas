@@ -144,8 +144,10 @@ export interface PlatformRuntimeBindings {
   >;
   /** Host-owned RegionMapAdapter (`{ geography?, resolveViewport?, displayNames? }`). */
   regionMap?: unknown;
-  /** Host-owned Excel export permission; only literal `true` grants export when `permissions` is provided. */
-  permissions?: { canExport?: boolean; funcAuthority?: readonly unknown[] };
+  /** Register the active reader for this surface only. Return a disposer to release it. */
+  onDataInspector?: (reader: import('@metriccanvas/engine').DataInspector) => () => void;
+  /** Explicit host grants. Embedded surfaces require literal true for data inspection. */
+  permissions?: { canInspectData?: boolean; canExport?: boolean; funcAuthority?: readonly unknown[] };
   /** Host-owned single-sheet table export handler. */
   exportHandler?: unknown;
   /** Host-owned AI summary config (`{ generate, ... }`). */

@@ -1,6 +1,10 @@
 # 统一数据诊断能力设计与实施计划
 
-2026-12-24 · 设计提案，待实施 · 代码核对基线 `4d164e94c`。适用于页面运行态（含 Embed）、Platform 页面搭建工作台及精确修订预览。下文的接口、预算和批次均为建议，尚未发布。
+2026-12-24 · 首批实现中 · 设计基线 `4d164e94c`。适用于页面运行态（含 Embed）、Platform 页面搭建工作台及精确修订预览。以下为分阶段目标，尚未发布。
+
+**本批边界**　已接通屏幕取数、实例读取器、按需加载的独立面板、编辑定位及 Embed 主动接入。工作台、阅读与预览通过同一份 [DataInspector](../../packages/engine/runtime/src/inspection/model.ts) 读取。见 [Platform 接入](../../apps/platform/src/lib/workbench/README.md) 和 [Embed 接入](../../packages/embed/README.md)。候选值、试运行、导出、完整组合查询追溯、真实服务回归和性能预算验收仍待后续批次。
+
+**两线联调**　A 提供 `currentIssues()`，B 用第 8 节的最小输入独立验证修复。首批只允许 `detail.path` 或 `detail.upstreamCode` 其一。现阶段不自动发送，不追加修复工具。接入方负责文档与现场的一致性核对，尤其在编辑、切换修订、重查及异步发送前。
 
 ## 1. 目标与关键决策
 
@@ -102,25 +106,20 @@
 
 两个入口使用同一套面板模型和组件。面板挂在应用外层的独立弹层根，覆盖显示，不挤压页面宽度或触发图表重新布局。打开和关闭只管理面板焦点与观察订阅，关闭后焦点回到入口。面板加载失败仅在应用操作区反馈。无面板运行、延后加载、销毁面板均不改变网关实例、筛选状态、表格滚动、页面 URL 或导出结果。
 
-### 4.3 最小端口草案
+### 4.3 实例只读端口
 
-以下仅表达依赖方向，不冻结公开命名。集成应用在建立运行实例时决定是否启用采集。没有授权就不创建会话，后来启用时明确提示此前记录不可用。
+集成应用按实例调用 `createDataInspector()`，通过可选的 `dataInspector` 传入。撤回后释放旧会话，后来启用时不补发请求，也无法补回此前的执行证据。
 
 ```ts
-interface DiagnosticReader {
-  read(): Readonly<InspectorView>
+interface DataInspector {
+  read(): DataInspection | undefined
   subscribe(onChange: () => void): () => void
-  currentIssues(): readonly CurrentIssue[]
-}
-
-interface InspectorActions {
-  focusSource?(sourceId: string): void
-  focusBinding?(locator: BindingLocator): void
+  currentIssues(): readonly DataIssue[] | undefined
 }
 ```
 
-- `read` 返回不可变、已脱敏的投影。列表按需读取；订阅仅通知变更，禁止传递业务对象引用。选择、搜索和展开状态只属于面板。
-- `currentIssues` 与组件视图使用同一个当前状态判定。它是内部读取边界，Relay 交接格式另行最小化。面板和最小异常读取可以各自独立运行。
+- `read` 返回隔离副本，省略业务行、筛选值和原始错误正文。列表按需读取；订阅仅通知变更，禁止传递业务对象引用。选择、搜索和展开状态只属于面板。
+- `currentIssues` 与组件视图使用同一个当前状态判定。无会话返回 `undefined`，当前无直接异常返回 `[]`，查询进度另见 `read()`。面板和最小异常读取可以各自独立运行。
 - 编辑动作须再次校验实例、工作副本版本、目标和权限。若目标已移动或删除，提示「配置已更新，请重新定位」。工作台选择变化通过外层适配器传入，不向业务组件增加事件。
 - 写端口仅执行层可见。实例创建者管理销毁，面板拿不到重查、写回或清空他人记录的能力。禁止通过浏览器全局变量暴露会话。
 
@@ -224,7 +223,7 @@ interface InspectorActions {
 
 Relay 已持有当前页面文档，交接只补充从页面无法还原的现场。组件依赖索引和排查提示由面板按需生成，既不参与异常提取，也不随现场发送。平台不替 Relay 推断业务根因或决定修复策略。
 
-按「三个必填字段，一个按需字段」设计联调样例。以下为**候选消费格式**，不改变既有事件类型，也不要求新增工具。内部可以保留阶段、执行标识、耗时、成员关系和组件索引，传给 Relay 时剔除这些可在本地解释或从现有页面推导的信息。
+按「三个必填字段，一个按需字段」设计联调样例。以下为**接入方包装的消费格式**，不改变既有事件类型，也不要求新增工具。内部可以保留阶段、执行标识、耗时、成员关系和组件索引，传给 Relay 时剔除这些可在本地解释或从现有页面推导的信息。
 
 ```json
 {
@@ -232,7 +231,7 @@ Relay 已持有当前页面文档，交接只补充从页面无法还原的现�
     {
       "dataSourceId": "salesTrend",
       "code": "DQE_QUERY_REJECTED",
-      "message": "时间参数格式不合法",
+      "message": "Invalid time parameter",
       "detail": { "path": "filter.time.start" }
     }
   ]

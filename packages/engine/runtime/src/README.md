@@ -9,3 +9,9 @@
 普通维度回执中的值、标签及可选父值应为字符串。重复值按首次出现的顺序展示并采用最后一个标签。非法数据以不含原值的结构错误返回。带筛选声明的候选另按声明检查重复值与层级。
 
 运行 `pnpm exec vitest run packages/engine/runtime/tests/dimension-values.test.ts`。页面试验场可用 `/pages/ioc-header-demo` 检查切换筛选时的候选显示。
+
+## 实例级数据诊断
+
+`createDataInspector()` 为一个运行实例创建只读入口。将它作为 `dataInspector` 传给运行时，使用 `read()` 获取组件引用、当前源状态和最近 100 条屏幕取数记录的副本。订阅回调仅通知变化，需要自行解除订阅。未连接或释放后两个读取方法均返回 `undefined`。
+
+`currentIssues()` 只输出当前直接失败的源及固定错误描述，按源去重。空数组表示当前没有可交接的失败，不能据此判断查询已完成。转交前由调用方核对文档、修订和操作轮次。详见 [读取模型](inspection/model.ts) 与 [会话](inspection/session.ts)。

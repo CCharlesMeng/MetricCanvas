@@ -31,6 +31,7 @@
     hasCloudAgent,
     allowDelete = true,
     instanceState,
+    dataInspector,
     dataGateway,
     runtime,
     aiSummary,
@@ -54,6 +55,7 @@
     hasCloudAgent: boolean;
     allowDelete?: boolean;
     instanceState: ParameterInstanceViewState;
+    dataInspector?: import('@metriccanvas/engine').DataInspector;
     dataGateway: PlatformServices['workbenchGateway'];
     runtime?: PlatformServices['runtime'];
     aiSummary: PlatformServices['aiSummary'];
@@ -84,6 +86,7 @@
     <PublicationReview {publication} {aiSummary} {runtime} />
   {:else if previewOpen && previewRef && active}
     <RevisionPreview
+      {dataInspector}
       pageId={previewRef.pageId}
       revisionId={previewRef.revisionId}
       readRevision={readSavedPreview}
@@ -100,6 +103,7 @@
         <p role="status">正在读取运行产物…</p>
       {:else if instanceState.document}
         <RuntimeView
+          {dataInspector}
           {aiSummary}
           {displayInputs}
           displayDictionaries={runtime?.displayDictionaries}
@@ -116,6 +120,7 @@
     </div>
   {:else if currentDocument && active}
     <MetricCanvas
+      {dataInspector}
       aiSummary={previewOpen ? aiSummary : undefined}
       {displayInputs}
       displayDictionaries={runtime?.displayDictionaries}

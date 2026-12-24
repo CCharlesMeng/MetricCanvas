@@ -78,7 +78,7 @@ flowchart TB
 | `packages/engine/runtime` (`@metriccanvas/engine`) | 对外交付物 | 筛选状态与 URL 同步、按需取数与条件裁剪、数据快照存储、导航意图解析 | 具体框架壳、DOM 渲染、HTTP 传输细节 |
 | `packages/engine/data-gateway` (`@metriccanvas/engine`) | 对外交付物 | 兼容转出 `@metriccanvas/data-execution/dqe`。实际调度、HTTP 与诊断见 [dqe](packages/data-execution/src/dqe/index.ts) | 组件状态、页面导航、资产管理 |
 | `packages/engine/widgets` (`@metriccanvas/engine`) | 对外交付物 | 20 类纯渲染组件、格式化展示与受控语义 HTML 解析渲染 | 发起查询、直接读筛选状态、路由跳转 |
-| `packages/engine/runtime-ui` (`@metriccanvas/engine`) | 对外交付物 | `RuntimeView` 正式入口、内容分区网格、筛选控件、详情视图、导出与 AI 总结垂直 Module | 资产持久化、发布治理、NL2DQE |
+| `packages/engine/runtime-ui` (`@metriccanvas/engine`) | 对外交付物 | 独立按需加载的 `./ui/inspector` 应用面板、`RuntimeView` 正式入口、内容分区网格、筛选控件、详情视图、导出与 AI 总结垂直 Module | 资产持久化、发布治理、NL2DQE |
 | `packages/metric-canvas` (`@metriccanvas/metric-canvas`) | 对外交付物 | 叠在 `RuntimeView` 渲染主体上的搭建画布选框、拖拽与编辑意图回传 | 持有持久化文档、属性面板、第二套渲染器 |
 | `packages/embed` (`@metriccanvas/embed`) | 对外交付物 | Shadow DOM 挂载、[浏览器地址读写](packages/embed/src/browser-navigation/)、ES/global 入口、`mount/update/destroy` 生命周期与分包产物 | 集成应用路由栈、鉴权实现、资产存储 |
 | `packages/application-runtime` | 仓内私有 | `apps/platform` 与 `apps/playground` 共用的运行配置读取器 | 对外发布或被引擎反向依赖 |

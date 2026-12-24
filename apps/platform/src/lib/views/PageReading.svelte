@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { createDataInspector } from '@metriccanvas/engine';
+  import DiagnosticAction from '../DiagnosticAction.svelte';
   import { onMount } from 'svelte';
   import { Alert } from '@metriccanvas/ui';
   import type { Page } from '@metriccanvas/page';
@@ -22,6 +24,8 @@
     editable = true,
   }: { pageId: string; resourceId: string | null; editable?: boolean } = $props();
   let revision = $state<PageRevision | null>(null);
+  const dataInspector = $derived(revision && (services.runtime.canInspectData ?? (!services.embedded && editable)) === true
+    ? createDataInspector() : undefined);
   let loading = $state(true);
   let error = $state('');
   const controller = new AbortController();
@@ -91,6 +95,9 @@
   backLabel="返回页面管理"
   onback={(): Promise<boolean> => navigate(services.workSession.snapshot().directory)}
 >
+  {#if revision && dataInspector}
+    <DiagnosticAction reader={dataInspector} register={services.runtime.onDataInspector} locale={services.runtime.locale} />
+  {/if}
   {#if revision && editable}
     <a class="edit-link" aria-label="进入编辑"
       href={createHref(services.navigation.base, { resourceId: revision.resourceId })}>编辑</a>
@@ -102,6 +109,7 @@
   {@const currentRevision = revision}
   {#key currentRevision.revisionId}
     <RevisionPreview
+      {dataInspector}
       initialSearch={inputSearch}
       navigation={runtimeNavigation}
       pageId={resolvedPageId}

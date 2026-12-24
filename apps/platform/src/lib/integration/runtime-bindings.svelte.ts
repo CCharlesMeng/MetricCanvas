@@ -27,6 +27,8 @@ interface RuntimeBindingsStore {
   readonly displayInputs?: DisplayInputs;
   readonly displayDictionaries?: DisplayDictionaries;
   readonly regionMap?: RegionMapAdapter;
+  readonly onDataInspector?: PlatformRuntimeBindings['onDataInspector'];
+  readonly canInspectData?: boolean;
   readonly hostCanExport?: boolean;
   readonly exportHandler?: TableExportHandler;
   readonly aiSummary: AiSummaryConfig;
@@ -188,6 +190,8 @@ export function createRuntimeBindingsStore(
   let hostDisplayInputs = $state.raw<DisplayInputs | null>(parsed.displayInputs);
   let hostDisplayDictionaries = $state.raw<DisplayDictionaries | null>(parsed.displayDictionaries);
   let hostRegionMap = $state.raw<RegionMapAdapter | null>(parsed.regionMap);
+  let onDataInspector = $state.raw(initial?.onDataInspector);
+  let canInspectData = $state<boolean | undefined>(initial?.permissions?.canInspectData);
   let hostCanExport = $state<boolean | null>(parsed.hostCanExport);
   let hostExportHandler = $state.raw<TableExportHandler | null>(parsed.exportHandler);
   let hostAiSummary = $state.raw<AiSummaryConfig | null>(parsed.aiSummary);
@@ -205,6 +209,8 @@ export function createRuntimeBindingsStore(
     hostDisplayInputs = validated.displayInputs;
     hostDisplayDictionaries = validated.displayDictionaries;
     hostRegionMap = validated.regionMap;
+    onDataInspector = next.onDataInspector;
+    canInspectData = next.permissions?.canInspectData;
     hostCanExport = validated.hostCanExport;
     hostExportHandler = validated.exportHandler;
     hostAiSummary = validated.aiSummary;
@@ -228,6 +234,12 @@ export function createRuntimeBindingsStore(
     },
     get regionMap(): RegionMapAdapter | undefined {
       return hostRegionMap ?? undefined;
+    },
+    get onDataInspector(): PlatformRuntimeBindings['onDataInspector'] {
+      return onDataInspector;
+    },
+    get canInspectData(): boolean | undefined {
+      return canInspectData;
     },
     get hostCanExport(): boolean | undefined {
       return hostCanExport ?? undefined;

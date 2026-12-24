@@ -14,6 +14,7 @@
     sortOrders,
     valueSets,
     dataGateway,
+    dataInspector,
     regionMap,
     aiSummary,
     initialSearch,
@@ -44,5 +45,5 @@
 
 <RuntimeSurface
   bind:this={surface}
-  {document} {hostCanExport} {exportHandler} {displayInputs} {displayDictionaries} {sortOrders} {valueSets} {dataGateway} {regionMap} {aiSummary} {initialSearch} {navigation} {onevent} {onAuthRequired} {pageRevisionId} {execution} {filterEditing} {locale} {headerSharedState}
+  {document} {hostCanExport} {exportHandler} {displayInputs} {displayDictionaries} {sortOrders} {valueSets} {dataGateway} {dataInspector} {regionMap} {aiSummary} {initialSearch} {navigation} {onevent} {onAuthRequired} {pageRevisionId} {execution} {filterEditing} {locale} {headerSharedState}
 />

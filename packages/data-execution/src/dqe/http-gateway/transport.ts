@@ -32,6 +32,7 @@ import {
   unpackBatchResult,
   unpackDimensionValuesResult,
 } from '../response';
+import { markIntersection, observationOf, recordResponse } from '../../query/inspection';
 import { EmptyTableQuery } from '../table-filters';
 
 export const DEFAULT_DQE_ENDPOINT = '/rest/cdi/cdinl2databuilderservice/v1/dsl/execute';
@@ -291,7 +292,8 @@ function settleBatchResults(
   results.forEach((rawResult, index): void => {
     const call = calls[index];
     try {
-      settleSuccess(ctx, call, unpackBatchResult(rawResult, call.query), batchId, requestId);
+      recordResponse(call.context, rawResult);
+      settleSuccess(ctx, call, unpackBatchResult(rawResult, call.query, observationOf(call.context)), batchId, requestId);
     } catch (cause) {
       settleFailure(ctx, call, cause, batchId, requestId);
     }
@@ -318,6 +320,11 @@ async function executeBatch(ctx: DqeTransportContext, queued: PendingQuery[]): P
     }
   };
   for (const call of calls) {
+    const observation = observationOf(call.context);
+    if (observation) {
+      observation.origin = 'dqe';
+      observation.stage = 'transport';
+    }
     call.batch = { batchId, abortIfAllSettled };
   }
   const timer = setTimeout((): void => {
@@ -337,6 +344,12 @@ async function executeBatch(ctx: DqeTransportContext, queued: PendingQuery[]): P
         reportQueryHttpError(response.status, call.signal);
       }
       throw httpStatusError(response.status);
+    }
+    for (const call of calls) {
+      const observation = observationOf(call.context);
+      if (observation) {
+        observation.stage = 'response';
+      }
     }
     const results = envelopeResults(await response.json(), calls.length);
     settleBatchResults(ctx, calls, results, batchId, requestId);
@@ -413,6 +426,11 @@ export function enqueueFetchData(
     startedMs: Date.now(),
     ...(diagnosticContext ? { context: diagnosticContext } : {}),
   };
+  const observation = observationOf(diagnosticContext);
+  if (observation) {
+    observation.stage = 'encode';
+    observation.executionId = execution.executionId;
+  }
   if (signal?.aborted ?? false) {
     return failEarly(ctx, execution, cancelledError());
   }
@@ -437,7 +455,14 @@ export function enqueueFetchData(
   try {
     item = encodedDqeItem(query, ctx.config.encodeSearch, ctx.config.encodeObjectSort);
   } catch (cause) {
+    if (observation && cause instanceof DqeGatewayError) {
+      const path = (cause.detail as { path?: unknown } | undefined)?.path;
+      if (path === 'filter.time.start' || path === 'filter.time.end' || path === 'filter.time.period') {
+        observation.path = path;
+      }
+    }
     if (cause instanceof EmptyTableQuery) {
+      markIntersection(diagnosticContext);
       recordDqeDiagnostic(
         execution,
         {

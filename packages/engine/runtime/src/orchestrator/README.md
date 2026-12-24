@@ -23,3 +23,7 @@
 
 - 单测：`packages/engine/runtime/tests/orchestrator.test.ts`、`packages/engine/runtime/tests/orchestrator-concurrency.test.ts`、`packages/engine/runtime/tests/conditional-demand.test.ts`
 - 页面样例：`/pages/conditional-query-demand`、`/pages/tab-mixed-content`、`/pages/ioc-header-demo`
+
+## 诊断会话
+
+`orchestrator-session.ts` 按流绑定并释放读取器。`setDataInspector` 只切换观察端口，新读取器可见已有快照状态，不回填此前的执行记录。`execution-cycle.ts` 在根源重查时清除旧证据，按有效代次接收执行事实。`snapshots.ts` 从屏幕快照与原始失败共同判定当前异常。面板开关不参与取数需求、流的订阅计数或缓存键。

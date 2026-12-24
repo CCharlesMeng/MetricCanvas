@@ -12,6 +12,7 @@ import {
   selectQuerySource,
   type TableQueryView,
 } from '@metriccanvas/page/internal';
+import { observedRunner, observeLocalIntersection } from '../../query/inspection';
 import { linkAbortSignals } from '../../abort-signals';
 import { createCandidateValidator } from '../../candidates/candidate-validation';
 import { computedSnapshots } from '../../compute/snapshots';
@@ -329,6 +330,9 @@ async function executeSource(ctx: ReadContext, id: string): Promise<void> {
   const view = ctx.views.get(id) ?? defaultSourceView(ctx.state.page, id, ctx.limits.get(id));
   const preflight = sourcePreflightSnapshot(ctx, source);
   if (preflight) {
+    if (preflight.status === 'empty' && ctx.request.onQuery) {
+      observeLocalIntersection(ctx.request.onQuery, id);
+    }
     ctx.raw.set(id, preflight);
     return;
   }
@@ -487,7 +491,7 @@ export async function* readSourceProgram(
     now,
   });
   const frozen = freezeReadRequest(input, now);
-  const execution = candidateQueryRunner(state.runner, frozen.background);
+  const execution = observedRunner(candidateQueryRunner(state.runner, frozen.background), input.onQuery);
   const currentUnion = candidateUnionReader(state.union, execution, frozen.background);
   const candidates = createCandidateValidator(state.page, candidateScope.gateway, {
     displayInputs: (): DisplayInputsSnapshot | undefined => frozenInputs,

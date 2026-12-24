@@ -366,3 +366,94 @@ test('AI 总结通过异步生成接口渲染完整 semantic HTML 且只发送�
   });
   expect(JSON.stringify(request)).not.toContain('不得外传');
 });
+
+test('独立读取两个嵌入实例的当前异常，销毁后立即失效', async ({ page }): Promise<void> => {
+  await page.goto('/examples/query.html');
+  await expect(page.getByRole('table')).toBeVisible();
+  const result = await page.evaluate(async () => {
+    const source = structuredClone(window.queryPageDocument);
+    delete source.dataSources.sales.source.initial;
+    const mounts = [true, false].map((fail) => {
+      const dataInspector = MetricCanvas.createDataInspector();
+      const container = document.body.appendChild(document.createElement('div'));
+      const events: string[] = [];
+      const ready = new Promise<void>((resolve): void => {
+        const release = dataInspector.subscribe((): void => {
+          const status = dataInspector.read()?.sources.find((item): boolean => item.id === 'sales')?.status;
+          if (status === 'empty' || status === 'error') {
+            release();
+            resolve();
+          }
+        });
+      });
+      const handle = MetricCanvas.mount(container, {
+        document: source,
+        dataInspector,
+        dataGateway: {
+          async fetchData() {
+            if (fail) {
+              throw Object.assign(new Error('PRIVATE-MESSAGE'), { code: 'DQE_TIMEOUT' });
+            }
+            return { rows: [], totalCount: 0 };
+          },
+        },
+        onEvent(event): void {
+          if (event.type === 'data-error') {
+            events.push(event.code);
+          }
+        },
+      });
+      return { handle, dataInspector, ready, events };
+    });
+    await Promise.all(mounts.map((mount) => mount.ready));
+    const [a, b] = mounts;
+    const issues = a.dataInspector.currentIssues();
+    const safe = !JSON.stringify(a.dataInspector.read()).includes('PRIVATE-MESSAGE');
+    a.handle.destroy();
+    const disconnected = a.dataInspector.read() === undefined;
+    const other = b.dataInspector.currentIssues();
+    b.handle.destroy();
+    return { issues, safe, disconnected, other, events: a.events };
+  });
+  expect(result).toEqual({
+    issues: [{ dataSourceId: 'sales', code: 'DQE_TIMEOUT', message: 'Query timed out' }],
+    safe: true, disconnected: true, other: [], events: ['DQE_TIMEOUT'],
+  });
+});
+
+test('运行时移除诊断授权会释放旧读取器，保持已有查询结果', async ({ page }): Promise<void> => {
+  await page.goto('/examples/query.html');
+  await expect(page.getByRole('table')).toBeVisible();
+  const result = await page.evaluate(async () => {
+    const source = structuredClone(window.queryPageDocument);
+    delete source.dataSources.sales.source.initial;
+    const dataInspector = MetricCanvas.createDataInspector();
+    const container = document.body.appendChild(document.createElement('div'));
+    let calls = 0;
+    const input = {
+      document: source,
+      dataGateway: {
+        async fetchData() {
+          calls += 1;
+          return { rows: [], totalCount: 0 };
+        },
+      },
+    };
+    const ready = new Promise<void>((resolve): void => {
+      const stop = dataInspector.subscribe((): void => {
+        if (dataInspector.read()?.sources.some((item): boolean => item.id === 'sales' && item.status === 'empty')) {
+          stop();
+          resolve();
+        }
+      });
+    });
+    const handle = MetricCanvas.mount(container, { ...input, dataInspector });
+    await ready;
+    handle.update(input);
+    await new Promise(requestAnimationFrame);
+    const released = dataInspector.read() === undefined && dataInspector.currentIssues() === undefined;
+    handle.destroy();
+    return { released, calls };
+  });
+  expect(result).toEqual({ released: true, calls: 1 });
+});

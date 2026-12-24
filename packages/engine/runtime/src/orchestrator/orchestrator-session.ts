@@ -13,6 +13,7 @@ import {
   queryResultDependencies,
   type TableQueryView,
 } from '@metriccanvas/page/internal';
+import { attachInspector } from '../inspection/session';
 import { filterBlockedIds, type FilterValues } from '../filter-state';
 import { pinnedFilterKey, pinnedFollowSourceIds } from '../table/filter-reset-policy';
 import { initialTableView } from '../table/presentation-session';
@@ -120,6 +121,7 @@ function activateSessionDemand(ctx: OrchestratorSessionContext): void {
 
 function disposeSession(ctx: OrchestratorSessionContext): void {
   ctx.disposed = true;
+  ctx.inspector?.dispose();
   cancelProgressPublish(ctx);
   ctx.unsubscribe?.();
   for (const table of ctx.tables.values()) {
@@ -145,8 +147,10 @@ export function startOrchestratorSession(options: OrchestratorOptions): Orchestr
     options.initialViews,
     options.compiled.limits,
   );
+  let reader = options.timeContext.dataInspector;
   const ctx: OrchestratorSessionContext = {
     page: options.page,
+    inspector: attachInspector(options.timeContext.dataInspector, options.page, options.diagnostics?.pageRevisionId),
     filters: options.filters,
     execution: options.execution,
     timeContext: options.timeContext,
@@ -200,6 +204,21 @@ export function startOrchestratorSession(options: OrchestratorOptions): Orchestr
   refetchSources(ctx, new Set(initialLoading), true);
 
   return {
+    setDataInspector(next): void {
+      if (reader === next || ctx.disposed) {
+        return;
+      }
+      reader = next;
+      ctx.inspector?.dispose();
+      ctx.inspector = attachInspector(next, ctx.page, options.diagnostics?.pageRevisionId);
+      if (ctx.inspector) {
+        const demanded = demandedSourceIds(ctx);
+        for (const [id, snapshot] of ctx.snapshots) {
+          ctx.inspector.accept(id, snapshot, undefined, demanded.has(id), false);
+        }
+        ctx.inspector.changed();
+      }
+    },
     syncPresentation: (): void => syncSessionPresentation(ctx),
     activate: (): void => activateSessionDemand(ctx),
     refresh: (id: string): void => {

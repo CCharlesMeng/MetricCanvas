@@ -47,3 +47,9 @@
 
 - 正式页面协议的底层内部工具统一经由 [`../page-bridge.ts`](../page-bridge.ts) 接入，避免各子域散落直接依赖 `@metriccanvas/page/internal`。
 - 渲染与取数统一复用 `@metriccanvas/metric-canvas` 与 `@metriccanvas/engine`；工作台不另建第二套渲染路径。
+
+## 数据诊断入口
+
+工作台和可编辑的独立阅读页默认提供「数据诊断」。嵌入 Platform 需明确授予 `runtime.permissions.canInspectData: true`，显式关闭时释放读取器。操作区通过 `DiagnosticAction` 按需加载面板。编辑态可跟随选中组件，定位绑定或查看数据源。阅读与预览仅查看。
+
+接入方可提供 `runtime.onDataInspector(reader)`，返回注销函数，按实例保存并在注销时移除引用。读取器可以在面板关闭时使用。切换编辑和预览时重新绑定，异步操作发送前再检查当前文档和读取器。仅在授权后使用 `reader.currentIssues()`，不要转发面板的完整内容。

@@ -969,3 +969,50 @@ test('canvas 2-stage click drills into iocHeader controls and compositeCard chil
   await childBar.getByRole('button', { name: '下移组件', exact: true }).click();
   await expect(page.getByTestId('child-sibling-order-bar')).toContainText('第 2 / 2 位');
 });
+
+test('数据诊断复用阅读与编辑的实际取数，打开面板不改变组件或请求', async ({ page }): Promise<void> => {
+  const doc = structuredClone(chartFixture);
+  const sources = doc.dataSources as Record<string, { source: { initial?: unknown } }>;
+  delete sources['region-tokens'].source.initial;
+  const record = buildAssetRecord(doc, { resourceId: 'inspect-1' });
+  await injectRuntimeConfig(page, createTestIdentity('inspect'));
+  await installAssetRoutes(page, { records: [record] });
+  await installEmptyDqe(page);
+  let requests = 0;
+  page.on('request', (request): void => {
+    if (request.url().includes('fixture-dqe')) {
+      requests += 1;
+    }
+  });
+  const paths = [
+    `/manage/pages/${record.page_id}?resource=inspect-1`,
+    `/create?page=${record.page_id}&resource=inspect-1`,
+  ];
+  for (const path of paths) {
+    await page.goto(path);
+    const chart = page.locator('[data-component-id="region-tokens-bar-chart"][aria-busy]').first();
+    await expect(chart).toBeVisible();
+    await expect(chart).toHaveAttribute('aria-busy', 'false');
+    const count = requests;
+    expect(count).toBeGreaterThan(0);
+    const before = await chart.boundingBox();
+    await page.getByRole('button', { name: '数据诊断', exact: true }).click();
+    const panel = page.getByRole('complementary', { name: '数据诊断' });
+    await expect(panel).toContainText('区域消耗对比');
+    await expect(panel).toContainText('返回零行');
+    await expect(panel).toContainText('初始数据');
+    await panel.getByRole('button', { name: '执行记录' }).click();
+    await expect(panel).toContainText('DQE');
+    await panel.getByRole('button', { name: '组件', exact: true }).click();
+    expect(await chart.boundingBox()).toEqual(before);
+    expect(requests).toBe(count);
+    if (path.startsWith('/create')) {
+      await panel.getByRole('button', { name: '查看数据源' }).first().click();
+      await expect(page.getByRole('dialog').last()).toBeVisible();
+    } else {
+      await expect(panel.getByRole('button', { name: '定位配置' })).toHaveCount(0);
+      await page.keyboard.press('Escape');
+    }
+    await expect(panel).toHaveCount(0);
+  }
+});

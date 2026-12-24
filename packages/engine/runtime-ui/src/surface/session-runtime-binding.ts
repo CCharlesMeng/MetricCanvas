@@ -513,6 +513,7 @@ function attachPageStream(
     ctx.revisionId !== undefined ? { pageRevisionId: ctx.revisionId } : undefined,
     ctx.bootstrap,
     {
+      dataInspector: host.getDataInspector?.(),
       displayInputs: (): DisplaySnapshot | undefined => host.getDisplaySnapshot(),
       filterRevision: (): number => state.revision,
       clock: (): Date => state.clock(),
