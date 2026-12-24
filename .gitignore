@@ -54,3 +54,14 @@ docs/plan/scenario-guided-authoring/refinement/evidence/*/
 # 可由 `pnpm authoring:materialize` 一键幂等物化的契约与知识镜像（Git 仅保留 contracts/authoring-mirrors.lock.json 轻量指纹锁）
 /contracts/metriccanvas/page/reference/
 /contracts/metriccanvas/page/conformance/
+/contracts/metriccanvas/authoring/
+/metriccanvas-authoring/skill/metriccanvas-local-authoring/references/page-metadata/
+/metriccanvas-authoring/skill/metriccanvas-local-authoring/references/page-patterns/
+/metriccanvas-authoring/skill/metriccanvas-local-authoring/references/authoring-knowledge/
+/metriccanvas-authoring/skill/metriccanvas-local-authoring/references/example-guides/
+/metriccanvas-authoring/skill/metriccanvas-local-authoring/references/governed/
+/metriccanvas-authoring/skill/metriccanvas-local-authoring/references/page-diagnostic-handoff.md
+/metriccanvas-authoring/skill/metriccanvas-local-authoring/references/knowledge.json
+/metriccanvas-authoring/skill/metriccanvas-local-authoring/references/map-regions.json
+/metriccanvas-authoring/skill/metriccanvas-local-authoring/references/i18n-glossary.json
+/metriccanvas-authoring/skill/metriccanvas-local-authoring/scripts/*.mjs

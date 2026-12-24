@@ -98,7 +98,7 @@ flowchart TB
 | `pnpm docs:check` | 5 合 1 活文档检查：禁用旧称、协议版本号漂移、相对链接存活、源码路径存活（含包内 `README.md`）、`pnpm` 命令一致性 | [03-docs-and-onboarding.md](docs/agents/03-docs-and-onboarding.md) |
 | `pnpm test:governance:check` | 测试治理门禁：零 `skip`/`only`/`fixme`、`waitForTimeout` 与浏览器 `setTimeout` 只降不升棘轮、PR 测试篡改 Diff 审计与 `test-health-ledger.json` 过期提醒 | [testing-governance.md](docs/agents/testing-governance.md) |
 | `pnpm coverage:check` | `@vitest/coverage-v8` 分包覆盖率采集与未覆盖分支数只降不升棘轮（`tools/scripts/coverage-ratchet.json`） | [testing-governance.md](docs/agents/testing-governance.md) |
-| `pnpm authoring:materialize` | 一键幂等物化已从 Git 解绑的契约生成镜像（`contracts/metriccanvas/page/{reference,conformance}/`），并以轻量指纹锁 `contracts/authoring-mirrors.lock.json` 校验零漂移 | [local-authoring-skill-maintenance.md](docs/agents/local-authoring-skill-maintenance.md) |
+| `pnpm authoring:materialize` | 一键幂等物化已从 Git 解绑的契约与本地 Skill 生成镜像（`contracts/metriccanvas/{authoring,page/reference,page/conformance}/` 与 `local-authoring` 生成目录），并以轻量指纹锁 `contracts/authoring-mirrors.lock.json` 校验零漂移 | [local-authoring-skill-maintenance.md](docs/agents/local-authoring-skill-maintenance.md) |
 | `pnpm lint` | Biome 静态代码检查（配合 `pnpm format:check` 核对变更格式） | `biome.json` |
 | `pnpm packages:check` | 校验真实 tarball 导出入口、`.d.ts` 类型声明与组件闭合；Embed 另受单 JS 文件 `≤ 1,000,000` 字节门禁约束 | [embed-distribution.md](docs/agents/embed-distribution.md) |
 

@@ -33,7 +33,7 @@ type ExecutionEntry = [
 
 describe('execution', (): void => {
   const fixtures: { cases: Array<{ id: string; steps: ArchivedStep<CaseId>[] }> } = JSON.parse(
-    readFileSync('docs/archive/authoring-tickets-126/t04-contract-examples.json', 'utf8'),
+    readFileSync('packages/engine/runtime/tests/fixtures/t04-contract-examples.json', 'utf8'),
   );
   type CaseId =
     | 'execute-success'

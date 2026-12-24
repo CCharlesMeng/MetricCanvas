@@ -201,10 +201,10 @@ describe('页面参考手册生成与分发', (): void => {
     expect(JSON.stringify(document)).toBe(before);
   });
   it('退役参考全部保留在冻结来源', async (): Promise<void> => {
-    const manifest: typeof import('../docs/archive/unified-authoring/2026-09-15-unified-authoring-s0-sources.json') =
+    const manifest: typeof import('../tools/fixtures/legacy-contracts/2026-09-15-unified-authoring-s0-sources.json') =
       JSON.parse(
         await readFile(
-          'docs/archive/unified-authoring/2026-09-15-unified-authoring-s0-sources.json',
+          'tools/fixtures/legacy-contracts/2026-09-15-unified-authoring-s0-sources.json',
           'utf8',
         ),
       );
@@ -213,15 +213,19 @@ describe('页面参考手册生成与分发', (): void => {
     const frozen: Record<string, string> = JSON.parse(
       gunzipSync(
         await readFile(
-          'docs/archive/authoring-foundation-2026-09/2026-09-15-unified-authoring-s0-frozen.json.gz',
+          'tools/fixtures/legacy-contracts/2026-09-15-unified-authoring-s0-frozen.json.gz',
         ),
         { maxOutputLength: 8_000_000 },
       ).toString('utf8'),
     );
     for (const entry of manifest.files) {
+      const retainedPath = entry.retainedSource.replace(
+        /^docs\/archive\/unified-authoring\//,
+        'tools/fixtures/legacy-contracts/',
+      );
       const bytes = Object.hasOwn(frozen, entry.source)
         ? Buffer.from(frozen[entry.source], 'utf8')
-        : await readFile(entry.retainedSource);
+        : await readFile(retainedPath);
       expect(createHash('sha256').update(bytes).digest('hex'), entry.reference).toBe(entry.sha256);
     }
   });

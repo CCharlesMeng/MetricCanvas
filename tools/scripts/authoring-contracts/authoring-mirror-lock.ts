@@ -3,8 +3,10 @@ import { requiredOutput, sha256 } from './output-map';
 export const MIRROR_LOCK_FILE = 'contracts/authoring-mirrors.lock.json';
 
 export const UNTRACKED_MIRROR_TREES = [
+  'contracts/metriccanvas/authoring',
   'contracts/metriccanvas/page/conformance',
   'contracts/metriccanvas/page/reference',
+  'metriccanvas-authoring/skill/metriccanvas-local-authoring',
 ] as const;
 
 export interface MirrorLockIdentity {
