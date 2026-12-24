@@ -6,6 +6,7 @@ Chains real pure-JS `mc-tools/cli.mjs invoke <op>` across both converged `report
 from __future__ import annotations
 
 import argparse
+from copy import deepcopy
 import json
 from pathlib import Path
 import subprocess
@@ -806,6 +807,60 @@ def run_dashboard_chain(dashboard_pack: Path) -> dict:
     }
 
 
+def mixed_mapping_fixture(page: dict, name: str, paths: set[str]) -> tuple[dict, set[str]]:
+    mixed = deepcopy(page)
+    query = mixed["dataSources"]["amount-trend"]["source"]["query"]["queryModes"]
+    case = query["cases"]["contracts"]
+    expected = paths
+    if name == "sameSourceMissingField":
+        del case["fieldMappings"]["amount"]
+    elif name == "otherSourceUnknownField":
+        other = mixed["dataSources"]["amount-total"]["source"]["query"]["queryModes"]
+        other["cases"]["contracts"]["fieldMappings"]["unknown"] = "不存在"
+    elif name == "missingBranchMappings":
+        del case["fieldMappings"]
+        expected = {path for path in paths if "/opportunities/" in path}
+    elif name == "missingSelector":
+        query["filterId"] = "absent"
+    else:
+        raise ValueError(name)
+    return mixed, expected
+
+
+def verify_mixed_mappings(dashboard: Path, spec: dict, page: dict, paths: set[str]) -> dict[str, bool]:
+    checks = {}
+    for name in spec["mixedCases"]:
+        mixed, expected = mixed_mapping_fixture(page, name, paths)
+        _, response = invoke_op(dashboard, spec["operation"], {"document": mixed, "expectedLayout": "dashboard"}, name)
+        errors = response["data"]["errors"]
+        found = [e["path"] for e in errors if e["type"] == "QUERY_MAPPING_ERROR"]
+        checks[name] = (
+            response["status"] == "error" and len(found) == len(expected) and set(found) == expected
+            and sum(e["type"] == "SCHEMA_ERROR" for e in errors) >= 2
+        )
+    return checks
+
+
+def verify_profile_protocols(dashboard: Path, report: Path, spec: dict) -> dict[str, bool]:
+    checks = {}
+    for profile, pack in [("dashboard", dashboard), ("report", report)]:
+        for file in spec["protocols"]:
+            key = Path(file).stem
+            _, result = invoke_op(pack, "content.read", {"topic": "protocols", "key": key}, profile + key)
+            data = result["data"]
+            if file.endswith(".json"):
+                catalog = data.get("json", {})
+                errors = catalog.get("errors", {})
+                valid = catalog.get("profile") == profile and "page.validate" in errors.get("QUERY_MAPPING_ERROR", {}).get("operations", [])
+            else:
+                content = data.get("content", "")
+                valid = "DQE_TOTAL_COUNT_AND_STABLE_ORDER_REQUIRED" in content and all(
+                    f"| {item.stem} |" in content for item in (pack / "mc-content/schemas/components").glob("*.json")
+                )
+            checks[profile + "/" + key] = result["status"] == "ok" and data.get("truncated") is False and valid
+    return checks
+
+
 def verify_mapping_and_protocols(dashboard: Path, report: Path) -> dict[str, bool]:
     spec = json.loads((HERE / "ab_cases.json").read_text(encoding="utf8"))["relay1079"]
     page = json.loads((ROOT / spec["fixture"]).read_text(encoding="utf8"))
@@ -838,26 +893,13 @@ def verify_mapping_and_protocols(dashboard: Path, report: Path) -> dict[str, boo
             leaf["fieldMappings"][field] = f"bad-{i}"
             paths.add(f"/dataSources/amount-trend/source/query/queryModes/cases/{key}/fieldMappings/{field}")
     check("mixed")
+    checks.update(verify_mixed_mappings(dashboard, spec, page, paths))
     del source["fields"]["amount"]["queryField"]
     check("caseOnly")
     for leaf in cases.values():
         leaf["body"]["dsl_list"][0]["output_metrics"].extend(f"bad-{i}" for i in range(12))
     check("fixed")
-    for profile, pack in [("dashboard", dashboard), ("report", report)]:
-        for file in spec["protocols"]:
-            key = Path(file).stem
-            _, result = invoke_op(pack, "content.read", {"topic": "protocols", "key": key}, profile + key)
-            data = result["data"]
-            if file.endswith(".json"):
-                catalog = data.get("json", {})
-                errors = catalog.get("errors", {})
-                valid = catalog.get("profile") == profile and "page.validate" in errors.get("QUERY_MAPPING_ERROR", {}).get("operations", [])
-            else:
-                content = data.get("content", "")
-                valid = "DQE_TOTAL_COUNT_AND_STABLE_ORDER_REQUIRED" in content and all(
-                    f"| {item.stem} |" in content for item in (pack / "mc-content/schemas/components").glob("*.json")
-                )
-            checks[profile + "/" + key] = result["status"] == "ok" and data.get("truncated") is False and valid
+    checks.update(verify_profile_protocols(dashboard, report, spec))
     return checks
 
 

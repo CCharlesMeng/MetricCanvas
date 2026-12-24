@@ -85,7 +85,11 @@ function modeErrors(page: Page, selection: QueryModes, path: string): TypedError
   }
   return [...errors, ...caseErrors(selection, path)];
 }
-function mappingErrors(source: QueryDataSource, selection: QueryModes, path: string, conflicts: TypedError[]): TypedError[] {
+export function mappingErrors(source: QueryDataSource, path: string): TypedError[] {
+  const selection = source.source.query.queryModes;
+  if (!selection) {
+    return [];
+  }
   if (
     !Object.values(selection.cases).some(
       (leaf): Record<string, string> | undefined => leaf.fieldMappings,
@@ -95,9 +99,8 @@ function mappingErrors(source: QueryDataSource, selection: QueryModes, path: str
   }
   const errors: TypedError[] = [];
   const produced = new Set(computeOutputFields(source.compute ?? []));
-  // A complete branch replaces root mappings, so this conflict does not prevent projection.
   if (Object.values(source.fields).some(hasQueryFieldMapping)) {
-    conflicts.push(
+    errors.push(
       issue(
         path,
         'queryModes的queryField映射只在各case.fieldMappings声明，根fields保留结果字段契约',
@@ -170,7 +173,7 @@ export function queryBudgetErrors(page: Page): TypedError[] {
     ? [issue('/dataSources', '查询模式组合超过4096')]
     : [];
 }
-export function querySelectionErrors(page: Page, conflicts: TypedError[]): TypedError[] {
+export function querySelectionErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
   for (const [id, source] of Object.entries(page.dataSources)) {
     if (source.source.type !== 'query' || !source.source.query.queryModes) {
@@ -180,7 +183,6 @@ export function querySelectionErrors(page: Page, conflicts: TypedError[]): Typed
     const path = `/dataSources/${escapePointer(id)}/source/query`;
     errors.push(...shapeErrors(page, query, path));
     const selection = source.source.query.queryModes;
-    errors.push(...mappingErrors(source as QueryDataSource, selection, path, conflicts));
     errors.push(...modeErrors(page, selection, `${path}/queryModes`));
   }
   return errors;

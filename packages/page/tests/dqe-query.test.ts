@@ -946,6 +946,48 @@ describe('query-modes', (): void => {
       delete source.fields.amount.queryField;
       expect(validate(page)).toEqual(errors.slice(1));
     });
+    it('keeps independent mappings visible across broken branches and sources', (): void => {
+      const page = load();
+      const trend = page.dataSources['amount-trend'];
+      const total = page.dataSources['amount-total'];
+      const cases = trend.source.query.queryModes.cases;
+      trend.fields.amount.queryField = '金额';
+      const partial = requiredFixture(cases.contracts.fieldMappings, 'contracts');
+      delete partial.amount;
+      partial.month = '错误月份';
+      requiredFixture(cases.opportunities.fieldMappings, 'opportunities').amount = '错误金额';
+      const other = total.source.query.queryModes;
+      other.filterId = 'missing-selector';
+      requiredFixture(other.cases.contracts.fieldMappings, 'total').unknown = '未知字段';
+      const errors = validate(page);
+      const trendPath = '/dataSources/amount-trend/source/query/queryModes/cases';
+      expect(errors.map((error): string => error.message)).toEqual(expect.arrayContaining([
+        expect.stringContaining('fieldMappings缺少页面字段:amount'),
+        expect.stringContaining('fieldMappings必须引用已声明的外部结果字段:unknown'),
+        expect.stringContaining('queryModes必须引用'),
+        expect.stringContaining('根fields保留结果字段契约'),
+      ]));
+      expect(errors.filter((error): boolean => error.message.includes('不在 DQE 输出字段中'))
+        .map((error): string => error.path)).toEqual([
+        `${trendPath}/contracts/fieldMappings/month`,
+        `${trendPath}/opportunities/fieldMappings/amount`,
+      ]);
+      expect(partial).not.toHaveProperty('amount');
+    });
+    it('checks each mapped leaf once even with independent selectors', (): void => {
+      const page = load();
+      const other = page.dataSources['amount-total'].source.query.queryModes;
+      other.filterId = 'second';
+      page.filters.push({
+        id: 'second', type: 'dimension', dimension: 'second',
+        selection: { mode: 'single', required: true }, default: ['contracts'],
+        options: Object.keys(other.cases).map((value): { value: string; label: string } => ({ value, label: value })),
+      });
+      const cases = page.dataSources['amount-trend'].source.query.queryModes.cases;
+      requiredFixture(cases.contracts.fieldMappings, 'contracts').amount = '未输出';
+      const errors = validate(page);
+      expect(errors.filter((error): boolean => error.message.includes('未输出 不在 DQE 输出字段中'))).toHaveLength(1);
+    });
     it('gates branch response mappings at 6.57', (): void => {
       const page = load();
       page.schemaVersion = '6.56';

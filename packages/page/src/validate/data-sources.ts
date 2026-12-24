@@ -19,7 +19,7 @@ import {
   validateContractRows,
   type RowContractIssue,
 } from '../query/result-field-contract';
-import { ordinaryQuery } from '../period/time-mode';
+import { ordinaryQuery, querySelection, selectQuerySource } from '../query/query-selection';
 import { objectQueryErrors } from './validate-object-query';
 import { dqeMetricNames, schemaError, stringArray, typedError } from './helpers';
 
@@ -151,15 +151,48 @@ export function queryContractErrors(
   dataSource: QueryDataSource,
   sourcePath: string,
   filtersById: ReadonlyMap<string, FilterDeclaration>,
-  mappingPath?: string,
+): TypedError[] {
+  const query = dataSource.source.query;
+  const selection = querySelection(query);
+  if (!selection) {
+    return query.body ? leafContractErrors(dataSource, sourcePath, filtersById) : [];
+  }
+  const errors: TypedError[] = [];
+  const mapped = query.queryModes && Object.values(query.queryModes.cases).some((leaf): boolean => !!leaf.fieldMappings);
+  for (const key of Object.keys(selection.cases)) {
+    const mappings = query.queryModes?.cases[key]?.fieldMappings;
+    if (mapped && !mappings) {
+      // mappingErrors already reports the absent map. Root fields cannot stand in for it.
+      continue;
+    }
+    const choice = query.queryModes
+      ? { type: 'dimension', values: [key] }
+      : { type: 'timeRange', mode: key };
+    const projected = selectQuerySource(dataSource, new Map([[selection.filterId, choice]]));
+    const mapping = mappings
+      ? { path: `${sourcePath}/source/query/queryModes/cases/${escapePointer(key)}/fieldMappings`, mappings }
+      : undefined;
+    errors.push(...leafContractErrors(projected, sourcePath, filtersById, mapping));
+  }
+  return errors;
+}
+
+function leafContractErrors(
+  dataSource: QueryDataSource,
+  sourcePath: string,
+  filtersById: ReadonlyMap<string, FilterDeclaration>,
+  mapping?: { path: string; mappings: Record<string, string> },
 ): TypedError[] {
   const errors: TypedError[] = [];
   const query = dataSource.source.query;
   const item = ordinaryQuery(query).body.dsl_list[0];
   const rawDimensions = stringArray(item.output_dims);
   const period = queryTimePeriod(item.filter);
+  const fields = Object.entries(dataSource.fields).filter(
+    ([id]): boolean => !mapping || Object.hasOwn(mapping.mappings, id),
+  );
   const mappedNames = new Set(
-    Object.values(dataSource.fields)
+    fields.map(([, field]): QueryDataSourceFieldDefinition => field)
       .filter(hasQueryFieldMapping)
       .map((field): string => field.queryField),
   );
@@ -188,7 +221,7 @@ export function queryContractErrors(
   }
 
   const ctx: QueryMappingContext = {
-    mappingPath,
+    mappingPath: mapping?.path,
     sourcePath,
     dimensions,
     metrics,
@@ -197,15 +230,19 @@ export function queryContractErrors(
     mapped: new Map<string, string>(),
     errors,
   };
-  for (const [fieldId, definition] of Object.entries(dataSource.fields)) {
+  for (const [fieldId, definition] of fields) {
     checkMappedField(ctx, fieldId, definition);
   }
+  // A missing key already has a precise error. Its intended output cannot be inferred.
+  const incomplete = mapping && Object.keys(dataSource.fields).some(
+    (id): boolean => !ctx.produced.has(id) && !Object.hasOwn(mapping.mappings, id),
+  );
   for (const output of outputs) {
-    if (!ctx.mapped.has(output)) {
+    if (!incomplete && !ctx.mapped.has(output)) {
       errors.push(
         typedError(
           'QUERY_MAPPING_ERROR',
-          mappingPath ?? `${sourcePath}/fields`,
+          mapping?.path ?? `${sourcePath}/fields`,
           `DQE 输出字段 ${output} 缺少显式 queryField 映射`,
         ),
       );

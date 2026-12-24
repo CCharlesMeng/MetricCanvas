@@ -35,9 +35,9 @@ import { periodAggregationErrors } from './validate/period-aggregation-validatio
 import { presentationPolicyErrors } from './edit/presentation-policy';
 import { queryBindingWhenErrors } from './query/query-binding-when';
 import { queryParamReferenceErrors } from './params/query-param-references';
-import { querySelectionErrors } from './validate/query-selection-validation';
+import { queryBudgetErrors, querySelectionErrors } from './validate/query-selection-validation';
 import { normalizeReportExportScales } from './components/report-export';
-import { validationVariants } from './query/selection-variants';
+import { pageSelectionVariants } from './query/selection-variants';
 import { sourceCandidateErrors } from './query/source-candidates';
 import { pageStructureValidator } from './validate/structure-validator';
 import { columnScopeErrors } from './table/condition-scope';
@@ -57,7 +57,7 @@ import {
   toTypedError,
   withoutGuidedPaths,
 } from './validate/helpers';
-import { invariantErrors } from './validate/invariants';
+import { dataSourceErrors, invariantErrors } from './validate/invariants';
 import { unionStructureErrors } from './validate/union-structure-errors';
 import {
   capabilityFloorErrors,
@@ -182,9 +182,9 @@ function parsePageDocument(
     return { ok: false, errors: structural };
   }
 
-  const timeContractErrors = timeExtensionErrors(validationDocument as Page);
-  if (timeContractErrors.length > 0) {
-    return withVersionDiagnostics({ ok: false, errors: timeContractErrors }, versionDiagnostics);
+  const budgetErrors = queryBudgetErrors(validationDocument as Page);
+  if (budgetErrors.length > 0) {
+    return withVersionDiagnostics({ ok: false, errors: budgetErrors }, versionDiagnostics);
   }
   const materializedResult = materializeValidatedPage(
     validationDocument as PageDocument,
@@ -301,19 +301,16 @@ function validateMaterializedPage(
   options: PageParseOptions,
 ): PageParseResult {
   const page = validationPage(materializedPage);
-  const conflicts: TypedError[] = [];
   const selectionErrors = [
     ...timeExtensionErrors(page),
-    ...querySelectionErrors(page, conflicts),
+    ...querySelectionErrors(page),
     ...fieldSelectionErrors(page),
     ...periodAggregationErrors(page),
     ...queryBindingWhenErrors(page),
   ];
-  if (selectionErrors.length > 0) {
-    return { ok: false, errors: [...conflicts, ...selectionErrors] };
-  }
   const errors: TypedError[] = [
-    ...conflicts,
+    ...selectionErrors,
+    ...dataSourceErrors(page),
     ...metricDefinitionErrors(page),
     ...presentationPolicyErrors(page),
     ...columnScopeErrors(page),
@@ -324,19 +321,20 @@ function validateMaterializedPage(
     ...sourceCandidateErrors(page),
   ];
   try {
-    for (const { page: selection, mappingCases } of validationVariants(page)) {
+    // Only the joint projection depends on a coherent selector assignment.
+    for (const selection of selectionErrors.length ? [] : pageSelectionVariants(page)) {
       // 查询选择可能重新创建字段映射，按相同规则校验每个投影。
       const variant = selection === page ? page : validationPage(selection);
       errors.push(
         ...amountErrors(variant),
         ...moneyComputeErrors(variant),
-        ...invariantErrors(variant, options.evaluation, mappingCases),
+        ...invariantErrors(variant, options.evaluation),
         ...navigationErrors(variant),
         ...urlInputErrors(variant),
       );
     }
   } catch (cause) {
-    return { ok: false, errors: [schemaError('/sections', String(cause))] };
+    return { ok: false, errors: [...errors, schemaError('/sections', String(cause))] };
   }
   attachInitialFallbacks(
     materializedPage,
