@@ -330,23 +330,31 @@ function summarizeIntent(
 function buildScaffoldParams(
   spec: PageScaffoldSpec,
   paramDim: string,
+  hasTimeModes: boolean,
 ): Record<string, unknown> | undefined {
-  if (spec.archetype !== 'profile' && !spec.header?.paramDim?.trim()) {
+  const includeQueryParam =
+    !hasTimeModes && (spec.archetype === 'profile' || Boolean(spec.header?.paramDim?.trim()));
+  const includeDisplayParam = spec.archetype === 'profile';
+  if (!includeQueryParam && !includeDisplayParam) {
     return undefined;
   }
   return {
-    query: {
-      dimensions: [
-        {
-          id: 'entity-id',
-          dim_name: paramDim,
-          dim_value_list: ['ID-001'],
-          required: false,
-          label: spec.header?.paramDim?.trim() || '对象编码',
-        },
-      ],
-    },
-    ...(spec.archetype === 'profile'
+    ...(includeQueryParam
+      ? {
+          query: {
+            dimensions: [
+              {
+                id: 'entity-id',
+                dim_name: paramDim,
+                dim_value_list: ['ID-001'],
+                required: false,
+                label: spec.header?.paramDim?.trim() || '对象编码',
+              },
+            ],
+          },
+        }
+      : {}),
+    ...(includeDisplayParam
       ? { display: [{ id: 'project-name', type: 'string', value: spec.title, label: '名称' }] }
       : {}),
   };
@@ -366,7 +374,7 @@ export function scaffoldDashboardPage(spec: PageScaffoldSpec): PageScaffoldResul
     seq: 0,
   };
   const sections = buildArchetypeSections(ctx, spec);
-  const params = buildScaffoldParams(spec, paramDim);
+  const params = buildScaffoldParams(spec, paramDim, ctx.filterIds.has('time-modes'));
   const groups = Array.isArray(spec.sectionGroups) && spec.sectionGroups.length > 0 ? spec.sectionGroups : undefined;
   const document: Record<string, unknown> = {
     schemaVersion: versionPolicy.current,

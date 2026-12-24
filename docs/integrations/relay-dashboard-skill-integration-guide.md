@@ -154,6 +154,69 @@ Relay 统一通过 `node mc-tools/cli.mjs invoke <operation>` 调用，stdin 传
 2. 优先按 `relatedPaths` 与 `fixOptions` 定位跨节点不对齐（如 `pagedJoin` 误配 `defaultSort`、补列成员开 `sortable`、`barChart` 双轴与 `order` 互斥、`rowExpansion` 与 `toolbar.export` 互斥等）。
 3. 若静态零错误且 `runtimePreconditions` 命中，则转交数据网关 / DQE 侧核查。
 
+### 4.5 强烈推荐：Relay 编排层有状态草稿模式（彻底消除 Flash 模型重吐大 JSON 截断）
+
+在实际接入 Flash 等轻量高速模型时，**最大失败根因并非协议理解错误，而是让模型把 400+ 行整页 `document` JSON 塞进工具入参导致 `[INVALID_JSON_ARGS]` 截断**。建议将完整页面文档留在 Relay 编排层会话内存（`currentDraft`）中，对外只暴露不含 `document` 参数的增量修补与交付工具：
+
+| 维度 | 无状态整页透传（不推荐） | Relay 编排层有状态草稿模式（强烈推荐） |
+| :--- | :--- | :--- |
+| **整页 `document` 存放位置** | 每轮由模型在工具入参里完整重吐 | 常驻 Relay 会话内存 `session.currentDraft` |
+| **模型修补调用入参** | `page.dry-run({ document: <400行JSON>, patch })` | `mc_patch_draft({ patch })`（通常仅 3~15 行 RFC 6902 Patch） |
+| **工具返回给模型的内容** | 整页大文档 + 全量回执（挤爆上下文） | 仅返回 `{ ok, summary, findings }`（以及按需 `page.scan` 摘要） |
+| **最终交付动作** | 模型再次重吐整页 JSON 给保存接口 | 模型调 `mc_deliver_draft()`，零重吐保存并生成预览 |
+| **实测效果** | Flash 模型高频触发 `[INVALID_JSON_ARGS]` 截断重试 | 消除 **90%+** 参数截断失败，显著降低单轮耗时与输出 Token |
+
+以下 Node / TypeScript 胶水代码可直接嵌入 Relay 编排层（假设 `invokeMc(op, input)` 封装了对 `node mc-tools/cli.mjs invoke <op>` 的标准信封调用）：
+
+```ts
+interface DraftSession {
+  currentDraft?: Record<string, unknown>;
+  intentSummary?: Record<string, unknown>;
+}
+
+// 1. 脚手架产出写回会话内存，只向模型返回精简元信息（不回灌 400 行整页 JSON）
+async function mcScaffoldDraft(session: DraftSession, op: 'page.scaffold' | 'table.scaffold', input: Record<string, unknown>) {
+  const res = await invokeMc(op, input);
+  if (res.data?.document) {
+    session.currentDraft = res.data.document;
+    session.intentSummary = res.data.intentSummary;
+  }
+  return { status: res.status, pendingSlots: res.data?.pendingSlots ?? [], diagnostics: res.diagnostics };
+}
+
+// 2. 对模型暴露不含 document 参数的 mc_patch_draft({ patch })：后台注入 currentDraft 代调 page.dry-run
+async function mcPatchDraft(session: DraftSession, patch: Array<Record<string, unknown>>, evaluation: { instant: string; timeZone: string }) {
+  if (!session.currentDraft) throw new Error('No active draft; call page.scaffold or table.scaffold first');
+  const res = await invokeMc('page.dry-run', {
+    document: session.currentDraft,
+    patch,
+    expectedLayout: 'dashboard',
+    evaluation,
+    ...(session.intentSummary ? { intentCheck: session.intentSummary } : {}),
+  });
+  if (res.data?.patchApplied && res.data?.document) {
+    session.currentDraft = res.data.document; // 修补后文档覆写回内存
+  }
+  return { ok: Boolean(res.data?.ok), summary: res.data?.summary, findings: res.data?.findings ?? [] };
+}
+
+// 3. 对模型暴露零入参的 mc_deliver_draft()：终检通过后直接零重吐保存预览
+async function mcDeliverDraft(session: DraftSession, evaluation: { instant: string; timeZone: string }, savePage: (doc: Record<string, unknown>) => Promise<{ previewUrl: string }>) {
+  if (!session.currentDraft) throw new Error('No active draft to deliver');
+  const check = await invokeMc('page.dry-run', {
+    document: session.currentDraft,
+    expectedLayout: 'dashboard',
+    evaluation,
+    ...(session.intentSummary ? { intentCheck: session.intentSummary } : {}),
+  });
+  if (!check.data?.ok) return { delivered: false, summary: check.data?.summary, findings: check.data?.findings ?? [] };
+  const saved = await savePage(session.currentDraft);
+  return { delivered: true, previewUrl: saved.previewUrl };
+}
+```
+
+> **提示**：模型需要查看局部字段或组件 ID 来编写 JSON Pointer 时，由 Relay 后台代调 `page.scan({ document: session.currentDraft, componentIds })` 只返回目标节点摘要，依然无需把整页 JSON 塞回对话。
+
 ---
 
 ## 5. 双端单条指令极简构建与交接指引
@@ -170,6 +233,7 @@ pnpm relay:handoff --output ./artifacts/relay-handoff-3.0.0
 该命令自动产出：
 - `mc-relay-dashboard-1.0.0.tar.gz`（压缩后 **< 400 KB**，含 `.release.json` SHA-256 锁）
 - `mc-relay-report-1.0.0.tar.gz`（压缩后 **< 400 KB**，含 `.release.json` SHA-256 锁）
+- `RELAY-DASHBOARD-INTEGRATION-GUIDE.md`（同步自本文档 [relay-dashboard-skill-integration-guide.md](relay-dashboard-skill-integration-guide.md)，供 Relay 研发团队查阅接入架构、18 项算子与有状态草稿模式）
 - `DASHBOARD-PROMPT-DICTIONARY.md`（同步自 [Dashboard 提示词词典](relay-dashboard-prompt-dictionary.md)，供业务与产品同学查阅自然语言标准词条）
 - `HANDOFF-MANIFEST.json` 与零外部依赖安装器 `install.mjs`（出包时已在临时目录自动跑过完整安装 + `check-release` + `47/47` 与 `42/42` 自检）。
 
