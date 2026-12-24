@@ -17,13 +17,13 @@
     },
     "contracts/metriccanvas/page/reference": {
       "fileCount": 972,
-      "treeSha256": "05fd67d8ac134018bfa599b835a6296a9f6b70143b204d26d62948a8bfb0bdff",
+      "treeSha256": "bcaee8fe7a503be6a382e9055123d394bf3148057f7af1c3f4384eacbf3e7119",
       "pageSchemaVersion": "6.153",
       "productContractVersion": "1.0.0-rc.4"
     },
     "metriccanvas-authoring/skill/metriccanvas-local-authoring": {
       "fileCount": 453,
-      "treeSha256": "feb2cb5e6383d1b483904c7e9c99c231a44316dec0d4a9c27030b258dad6ac21",
+      "treeSha256": "1bb340c72d47b2fc373282c2019b791b3c01cabb5a526aa23bee48ca0fbbee67",
       "pageSchemaVersion": "6.153",
       "productContractVersion": "1.0.0-rc.4"
     }

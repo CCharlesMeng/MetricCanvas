@@ -471,6 +471,20 @@
       "utterance": "做一个全球签约总览看板：页头放期间切换（mtime）、币种分段切换（￥/$，禁下拉框），主区放全球地图并核对底图英文国名映射，写入前先跑 page.dry-run 预检确认无跨节点冲突与未命中地名",
       "expectedLayout": "dashboard",
       "expectedComponents": ["iocHeader", "mapChart", "metricCard"]
+    },
+    {
+      "id": "ab-25",
+      "profile": "dashboard",
+      "utterance": "把已有看板中多系列柱状图和折线图的图例从默认左上角调整为右上角右对齐，通过 echartsOption.legend 配置且保留原有数据源与系列绑定不变",
+      "expectedLayout": "dashboard",
+      "expectedComponents": ["barChart", "lineChart"]
+    },
+    {
+      "id": "ab-26",
+      "profile": "report",
+      "utterance": "把月度经营分析报告中双轴柱线趋势图和增速折线图的图例调整为右上角右对齐（使用 echartsOption.legend），其余章节结构与数据保持不变",
+      "expectedLayout": "report",
+      "expectedComponents": ["reportHeader", "barChart", "lineChart"]
     }
   ]
 }
