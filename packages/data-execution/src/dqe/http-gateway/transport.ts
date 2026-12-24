@@ -292,7 +292,7 @@ function settleBatchResults(
   results.forEach((rawResult, index): void => {
     const call = calls[index];
     try {
-      recordResponse(call.context, rawResult, call.query);
+      recordResponse(call.context, rawResult, call.query, index);
       settleSuccess(ctx, call, unpackBatchResult(rawResult, call.query, observationOf(call.context)), batchId, requestId);
     } catch (cause) {
       settleFailure(ctx, call, cause, batchId, requestId);

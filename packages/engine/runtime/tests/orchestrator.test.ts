@@ -126,12 +126,44 @@ describe('orchestrator', (): void => {
         expect.objectContaining({ id: 'target', status: 'ready', origin: 'inline', rows: 1 }),
       ]));
       expect(dataInspector.currentIssues()).toEqual([]);
+      const sources = dataInspector.read()?.sources;
+      expect(sources?.find((source): boolean => source.id === 'sales')?.fact?.shape).toMatchObject({
+        resultIndex: 0, rows: 0, total: 0, checked: 0, kind: 'array',
+      });
+      expect(sources?.find((source): boolean => source.id === 'target')?.snapshotShape).toMatchObject({
+        rows: 1, columns: [{ id: 'target', types: ['number'], nulls: 0, missing: 0 }],
+      });
       expect(changed).toHaveBeenCalled();
       release();
       expect(fetchImpl).toHaveBeenCalledTimes(1);
       stop();
       expect(dataInspector.read()).toBeUndefined();
       expect(dataInspector.currentIssues()).toBeUndefined();
+    });
+
+    it('retains containers and inactive children without inventing bindings', async (): Promise<void> => {
+      const current = page();
+      const first = current.sections[0].components[0];
+      if (first.type !== 'metricCard') {
+        throw Error('Expected metric card');
+      }
+      current.sections[0].components[0] = {
+        type: 'tabContainer', id: 'tabs', layout: first.layout,
+        props: { defaultTab: 'a', tabs: [
+          { id: 'a', label: '显示', components: [first] },
+          { id: 'b', label: '隐藏', components: [{ ...first, id: 'second' }] },
+        ] },
+      };
+      const dataInspector = createDataInspector();
+      const gateway = createDqeGateway({ fetchImpl: async (): Promise<Response> =>
+        Response.json({ retCode: 'CBC.0000', results: [{ code: 'SUCCESS', data: [], total_count: 0 }] }) });
+      const stop = orchestrate(current, gateway, undefined, undefined, undefined, { dataInspector })
+        .subscribe((): void => {});
+      await flush();
+      const list = dataInspector.read()?.components;
+      expect(list?.map((item): string => item.id)).toEqual(['tabs', 'target-card', 'second', 'sales-table']);
+      expect(list?.[0]?.slots).toEqual({});
+      stop();
     });
 
     it('groups shared execution but retains each failed source once across component bindings', async (): Promise<void> => {
@@ -279,6 +311,13 @@ describe('orchestrator', (): void => {
       expect(dataInspector.read()?.history[0]).toMatchObject({
         request: { metrics: ['revenue'], dimensions: ['region'] },
         firstRowFields: ['region', 'revenue'],
+        shape: {
+          checked: 2,
+          columns: [
+            { id: 'region', first: 'string', types: ['string'] },
+            { id: 'revenue', first: 'null', types: ['null', 'number'], nulls: 1, missing: 0 },
+          ],
+        },
       });
       expect(dataInspector.read()?.history[0]?.fields).toEqual([
         { code: 'NULL_VALUE', fieldId: 'revenue', count: 1 },
@@ -337,6 +376,13 @@ describe('orchestrator', (): void => {
       expect(dataInspector.read()?.history[0]).toMatchObject({
         request: { metrics: ['revenue'], dimensions: ['region'] },
         firstRowFields: ['region'],
+        shape: {
+          extra: 1,
+          columns: [
+            { id: 'region', first: 'string', types: ['string'] },
+            { id: 'revenue', types: [], missing: 1, nulls: 0 },
+          ],
+        },
       });
       expect(dataInspector.read()?.history[0]?.fields).toEqual([
         { fieldId: 'revenue', code: 'MISSING_NUMERIC_QUERY_FIELD', count: 1 },

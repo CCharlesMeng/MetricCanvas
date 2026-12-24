@@ -44,9 +44,6 @@ export function components(page: Page): DataInspection['components'] {
         slots.push([key, value.source]);
       }
     }
-    if (!slots.length) {
-      return;
-    }
     const props = component.props as { title?: unknown; identity?: { title?: unknown } };
     const label = props?.title ?? props?.identity?.title;
     const title = typeof label === 'string' ? label : component.id;

@@ -29,6 +29,7 @@ export interface SourceInspection {
   blockedBy?: string[];
   recoveredFrom?: QueryError['code'];
   fact?: QueryObservation;
+  snapshotShape?: QueryObservation['shape'];
   initialFields?: QueryObservation['fields'];
   dependencies: string[];
 }

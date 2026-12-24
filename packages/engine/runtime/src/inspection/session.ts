@@ -1,4 +1,4 @@
-import type { SourceProgram, QueryObservation } from '@metriccanvas/data-execution/runtime';
+import { inspectShape, type SourceProgram, type QueryObservation } from '@metriccanvas/data-execution/runtime';
 import {
   resultSourceIds,
   definitionSourceIds,
@@ -61,6 +61,7 @@ class InspectionSession {
   readonly initial = new Map<string, Origin>();
   readonly direct = new Set<string>();
   private labels: DataInspection['fieldLabels'];
+  private readonly contracts = new Map<string, Parameters<typeof inspectShape>[1]>();
   private index: DataInspection['components'];
   private closed = false;
   constructor(
@@ -73,6 +74,7 @@ class InspectionSession {
     this.labels = fieldLabels(page);
     this.index = components(page);
     for (const [id, source] of Object.entries(page.dataSources)) {
+      this.contracts.set(id, source.fields ?? {});
       if (source.source.type === 'query' && source.source.initial?.warnings) {
         const fields = source.source.initial.warnings.slice(0, 32)
           .filter((item): boolean => Object.hasOwn(source.fields, item.fieldId))
@@ -223,6 +225,9 @@ class InspectionSession {
       return;
     }
     const next = this.describeResult(source, snapshot);
+    if (!next.fact?.shape && snapshot.status === 'ready') {
+      next.snapshotShape = inspectShape(snapshot.rows, this.contracts.get(source.id) ?? {});
+    }
     if (next.error && raw?.status === 'error') {
       this.direct.add(id);
     }

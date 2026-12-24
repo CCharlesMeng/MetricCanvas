@@ -4,7 +4,8 @@
   import { isEnglishUiLocale } from '@metriccanvas/ui';
   import type { DataInspection, DataInspector } from '../../../runtime/src';
   import { inspectionMessages } from '../../../runtime/src/internal';
-  import { anchor, followPointer, watchBox } from './spotlight';
+  import { anchor, followPointer, watchBox, keepAboveTools } from './spotlight';
+  import InspectionDetails from './InspectionDetails.svelte';
   import { entries, priority, verdict, type Entry, type View } from './entries';
 
   const { reader, surface, selected, locale, onclose, locate } : {
@@ -22,7 +23,7 @@
   let status = $state('everything');
   let purpose = $state('allUses');
   let pinned = $state<string>();
-  let follow = $state(true);
+  let follow = $state(false);
   let copied = $state('');
   let fallback = $state('');
   let search: HTMLInputElement;
@@ -37,7 +38,7 @@
   let previousButton: HTMLElement | null;
   const active = $derived(peek ?? fromPage ?? fromPanel);
   const all = $derived(data ? entries(data, view, ui, Boolean(locate && view === 'components')) : []);
-  const counts = ['fail', 'pass', 'attention', 'pendingCheck'] as const;
+  const counts = ['fail', 'pass', 'attention', 'pendingCheck', 'unbound'] as const;
   function links(row: Entry): string[] {
     if (row.componentId) return [row.componentId];
     return [...(row.related ?? []), ...(row.indirect ?? [])].map((item): string => item.id);
@@ -59,9 +60,10 @@
   }
   $effect(() => {
     if (!surface) return;
+    const layerOff = keepAboveTools(surface, panel, list);
     const pageOff = followPointer(surface, 'componentId', (id): void => { fromPage = id; fromPanel = undefined; });
     const listOff = followPointer(panel, 'link', (id): void => { fromPanel = id; fromPage = undefined; });
-    return (): void => { pageOff(); listOff(); };
+    return (): void => { pageOff(); listOff(); layerOff(); };
   });
   $effect(() => {
     if (!surface || !frame || !highlight) return;
@@ -130,6 +132,7 @@
       if (peek) void restore();
       else onclose();
     };
+    panel.showPopover?.();
     panel.addEventListener('keydown', handleEscape);
     search.focus({ preventScroll: true });
     return (): void => {
@@ -151,7 +154,7 @@
 {#if surface && highlight}
   <div bind:this={frame} hidden class="frame" data-inspector-highlight={highlight} aria-hidden="true"></div>
 {/if}
-<aside class:compact={peek} bind:this={panel} aria-label={ui.title} class="inspection">
+<aside popover="manual" class:compact={peek} bind:this={panel} aria-label={ui.title} class="inspection">
   {#if peek}
     <button type="button" bind:this={back} onclick={restore}>← {ui.backPanel}</button>
   {/if}
@@ -176,6 +179,7 @@
   </div>
   <div class="count">
     <div class="totals">
+      <strong>{rows.length} / {all.length}</strong>
       {#each counts as tone}
         {@const n = matches.filter((row) => verdict(row) === tone).length}
         {#if n}
@@ -211,7 +215,7 @@
       {@const id = ids.length === 1 ? ids[0] : undefined}
       <article data-link={id} class:linked={active && ids.includes(active)}>
         <div class="line">
-          <strong>{row.name}</strong>
+          <strong>{row.name}{#if selected && row.componentId === selected}<span class="picked">{ui.selected}</span>{/if}</strong>
           {#if surface && id}<button class="find" type="button" onclick={(): Promise<void> => reveal(id)}>{ui.locatePage} ↗</button>{/if}
         </div>
         {#if missing && ids.includes(missing)}<small role="status">{ui.hidden}</small>{/if}
@@ -220,6 +224,13 @@
           {#each [...(row.related ?? []), ...(row.indirect ?? [])] as component}
             <button class="reference" data-link={component.id} type="button" onclick={(): void => showComponent(component.id)}>{row.indirect?.includes(component) ? ui.affected + ' · ' : ''}{component.title}</button>
           {/each}
+        {/if}
+        {#if !row.sections.length}
+          <div class="section">
+            <b data-tone="unbound">{ui.unbound}</b>
+            <p>{ui.unboundHint}</p>
+            <small>{[row.subtitle, row.componentId].filter(Boolean).join(' · ')}</small>
+          </div>
         {/if}
         {#each row.sections as section}
           {@const summary = [[ui.title, data?.pageId, data?.revisionId].filter(Boolean).join(' · '),
@@ -235,25 +246,7 @@
             {#if section.action && section.action !== ui.noChange}
               <p><strong>{ui.next}</strong>　{section.action}</p>
             {/if}
-            <details>
-              <summary>{section.query.length ? ui.check : ui.more}</summary>
-              {#if !section.query.length}<small>{section.notes.join(' · ')}</small>{/if}
-              {#if section.query.length}
-                <dl>
-                  {#each section.query as [label, value]}<dt>{label}</dt><dd>{value}</dd>{/each}
-                </dl>
-                <small>{ui.knownOnly}</small>
-              {/if}
-              <details>
-                <summary>{ui.technical}</summary>
-                <dl>
-                  <dt>{ui.sources}</dt><dd>{section.id}</dd>
-                  {#if section.component}<dt>{ui.components}</dt><dd>{[row.subtitle, section.component, section.slot].filter(Boolean).join(' · ')}</dd>{/if}
-                  {#each section.details as [label, value]}<dt>{label}</dt><dd>{value}</dd>{/each}
-                </dl>
-                {#if section.query.length}<small>{section.notes.join(' · ')}</small>{/if}
-              </details>
-            </details>
+            <InspectionDetails {section} {ui} subtitle={row.subtitle} />
             <div class="actions">
               <button type="button" onclick={(): Promise<void> => copy(summary)}>{copied === summary ? ui.copied : section.copyLabel}</button>
               {#if locate && section.component && section.slot}
@@ -271,12 +264,13 @@
   </div>
 </aside>
 <style>
-  .inspection { position:fixed; inset:12px 12px 12px auto; z-index:1200; width:min(464px, calc(100vw - 24px)); display:flex; flex-direction:column; gap:8px; padding:16px; box-sizing:border-box; background:#fff; border:1px solid #dae1ea; border-radius:14px; box-shadow:0 10px 48px #11233c26; color:#152438; font:14px/1.5 system-ui,sans-serif; text-align:left; overflow-wrap:anywhere }
+  .picked { margin-left:8px; padding:2px 5px; font-size:11px; font-weight:500; color:#175cb5; background:#eaf3ff; border-radius:4px }
+  .totals strong { color:#52657c; font-size:12px }
+  .inspection { position:fixed; margin:0; height:auto; overflow:hidden; inset:12px 12px 12px auto; z-index:1200; width:min(464px, calc(100vw - 24px)); display:flex; flex-direction:column; gap:8px; padding:16px; box-sizing:border-box; background:#fff; border:1px solid #dae1ea; border-radius:14px; box-shadow:0 10px 48px #11233c26; color:#152438; font:14px/1.5 system-ui,sans-serif; text-align:left; overflow-wrap:anywhere }
   header, nav, .tools, .count, .line, .actions { display:flex; align-items:center; gap:10px; justify-content:space-between }
   header strong { font-size:18px }
   small, p { display:block; color:#52657c; font-size:12px; margin:3px 0 }
   .count { display:flex; min-height:24px }
-  summary { color:#175cb5; font-size:12px; cursor:pointer; margin:6px 0 }
   .reference { font-size:12px; padding:3px 0; overflow-wrap:anywhere }
   select { max-width:48%; font-size:12px }
   button, input, select, textarea { color:inherit; font:inherit; background:white; border:1px solid #cbd6e2; border-radius:6px; padding:6px 10px; min-width:0 }
@@ -300,11 +294,6 @@
   .totals [aria-pressed=true] { outline:1px solid currentColor }
   .finding { font-weight:550 }
   .section p { margin:7px 0; font-size:13px; line-height:1.65 }
-  details { font-size:12px; margin-top:8px }
-  summary { cursor:pointer; color:#225ca5 }
-  dl { display:grid; grid-template-columns:auto 1fr; gap:5px 12px }
-  dt { color:#52657c }
-  dd { margin:0 }
   [data-tone] { display:inline-block; font-size:12px; font-weight:600; padding:2px 7px; border-radius:5px; flex-shrink:0; color:#475569; background:#e6eaf0 }
   [data-tone=pass] { color:#087443; background:#e0f5e8 }
   [data-tone=fail] { color:#b42318; background:#ffe8e5 }

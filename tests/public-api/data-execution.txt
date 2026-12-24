@@ -107,6 +107,7 @@ inheritMembershipCandidates
 initialFilterValues
 initialTableViews
 initializePageParams
+inspectShape
 intersectQueryFilters
 invalidateFinalizationCache
 joinAggregate

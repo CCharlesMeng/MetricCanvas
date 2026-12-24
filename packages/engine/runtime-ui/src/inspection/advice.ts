@@ -6,6 +6,8 @@ type Fact = NonNullable<SourceInspection['fact']>;
 type Execution = DataInspection['history'][number];
 export type Tone = 'pass' | 'fail' | 'pendingCheck' | 'attention';
 export interface Advice {
+  shape?: Fact['shape'];
+  columnNames: string[];
   tone: Tone;
   finding: string;
   action?: string;
@@ -215,7 +217,9 @@ function decide(input: Input): Decision {
 
 export function advice(input: Input): Advice {
   const [tone, finding, action, copyLabel] = decide(input);
+  const shape = input.fact?.shape ?? input.source?.snapshotShape;
   return {
+    shape, columnNames: shape?.columns.map((column): string => fieldName(input, column.id)) ?? [],
     tone, finding, action, copyLabel: copyLabel ?? input.ui.copy, query: requestDetails(input), details: details(input),
   };
 }

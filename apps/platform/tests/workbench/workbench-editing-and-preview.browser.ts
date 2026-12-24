@@ -1020,6 +1020,8 @@ test('数据诊断复用阅读与编辑的实际取数，打开面板不改变�
     await article.getByText('查看查询与结果').click();
     await expect(article.getByText('查询指标')).toBeVisible();
     await expect(article.getByText('分组维度')).toBeVisible();
+    await expect(article.locator('pre')).toContainText('data = []');
+    await expect(article).toContainText('无法判断字段是否缺失');
     await panel.getByRole('button', { name: '数据源', exact: true }).click();
     await panel.getByRole('button', { name: /区域消耗对比/ }).click();
     await expect(panel.getByRole('article')).toHaveCount(1);
@@ -1077,8 +1079,51 @@ test('数据诊断区分字段缺失与正常返回，复制给维护人的摘�
   await failed.getByText('查看查询与结果').click();
   await expect(failed.getByText('服务返回')).toBeVisible();
   await expect(failed.getByText('首行已返回')).toBeVisible();
+  await expect(failed.locator('pre')).toContainText('"消耗量": <number>');
+  await expect(failed.getByRole('row').filter({ hasText: '区域' })).toContainText('缺失');
+  await expect(failed.getByRole('table')).toContainText('数值');
+  await expect(panel).not.toContainText(/PRIVATE|812357/);
   await failed.getByRole('button', { name: '复制给维护人' }).click();
   const copy = panel.getByRole('textbox', { name: '复制诊断' });
   await expect(copy).toHaveValue(/DQE_FIELD_MAPPING_ERROR/);
   await expect(copy).not.toHaveValue(/PRIVATE|812357|区域消耗对比/);
+});
+
+test('数据诊断默认保留全部组件，选中前后都能在工具条重叠处操作面板', async ({ page }): Promise<void> => {
+  await page.setViewportSize({ width: 1280, height: 860 });
+  const record = buildAssetRecord(chartFixture, { resourceId: 'inspect-stack' });
+  await injectRuntimeConfig(page, createTestIdentity('inspect'));
+  await installAssetRoutes(page, { records: [record] });
+  await installEmptyDqe(page);
+  await page.goto('/create?resource=inspect-stack');
+  const charts = page.locator('[data-component-id][aria-busy]');
+  const panel = page.getByRole('complementary', { name: '数据诊断' });
+  const articles = panel.getByRole('article');
+  const toolbar = page.locator('.selection-actions:popover-open');
+  for (const i of [0, 1]) {
+    await charts.nth(i).click({ position: { x: 40, y: 36 } });
+    await expect(toolbar).toBeVisible();
+    if (i === 0) {
+      await page.getByRole('button', { name: '数据诊断', exact: true }).click();
+    }
+    await expect(articles).toHaveCount(2);
+    await expect(articles.nth(i)).toContainText('已选中');
+    await expect.poll(async (): Promise<boolean> => panel.evaluate((node): boolean => {
+      const bar = document.querySelector('.selection-actions:popover-open')?.getBoundingClientRect();
+      if (!bar) {
+        return false;
+      }
+      const box = node.getBoundingClientRect();
+      const x = Math.max(bar.left, box.left) + 8;
+      const y = Math.max(bar.top, box.top) + 8;
+      return x < bar.right && y < bar.bottom && node.contains(document.elementFromPoint(x, y));
+    })).toBe(true);
+  }
+  await panel.getByRole('button', { name: '只看选中组件' }).click();
+  await expect(articles).toHaveCount(1);
+  await panel.getByRole('button', { name: '显示全部' }).click();
+  await expect(articles).toHaveCount(2);
+  await articles.first().getByText('页面数据结构').click();
+  await expect(articles.first().locator('pre')).toContainText('rows[0]');
+  await expect(articles.first().locator('pre')).not.toContainText('华东');
 });

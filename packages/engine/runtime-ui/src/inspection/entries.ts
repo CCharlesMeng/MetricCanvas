@@ -22,7 +22,7 @@ export interface Entry {
   indirect?: ComponentRef[];
   componentId?: string;
 }
-interface Section extends Advice {
+export interface Section extends Advice {
   zero?: boolean;
   idle?: boolean;
   notes: string[];
@@ -169,13 +169,19 @@ function componentEntry(
   return { name: component.title, componentId: component.id, subtitle, sections };
 }
 
-export function verdict(row: Entry): Tone {
+export function verdict(row: Entry): Tone | 'unbound' {
+  if (!row.sections.length) {
+    return 'unbound';
+  }
   const tones = row.sections.map((section): Tone => section.tone);
   return (['fail', 'attention', 'pendingCheck', 'pass'] as const).find((tone): boolean => tones.includes(tone)) ?? 'pendingCheck';
 }
 
 export function priority(row: Entry): number {
   const tone = verdict(row);
+  if (tone === 'unbound') {
+    return 4;
+  }
   if (tone === 'fail' || tone === 'attention') {
     return tone === 'fail' ? -1 : 0;
   }

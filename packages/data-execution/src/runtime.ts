@@ -1,3 +1,4 @@
+export { inspectShape } from './query/response-shape';
 export { type QueryObservation, markWorkbenchCacheHit } from './query/inspection';
 export { withAbortSignals } from './abort-signals';
 /** Lockstep engine integration; one-shot callers use the root entry. */

@@ -61,3 +61,23 @@ export function followPointer(
     root.removeEventListener('focusout', blur);
   };
 }
+
+/** Native popovers stack by open order. Re-stack only our panel when a canvas tool opens later. */
+export function keepAboveTools(surface: HTMLElement, panel: HTMLElement, list: HTMLElement): () => void {
+  const bringForward = (event: Event): void => {
+    const tool = event.target;
+    if (!(tool instanceof HTMLElement) ||
+      !tool.matches('[popover="manual"]:is([role="group"],[role="presentation"]):popover-open') ||
+      !panel.matches(':popover-open')) {
+      return;
+    }
+    const focus = panel.querySelector<HTMLElement>(':focus');
+    const offset = list.scrollTop;
+    panel.hidePopover();
+    panel.showPopover();
+    list.scrollTop = offset;
+    focus?.focus({ preventScroll: true });
+  };
+  surface.addEventListener('toggle', bringForward, true);
+  return (): void => surface.removeEventListener('toggle', bringForward, true);
+}

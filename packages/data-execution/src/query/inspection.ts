@@ -1,5 +1,6 @@
 import type { DataSnapshot, EffectiveQuery, JsonObject, QueryError, QueryRowNormalizationWarning } from '@metriccanvas/page/internal';
 import type { QueryDiagnosticContext } from '../ports';
+import { inspectShape, type ResponseShape } from './response-shape';
 import type { QueryRunner } from '../query-runner';
 
 export interface QueryObservation {
@@ -19,6 +20,7 @@ export interface QueryObservation {
     omitted: number;
   };
   firstRowFields?: string[];
+  shape?: ResponseShape;
   offset?: number;
   omittedFields?: number;
   recovery?: boolean;
@@ -96,31 +98,27 @@ function collectRequest(observation: QueryObservation, query: EffectiveQuery, it
   };
 }
 
-function presentFields(row: unknown, query: EffectiveQuery): string[] | undefined {
-  if (!row || typeof row !== 'object' || Array.isArray(row)) {
-    return undefined;
-  }
-  return Object.entries(query.fieldMappings)
-    .filter(([, mapping]): boolean => 'queryField' in mapping && typeof mapping.queryField === 'string'
-      && Object.hasOwn(row, mapping.queryField))
-    .slice(0, 32).map(([id]): string => id);
-}
-
-export function recordResponse(context: QueryDiagnosticContext | undefined, item: unknown, query: EffectiveQuery): void {
+export function recordResponse(
+  context: QueryDiagnosticContext | undefined, item: unknown, query: EffectiveQuery, index: number,
+): void {
   const observation = observationOf(context);
   if (!observation || !item || typeof item !== 'object') {
     return;
   }
-  const { code, data } = item as { code?: unknown; data?: unknown };
+  const { code, data, total_count: total } = item as Record<string, unknown>;
   if (typeof code === 'string' && ['NO_MATCH', 'FILTER_NO_MATCH', 'NO_PERMISSION', 'ERROR', 'SUCCESS'].includes(code)) {
     observation.upstreamCode = code;
   }
+  const shape = inspectShape(data, query.fieldMappings, index);
+  observation.shape = shape;
+  if (shape && typeof total === 'number' && Number.isSafeInteger(total) && total >= 0) {
+    shape.total = total;
+  }
   if (Array.isArray(data)) {
     observation.rowCount = data.length;
-    try {
-      observation.firstRowFields = presentFields(data[0], query);
-    } catch {
-      // Evidence collection must not change how a malformed response is handled.
+    if (shape?.firstRowKind === 'object') {
+      observation.firstRowFields = shape.columns.filter((column): boolean => Boolean(column.first))
+        .map((column): string => column.id);
     }
   }
 }
