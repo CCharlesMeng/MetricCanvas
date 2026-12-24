@@ -61,9 +61,12 @@ for (const c of f.numericCases.growth) {
   }
   equal(actual, c.expected);
 }
-const top=f.numericCases.topN, sorted=[...top.input].sort((a,b)=>b-a);
-equal(sorted.slice(0,top.n),top.expected); equal(sorted.slice(top.n).reduce((a,b)=>a+b,0),top.other);
-let active=null,state='closed';
+const top = f.numericCases.topN;
+const sorted = [...top.input].sort((a, b) => b - a);
+equal(sorted.slice(0, top.n), top.expected);
+equal(sorted.slice(top.n).reduce((a, b) => a + b, 0), top.other);
+let active = null;
+let state = 'closed';
 for(const c of f.states){
   if(c.event.startsWith('open')){active=c.event.slice(4);state=`${active}:loading`;}
   else if(c.event==='close'||c.event==='pageFilterChange'){active=null;state='closed';}
