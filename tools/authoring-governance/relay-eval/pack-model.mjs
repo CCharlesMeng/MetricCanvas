@@ -9,6 +9,93 @@ import { digest } from './installed.mjs';
  */
 export const DEFAULT_PACK_MODEL_MAX_TOKENS = 32768;
 
+/** DeepSeek 官方 deepseek-flash（原 deepseek-v4-flash 档位）峰谷单价（人民币 / 百万 tokens）。 */
+export const DEEPSEEK_FLASH_PRICING_CNY_PER_1M = Object.freeze({
+  peak: Object.freeze({ cacheHit: 0.04, cacheMiss: 2.0, output: 8.0 }),
+  'off-peak': Object.freeze({ cacheHit: 0.02, cacheMiss: 1.0, output: 4.0 }),
+});
+
+const PEAK_WEEKDAYS = new Set(['Mon', 'Tue', 'Wed', 'Thu', 'Fri']);
+
+/** 判断指定时刻（北京时间 Asia/Shanghai）是否处于 DeepSeek 高峰 2× 计费时段（工作日 09:00–12:00 / 14:00–18:00）。 */
+export function isDeepSeekPeakHour(now = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Shanghai',
+    weekday: 'short',
+    hour: '2-digit',
+    hour12: false,
+  }).formatToParts(now);
+  const weekday = parts.find((p) => p.type === 'weekday')?.value ?? '';
+  const hour = Number.parseInt(parts.find((p) => p.type === 'hour')?.value ?? '0', 10) % 24;
+  return PEAK_WEEKDAYS.has(weekday) && ((hour >= 9 && hour < 12) || (hour >= 14 && hour < 18));
+}
+
+function emptyUsage() {
+  return {
+    promptTokens: 0,
+    promptCacheHitTokens: 0,
+    promptCacheMissTokens: 0,
+    completionTokens: 0,
+    reasoningTokens: 0,
+    totalTokens: 0,
+  };
+}
+
+function accumulateUsage(acc, raw) {
+  const prompt = Number(raw?.prompt_tokens ?? 0);
+  const hit = Number(raw?.prompt_cache_hit_tokens ?? 0);
+  const miss =
+    raw?.prompt_cache_miss_tokens !== undefined
+      ? Number(raw.prompt_cache_miss_tokens)
+      : Math.max(0, prompt - hit);
+  const completion = Number(raw?.completion_tokens ?? 0);
+  const reasoning = Number(raw?.completion_tokens_details?.reasoning_tokens ?? 0);
+  const total = Number(raw?.total_tokens ?? prompt + completion);
+  acc.promptTokens += prompt;
+  acc.promptCacheHitTokens += hit;
+  acc.promptCacheMissTokens += miss;
+  acc.completionTokens += completion;
+  acc.reasoningTokens += reasoning;
+  acc.totalTokens += total;
+}
+
+function computeTierCostCny(usage, tier) {
+  const rate = DEEPSEEK_FLASH_PRICING_CNY_PER_1M[tier];
+  const cacheHit = (usage.promptCacheHitTokens / 1e6) * rate.cacheHit;
+  const cacheMiss = (usage.promptCacheMissTokens / 1e6) * rate.cacheMiss;
+  const output = (usage.completionTokens / 1e6) * rate.output;
+  return {
+    cacheHit: Number(cacheHit.toFixed(4)),
+    cacheMiss: Number(cacheMiss.toFixed(4)),
+    output: Number(output.toFixed(4)),
+    total: Number((cacheHit + cacheMiss + output).toFixed(4)),
+  };
+}
+
+export function estimateDeepSeekFlashCost(usage, now = new Date()) {
+  const pricingTier = isDeepSeekPeakHour(now) ? 'peak' : 'off-peak';
+  const active = computeTierCostCny(usage, pricingTier);
+  const offPeak = computeTierCostCny(usage, 'off-peak');
+  const peak = computeTierCostCny(usage, 'peak');
+  const cacheHitRatePct =
+    usage.promptTokens > 0
+      ? Number(((usage.promptCacheHitTokens / usage.promptTokens) * 100).toFixed(1))
+      : 0;
+  return {
+    pricingTier,
+    costCny: Number(active.total.toFixed(2)),
+    exactCostCny: active.total,
+    offPeakCostCny: Number(offPeak.total.toFixed(2)),
+    peakCostCny: Number(peak.total.toFixed(2)),
+    cacheHitRatePct,
+    breakdownCny: {
+      cacheHit: active.cacheHit,
+      cacheMiss: active.cacheMiss,
+      output: active.output,
+    },
+  };
+}
+
 const ALLOWED_OPERATIONS = new Set([
   'content.read',
   'page.validate',
@@ -81,6 +168,7 @@ export async function runPackModel(pack, task, transport, limit = 6, options = {
   const model = options.model ?? 'deepseek-v4-flash';
   const maxTokens = options.maxTokens ?? DEFAULT_PACK_MODEL_MAX_TOKENS;
   const thinking = options.thinking ?? { type: 'disabled' };
+  const now = options.now ?? new Date();
   const messages = [
     {
       role: 'system',
@@ -95,7 +183,7 @@ export async function runPackModel(pack, task, transport, limit = 6, options = {
       }),
     },
   ];
-  let tokens = 0;
+  const usage = emptyUsage();
   for (let turn = 1; turn <= limit; turn++) {
     const reply = await transport({
       model,
@@ -107,10 +195,17 @@ export async function runPackModel(pack, task, transport, limit = 6, options = {
     if (!reply.usage?.total_tokens) {
       throw new Error('MISSING_USAGE');
     }
-    tokens += reply.usage.total_tokens;
-    const parsed = parseModelChoice(reply.choices?.[0], reply, result, turn, tokens, maxTokens);
+    accumulateUsage(usage, reply.usage);
+    const parsed = parseModelChoice(
+      reply.choices?.[0],
+      reply,
+      result,
+      turn,
+      usage.totalTokens,
+      maxTokens,
+    );
     if (parsed.blocked) {
-      return parsed.blocked;
+      return { ...parsed.blocked, usage, cost: estimateDeepSeekFlashCost(usage, now) };
     }
     const { content, action } = parsed;
     if (action.document) {
@@ -119,7 +214,9 @@ export async function runPackModel(pack, task, transport, limit = 6, options = {
         ...result,
         model: reply.model,
         turn,
-        tokens,
+        tokens: usage.totalTokens,
+        usage,
+        cost: estimateDeepSeekFlashCost(usage, now),
         document: action.document,
         validation,
         status: 'delivered',
@@ -139,5 +236,12 @@ export async function runPackModel(pack, task, transport, limit = 6, options = {
     });
     messages.push({ role: 'assistant', content }, { role: 'user', content: payload });
   }
-  return { ...result, tokens, status: 'blocked', reason: 'TURN_BUDGET' };
+  return {
+    ...result,
+    tokens: usage.totalTokens,
+    usage,
+    cost: estimateDeepSeekFlashCost(usage, now),
+    status: 'blocked',
+    reason: 'TURN_BUDGET',
+  };
 }
