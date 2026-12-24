@@ -1,6 +1,6 @@
 # MetricCanvas 整体解决方案
 
-> 现行架构边界：Platform 是静态 SPA，页面资产遵循外部 Java YAML 与 [ADR-0080](./adr/0080-java-assets-single-attempt-save-and-status-publication.md)。本文描述已实现的系统结构与职责边界；代码包级依赖规则、改动落点与验证矩阵见 [ARCHITECTURE.md](../ARCHITECTURE.md)。真实 Java/Relay 联调与部署注入仍需独立验收，历史实施记录见[归档](archive/java-page-assets/2026-09-16-java-page-assets-implementation.md)。
+> 现行架构边界：Platform 是静态 SPA，页面资产遵循外部 Java YAML 与 [ADR-0080](./adr/0080-java-assets-single-attempt-save-and-status-publication.md)。本文描述已实现的系统结构与职责边界；代码包级依赖规则、改动落点与验证矩阵见 [ARCHITECTURE.md](../ARCHITECTURE.md)。真实 Java/Relay 联调与部署注入仍需独立验收，历史实施记录见[归档](https://github.com/CCharlesMeng/MetricCanvas/blob/archive/pre-slimming-2026-12/docs/archive/java-page-assets/2026-09-16-java-page-assets-implementation.md)。
 
 ## 1. 系统定位
 

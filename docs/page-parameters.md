@@ -422,7 +422,7 @@ Schema 6.131 支持维度筛选器通过 `urlParams: false` 关闭本页 URL 读
 - 时间绑定查询不能同时由时间筛选器控制，也不能保留静态 `start/end`。
 - 月参数对应查询 `period=month`，日参数对应 `period=day`；不隐式转换查询粒度。
 - 时间绑定查询不会使用无法证明属于当前参数的内嵌旧数据行；经过核验的执行回执仍可提供数据快照。
-- 旧数组的 time 仍为单值；6.6 分组 times 已支持显式日期/月区间。旧[时间区间参数提案](archive/page-time-range-proposal/time-range-parameters.md)不属于现行协议。
+- 旧数组的 time 仍为单值；6.6 分组 times 已支持显式日期/月区间。旧[时间区间参数提案](https://github.com/CCharlesMeng/MetricCanvas/blob/archive/pre-slimming-2026-12/docs/archive/page-time-range-proposal/time-range-parameters.md)不属于现行协议。
 
 <a id="7-打开页面保存页面与显示参数"></a>
 
@@ -484,7 +484,7 @@ URL键就是参数 `id`。例如：`?report-month=2026-03`。
 
 版本边界：维度参数与初始化绑定由6.2引入；确定性时间参数与窗口绑定由6.3引入。6.4引入`yearToDate`与`monthToDate`，6.3的`toDate + unit`保留兼容。当前可读版本与能力下限见[页面元数据规范](../PAGE-METADATA.md#版本初始化与持久化)；5.x只走读取规范化，新文档写当前作者版本。
 
-6.6 分组 times 已支持区间；历史讨论另见[时间区间参数提案](archive/page-time-range-proposal/time-range-parameters.md)，不属于本文现行协议。
+6.6 分组 times 已支持区间；历史讨论另见[时间区间参数提案](https://github.com/CCharlesMeng/MetricCanvas/blob/archive/pre-slimming-2026-12/docs/archive/page-time-range-proposal/time-range-parameters.md)，不属于本文现行协议。
 
 6.25可另声明 `disableFuture: true`，单点参数的实际值必须不晚于本地当前月份／日期；未来参数在初始化时拒绝，不钳制为当前期间。可与 min 共同使用，默认值及所有用户输入遵循同一规则，详见[禁止未来时间](page-metadata/filters.md#禁止未来时间625)。
 

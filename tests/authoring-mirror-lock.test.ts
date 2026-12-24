@@ -68,6 +68,6 @@ describe('authoring-mirror-lock', (): void => {
       ['README.md', '# Ref'],
       ['components/table.md', '# Table'],
     ]);
-    expect(UNTRACKED_MIRROR_TREES).toHaveLength(2);
+    expect(UNTRACKED_MIRROR_TREES).toHaveLength(4);
   });
 });
