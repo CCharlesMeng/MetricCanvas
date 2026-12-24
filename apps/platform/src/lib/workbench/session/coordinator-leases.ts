@@ -7,42 +7,38 @@ import {
   type CanvasAuthoringDraft,
 } from '../editing/document-edit';
 import type { AuthoringPort, AuthoringSnapshot, DraftRef, SaveOutcome } from './coordinator-helpers';
-import type { StoredRecord } from './authoring-storage';
-import type { DurableAuthoringState, createAuthoringSync } from './authoring-sync';
-import { refOf, sameCanonicalJson } from './coordinator-helpers';
+import type { createAuthoringSync } from './authoring-sync';
+import { refOf } from './coordinator-helpers';
 
 export interface CoordinatorLeaseHost {
   readonly port: AuthoringPort;
   readonly manualSave: boolean | null;
-  readonly disposed: boolean;
   readonly state: AuthoringSnapshot;
   readonly sync: ReturnType<typeof createAuthoringSync> | null;
-  readonly hasSyncConfig: boolean;
   readonly retainDimensionValues: boolean;
-  readonly languageLease: symbol | null;
-  readonly preparation: symbol | null;
-  identity: () => { actorId: string; workspaceId: string };
-  identityKey: () => string;
-  scope: () => string;
-  recoveryLocked: () => boolean;
+  isLanguageLeaseActive: (token: symbol, expectedScope: string) => boolean;
+  isPreparationActive: (token: symbol) => boolean;
   languageBlocked: () => boolean;
-  setOwnerToCurrentIdentity: () => void;
-  setFlushing: (value: boolean) => void;
-  setLanguageLease: (token: symbol | null) => void;
-  setPreparation: (token: symbol | null) => void;
-  patchState: (patch: Partial<AuthoringSnapshot>) => void;
-  emit: () => void;
-  change: (draft: CanvasAuthoringDraft) => void;
-  adoptLoadedRevision: (revision: PageRevision, pageId: string) => void;
-  attachSync: (
-    prepared?: StoredRecord<DurableAuthoringState> | null,
-    incoming?: boolean,
-    receipt?: PageRevision,
-    undoDraft?: CanvasAuthoringDraft,
-  ) => Promise<void>;
   acceptSavedDraft: (draft: SavedDraft, lease?: symbol, newPage?: boolean) => boolean;
+  commitLeaseWorkingCopy: (
+    draft: CanvasAuthoringDraft,
+    onScopeAdvance: (nextScope: string) => void,
+  ) => Promise<void>;
+  commitLeaseRevision: (
+    revision: PageRevision,
+    onScopeAdvance: (nextScope: string) => void,
+  ) => Promise<void>;
+  releaseLanguageLease: (token: symbol) => void;
+  withPreparationFlush: (token: symbol, callback: () => void) => void;
   save: (preparationPermit?: symbol) => Promise<SaveOutcome | null>;
-  beginLanguage: (newPageId?: string, workingCopy?: boolean) => LanguageLease;
+  commitTitleRebase: (revision: PageRevision, draft: CanvasAuthoringDraft) => Promise<void>;
+  adoptPreparationLatest: (token: symbol, revision: PageRevision) => Promise<void>;
+  promotePreparationToLanguage: (
+    token: symbol,
+    newPageId?: string,
+    workingCopy?: boolean,
+  ) => LanguageLease;
+  releasePreparationLease: (token: symbol) => void;
 }
 
 export interface LanguageLease {
@@ -79,6 +75,7 @@ class LanguageLeaseController {
   constructor(
     host: CoordinatorLeaseHost,
     token: symbol,
+    initialScope: string,
     newPageId: string | null,
     workingCopy: boolean,
   ) {
@@ -86,13 +83,11 @@ class LanguageLeaseController {
     this.token = token;
     this.newPageId = newPageId;
     this.workingCopy = workingCopy;
-    this.expected = host.scope();
+    this.expected = initialScope;
   }
 
   current(): boolean {
-    return (
-      !this.host.disposed && this.host.languageLease === this.token && this.host.scope() === this.expected
-    );
+    return this.host.isLanguageLeaseActive(this.token, this.expected);
   }
 
   accept(draft: SavedDraft): boolean {
@@ -114,58 +109,40 @@ class LanguageLeaseController {
     if (!parsed.ok) {
       throw Error(parsed.message);
     }
-    if (this.host.state.draft && parsed.draft.pageDocument.id !== this.host.state.draft.pageDocument.id) {
-      throw Error('本轮页面身份不匹配。');
-    }
-    this.host.setOwnerToCurrentIdentity();
-    this.host.change(parsed.draft);
-    this.host.patchState({ dirty: true });
-    this.expected = this.host.scope();
-    this.host.emit();
-    if (!this.host.sync && this.host.hasSyncConfig) {
-      await this.host.attachSync();
-    }
-    if (this.host.sync) {
-      await this.host.sync.enqueue(
-        parsed.draft,
-        'Agent 组件更新工作副本',
-        this.host.retainDimensionValues,
-        { forceOperation: true },
-      );
-    }
-    this.expected = this.host.scope();
+    await this.host.commitLeaseWorkingCopy(parsed.draft, (nextScope): void => {
+      this.expected = nextScope;
+    });
   }
 
   async applyRevision(revision: PageRevision): Promise<void> {
     if (!this.workingCopy || !this.current()) {
       throw Error('本轮页面更新已过期。');
     }
-    const pageId = String(this.host.state.draft?.pageDocument.id ?? revision.pageId);
-    this.host.adoptLoadedRevision(revision, pageId);
-    this.expected = this.host.scope();
-    await this.host.attachSync(undefined, true, revision);
-    this.expected = this.host.scope();
-    this.host.emit();
+    await this.host.commitLeaseRevision(revision, (nextScope): void => {
+      this.expected = nextScope;
+    });
   }
 
   release(): void {
-    if (this.host.languageLease !== this.token) {
-      return;
-    }
-    this.host.setLanguageLease(null);
-    this.host.patchState({ languageLocked: this.host.recoveryLocked() });
-    this.host.emit();
+    this.host.releaseLanguageLease(this.token);
   }
 }
 
 export function createLanguageLease(
   host: CoordinatorLeaseHost,
   token: symbol,
+  initialScope: string,
   identity: { actorId: string; workspaceId: string },
   newPageId?: string,
   workingCopy = false,
 ): LanguageLease {
-  const controller = new LanguageLeaseController(host, token, newPageId ?? null, workingCopy);
+  const controller = new LanguageLeaseController(
+    host,
+    token,
+    initialScope,
+    newPageId ?? null,
+    workingCopy,
+  );
   return {
     identity: { ...identity },
     base: host.state.ref ? structuredClone(host.state.ref) : null,
@@ -189,19 +166,11 @@ class PreparationLeaseController {
   }
 
   current(): boolean {
-    return !this.host.disposed && this.host.preparation === this.token;
+    return this.host.isPreparationActive(this.token);
   }
 
   flush(callback: () => void): void {
-    if (!this.current()) {
-      throw Error('工作范围已变化。');
-    }
-    this.host.setFlushing(true);
-    try {
-      callback();
-    } finally {
-      this.host.setFlushing(false);
-    }
+    this.host.withPreparationFlush(this.token, callback);
   }
 
   async synchronize(): Promise<void> {
@@ -254,16 +223,7 @@ class PreparationLeaseController {
     if (!parsed.ok) {
       throw Error(parsed.message);
     }
-    const ref = refOf(revision);
-    if (this.host.sync) {
-      await this.host.sync.rebase(revision, parsed.draft);
-    }
-    this.host.change(parsed.draft);
-    this.host.patchState({
-      ref,
-      dirty: !sameCanonicalJson(parsed.draft.pageDocument, revision.document),
-    });
-    this.host.emit();
+    await this.host.commitTitleRebase(revision, parsed.draft);
   }
 
   async latest(signal: AbortSignal): Promise<PageRevision> {
@@ -294,50 +254,16 @@ class PreparationLeaseController {
     return structuredClone(revision);
   }
 
-  async adoptLatest(revision: PageRevision): Promise<void> {
-    if (!this.current() || this.host.state.dirty || this.host.languageBlocked()) {
-      throw Error('工作范围已变化。');
-    }
-    const targetRef = refOf(revision);
-    if (
-      sameCanonicalJson(this.host.state.ref, targetRef) &&
-      sameCanonicalJson(this.host.state.draft?.pageDocument, revision.document)
-    ) {
-      return;
-    }
-    const parsed = createCanvasAuthoringDraft({ ...revision.document });
-    if (!parsed.ok) {
-      throw Error(parsed.message);
-    }
-    this.host.change(parsed.draft);
-    this.host.patchState({ ref: targetRef, dirty: false, save: null });
-    await this.host.attachSync(undefined, true);
-    this.host.emit();
-    if (!this.current() || this.host.state.sync?.protection === 'failed') {
-      throw Error('最新工作副本保护失败。');
-    }
+  adoptLatest(revision: PageRevision): Promise<void> {
+    return this.host.adoptPreparationLatest(this.token, revision);
   }
 
   acquire(newPageId?: string, workingCopy = false): LanguageLease {
-    if (!this.current()) {
-      throw Error('工作范围已变化。');
-    }
-    this.host.setPreparation(null);
-    try {
-      return this.host.beginLanguage(newPageId, workingCopy);
-    } catch (error) {
-      this.host.setPreparation(this.token);
-      throw error;
-    }
+    return this.host.promotePreparationToLanguage(this.token, newPageId, workingCopy);
   }
 
   release(): void {
-    if (this.host.preparation !== this.token) {
-      return;
-    }
-    this.host.setPreparation(null);
-    this.host.patchState({ languageLocked: this.host.recoveryLocked() });
-    this.host.emit();
+    this.host.releasePreparationLease(this.token);
   }
 }
 
