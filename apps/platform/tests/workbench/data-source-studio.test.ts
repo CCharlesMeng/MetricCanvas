@@ -26,6 +26,10 @@ import {
   upsertDataSourceFilterCondition,
 } from '../../src/lib/workbench/data-studio/data-source-mutations';
 import {
+  analyzeDataSourceUsage,
+  buildDataSourceDependencyGraph,
+} from '../../src/lib/workbench/data-studio/data-source-dependencies';
+import {
   componentDataSlots,
   detachDataSourceForComponent,
   inspectDataSource,
@@ -1090,5 +1094,723 @@ describe('货币金额字段 currency 采集与改写契约', (): void => {
       role: 'measure',
       currency: 'USD',
     });
+  });
+});
+
+describe('页面数据源真实依赖图与共享影响范围精确识别', (): void => {
+  const inlineSource = (): Record<string, unknown> => ({
+    fields: {
+      dept: { type: 'string', role: 'dimension', label: '地区部' },
+      amount: { type: 'number', role: 'measure', label: '签约额' },
+    },
+    source: {
+      type: 'inline',
+      rows: [{ dept: '华东', amount: 120 }],
+    },
+  });
+
+  const querySource = (extraQuery: Record<string, unknown> = {}): Record<string, unknown> => ({
+    fields: {
+      dept: { type: 'string', role: 'dimension', queryField: '地区部', label: '地区部' },
+      amount: { type: 'number', role: 'measure', queryField: '签约额', label: '签约额' },
+    },
+    source: {
+      type: 'query',
+      resultScope: 'complete',
+      query: {
+        language: 'dqe',
+        body: {
+          dsl_list: [
+            {
+              output_dims: ['地区部'],
+              output_metrics: ['签约额'],
+              filter: { dims: [], metrics: [] },
+              order: {},
+            },
+          ],
+        },
+        ...extraQuery,
+      },
+    },
+  });
+
+  it('单组件单槽独占且无任何其他直接或间接引用时，sharedWith 严格为空数组', (): void => {
+    const page = {
+      schemaVersion: '6.151',
+      id: 'exclusive-single-slot-page',
+      layout: 'dashboard',
+      dataSources: {
+        sales: inlineSource(),
+        unused: inlineSource(),
+      },
+      sections: [
+        {
+          id: 'sec-main',
+          components: [
+            {
+              id: 'only-table',
+              type: 'table',
+              layout: { span: 12 },
+              data: { main: 'sales' },
+              props: {
+                title: '独占销售表',
+                columns: [{ field: 'dept' }, { field: 'amount' }],
+              },
+            },
+          ],
+        },
+      ],
+    };
+    const draft = requireDataDraft(createCanvasAuthoringDraft(page));
+    const locator = { sectionId: 'sec-main', componentId: 'only-table' };
+    const slots = componentDataSlots(draft, locator);
+    expect(slots).toEqual([
+      {
+        slot: 'main',
+        slotLabel: '主数据',
+        dataSourceId: 'sales',
+        sharedWith: [],
+      },
+    ]);
+
+    const analysis = analyzeDataSourceUsage(
+      draft.pageDocument as Record<string, unknown>,
+      'sales',
+      { componentId: 'only-table', slot: 'main' },
+    );
+    expect(analysis.activeBinding).toMatchObject({
+      componentId: 'only-table',
+      kind: 'component-slot',
+      slot: 'main',
+    });
+    expect(analysis.directConsumers).toEqual([]);
+    expect(analysis.indirectConsumers).toEqual([]);
+    expect(analysis.sharedWith).toEqual([]);
+    expect(inspectDataSource(page, 'sales')?.consumers).toEqual([
+      {
+        componentId: 'only-table',
+        title: '独占销售表',
+        kind: 'component-slot',
+        slot: 'main',
+      },
+    ]);
+  });
+
+  it('同组件异槽共用同一页面数据源时识别对侧槽位，且按槽拆离仅改写目标槽引用', (): void => {
+    const page = {
+      schemaVersion: '6.151',
+      id: 'same-component-multi-slot-page',
+      layout: 'dashboard',
+      dataSources: {
+        kpi: inlineSource(),
+      },
+      sections: [
+        {
+          id: 'sec-kpi',
+          components: [
+            {
+              id: 'revenue-card',
+              type: 'metricCard',
+              layout: { span: 6 },
+              data: { main: 'kpi', compare: 'kpi', target: 'kpi' },
+              props: {
+                title: '核心签约卡',
+                rows: [
+                  {
+                    label: '签约额',
+                    valueField: 'amount',
+                    changes: [
+                      { label: '对比', field: { data: 'compare', field: 'amount' } },
+                      { label: '目标', field: { data: 'target', field: 'amount' } },
+                    ],
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    };
+    const draft = requireDataDraft(createCanvasAuthoringDraft(page));
+    const locator = { sectionId: 'sec-kpi', componentId: 'revenue-card' };
+    const beforeSlots = componentDataSlots(draft, locator);
+    expect(beforeSlots).toHaveLength(3);
+    expect(beforeSlots[0]).toEqual({
+      slot: 'main',
+      slotLabel: '主数据',
+      dataSourceId: 'kpi',
+      sharedWith: [
+        {
+          componentId: 'revenue-card',
+          title: '「核心签约卡」（对比数据）',
+          kind: 'component-slot',
+          slot: 'compare',
+        },
+        {
+          componentId: 'revenue-card',
+          title: '「核心签约卡」（目标数据）',
+          kind: 'component-slot',
+          slot: 'target',
+        },
+      ],
+    });
+    expect(beforeSlots[1].sharedWith.map((item): string | undefined => item.slot)).toEqual([
+      'main',
+      'target',
+    ]);
+
+    // 拆离 compare 槽：仅 compare 指向新数据源，main 与 target 仍保持原 kpi 引用
+    const detachedCompare = detachDataSourceForComponent(draft, locator, 'compare');
+    const afterCompareDraft = requireDataDraft(detachedCompare.result);
+    expect(detachedCompare.newDataSourceId).toBe('kpi-revenue-card');
+    expect(validate(afterCompareDraft.pageDocument)).toEqual([]);
+
+    const midSlots = componentDataSlots(afterCompareDraft, locator);
+    expect(midSlots.find((s): boolean => s.slot === 'compare')).toEqual({
+      slot: 'compare',
+      slotLabel: '对比数据',
+      dataSourceId: 'kpi-revenue-card',
+      sharedWith: [],
+    });
+    expect(midSlots.find((s): boolean => s.slot === 'main')?.dataSourceId).toBe('kpi');
+    expect(midSlots.find((s): boolean => s.slot === 'main')?.sharedWith).toEqual([
+      {
+        componentId: 'revenue-card',
+        title: '「核心签约卡」（目标数据）',
+        kind: 'component-slot',
+        slot: 'target',
+      },
+    ]);
+
+    // 再次拆离 target 槽：候选 ID 自动递增，此后三个槽各自独占、互不共享
+    const detachedTarget = detachDataSourceForComponent(afterCompareDraft, locator, 'target');
+    const afterTargetDraft = requireDataDraft(detachedTarget.result);
+    expect(detachedTarget.newDataSourceId).toBe('kpi-revenue-card-2');
+    expect(validate(afterTargetDraft.pageDocument)).toEqual([]);
+    const finalSlots = componentDataSlots(afterTargetDraft, locator);
+    expect(finalSlots.map((s): [string, string, number] => [s.slot, s.dataSourceId, s.sharedWith.length])).toEqual([
+      ['main', 'kpi', 0],
+      ['compare', 'kpi-revenue-card', 0],
+      ['target', 'kpi-revenue-card-2', 0],
+    ]);
+  });
+
+  it.each([
+    {
+      scenario: '行内子表格 query 数据源与父级定位数据源',
+      targetSourceId: 'child-orders',
+      buildDoc: (): Record<string, unknown> => ({
+        dataSources: {
+          'child-orders': querySource(),
+        },
+        sections: [
+          {
+            id: 'sec-1',
+            components: [
+              {
+                id: 'host-chart',
+                type: 'barChart',
+                data: { main: 'child-orders' },
+                props: { title: '订单分布图' },
+              },
+              {
+                id: 'parent-table',
+                type: 'table',
+                data: { main: 'other-main' },
+                props: {
+                  title: '区域父表',
+                  rowExpansion: {
+                    selection: {
+                      parentLookup: { source: 'child-orders', field: 'dept' },
+                    },
+                    data: { type: 'query', source: 'child-orders' },
+                  },
+                },
+              },
+            ],
+          },
+        ],
+      }),
+      expectedShared: [
+        {
+          componentId: 'parent-table',
+          title: '「区域父表」（行内子表格）',
+          kind: 'row-expansion',
+        },
+        {
+          componentId: 'parent-table',
+          title: '「区域父表」（行内子表格父级定位）',
+          kind: 'row-expansion',
+        },
+      ],
+    },
+    {
+      scenario: 'AI 总结显式 relatedDataSources / relatedData 及分区推导（忽略静态固定正文摘要）',
+      targetSourceId: 'region-sales',
+      buildDoc: (): Record<string, unknown> => ({
+        dataSources: {
+          'region-sales': inlineSource(),
+        },
+        sections: [
+          {
+            id: 'sec-summary',
+            components: [
+              {
+                id: 'explicit-ai',
+                type: 'aiSummary',
+                props: {
+                  title: '全页经营摘要',
+                  promptTemplate: '总结区域销售。',
+                  relatedDataSources: ['region-sales'],
+                },
+              },
+              {
+                id: 'legacy-ai',
+                type: 'aiSummary',
+                props: {
+                  promptTemplate: '历史声明总结。',
+                  relatedData: {
+                    sales: {
+                      source: 'region-sales',
+                      description: '销售',
+                      fields: [{ field: 'amount', term: '签约额' }],
+                    },
+                  },
+                },
+              },
+              {
+                id: 'section-ref-ai',
+                type: 'aiSummary',
+                props: {
+                  title: '章节联动摘要',
+                  promptTemplate: '总结章节。',
+                  relatedSections: ['sec-body'],
+                },
+              },
+              {
+                id: 'static-body-ai',
+                type: 'aiSummary',
+                props: {
+                  title: '固定正文摘要',
+                  body: '已固化文本，不消费数据源。',
+                  relatedDataSources: ['region-sales'],
+                },
+              },
+            ],
+          },
+          {
+            id: 'sec-body',
+            components: [
+              {
+                id: 'container-ai',
+                type: 'aiSummary',
+                props: {
+                  title: '本区即时摘要',
+                  promptTemplate: '总结所在容器。',
+                  scope: 'container',
+                },
+              },
+              {
+                id: 'host-chart',
+                type: 'barChart',
+                data: { main: 'region-sales' },
+                props: { title: '区域销售图' },
+              },
+            ],
+          },
+        ],
+      }),
+      expectedShared: [
+        {
+          componentId: 'explicit-ai',
+          title: '全页经营摘要（关联数据）',
+          kind: 'ai-summary',
+        },
+        {
+          componentId: 'legacy-ai',
+          title: 'AI 总结（关联数据）',
+          kind: 'ai-summary',
+        },
+        {
+          componentId: 'section-ref-ai',
+          title: '章节联动摘要（关联数据）',
+          kind: 'ai-summary',
+        },
+        {
+          componentId: 'container-ai',
+          title: '本区即时摘要（关联数据）',
+          kind: 'ai-summary',
+        },
+      ],
+    },
+    {
+      scenario: '详情视图（detailViews）浮层内组件引用与页面筛选器动态候选项引用',
+      targetSourceId: 'dept-source',
+      buildDoc: (): Record<string, unknown> => ({
+        filters: [
+          {
+            id: 'dept-filter',
+            type: 'dimension',
+            dimension: 'dept',
+            label: '地区部',
+            candidates: { dataSource: 'dept-source', valueField: 'dept' },
+          },
+          {
+            id: 'region',
+            type: 'dimension',
+            dimension: 'dept',
+            candidates: { dataSource: 'dept-source', valueField: 'dept' },
+          },
+        ],
+        dataSources: {
+          'dept-source': querySource(),
+        },
+        sections: [
+          {
+            id: 'sec-1',
+            components: [
+              {
+                id: 'host-chart',
+                type: 'barChart',
+                data: { main: 'dept-source' },
+                props: { title: '地区部总览图' },
+              },
+            ],
+          },
+        ],
+        detailViews: [
+          {
+            id: 'dept-drawer',
+            mode: 'query',
+            filters: ['dept-filter'],
+            components: [
+              {
+                id: 'drawer-kv',
+                type: 'keyValuePanel',
+                data: { main: 'dept-source' },
+                props: { title: '地区部详情卡' },
+              },
+            ],
+          },
+        ],
+      }),
+      expectedShared: [
+        {
+          componentId: 'drawer-kv',
+          title: '详情视图「地区部详情卡」',
+          kind: 'detail-view',
+          slot: 'main',
+        },
+        {
+          componentId: 'filter:dept-filter',
+          title: '筛选器「地区部」候选项',
+          kind: 'filter-candidates',
+        },
+        {
+          componentId: 'filter:region',
+          title: '筛选器「代表处区域」候选项',
+          kind: 'filter-candidates',
+        },
+      ],
+    },
+  ])('完整覆盖非 data 槽与筛选器依赖：$scenario', ({ targetSourceId, buildDoc, expectedShared }): void => {
+    const doc = buildDoc();
+    const usage = analyzeDataSourceUsage(doc, targetSourceId, {
+      componentId: 'host-chart',
+      slot: 'main',
+    });
+    expect(usage.directConsumers).toEqual(expectedShared);
+    expect(usage.indirectConsumers).toEqual([]);
+    expect(usage.sharedWith).toEqual(expectedShared);
+  });
+
+  it('覆盖 pagedJoin / pagedUnion / joinAggregate / unionKeys / resultBindings（含分支模式）多跳传递闭包与去重', (): void => {
+    const doc: Record<string, unknown> = {
+      filters: [
+        {
+          id: 'union-filter',
+          type: 'dimension',
+          dimension: 'dept',
+          label: '合并组织',
+          candidates: { dataSource: 'ds-union', valueField: 'dept' },
+        },
+      ],
+      dataSources: {
+        'ds-root': querySource(),
+        'ds-join': {
+          fields: { dept: { type: 'string', role: 'dimension' } },
+          source: {
+            type: 'pagedJoin',
+            domainMember: 'm1',
+            members: {
+              m1: { source: 'ds-root', key: { field: 'dept', queryField: '地区部' }, canSelectPage: true },
+            },
+          },
+        },
+        'ds-union': {
+          fields: { dept: { type: 'string', role: 'dimension' } },
+          source: {
+            type: 'pagedUnion',
+            members: {
+              u1: { source: 'ds-root', projection: { dept: { field: 'dept' } }, rowKey: 'dept' },
+              u2: { source: 'ds-join', projection: { dept: { field: 'dept' } }, rowKey: 'dept' },
+            },
+          },
+        },
+        'ds-compute': {
+          ...inlineSource(),
+          compute: [
+            { op: 'unionKeys', sources: ['ds-union'], keys: ['dept'] },
+            {
+              op: 'joinAggregate',
+              source: 'ds-join',
+              keys: [{ local: 'dept', foreign: 'dept' }],
+              values: [{ field: 'amount', output: 'joined', aggregate: 'sum' }],
+              onMissing: 'null',
+            },
+          ],
+        },
+        'ds-result-bound': querySource({
+          resultBindings: [
+            {
+              source: 'ds-compute',
+              field: 'dept',
+              target: 'dimension',
+              queryField: '地区部',
+              maxValues: 20,
+            },
+          ],
+        }),
+        'ds-mode-bound': {
+          fields: { dept: { type: 'string', role: 'dimension', queryField: '地区部' } },
+          source: {
+            type: 'query',
+            query: {
+              language: 'dqe',
+              queryModes: {
+                filterId: 'union-filter',
+                cases: {
+                  byMonth: {
+                    body: { dsl_list: [{ output_dims: ['地区部'] }] },
+                    filterBindings: {},
+                    resultBindings: [{ source: 'ds-root', field: 'dept' }],
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      sections: [
+        {
+          id: 'sec-1',
+          components: [
+            {
+              id: 'root-table',
+              type: 'table',
+              data: { main: 'ds-root' },
+              props: { title: '基础明细表' },
+            },
+            {
+              id: 'bound-chart',
+              type: 'barChart',
+              data: { main: 'ds-result-bound' },
+              props: { title: '联动排行图' },
+            },
+            {
+              id: 'mode-card',
+              type: 'metricCard',
+              data: { main: 'ds-mode-bound' },
+              props: { rows: [{ label: '模式签约额', valueField: 'dept' }] },
+            },
+          ],
+        },
+      ],
+    };
+
+    const usage = analyzeDataSourceUsage(doc, 'ds-root', {
+      componentId: 'root-table',
+      slot: 'main',
+    });
+
+    // 直接下游派生源：ds-join、ds-union、ds-mode-bound
+    expect(usage.directConsumers).toEqual([
+      {
+        componentId: 'dataSource:ds-join',
+        title: '组合查询源「ds-join」',
+        kind: 'derived-data-source',
+      },
+      {
+        componentId: 'dataSource:ds-union',
+        title: '分页合并源「ds-union」',
+        kind: 'derived-data-source',
+      },
+      {
+        componentId: 'dataSource:ds-mode-bound',
+        title: '查询结果绑定数据源「ds-mode-bound」',
+        kind: 'derived-data-source',
+      },
+    ]);
+
+    // 菱形与多跳传递闭包：ds-compute 与 ds-result-bound 只出现一次，且携带各自直接上游 viaDataSourceId
+    expect(usage.indirectConsumers).toEqual([
+      {
+        componentId: 'dataSource:ds-compute',
+        title: '跨源计算数据源「ds-compute」（经由「ds-join」）',
+        kind: 'derived-data-source',
+        viaDataSourceId: 'ds-join',
+      },
+      {
+        componentId: 'filter:union-filter',
+        title: '筛选器「合并组织」候选项（经由「ds-union」）',
+        kind: 'filter-candidates',
+        viaDataSourceId: 'ds-union',
+      },
+      {
+        componentId: 'mode-card',
+        title: '模式签约额（经由「ds-mode-bound」）',
+        kind: 'component-slot',
+        slot: 'main',
+        viaDataSourceId: 'ds-mode-bound',
+      },
+      {
+        componentId: 'dataSource:ds-result-bound',
+        title: '查询结果绑定数据源「ds-result-bound」（经由「ds-compute」）',
+        kind: 'derived-data-source',
+        viaDataSourceId: 'ds-compute',
+      },
+      {
+        componentId: 'bound-chart',
+        title: '联动排行图（经由「ds-result-bound」）',
+        kind: 'component-slot',
+        slot: 'main',
+        viaDataSourceId: 'ds-result-bound',
+      },
+    ]);
+  });
+
+  it('面对草稿中的自环与跨源双向循环依赖时安全有界终止且不产生重复消费者', (): void => {
+    const cyclicDoc: Record<string, unknown> = {
+      dataSources: {
+        'cycle-a': {
+          ...querySource({
+            timeModes: {
+              filterId: 'f1',
+              cases: {
+                day: {
+                  body: { dsl_list: [{}] },
+                  resultBindings: [{ source: 'cycle-b' }, { source: 'cycle-a' }],
+                },
+              },
+            },
+          }),
+        },
+        'cycle-b': {
+          ...inlineSource(),
+          compute: [{ op: 'joinAggregate', source: 'cycle-a', keys: [], values: [] }],
+        },
+      },
+      sections: [
+        {
+          id: 'sec-1',
+          components: [
+            {
+              id: 'comp-a',
+              type: 'table',
+              data: { main: 'cycle-a' },
+              props: { title: '表 A' },
+            },
+            {
+              id: 'comp-b',
+              type: 'barChart',
+              data: { main: 'cycle-b' },
+              props: { title: '图 B' },
+            },
+          ],
+        },
+      ],
+    };
+
+    const graph = buildDataSourceDependencyGraph(cyclicDoc);
+    expect(graph.upstreamBySource.get('cycle-a')).toEqual(['cycle-b', 'cycle-a']);
+    expect(graph.upstreamBySource.get('cycle-b')).toEqual(['cycle-a']);
+
+    const usage = analyzeDataSourceUsage(cyclicDoc, 'cycle-a', {
+      componentId: 'comp-a',
+      slot: 'main',
+    });
+    expect(usage.sharedWith).toEqual([
+      {
+        componentId: 'dataSource:cycle-b',
+        title: '跨源计算数据源「cycle-b」',
+        kind: 'derived-data-source',
+      },
+      {
+        componentId: 'comp-b',
+        title: '图 B（经由「cycle-b」）',
+        kind: 'component-slot',
+        slot: 'main',
+        viaDataSourceId: 'cycle-b',
+      },
+    ]);
+  });
+
+  it('上游页面数据源被组合查询源引用时，拆离直接绑定组件后新数据源完全独立且不破坏原组合查询源', (): void => {
+    const detailsRaw: Record<string, unknown> = JSON.parse(
+      readFileSync(COMMERCIAL_DETAILS_PATH, 'utf8'),
+    );
+    // 在真实页面上让一张新增明细表直接绑定组合查询源的上游成员数据源 decision-details
+    const sections = detailsRaw.sections as Array<{
+      id: string;
+      components: Array<Record<string, unknown>>;
+    }>;
+    const lastSection = requireFixtureValue(sections.at(-1), '末尾内容分区');
+    lastSection.components.push({
+      id: 'direct-member-table',
+      type: 'table',
+      layout: { span: 12 },
+      data: { main: 'decision-details' },
+      props: {
+        title: '上游成员直连表',
+        columns: [{ field: 'project-name', title: '项目名称' }],
+        pagination: { mode: 'local', pageSize: 10 },
+      },
+    });
+
+    const draft = requireDataDraft(createCanvasAuthoringDraft(detailsRaw));
+    const locator = { sectionId: lastSection.id, componentId: 'direct-member-table' };
+    const beforeSlots = componentDataSlots(draft, locator);
+    expect(beforeSlots[0].dataSourceId).toBe('decision-details');
+    // 拆离前能够识别出组合查询源 decision-overview 及其下游消费组件
+    expect(beforeSlots[0].sharedWith).toContainEqual({
+      componentId: 'dataSource:decision-overview',
+      title: '组合查询源「decision-overview」',
+      kind: 'derived-data-source',
+    });
+    expect(
+      beforeSlots[0].sharedWith.some(
+        (item): boolean => item.viaDataSourceId === 'decision-overview',
+      ),
+    ).toBe(true);
+
+    const detached = detachDataSourceForComponent(draft, locator, 'main');
+    const afterDraft = requireDataDraft(detached.result);
+    expect(detached.newDataSourceId).toBe('decision-details-direct-member-table');
+    expect(validate(afterDraft.pageDocument)).toEqual([]);
+
+    const afterSlots = componentDataSlots(afterDraft, locator);
+    expect(afterSlots[0]).toEqual({
+      slot: 'main',
+      slotLabel: '主数据',
+      dataSourceId: 'decision-details-direct-member-table',
+      sharedWith: [],
+    });
+    const overviewSummary = inspectDataSource(
+      afterDraft.pageDocument as Record<string, unknown>,
+      'decision-overview',
+    );
+    expect(overviewSummary?.compositeMembers.map((m): string => m.sourceId)).toContain(
+      'decision-details',
+    );
   });
 });

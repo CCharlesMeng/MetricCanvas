@@ -951,6 +951,18 @@ function assertOverlayHistoryBlocking(): void {
   expect(isWorkbenchHistoryShortcutBlocked({ ...baseStore, settingsOpen: true }, true)).toBe(true);
   expect(
     isWorkbenchHistoryShortcutBlocked(
+      { ...baseStore, settingsOpen: true, historyOpen: true },
+      true,
+    ),
+  ).toBe(true);
+  expect(
+    isWorkbenchHistoryShortcutBlocked(
+      { ...baseStore, settingsOpen: false, historyOpen: true },
+      true,
+    ),
+  ).toBe(false);
+  expect(
+    isWorkbenchHistoryShortcutBlocked(
       {
         ...baseStore,
         dataStudioSlot: {

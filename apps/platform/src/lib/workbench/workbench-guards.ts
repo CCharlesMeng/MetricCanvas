@@ -46,15 +46,17 @@ export function canNavigateDuringCloudAgent(ctx: WorkbenchGuardContext, destinat
 }
 
 function readWorkSessionStatus(
-  coordinator: ReturnType<typeof createAuthoringCoordinator>,
+  store: WorkbenchStore,
   taskUrl?: URL,
 ): { pageId: string | null; resourceId: string | null; busy: boolean } {
-  const value = coordinator.snapshot();
+  const value = store.coordinator.snapshot();
   const fallbackPageId = String(value.draft?.pageDocument.id ?? taskUrl?.searchParams.get('page') ?? '');
   return {
     pageId: value.ref?.pageId ?? (fallbackPageId || null),
     resourceId: value.ref?.resourceId ?? taskUrl?.searchParams.get('resource') ?? null,
-    busy: value.loading || value.dirty || value.languageLocked || (value.sync?.pending ?? 0) > 0,
+    busy:
+      !store.removed &&
+      (value.loading || value.dirty || value.languageLocked || (value.sync?.pending ?? 0) > 0),
   };
 }
 
@@ -87,7 +89,7 @@ function createLeaveGuard(
   }
 
   return (destination): boolean | Promise<boolean> => {
-    if (isDisposed()) {
+    if (isDisposed() || store.removed) {
       return true;
     }
     if (destination !== undefined && ctx.getActive && !ctx.getActive()) {
@@ -117,7 +119,7 @@ export function registerWorkbenchGuards(
   defer((): void => store.closeConfirmations());
   const stopWork = services.workSession.register(
     taskUrl?.href ?? crypto.randomUUID(),
-    (): ReturnType<typeof readWorkSessionStatus> => readWorkSessionStatus(coordinator, taskUrl),
+    (): ReturnType<typeof readWorkSessionStatus> => readWorkSessionStatus(store, taskUrl),
   );
   defer(stopWork);
   const stopInvalidation = services.session.onInvalidate((): void => {
@@ -131,6 +133,7 @@ export function registerWorkbenchGuards(
     createLeaveGuard(ctx, isDisposed),
     (): boolean =>
       !isDisposed() &&
+      !store.removed &&
       hasUnsavedWorkbenchWork(coordinator) &&
       coordinator.snapshot().sync?.protection !== 'protected',
   );

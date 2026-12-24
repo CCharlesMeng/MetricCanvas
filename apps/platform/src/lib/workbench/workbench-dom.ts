@@ -6,26 +6,42 @@ import type { WorkbenchStore } from './workbench-store.svelte';
 export type WorkbenchDomStore = Pick<WorkbenchStore, 'workbenchElement' | 'flushingInput'>;
 export type WorkbenchScrollStore = Pick<WorkbenchStore, 'workbenchElement' | 'selectedComponent'>;
 
+const activeFlushInputs = new WeakSet<Element>();
+
+function isFlushableTextControl(
+  node: Element | null,
+): node is HTMLInputElement | HTMLTextAreaElement {
+  if (!node) {
+    return false;
+  }
+  if (typeof HTMLInputElement !== 'undefined' && node instanceof HTMLInputElement) {
+    return true;
+  }
+  return typeof HTMLTextAreaElement !== 'undefined' && node instanceof HTMLTextAreaElement;
+}
+
+function resolveFlushableWorkbenchInput(
+  store: WorkbenchDomStore,
+): HTMLInputElement | HTMLTextAreaElement | null {
+  if (store.flushingInput || typeof document === 'undefined') {
+    return null;
+  }
+  const input = document.activeElement;
+  if (!isFlushableTextControl(input) || activeFlushInputs.has(input)) {
+    return null;
+  }
+  return store.workbenchElement?.contains(input) ? input : null;
+}
+
 export function flushWorkbenchActiveInput(
   store: WorkbenchDomStore,
   options: { trackFlushing?: boolean; blur?: boolean | 'restore' } = {},
 ): void {
-  if (typeof document === 'undefined') {
-    return;
-  }
-  const input = document.activeElement;
+  const input = resolveFlushableWorkbenchInput(store);
   if (!input) {
     return;
   }
-  const isTextInput =
-    (typeof HTMLInputElement !== 'undefined' && input instanceof HTMLInputElement) ||
-    (typeof HTMLTextAreaElement !== 'undefined' && input instanceof HTMLTextAreaElement);
-  if (!isTextInput) {
-    return;
-  }
-  if (!store.workbenchElement?.contains(input)) {
-    return;
-  }
+  activeFlushInputs.add(input);
   if (options.trackFlushing) {
     store.flushingInput = true;
   }
@@ -44,6 +60,7 @@ export function flushWorkbenchActiveInput(
       input.blur();
     }
   } finally {
+    activeFlushInputs.delete(input);
     if (options.trackFlushing) {
       store.flushingInput = false;
     }

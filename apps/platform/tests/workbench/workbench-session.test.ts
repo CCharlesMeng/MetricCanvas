@@ -25,7 +25,11 @@ import {
 } from '../../src/lib/workbench/mount-workbench';
 import { flushWorkbenchActiveInput, scrollComponentIntoView } from '../../src/lib/workbench/workbench-dom';
 import { CLOUD_NAVIGATION_NOTICE } from '../../src/lib/workbench/workbench-guards';
-import { manageWorkbenchPageRecord } from '../../src/lib/workbench/workbench-actions';
+import {
+  commitWorkbenchPageTitle,
+  executeWorkbenchSaveRevision,
+  manageWorkbenchPageRecord,
+} from '../../src/lib/workbench/workbench-actions';
 import { WorkbenchStore } from '../../src/lib/workbench/workbench-store.svelte';
 import documentFixture from './fixtures/document-edit.json';
 import { requireFixtureValue } from '../support/require-fixture-value';
@@ -260,6 +264,8 @@ function createMountFixture(options?: {
     },
     workSession: {
       register: vi.fn((): Mock => workSessionUnregister),
+      forgetAsset: vi.fn(async (): Promise<void> => {}),
+      snapshot: (): { directory: string } => ({ directory: '/manage' }),
     },
     workbenchGateway: undefined,
   } as unknown as PlatformServices;
@@ -374,6 +380,41 @@ it('恢复草稿必须指定正整数版本，校验失败不得启动写入或�
   expect(recordManager.restore).toHaveBeenCalledExactlyOnceWith(before.ref, 2);
   expect(port.getLatest).toHaveBeenCalledTimes(2);
   coordinator.dispose();
+});
+
+it('工作台存在未保存修改时仍可直接删除当前记录，且返回目录时不触发离开确认', async (): Promise<void> => {
+  const { navigation } = createBrowserEnv('memory');
+  const fixture = createMountFixture({ navigation });
+  const cleanup = mountWorkbenchSession(fixture.ctx);
+  try {
+    await fixture.coordinator.load(fixture.revision.pageId);
+    const current = requireFixtureValue(fixture.coordinator.snapshot().draft, '草稿');
+    const edited = editPageTitle(current, '未保存标题');
+    if (!edited.ok) {
+      throw Error(edited.message);
+    }
+    expect(fixture.coordinator.replaceDraft(edited.draft)).toBe(true);
+    expect(fixture.coordinator.snapshot().dirty).toBe(true);
+
+    const recordManager = {
+      restore: vi.fn(),
+      remove: vi.fn().mockResolvedValue({ status: 'confirmed', value: undefined }),
+    };
+    const forgetAsset = vi.spyOn(fixture.ctx.services.workSession, 'forgetAsset');
+    await manageWorkbenchPageRecord(
+      { store: fixture.store, services: fixture.ctx.services, recordManager },
+      'remove',
+    );
+
+    expect(recordManager.remove).toHaveBeenCalledExactlyOnceWith(fixture.coordinator.snapshot().ref);
+    expect(forgetAsset).toHaveBeenCalledWith(fixture.coordinator.snapshot().ref);
+    expect(fixture.store.removed).toBe(true);
+    expect(fixture.store.confirmations.pending).toBeNull();
+    expect(navigation.current().pathname).toBe('/manage');
+  } finally {
+    cleanup();
+    navigation.destroy();
+  }
 });
 
 async function answerLeave(store: WorkbenchStore, accepted: boolean): Promise<void> {
@@ -951,4 +992,145 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
       cleanup();
     }
   });
+
+  it('打开设置并展开页面历史后关闭设置，保存与撤销快捷键均正常响应而不受隐藏面板阻塞', async (): Promise<void> => {
+    const { windowStub } = createWindowStub();
+    const fixture = createMountFixture();
+    const cleanup = mountWorkbenchSession(fixture.ctx);
+    try {
+      await loadAndWaitForSync(fixture);
+      makeDirtyDraft(fixture.store);
+      await vi.waitFor((): void => {
+        expect(fixture.store.authoring.dirty).toBe(true);
+        expect(fixture.store.authoring.sync?.canUndo).toBe(true);
+      });
+
+      const saveSpy = vi.spyOn(fixture.coordinator, 'save');
+      const undoSpy = vi.spyOn(fixture.coordinator, 'undo');
+
+      // 1. 打开设置并展开内嵌页面历史：弹窗打开期间阻塞工作台快捷键
+      fixture.store.settingsOpen = true;
+      fixture.store.historyOpen = true;
+      dispatchKeydown(windowStub, { key: 's', metaKey: true });
+      dispatchKeydown(windowStub, { key: 'z', metaKey: true });
+      expect(saveSpy).not.toHaveBeenCalled();
+      expect(undoSpy).not.toHaveBeenCalled();
+
+      // 2. 关闭设置弹窗：内嵌 historyOpen 自动复位，触发保存与撤销快捷键均正常响应
+      fixture.store.settingsOpen = false;
+      expect(fixture.store.historyOpen).toBe(false);
+
+      const undoEvent = dispatchKeydown(windowStub, { key: 'z', metaKey: true });
+      expect(undoEvent.defaultPrevented).toBe(true);
+      await vi.waitFor((): void => {
+        expect(undoSpy).toHaveBeenCalledTimes(1);
+        expect(fixture.store.displayTitle).toBe('ask-transient-0badc0de');
+      });
+
+      makeDirtyDraft(fixture.store);
+      await vi.waitFor((): void => {
+        expect(fixture.store.displayTitle).toBe('已修改标题');
+        expect(fixture.store.authoring.dirty).toBe(true);
+      });
+
+      const saveEvent = dispatchKeydown(windowStub, { key: 's', metaKey: true });
+      expect(saveEvent.defaultPrevented).toBe(true);
+      await vi.waitFor((): void => {
+        expect(saveSpy).toHaveBeenCalledTimes(1);
+      });
+    } finally {
+      cleanup();
+    }
+  });
+
+  it.each(['local', 'cloud'] as const)(
+    '%s 模式下快捷键保存：无修改时不触发请求，聚焦输入框有未失焦修改时先刷入工作副本再保存且重入不重复保存',
+    async (mode): Promise<void> => {
+      const { windowStub } = createWindowStub();
+      class FakeInput extends EventTarget {}
+      vi.stubGlobal('HTMLInputElement', FakeInput);
+      vi.stubGlobal('HTMLTextAreaElement', class FakeTextArea extends EventTarget {});
+
+      const taskUrl =
+        mode === 'cloud'
+          ? new URL('https://portal.test/create?task=t-save&sessionId=sess-save')
+          : new URL('https://portal.test/create?task=t-save');
+      const fixture = createMountFixture({ taskUrl });
+      const titlesAtLocalSave: string[] = [];
+      const localSaveSpy = vi
+        .spyOn(fixture.coordinator, 'save')
+        .mockImplementation(async (): Promise<null> => {
+          titlesAtLocalSave.push(fixture.store.displayTitle);
+          return null;
+        });
+      const cloudSend = vi.fn(
+        async (request: { requestId: string; intent: string; input: { documentJson: string | null } }) => ({
+          requestId: request.requestId,
+          status: 'completed' as const,
+        }),
+      );
+      if (mode === 'cloud') {
+        fixture.ctx.dialogueAdapter = {
+          mount: vi.fn(async (): Promise<() => void> => (): void => {}),
+          agent: {
+            openSession: vi.fn(async (): Promise<{ sessionId: string }> => ({
+              sessionId: 'sess-save',
+            })),
+            send: cloudSend,
+          },
+        };
+      }
+
+      const focusedInput = new FakeInput();
+      fixture.store.workbenchElement = {
+        contains: (node: unknown): boolean => node === focusedInput,
+      } as unknown as HTMLDivElement;
+
+      const cleanup = mountWorkbenchSession(fixture.ctx);
+      try {
+        await loadAndWaitForSync(fixture);
+        expect(fixture.store.authoring.dirty).toBe(false);
+
+        // 1. dirty === false 且无未失焦输入修改时，Cmd+S 不触发保存或 cloudAgent.start
+        vi.stubGlobal('document', { activeElement: null });
+        dispatchKeydown(windowStub, { key: 's', metaKey: true });
+        await Promise.resolve();
+        expect(localSaveSpy).not.toHaveBeenCalled();
+        expect(cloudSend).not.toHaveBeenCalled();
+
+        // 2. 聚焦输入框有未失焦修改，且 change 事件处理器同步重入调用 flush 与 save 时，仅刷入并保存一次
+        vi.stubGlobal('document', { activeElement: focusedInput });
+        let commitCalls = 0;
+        focusedInput.addEventListener('change', (): void => {
+          commitCalls += 1;
+          commitWorkbenchPageTitle(fixture.store, `快捷键刷入标题-${mode}`);
+          flushWorkbenchActiveInput(fixture.store, { trackFlushing: true });
+          void executeWorkbenchSaveRevision(fixture.store, { requireDirty: true });
+        });
+
+        const saveKey = dispatchKeydown(windowStub, { key: 's', metaKey: true });
+        expect(saveKey.defaultPrevented).toBe(true);
+
+        if (mode === 'cloud') {
+          await vi.waitFor((): void => {
+            expect(cloudSend).toHaveBeenCalledTimes(1);
+          });
+          expect(cloudSend.mock.calls[0]?.[0]?.intent).toBe('confirm-save');
+          expect(cloudSend.mock.calls[0]?.[0]?.input.documentJson).toContain(
+            '快捷键刷入标题-cloud',
+          );
+          expect(localSaveSpy).not.toHaveBeenCalled();
+        } else {
+          await vi.waitFor((): void => {
+            expect(localSaveSpy).toHaveBeenCalledTimes(1);
+          });
+          expect(commitCalls).toBe(1);
+          expect(titlesAtLocalSave).toEqual(['快捷键刷入标题-local']);
+        }
+        expect(fixture.store.displayTitle).toBe(`快捷键刷入标题-${mode}`);
+      } finally {
+        cleanup();
+      }
+    },
+  );
 });

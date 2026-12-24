@@ -271,28 +271,51 @@ export function isWorkbenchSaveGateBlocked(store: WorkbenchStore): boolean {
   );
 }
 
+function isWorkbenchCloudSaveBlocked(store: WorkbenchStore): boolean {
+  if (!store.currentDocument || !store.pageModel || store.flushingInput) {
+    return true;
+  }
+  return (
+    store.saveBlocked ||
+    store.loading ||
+    store.authoring.sync?.phase === 'saving' ||
+    isWorkbenchCloudAgentBusy(store)
+  );
+}
+
+function isWorkbenchSaveExecutionBlocked(store: WorkbenchStore): boolean {
+  if (store.cloudAgent) {
+    return isWorkbenchCloudSaveBlocked(store);
+  }
+  return store.flushingInput || isWorkbenchSaveGateBlocked(store);
+}
+
+function hasPendingWorkbenchSaveWork(store: WorkbenchStore): boolean {
+  const ref = store.authoring.ref;
+  const hasPersistedRef = Boolean(ref?.resourceId && ref.revisionId);
+  return store.authoring.dirty || !hasPersistedRef;
+}
+
 export async function executeWorkbenchSaveRevision(
   store: WorkbenchStore,
   options?: { requireDirty?: boolean },
 ): Promise<void> {
-  if (store.cloudAgent) {
-    if (store.saveBlocked || isWorkbenchCloudAgentBusy(store)) {
-      return;
-    }
-    store.silentAutoSave = false;
-    store.autoSavedLabel = '';
-    await store.cloudAgent.start('确认保存当前页面元数据。', 'confirm-save');
+  if (isWorkbenchSaveExecutionBlocked(store)) {
     return;
   }
-  if (isWorkbenchSaveGateBlocked(store)) {
+  flushWorkbenchActiveInput(store, { trackFlushing: true });
+  if (isWorkbenchSaveExecutionBlocked(store)) {
     return;
   }
-  flushWorkbenchActiveInput(store);
-  if (options?.requireDirty && !store.authoring.dirty) {
+  if (options?.requireDirty && !hasPendingWorkbenchSaveWork(store)) {
     return;
   }
   store.silentAutoSave = false;
   store.autoSavedLabel = '';
+  if (store.cloudAgent) {
+    await store.cloudAgent.start('确认保存当前页面元数据。', 'confirm-save');
+    return;
+  }
   store.saveError = '';
   await store.coordinator.save();
 }
@@ -504,11 +527,23 @@ export async function manageWorkbenchPageRecord(
   version?: number,
 ): Promise<void> {
   const { coordinator } = ctx.store;
+  if (action === 'remove') {
+    const ref = coordinator.snapshot().ref;
+    if (!ref) {
+      throw Error('当前页面尚未保存，无法删除远端记录。');
+    }
+    const outcome = await ctx.recordManager.remove(ref);
+    if (outcome.status !== 'confirmed') {
+      throw Error(outcome.message);
+    }
+    ctx.store.removed = true;
+    coordinator.dispose();
+    await ctx.services.workSession.forgetAsset(ref);
+    await ctx.services.navigation.navigate(ctx.services.workSession.snapshot().directory);
+    return;
+  }
   const ref = coordinator.requireSynchronizedRef();
-  const result =
-    action === 'remove'
-      ? ctx.recordManager.remove(ref)
-      : ctx.recordManager.restore(ref, requiredDraftVersion(version));
+  const result = ctx.recordManager.restore(ref, requiredDraftVersion(version));
   const preparation = coordinator.beginPreparation();
   let outcome: Awaited<typeof result>;
   try {
@@ -519,10 +554,5 @@ export async function manageWorkbenchPageRecord(
   if (outcome.status !== 'confirmed') {
     throw Error(outcome.message);
   }
-  if (action === 'remove') {
-    await ctx.services.workSession.forgetAsset(ref);
-    await ctx.services.navigation.navigate(ctx.services.workSession.snapshot().directory);
-  } else {
-    await coordinator.load(ref.pageId, { resourceId: ref.resourceId, refreshCurrent: true });
-  }
+  await coordinator.load(ref.pageId, { resourceId: ref.resourceId, refreshCurrent: true });
 }

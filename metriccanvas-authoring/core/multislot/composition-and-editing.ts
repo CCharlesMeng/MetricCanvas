@@ -281,6 +281,7 @@ function invalidEditBatch(): { invalid: CandidateResult } {
     invalid: {
       status: 'invalid_request',
       document: null,
+      documentChanged: false,
       operations: [],
       issues: [{ code: 'EDIT_REQUEST_INVALID', path: '' }],
     },
@@ -308,6 +309,7 @@ function parseBatch(
       invalid: {
         status: 'invalid_request',
         document: null,
+        documentChanged: false,
         operations: [],
         issues: [{ code: 'OPERATION_IDS_INVALID', path: '/operations' }],
       },
@@ -470,6 +472,7 @@ function finishEdit(
     return {
       status: 'failed',
       document: null,
+      documentChanged: false,
       operations: value.operations,
       issues: [{ code: 'EDIT_RESULT_INVALID', path: '' }],
     };
@@ -493,6 +496,7 @@ export function editCandidate(
     return {
       status: 'invalid_baseline',
       document: null,
+      documentChanged: false,
       operations: [],
       issues: normalized.errors.map((e): { code: string; path: string } => ({
         code: 'BASELINE_INVALID',
@@ -530,14 +534,12 @@ export function editCandidate(
   const anyFailed = results.some((r): boolean => r.status === 'failed' || r.status === 'skipped');
   const allFailed = results.every((r): boolean => r.status === 'failed' || r.status === 'skipped');
   let status: CandidateResult['status'];
-  if (changed) {
-    if (anyFailed) {
-      status = 'partial';
-    } else {
-      status = 'changed';
-    }
-  } else if (allFailed) {
+  if (allFailed) {
     status = 'failed';
+  } else if (anyFailed) {
+    status = 'partial';
+  } else if (changed) {
+    status = 'changed';
   } else {
     status = 'unchanged';
   }
@@ -545,6 +547,7 @@ export function editCandidate(
     return {
       status: 'failed',
       document: null,
+      documentChanged: false,
       operations: [],
       issues: [{ code: 'EDIT_RESULT_INVALID', path: '' }],
     };
@@ -552,6 +555,7 @@ export function editCandidate(
   const batchValue: CandidateResult = {
     status,
     document: changed ? document : null,
+    documentChanged: changed,
     operations: results,
     issues: [],
   };

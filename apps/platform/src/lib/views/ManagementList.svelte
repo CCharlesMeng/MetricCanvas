@@ -316,7 +316,7 @@
     {@const targetTitle = pageTitle(pendingRemoval)}
     <Dialog open title="删除页面" onclose={cancelRemove}>
       <p class="confirm-copy">
-        确定删除页面「{targetTitle}」吗？删除后将从页面目录移除且不可恢复。
+        确定删除页面「{targetTitle}」吗？删除后将从页面目录移除，未保存的本地草稿也会一并清除且不可恢复。
       </p>
       {#if removalError}
         <div class="confirm-error">

@@ -22,8 +22,8 @@
       "productContractVersion": "1.0.0-rc.4"
     },
     "metriccanvas-authoring/skill/metriccanvas-local-authoring": {
-      "fileCount": 453,
-      "treeSha256": "1bb340c72d47b2fc373282c2019b791b3c01cabb5a526aa23bee48ca0fbbee67",
+      "fileCount": 454,
+      "treeSha256": "b2405a2e2d94f2deee4c0218aaa08f0f28c2831216c794872c17578ed1febf77",
       "pageSchemaVersion": "6.153",
       "productContractVersion": "1.0.0-rc.4"
     }

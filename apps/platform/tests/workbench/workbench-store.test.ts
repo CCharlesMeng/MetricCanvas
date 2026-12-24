@@ -969,4 +969,94 @@ describe('工作台工作副本与保存状态', (): void => {
       vi.useRealTimers();
     }
   });
+
+  it('关闭设置或进入预览时自动清理内嵌历史面板幽灵状态', async (): Promise<void> => {
+    const { store, coordinator, revision, unsubscribe } = setupStore({ settingsOpen: true });
+    await coordinator.load(revision.pageId);
+
+    store.historyOpen = true;
+    expect(store.settingsOpen).toBe(true);
+    expect(store.historyOpen).toBe(true);
+
+    store.settingsOpen = false;
+    expect(store.historyOpen).toBe(false);
+
+    store.openSettings();
+    store.historyOpen = true;
+    store.togglePreview();
+    expect(store.previewOpen).toBe(true);
+    expect(store.settingsOpen).toBe(false);
+    expect(store.historyOpen).toBe(false);
+
+    store.exitPreview();
+    expect(store.previewOpen).toBe(false);
+    expect(store.settingsOpen).toBe(false);
+    expect(store.historyOpen).toBe(false);
+
+    unsubscribe();
+    coordinator.dispose();
+  });
+
+  it('executeWorkbenchSaveRevision 在本地与云端模式下共享前置输入刷新、requireDirty 判定与防重入保护', async (): Promise<void> => {
+    const { store, coordinator, revision, port, unsubscribe } = setupStore();
+    await coordinator.load(revision.pageId);
+
+    const cloudStart = vi.fn(async (): Promise<void> => {});
+    store.cloudAgent = {
+      snapshot: () => ({ phase: 'idle' as const, message: '' }),
+      start: cloudStart,
+      applyPreview: vi.fn(),
+      applyPage: vi.fn(),
+      subscribe: (): (() => void) => (): void => {},
+      dispose: vi.fn(),
+    };
+
+    // 1. 云端模式下工作副本未修改（dirty === false）时，requireDirty 快捷键保存不调用 cloudAgent.start
+    expect(store.authoring.dirty).toBe(false);
+    await executeWorkbenchSaveRevision(store, { requireDirty: true });
+    expect(cloudStart).not.toHaveBeenCalled();
+    expect(port.saveRevision).not.toHaveBeenCalled();
+
+    // 2. 聚焦输入框存在未失焦修改且 change 处理器尝试同步重入时，先刷新再保存，且仅发起一次云端保存
+    class FakeInput extends EventTarget {}
+    vi.stubGlobal('HTMLInputElement', FakeInput);
+    vi.stubGlobal('HTMLTextAreaElement', class FakeTextArea extends EventTarget {});
+    const focusedInput = new FakeInput();
+    store.workbenchElement = {
+      contains: (node: unknown): boolean => node === focusedInput,
+    } as unknown as HTMLDivElement;
+    vi.stubGlobal('document', { activeElement: focusedInput });
+
+    let pendingInputTitle = '云端未失焦标题';
+    const onInputCommit = vi.fn((): void => {
+      commitWorkbenchPageTitle(store, pendingInputTitle);
+      void executeWorkbenchSaveRevision(store, { requireDirty: true });
+    });
+    focusedInput.addEventListener('change', onInputCommit);
+
+    await executeWorkbenchSaveRevision(store, { requireDirty: true });
+    expect(onInputCommit).toHaveBeenCalledTimes(1);
+    expect(store.displayTitle).toBe('云端未失焦标题');
+    expect(store.authoring.dirty).toBe(true);
+    expect(cloudStart).toHaveBeenCalledTimes(1);
+    expect(cloudStart).toHaveBeenCalledWith('确认保存当前页面元数据。', 'confirm-save');
+
+    // 3. 切回本地协调器模式，先落库清掉 dirty，再模拟下一次未失焦输入修改并带同步重入
+    store.cloudAgent = null;
+    await coordinator.save();
+    expect(store.authoring.dirty).toBe(false);
+    expect(port.saveRevision).toHaveBeenCalledTimes(1);
+
+    pendingInputTitle = '本地未失焦标题';
+    await executeWorkbenchSaveRevision(store, { requireDirty: true });
+    expect(onInputCommit).toHaveBeenCalledTimes(2);
+    expect(store.displayTitle).toBe('本地未失焦标题');
+    expect(port.saveRevision).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(port.saveRevision).mock.calls[1]?.[1]?.document).toMatchObject({
+      meta: { title: '本地未失焦标题' },
+    });
+
+    unsubscribe();
+    coordinator.dispose();
+  });
 });
