@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { type CompileResult, compile } from 'svelte/compiler';
 import { describe, expect, it, vi } from 'vitest';
+import { createIndexedAuthoringStorage } from '../src/lib/workbench/session/authoring-storage';
 import { confirmRemoveManagedAsset } from '../src/lib/views/management-actions';
 import { formatManagementDate } from '../src/lib/views/management-date';
 import {
@@ -146,5 +147,105 @@ describe('页面管理列表删除与回退逻辑', (): void => {
         (): CompileResult => compile(source, { filename: file.pathname, generate }),
       ).not.toThrow();
     }
+  });
+
+  it('PageAssetInfo.svelte 与 WorkbenchPageManagementDialog.svelte 将删除禁用态与脏状态解耦且可正常编译', (): void => {
+    const infoFile = new URL('../src/lib/workbench/PageAssetInfo.svelte', import.meta.url);
+    const dialogFile = new URL(
+      '../src/lib/workbench/WorkbenchPageManagementDialog.svelte',
+      import.meta.url,
+    );
+    const infoSource = readFileSync(infoFile, 'utf8');
+    const dialogSource = readFileSync(dialogFile, 'utf8');
+    expect(infoSource).toContain('removeDisabled');
+    expect(dialogSource).toContain('removeDisabled={loading}');
+    for (const [file, source] of [
+      [infoFile, infoSource],
+      [dialogFile, dialogSource],
+    ] as const) {
+      for (const generate of ['client', 'server'] as const) {
+        expect(
+          (): CompileResult => compile(source, { filename: file.pathname, generate }),
+        ).not.toThrow();
+      }
+    }
+  });
+
+  it('IndexedDB 存储清理可移除当前资源草稿及关联任务副本，同时保留其他页面记录', async (): Promise<void> => {
+    const entries = new Map<string, unknown>();
+    const factory = {
+      open: (): Record<string, unknown> => {
+        const req: Record<string, unknown> = {};
+        queueMicrotask((): void => {
+          const db = {
+            close: (): void => {},
+            createObjectStore: (): Record<string, never> => ({}),
+            transaction: (): Record<string, unknown> => {
+              const tx: Record<string, unknown> = {};
+              const scheduleComplete = (): void => {
+                queueMicrotask((): void => {
+                  (tx.oncomplete as (() => void) | undefined)?.();
+                });
+              };
+              const objectStore = {
+                get: (key: string): Record<string, unknown> => {
+                  const getReq: Record<string, unknown> = { result: entries.get(key) };
+                  queueMicrotask((): void => {
+                    (getReq.onsuccess as (() => void) | undefined)?.();
+                    scheduleComplete();
+                  });
+                  return getReq;
+                },
+                put: (val: unknown, key: string): void => {
+                  entries.set(key, structuredClone(val));
+                },
+                delete: (key: string): void => {
+                  entries.delete(key);
+                },
+                getAllKeys: (): Record<string, unknown> => {
+                  const keysReq: Record<string, unknown> = { result: [...entries.keys()] };
+                  queueMicrotask((): void => {
+                    (keysReq.onsuccess as (() => void) | undefined)?.();
+                    scheduleComplete();
+                  });
+                  return keysReq;
+                },
+              };
+              return Object.assign(tx, {
+                objectStore: (): typeof objectStore => objectStore,
+                abort: (): void => (tx.onabort as (() => void) | undefined)?.(),
+              });
+            },
+          };
+          req.result = db;
+          (req.onsuccess as (() => void) | undefined)?.();
+        });
+        return req;
+      },
+    } as unknown as IDBFactory;
+
+    const storage = createIndexedAuthoringStorage<{ tag: string }>(factory);
+    const baseScope = {
+      actorId: 'u1',
+      workspaceId: 'w1',
+      pageId: 'p1',
+      resourceId: 'r1',
+      serviceTarget: '["https://assets","https://dqe"]',
+    };
+    const taskScope = { ...baseScope, taskId: 'task-1' };
+    const otherScope = { ...baseScope, resourceId: 'r2' };
+    const mgmtScope = { ...baseScope, channel: 'management' as const };
+
+    await storage.write(baseScope, 0, { tag: 'base' });
+    await storage.write(taskScope, 0, { tag: 'task' });
+    await storage.write(otherScope, 0, { tag: 'other' });
+    await storage.write(mgmtScope, 0, { tag: 'mgmt' });
+
+    await storage.remove?.(baseScope);
+
+    expect(await storage.read(baseScope)).toBeNull();
+    expect(await storage.read(taskScope)).toBeNull();
+    expect((await storage.read(otherScope))?.value).toEqual({ tag: 'other' });
+    expect((await storage.read(mgmtScope))?.value).toEqual({ tag: 'mgmt' });
   });
 });

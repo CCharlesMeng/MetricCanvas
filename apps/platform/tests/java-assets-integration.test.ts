@@ -497,7 +497,7 @@ it('never replaces injected asset-only configuration with local development defa
   expect(readPageAssetsRuntimeConfig()).toEqual(config);
 });
 
-it('keeps uncertain management operations stopped across a new controller', async (): Promise<void> => {
+it('keeps uncertain restore operations stopped across a new controller', async (): Promise<void> => {
   const { createAssetManagement } = await import('../src/lib/page-assets/management');
   type Action = import('../src/lib/page-assets/management').ActionRecord;
   installRuntimeConfig(config);
@@ -517,10 +517,78 @@ it('keeps uncertain management operations stopped across a new controller', asyn
       throw Error('timeout');
     },
   });
+  const restore = vi.spyOn(api, 'restore');
+  expect((await createAssetManagement(api, records, drafts).restore(asset, 1)).status).toBe('unknown');
+  expect((await createAssetManagement(api, records, drafts).restore(asset, 1)).status).toBe('unknown');
+  expect(restore).toHaveBeenCalledTimes(1);
+});
+
+it('allows direct page removal despite dirty drafts, busy workbench, or prior unknown records, and clears local storage on confirmation', async (): Promise<void> => {
+  const { createAssetManagement } = await import('../src/lib/page-assets/management');
+  type Action = import('../src/lib/page-assets/management').ActionRecord;
+  installRuntimeConfig(config);
+  const removeRecord = vi.fn(async (): Promise<void> => {});
+  const removeDraft = vi.fn(async (): Promise<void> => {});
+  const records = {
+    read: async (): Promise<{ version: number; value: Action }> => ({
+      version: 1,
+      value: { status: 'unknown', action: 'remove' },
+    }),
+    write: vi.fn(async (): Promise<number> => 2),
+    remove: removeRecord,
+  };
+  const drafts = {
+    read: async (): Promise<{ version: number; value: DurableAuthoringState }> => ({
+      version: 1,
+      value: {
+        format: 3,
+        localDirty: true,
+        scope: { actorId: 'user', workspaceId: 'ws', ...asset },
+        base: { ...asset, revisionId: 'r1' },
+        draft: {} as DurableAuthoringState['draft'],
+        queue: [{} as DurableAuthoringState['queue'][number]],
+      },
+    }),
+    write: vi.fn(async (): Promise<number> => 2),
+    remove: removeDraft,
+  };
+  let attempt = 0;
+  const api = createPageAssetsClient({
+    fetchImpl: async (): Promise<Response> => {
+      attempt += 1;
+      if (attempt === 1) {
+        throw Error('timeout');
+      }
+      return new Response(null, { status: 204 });
+    },
+  });
   const remove = vi.spyOn(api, 'remove');
-  expect((await createAssetManagement(api, records, drafts).remove(asset)).status).toBe('unknown');
-  expect((await createAssetManagement(api, records, drafts).remove(asset)).status).toBe('unknown');
-  expect(remove).toHaveBeenCalledTimes(1);
+  const blockedWorkSession = (): boolean => false;
+  const first = await createAssetManagement(
+    api,
+    records,
+    drafts,
+    undefined,
+    blockedWorkSession,
+  ).remove(asset);
+  expect(first.status).toBe('unknown');
+  expect(removeDraft).not.toHaveBeenCalled();
+  expect(removeRecord).not.toHaveBeenCalled();
+
+  const second = await createAssetManagement(
+    api,
+    records,
+    drafts,
+    undefined,
+    blockedWorkSession,
+  ).remove(asset);
+  expect(second).toMatchObject({ status: 'confirmed' });
+  expect(remove).toHaveBeenCalledTimes(2);
+  expect(removeDraft).toHaveBeenCalledWith(expect.objectContaining(asset));
+  expect(removeRecord).toHaveBeenCalledWith(
+    expect.objectContaining({ ...asset, channel: 'management' }),
+  );
+  expect(records.write).not.toHaveBeenCalled();
 });
 
 it('executes management requests without frontend identity pre-check when pageMetadataBaseUrl is present', async (): Promise<void> => {

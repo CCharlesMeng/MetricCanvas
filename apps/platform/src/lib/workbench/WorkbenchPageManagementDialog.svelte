@@ -121,6 +121,7 @@
         asset={authoring.ref}
         allowMutation={!hasCloudAgent}
         disabled={authoring.dirty || saveBlocked || loading}
+        removeDisabled={loading}
         onaction={onManagePageRecord}
       />
     {/key}

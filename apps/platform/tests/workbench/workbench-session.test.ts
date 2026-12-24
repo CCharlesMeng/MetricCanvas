@@ -260,6 +260,8 @@ function createMountFixture(options?: {
     },
     workSession: {
       register: vi.fn((): Mock => workSessionUnregister),
+      forgetAsset: vi.fn(async (): Promise<void> => {}),
+      snapshot: (): { directory: string } => ({ directory: '/manage' }),
     },
     workbenchGateway: undefined,
   } as unknown as PlatformServices;
@@ -374,6 +376,41 @@ it('恢复草稿必须指定正整数版本，校验失败不得启动写入或�
   expect(recordManager.restore).toHaveBeenCalledExactlyOnceWith(before.ref, 2);
   expect(port.getLatest).toHaveBeenCalledTimes(2);
   coordinator.dispose();
+});
+
+it('工作台存在未保存修改时仍可直接删除当前记录，且返回目录时不触发离开确认', async (): Promise<void> => {
+  const { navigation } = createBrowserEnv('memory');
+  const fixture = createMountFixture({ navigation });
+  const cleanup = mountWorkbenchSession(fixture.ctx);
+  try {
+    await fixture.coordinator.load(fixture.revision.pageId);
+    const current = requireFixtureValue(fixture.coordinator.snapshot().draft, '草稿');
+    const edited = editPageTitle(current, '未保存标题');
+    if (!edited.ok) {
+      throw Error(edited.message);
+    }
+    expect(fixture.coordinator.replaceDraft(edited.draft)).toBe(true);
+    expect(fixture.coordinator.snapshot().dirty).toBe(true);
+
+    const recordManager = {
+      restore: vi.fn(),
+      remove: vi.fn().mockResolvedValue({ status: 'confirmed', value: undefined }),
+    };
+    const forgetAsset = vi.spyOn(fixture.ctx.services.workSession, 'forgetAsset');
+    await manageWorkbenchPageRecord(
+      { store: fixture.store, services: fixture.ctx.services, recordManager },
+      'remove',
+    );
+
+    expect(recordManager.remove).toHaveBeenCalledExactlyOnceWith(fixture.coordinator.snapshot().ref);
+    expect(forgetAsset).toHaveBeenCalledWith(fixture.coordinator.snapshot().ref);
+    expect(fixture.store.removed).toBe(true);
+    expect(fixture.store.confirmations.pending).toBeNull();
+    expect(navigation.current().pathname).toBe('/manage');
+  } finally {
+    cleanup();
+    navigation.destroy();
+  }
 });
 
 async function answerLeave(store: WorkbenchStore, accepted: boolean): Promise<void> {

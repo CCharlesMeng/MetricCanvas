@@ -15,6 +15,7 @@ export interface StoredRecord<T> {
 export interface AuthoringStorage<T> {
   read: (scope: StorageScope) => Promise<StoredRecord<T> | null>;
   write: (scope: StorageScope, expectedVersion: number, value: T) => Promise<number>;
+  remove?: (scope: StorageScope) => Promise<void>;
 }
 export class AuthoringStorageConflict extends Error {
   constructor() {
@@ -22,16 +23,30 @@ export class AuthoringStorageConflict extends Error {
     this.name = 'AuthoringStorageConflict';
   }
 }
-const keyOf = (scope: StorageScope): string =>
-  JSON.stringify([
-    scope.actorId,
-    scope.workspaceId,
-    scope.pageId,
-    ...(scope.resourceId ? [scope.resourceId] : []),
-    ...(scope.channel ? [scope.channel] : []),
-    ...(scope.serviceTarget ? [scope.serviceTarget] : []),
-    ...(scope.taskId ? [scope.taskId] : []),
-  ]);
+const keyPartsOf = (scope: StorageScope): string[] => [
+  scope.actorId,
+  scope.workspaceId,
+  scope.pageId,
+  ...(scope.resourceId ? [scope.resourceId] : []),
+  ...(scope.channel ? [scope.channel] : []),
+  ...(scope.serviceTarget ? [scope.serviceTarget] : []),
+  ...(scope.taskId ? [scope.taskId] : []),
+];
+const keyOf = (scope: StorageScope): string => JSON.stringify(keyPartsOf(scope));
+function isTaskScopedDraftKey(rawKey: unknown, prefix: readonly string[]): boolean {
+  if (typeof rawKey !== 'string') {
+    return false;
+  }
+  try {
+    const parsed = JSON.parse(rawKey) as unknown;
+    if (!Array.isArray(parsed) || parsed.length !== prefix.length + 1) {
+      return false;
+    }
+    return prefix.every((part, index): boolean => parsed[index] === part);
+  } catch {
+    return false;
+  }
+}
 export function createIndexedAuthoringStorage<T>(factory?: IDBFactory): AuthoringStorage<T> {
   function open(): Promise<IDBDatabase> {
     return new Promise<IDBDatabase>((resolve, reject): void => {
@@ -103,6 +118,37 @@ export function createIndexedAuthoringStorage<T>(factory?: IDBFactory): Authorin
         tx.onerror = (): void => {
           db.close();
           reject(tx.error ?? request.error);
+        };
+      });
+    },
+    async remove(scope): Promise<void> {
+      const db = await open();
+      return new Promise((resolve, reject): void => {
+        const tx = db.transaction('work', 'readwrite');
+        const store = tx.objectStore('work');
+        store.delete(keyOf(scope));
+        if (!scope.taskId && !scope.channel && scope.resourceId && typeof store.getAllKeys === 'function') {
+          const prefix = keyPartsOf(scope);
+          const keysRequest = store.getAllKeys();
+          keysRequest.onsuccess = (): void => {
+            for (const key of keysRequest.result) {
+              if (isTaskScopedDraftKey(key, prefix)) {
+                store.delete(key);
+              }
+            }
+          };
+        }
+        tx.oncomplete = (): void => {
+          db.close();
+          resolve();
+        };
+        tx.onabort = (): void => {
+          db.close();
+          reject(tx.error ?? new Error('浏览器清理失败。'));
+        };
+        tx.onerror = (): void => {
+          db.close();
+          reject(tx.error ?? new Error('浏览器清理失败。'));
         };
       });
     },
