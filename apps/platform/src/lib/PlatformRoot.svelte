@@ -12,6 +12,7 @@
   import ToolAction from './ToolAction.svelte';
   import { formatAssetViewError } from './page-assets/error-guidance';
   import { PLATFORM_CONTEXT, type PlatformServices } from './integration/services';
+  import { selectMountedWorkTasks } from './integration/work-session';
   import PlatformFrame from './PlatformFrame.svelte';
   import ManagementList from './views/ManagementList.svelte';
   import PageReading from './views/PageReading.svelte';
@@ -35,11 +36,33 @@
   let opening = $state(false);
   let workError = $state('');
   let DevView = $state<import('svelte').Component | null>(null);
+  let busyTaskKeys = $state.raw<ReadonlySet<string>>(new Set());
   const route = $derived(resolvePlatformRoute(url, services.navigation.base).route);
+  const urlOrigin = $derived(url.origin);
   const path = $derived(route.path);
   const creating = $derived(route.kind === 'create');
   const key = $derived(platformRouteKey(route));
   const createRouteKey = $derived(route.kind === 'create' ? key : null);
+  const mountedTasks = $derived(
+    selectMountedWorkTasks({
+      tasks: work.tasks,
+      current: work.current,
+      creating,
+      busyKeys: busyTaskKeys,
+    }),
+  );
+  function updateTaskBusy(taskKey: string, busy: boolean): void {
+    if (busyTaskKeys.has(taskKey) === busy) {
+      return;
+    }
+    const next = new Set(busyTaskKeys);
+    if (busy) {
+      next.add(taskKey);
+    } else {
+      next.delete(taskKey);
+    }
+    busyTaskKeys = next;
+  }
   function formatWorkErrorNotice(message: string): string {
     return /原(?:恢复)?记录已保留|原工作已保留/.test(message) ? message : `${message} 原恢复记录已保留。`;
   }
@@ -150,6 +173,19 @@
     };
   });
   $effect((): void => {
+    const known = new Set(work.tasks.map((task): string => task.key));
+    let changed = false;
+    for (const busyKey of busyTaskKeys) {
+      if (!known.has(busyKey)) {
+        changed = true;
+        break;
+      }
+    }
+    if (changed) {
+      busyTaskKeys = new Set([...busyTaskKeys].filter((busyKey): boolean => known.has(busyKey)));
+    }
+  });
+  $effect((): void => {
     if (restored && route.kind !== 'create' && workError) {
       workError = '';
     }
@@ -208,12 +244,13 @@
         (route.pageId || route.resourceId)}<PageReading pageId={route.pageId ?? ''} resourceId={route.resourceId} editable={false}/>{/if}
     {#if restored}
       <div class="work-stack" class:work-stack-hidden={!creating || !work.current || !!DevView || opening || !!workError}>
-        {#each work.tasks as task(task.key)}
+        {#each mountedTasks as task(task.key)}
           <div class="work-task" hidden={work.current !== task.key || !!DevView || opening || !!workError}>
             <PageAuthoringWorkbench
-              taskUrl={new URL(task.url, url.origin)}
+              taskUrl={new URL(task.url, urlOrigin)}
               showPageInfo={route.kind === 'create' && route.showPageInfo && work.current === task.key}
               active={creating && work.current === task.key && !DevView && !opening && !workError}
+              onBusyChange={(busy): void => updateTaskBusy(task.key, busy)}
             />
           </div>
         {/each}

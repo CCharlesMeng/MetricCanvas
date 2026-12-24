@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { AuthoringIntegration } from './dialogue/authoring-integration';
-  import { onMount, tick, untrack } from 'svelte';
+  import { onDestroy, onMount, tick, untrack } from 'svelte';
   import PanguDialogue from './dialogue/PanguDialogue.svelte';
   import { createHref } from './integration/routes';
   import { usePlatformServices } from './integration/services';
@@ -61,6 +61,7 @@
     taskUrl,
     active = true,
     showPageInfo = false,
+    onBusyChange,
     parameterInstancePort,
     parameterContextRef,
     onParameterInstanceReady,
@@ -147,6 +148,12 @@
     if (store.activateTask) {
       store.activateTask();
     }
+  });
+  $effect((): void => {
+    onBusyChange?.(store.hasBackgroundWork);
+  });
+  onDestroy((): void => {
+    onBusyChange?.(false);
   });
   $effect((): void => {
     if (active && showPageInfo) {

@@ -54,6 +54,7 @@ class AuthoringLanguageController {
   private disposed = false;
   private active: ActiveLanguageTurn | null = null;
   private startController: AbortController | null = null;
+  private lookupController: AbortController | null = null;
   private preparation: LanguagePreparation | null = null;
   private stopNotifications: (() => void) | null = null;
   private lookupPending = false;
@@ -112,22 +113,28 @@ class AuthoringLanguageController {
   private waitForSync(signal: AbortSignal): Promise<void> {
     return new Promise<void>((resolve, reject): void => {
       let unsubscribe = (): void => {};
+      const done = (error?: Error): void => {
+        unsubscribe();
+        signal.removeEventListener('abort', check);
+        if (error) {
+          reject(error);
+        } else {
+          resolve();
+        }
+      };
       const check = (): void => {
         const state = this.options.coordinator.snapshot();
         if (signal.aborted || this.disposed) {
-          unsubscribe();
-          reject(Error('已取消等待同步。'));
+          done(Error('已取消等待同步。'));
           return;
         }
         const failure = syncWaitFailure(state);
         if (failure) {
-          unsubscribe();
-          reject(Error(failure));
+          done(Error(failure));
           return;
         }
         if (isSyncWaitSettled(state)) {
-          unsubscribe();
-          resolve();
+          done();
         }
       };
       unsubscribe = this.options.coordinator.subscribe((): void => {
@@ -417,8 +424,9 @@ class AuthoringLanguageController {
       return;
     }
     this.lookupPending = true;
+    const controller = new AbortController();
+    this.lookupController = controller;
     try {
-      const controller = new AbortController();
       const result = await this.options.port.lookup(structuredClone(turn.context), controller.signal);
       if (!this.isCurrent(turn)) {
         return;
@@ -433,6 +441,9 @@ class AuthoringLanguageController {
         this.emit({ phase: 'unknown', message: formatLanguageError(error) });
       }
     } finally {
+      if (this.lookupController === controller) {
+        this.lookupController = null;
+      }
       this.lookupPending = false;
     }
   }
@@ -440,6 +451,8 @@ class AuthoringLanguageController {
   dispose(): void {
     this.disposed = true;
     this.startController?.abort();
+    this.lookupController?.abort();
+    this.lookupController = null;
     this.preparation?.release();
     this.stopNotifications?.();
     this.active?.lease.release();

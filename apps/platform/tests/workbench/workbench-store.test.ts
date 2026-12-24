@@ -928,6 +928,39 @@ describe('工作台工作副本与保存状态', (): void => {
 
       await vi.advanceTimersByTimeAsync(90_000);
       expect(port.saveRevision).not.toHaveBeenCalled();
+      expect(vi.getTimerCount()).toBe(0);
+
+      stop();
+      unsubscribe();
+      coordinator.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('自动保存仅在存在已持久化未保存修改时持有定时器，保存完成或清理后立即清空定时器并更新后台状态', async (): Promise<void> => {
+    vi.useFakeTimers();
+    try {
+      const { coordinator, store, revision, unsubscribe } = setupStore();
+      await coordinator.load(revision.pageId);
+      const stop = startWorkbenchAutoSave({
+        store,
+        stableSavePort: unavailableStableSave,
+        isDisposed: (): boolean => false,
+        now: (): Date => new Date(2026, 11, 16, 20, 0, 0),
+      });
+
+      expect(store.hasBackgroundWork).toBe(false);
+      expect(vi.getTimerCount()).toBe(0);
+
+      commitWorkbenchPageTitle(store, '按需定时保存标题');
+      expect(store.hasBackgroundWork).toBe(true);
+      expect(vi.getTimerCount()).toBe(1);
+
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(store.authoring.dirty).toBe(false);
+      expect(store.hasBackgroundWork).toBe(false);
+      expect(vi.getTimerCount()).toBe(0);
 
       stop();
       unsubscribe();
