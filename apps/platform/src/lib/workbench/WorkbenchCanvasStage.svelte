@@ -78,9 +78,9 @@
 </script>
 
 <div bind:this={pageScrollEl} class="page-scroll" class:reading={previewOpen} class:dashboard-layout={isDashboardPreview}>
-  {#if parameterReviewOpen && parameterReview}
+  {#if parameterReviewOpen && parameterReview && active}
     <InlineParameterReview publication={parameterReview} {dataGateway} {aiSummary} {runtime} />
-  {:else if publicationOpen && publication}
+  {:else if publicationOpen && publication && active}
     <PublicationReview {publication} {aiSummary} {runtime} />
   {:else if previewOpen && previewRef && active}
     <RevisionPreview

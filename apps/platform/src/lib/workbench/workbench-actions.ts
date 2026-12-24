@@ -62,6 +62,7 @@ export interface PageAuthoringWorkbenchProps {
   taskUrl?: URL;
   active?: boolean;
   showPageInfo?: boolean;
+  onBusyChange?: (busy: boolean) => void;
   parameterInstancePort?: ParameterInstancePort;
   parameterContextRef?: () => string;
   onParameterInstanceReady?: (api: ReturnType<typeof createParameterInstanceSession>) => void;
