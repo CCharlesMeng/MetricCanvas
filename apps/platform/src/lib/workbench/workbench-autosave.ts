@@ -41,9 +41,12 @@ function isSyncReadyForAutoSave(store: WorkbenchStore, stableSavePort: StableSav
   return canDeliver && sync.phase !== 'saving' && sync.phase !== 'rejected';
 }
 
-function hasPersistedRevisionTarget(store: WorkbenchStore): boolean {
-  const ref = store.authoring.ref;
+function hasPersistedRevisionTarget(ref: AuthoringSnapshot['ref']): boolean {
   return Boolean(ref?.resourceId && ref.revisionId);
+}
+
+function needsAutoSaveTimer(snapshot: AuthoringSnapshot): boolean {
+  return snapshot.dirty && hasPersistedRevisionTarget(snapshot.ref);
 }
 
 function canRunSilentAutoSave(
@@ -51,7 +54,7 @@ function canRunSilentAutoSave(
   stableSavePort: StableSavePort,
   getActive: () => boolean,
 ): boolean {
-  if (!getActive() || store.cloudAgent || !hasPersistedRevisionTarget(store)) {
+  if (!getActive() || store.cloudAgent || !hasPersistedRevisionTarget(store.authoring.ref)) {
     return false;
   }
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -226,11 +229,33 @@ export function startWorkbenchAutoSave(options: WorkbenchAutoSaveOptions): () =>
     }
   };
 
-  const timer = setInterval((): void => {
-    void tick();
-  }, intervalMs);
+  let timer: ReturnType<typeof setInterval> | null = null;
+  let stopped = false;
+
+  const stopTimer = (): void => {
+    if (timer !== null) {
+      clearInterval(timer);
+      timer = null;
+    }
+  };
+
+  const syncTimer = (snapshot: AuthoringSnapshot): void => {
+    if (stopped || isDisposed() || !needsAutoSaveTimer(snapshot)) {
+      stopTimer();
+      return;
+    }
+    if (timer === null) {
+      timer = setInterval((): void => {
+        void tick();
+      }, intervalMs);
+    }
+  };
+
+  const unsubscribe = store.coordinator.subscribe(syncTimer);
 
   return (): void => {
-    clearInterval(timer);
+    stopped = true;
+    unsubscribe();
+    stopTimer();
   };
 }

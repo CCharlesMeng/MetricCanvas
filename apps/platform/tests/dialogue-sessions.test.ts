@@ -92,3 +92,20 @@ it('rejects a late opening and every new opening after identity disposal', async
   await expect(sessions.open(null, 'page=a')).rejects.toThrow();
   expect(openSession).toHaveBeenCalledTimes(1);
 });
+
+it('bounds restored session history so long-lived sessions evict the oldest IDs', async (): Promise<void> => {
+  const openSession = vi.fn<DialogueAgentPort['openSession']>(async (input) => ({
+    sessionId: input.sessionId ?? 'generated',
+  }));
+  const sessions = createDialogueSessions({ openSession, send: vi.fn() });
+  for (let i = 0; i < 130; i += 1) {
+    await sessions.open(`s-${i}`, `url-${i}`);
+  }
+  expect(openSession).toHaveBeenCalledTimes(130);
+  // Most recent ID is still cached; oldest ID (s-0) was evicted after exceeding 128 entries.
+  await sessions.open('s-129', 'url-129');
+  expect(openSession).toHaveBeenCalledTimes(130);
+  await sessions.open('s-0', 'url-0');
+  expect(openSession).toHaveBeenCalledTimes(131);
+  sessions.dispose();
+});

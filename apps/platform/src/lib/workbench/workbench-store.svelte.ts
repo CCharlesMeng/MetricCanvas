@@ -281,6 +281,13 @@ export class WorkbenchStore {
       this.authoring.languageLocked ||
       this.publicationBusy,
   );
+  readonly hasBackgroundWork = $derived(
+    this.authoring.dirty ||
+      (this.authoring.sync?.pending ?? 0) > 0 ||
+      this.authoring.save?.status === 'unknown' ||
+      this.cloudState?.phase === 'running' ||
+      this.savePending,
+  );
   readonly saveBlocked = $derived(
     this.authoring.sync?.phase === 'unknown' ||
       this.authoring.sync?.phase === 'identity-changed' ||

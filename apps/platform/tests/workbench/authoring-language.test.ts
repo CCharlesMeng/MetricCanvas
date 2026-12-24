@@ -927,3 +927,27 @@ it('rejects an inline saved receipt bound to another resource', async (): Promis
   expect(f.coordinator.snapshot().ref).toEqual(base);
   expect(f.port.read).not.toHaveBeenCalled();
 });
+
+it('aborts an in-flight lookup signal when disposed', async (): Promise<void> => {
+  const f = await setup();
+  const run = f.language.start('edit');
+  await flush();
+  await f.resolve({ status: 'unknown', operations: [] });
+  await run;
+  let capturedSignal: AbortSignal | undefined;
+  let finishLookup!: () => void;
+  f.port.lookup = vi.fn<LanguagePort['lookup']>(async (_ctx, signal) => {
+    capturedSignal = signal;
+    await new Promise<void>((resolve): void => {
+      finishLookup = resolve;
+    });
+    return { status: 'unknown', operations: [] };
+  });
+  const pendingLookup = f.language.lookup();
+  await vi.waitFor((): void => expect(capturedSignal).toBeDefined());
+  expect(capturedSignal?.aborted).toBe(false);
+  f.language.dispose();
+  expect(capturedSignal?.aborted).toBe(true);
+  finishLookup();
+  await pendingLookup;
+});

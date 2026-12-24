@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
   createWorkSession,
+  selectMountedWorkTasks,
   type WorkSessionState,
 } from '../../src/lib/integration/work-session';
 import {
@@ -649,5 +650,102 @@ describe('route recovery and redirect convergence', (): void => {
     expect(secondAddress).toBe('/create?page=window-preview&task=t-race');
     expect(observed.tasks[0]?.url).toBe('/create?page=window-preview&task=t-race');
     expect(writes).toBe(2);
+  });
+
+  it('evicts oldest idle tasks above maxTasks while preserving current and busy tasks, and prunes oversized records on restore', async (): Promise<void> => {
+    const port = storage();
+    const session = createWorkSession({
+      scope,
+      storage: port,
+      base: '',
+      origin: 'https://portal.test',
+      maxTasks: 2,
+    });
+    await session.restore();
+    await session.open(url('/create?resource=r1'));
+    const unregisterBusy = session.register(url('/create?resource=r1').href, () => ({
+      pageId: 'p1',
+      resourceId: 'r1',
+      busy: true,
+    }));
+    await session.open(url('/create?resource=r2'));
+    await session.open(url('/create?resource=r3'));
+    // r1 is busy, r3 is current -> r2 (oldest idle) is evicted while r1 & r3 remain.
+    expect(session.snapshot().tasks.map((t): string => t.key)).toEqual([
+      'resource:r1',
+      'resource:r3',
+    ]);
+
+    // Reopening r1 refreshes its recency; once idle, opening r4 evicts r3 (older idle).
+    unregisterBusy();
+    await session.open(url('/create?resource=r1'));
+    await session.open(url('/create?resource=r4'));
+    expect(session.snapshot().tasks.map((t): string => t.key)).toEqual([
+      'resource:r1',
+      'resource:r4',
+    ]);
+
+    // Oversized persisted records are trimmed on restore while retaining current and newest tasks.
+    const oversizedPort = storage();
+    await oversizedPort.write(scope, 0, {
+      format: 1,
+      current: 'resource:r1',
+      tasks: [
+        { key: 'resource:r1', url: '/create?resource=r1' },
+        { key: 'resource:r2', url: '/create?resource=r2' },
+        { key: 'resource:r3', url: '/create?resource=r3' },
+        { key: 'resource:r4', url: '/create?resource=r4' },
+      ],
+      directory: '/manage',
+      scroll: 0,
+      focus: null,
+    });
+    const restored = createWorkSession({
+      scope,
+      storage: oversizedPort,
+      base: '',
+      origin: 'https://portal.test',
+      maxTasks: 2,
+    });
+    await restored.restore();
+    expect(restored.snapshot().tasks.map((t): string => t.key)).toEqual([
+      'resource:r1',
+      'resource:r4',
+    ]);
+    expect(restored.snapshot().current).toBe('resource:r1');
+  });
+
+  it('selectMountedWorkTasks mounts only the active create task plus busy background tasks', (): void => {
+    const tasks = [
+      { key: 'resource:r1', url: '/create?resource=r1' },
+      { key: 'resource:r2', url: '/create?resource=r2' },
+      { key: 'resource:r3', url: '/create?resource=r3' },
+    ];
+    expect(
+      selectMountedWorkTasks({
+        tasks,
+        current: 'resource:r2',
+        creating: true,
+        busyKeys: new Set(),
+      }).map((t): string => t.key),
+    ).toEqual(['resource:r2']);
+
+    // Leaving /create unmounts clean tasks while keeping dirty/busy background tasks mounted.
+    expect(
+      selectMountedWorkTasks({
+        tasks,
+        current: 'resource:r2',
+        creating: false,
+        busyKeys: new Set(),
+      }),
+    ).toEqual([]);
+    expect(
+      selectMountedWorkTasks({
+        tasks,
+        current: 'resource:r2',
+        creating: false,
+        busyKeys: new Set(['resource:r1']),
+      }).map((t): string => t.key),
+    ).toEqual(['resource:r1']);
   });
 });

@@ -13,6 +13,8 @@ import {
 } from '../workbench/session/authoring-storage';
 import { emitPlatformDiagnostic } from '../platform-diagnostics';
 
+export const DEFAULT_MAX_WORK_TASKS = 8;
+
 export interface WorkTask {
   key: string;
   url: string;
@@ -32,6 +34,7 @@ export interface WorkSessionOptions {
   base: string;
   origin: string;
   storage?: AuthoringStorage<WorkSessionState>;
+  maxTasks?: number;
 }
 
 type RuntimeReader = () => { pageId: string | null; resourceId: string | null; busy: boolean };
@@ -275,10 +278,45 @@ function applyTaskRebind(
   }
 }
 
+function normalizeMaxTasks(value?: number): number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 1
+    ? Math.floor(value)
+    : DEFAULT_MAX_WORK_TASKS;
+}
+
+function pruneIdleTasks(
+  state: WorkSessionState,
+  maxTasks: number,
+  isBusy: (task: WorkTask) => boolean,
+): void {
+  while (state.tasks.length > maxTasks) {
+    const evictIndex = state.tasks.findIndex(
+      (task): boolean => task.key !== state.current && !isBusy(task),
+    );
+    if (evictIndex < 0) {
+      break;
+    }
+    state.tasks.splice(evictIndex, 1);
+  }
+}
+
+export function selectMountedWorkTasks(options: {
+  tasks: readonly WorkTask[];
+  current: string | null;
+  creating: boolean;
+  busyKeys: ReadonlySet<string>;
+}): WorkTask[] {
+  const { tasks, current, creating, busyKeys } = options;
+  return tasks.filter(
+    (task): boolean => (creating && task.key === current) || busyKeys.has(task.key),
+  );
+}
+
 class WorkSessionController {
   private readonly scope: StorageScope;
   private readonly base: string;
   private readonly origin: string;
+  private readonly maxTasks: number;
   private readonly storage: AuthoringStorage<WorkSessionState>;
   private readonly runtimes = new Map<string, RuntimeReader>();
   private readonly listeners = new Set<(value: WorkSessionState) => void>();
@@ -291,8 +329,27 @@ class WorkSessionController {
     this.scope = options.scope;
     this.base = options.base;
     this.origin = options.origin;
+    this.maxTasks = normalizeMaxTasks(options.maxTasks);
     this.storage = options.storage ?? createIndexedAuthoringStorage<WorkSessionState>();
     this.state = createEmptySessionState(options.base);
+  }
+
+  private isTaskBusy(task: WorkTask): boolean {
+    const taskHref = new URL(task.url, this.origin).href;
+    if (this.runtimes.get(taskHref)?.().busy) {
+      return true;
+    }
+    const { route } = parseTaskAddress(task.url, this.origin, this.base);
+    return [...this.runtimes.values()].some((read): boolean => {
+      const value = read();
+      if (!value.busy) {
+        return false;
+      }
+      if (route.resourceId) {
+        return value.resourceId === route.resourceId;
+      }
+      return Boolean(route.pageId && value.pageId === route.pageId);
+    });
   }
 
   snapshot(): WorkSessionState {
@@ -388,6 +445,7 @@ class WorkSessionController {
       // Validate the whole record before migrating any URL. Invalid records remain untouched.
       try {
         const migrated = validateAndMigrateSessionState(record.value, this.origin, this.base);
+        pruneIdleTasks(migrated, this.maxTasks, (): false => false);
         let nextVersion = record.version;
         if (JSON.stringify(migrated) !== JSON.stringify(record.value)) {
           nextVersion = await this.storage.write(this.scope, nextVersion, migrated);
@@ -473,18 +531,19 @@ class WorkSessionController {
     const initialHref = url.href;
     await this.protect((draft): void => {
       const attemptUrl = new URL(initialHref);
-      const existing = draft.tasks.find((task): boolean => task.key === key);
+      const existingIndex = draft.tasks.findIndex((task): boolean => task.key === key);
+      const existing = existingIndex >= 0 ? draft.tasks[existingIndex] : undefined;
       if (existing && route.taskId) {
         reconcileLocalTaskBinding(existing.url, route, attemptUrl, this.origin, this.base);
       }
       const canonical = parseTaskAddress(attemptUrl, this.origin, this.base).url;
       const address = `${canonical.pathname}${canonical.search}`;
-      if (existing) {
-        existing.url = address;
-      } else {
-        draft.tasks.push({ key, url: address });
+      if (existingIndex >= 0) {
+        draft.tasks.splice(existingIndex, 1);
       }
+      draft.tasks.push({ key, url: address });
       draft.current = key;
+      pruneIdleTasks(draft, this.maxTasks, (task): boolean => this.isTaskBusy(task));
     }, signal);
     const storedUrl =
       this.state.tasks.find((task): boolean => task.key === key)?.url ??
@@ -521,6 +580,7 @@ class WorkSessionController {
       }
       await this.runProtectedChange((draft): void => {
         applyTaskRebind(draft, key, nextKey, target);
+        pruneIdleTasks(draft, this.maxTasks, (task): boolean => this.isTaskBusy(task));
       });
       return target;
     });
