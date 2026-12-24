@@ -175,6 +175,7 @@ export interface OperationOutcome extends JsonRecord {
 export interface CandidateResult extends JsonRecord {
   status: 'changed' | 'unchanged' | 'failed' | 'partial' | 'invalid_request' | 'invalid_baseline';
   document: DraftPage | null;
+  documentChanged?: boolean;
   operations: OperationOutcome[];
   issues: JsonRecord[];
 }

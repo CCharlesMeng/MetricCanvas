@@ -209,13 +209,169 @@ function addDimensionFilter(page: DraftPage, op: Edit<'add_dimension_filter'>): 
   return [];
 }
 
+const DIMENSION_CHANGE_ALLOWED_KEYS: ReadonlySet<string> = new Set(FILTER_PROPERTIES);
+const DIMENSION_NON_NULLABLE_KEYS: ReadonlySet<string> = new Set(['id', 'type', 'dimension']);
+
+const TIME_POINT_CHANGE_KEYS: ReadonlySet<string> = new Set([
+  'granularity',
+  'label',
+  'visible',
+  'default',
+  'initialParam',
+  'required',
+  'hint',
+  'clearOnChangeOf',
+  'min',
+  'max',
+  'disableFuture',
+  'availability',
+  'blockedRanges',
+  'presets',
+  'modes',
+  'defaultMode',
+]);
+
+const TIME_RANGE_CHANGE_KEYS: ReadonlySet<string> = new Set([
+  'precision',
+  'label',
+  'visible',
+  'default',
+  'initialParam',
+  'required',
+  'display',
+  'initialMode',
+  'hint',
+  'clearOnChangeOf',
+  'min',
+  'max',
+  'disableFuture',
+  'availability',
+  'blockedRanges',
+  'presets',
+  'modes',
+  'defaultMode',
+]);
+
+const NUMBER_RANGE_CHANGE_KEYS: ReadonlySet<string> = new Set([
+  'label',
+  'visible',
+  'default',
+  'constraints',
+  'units',
+  'presets',
+  'hint',
+  'clearOnChangeOf',
+]);
+
+function applyFilterChanges(
+  target: JsonRecord,
+  changes: JsonRecord,
+  allowed: ReadonlySet<string>,
+  nonNullable: ReadonlySet<string>,
+): void {
+  const keys = Object.keys(changes);
+  if (keys.length === 0 || keys.some((key): boolean => !allowed.has(key))) {
+    throw new EditFailure('PROPERTY_NOT_ALLOWED', '/changes');
+  }
+  for (const key of keys) {
+    const val = changes[key];
+    if (val === null) {
+      if (nonNullable.has(key)) {
+        throw new EditFailure('PROPERTY_NOT_ALLOWED', `/changes/${key}`);
+      }
+      delete target[key];
+    } else {
+      writeEntry(target, key, clone(val));
+    }
+  }
+}
+
+function collectExistingFilterBindings(
+  page: DraftPage,
+  filterId: string,
+): Array<{ sourceId: string; source: DataSource; binding: JsonRecord }> {
+  const found: Array<{ sourceId: string; source: DataSource; binding: JsonRecord }> = [];
+  for (const [sourceId, source] of Object.entries(page.dataSources ?? {})) {
+    if (source.source.type !== 'query') {
+      continue;
+    }
+    const query = source.source.query;
+    if (query.timeModes !== undefined) {
+      for (const leaf of Object.values(query.timeModes.cases)) {
+        const bound = leaf.filterBindings ? ownValue(leaf.filterBindings, filterId) : undefined;
+        if (isPlainObject(bound)) {
+          found.push({ sourceId, source, binding: bound });
+        }
+      }
+      continue;
+    }
+    const bound = query.filterBindings ? ownValue(query.filterBindings, filterId) : undefined;
+    if (isPlainObject(bound)) {
+      found.push({ sourceId, source, binding: bound });
+    }
+  }
+  return found;
+}
+
+function verifyDimensionBindingShape(binding: JsonRecord, hierarchyLevels: readonly string[]): void {
+  if (binding.target !== 'dimension') {
+    throw new EditFailure('FILTER_BINDING_ERROR', '/bindings');
+  }
+  if (hierarchyLevels.length === 0) {
+    if (typeof binding.queryField !== 'string' || 'levelQueryFields' in binding) {
+      throw new EditFailure('FILTER_BINDING_ERROR', '/changes/hierarchy');
+    }
+    return;
+  }
+  if (!isPlainObject(binding.levelQueryFields) || 'queryField' in binding) {
+    throw new EditFailure('FILTER_BINDING_ERROR', '/changes/hierarchy');
+  }
+  const actualIds = Object.keys(binding.levelQueryFields);
+  const expectedSet = new Set(hierarchyLevels);
+  if (actualIds.length !== expectedSet.size || actualIds.some((id): boolean => !expectedSet.has(id))) {
+    throw new EditFailure('FILTER_BINDING_ERROR', '/changes/hierarchy');
+  }
+}
+
+function verifyExistingDimensionBindings(
+  page: DraftPage,
+  filterId: string,
+  declaration: JsonRecord,
+): void {
+  const rawLevels = Array.isArray(declaration.hierarchy) ? declaration.hierarchy : [];
+  const levelIds = rawLevels
+    .map((item: unknown): string | undefined =>
+      isPlainObject(item) && typeof item.id === 'string' ? item.id : undefined,
+    )
+    .filter((id): id is string => id !== undefined);
+  for (const { binding } of collectExistingFilterBindings(page, filterId)) {
+    verifyDimensionBindingShape(binding, levelIds);
+  }
+}
+
 function updateDimensionFilter(page: DraftPage, op: Edit<'update_dimension_filter'>): unknown[] {
   const declaration = findDimensionFilter(page, op.filterId);
-  if ('dimension' in op.changes && declaration.hierarchy) {
-    throw new EditFailure('HIERARCHICAL_DIMENSION_CHANGE_UNSUPPORTED', '/changes/dimension');
+  if (op.changes === undefined && op.bindings === undefined) {
+    throw new EditFailure('OPERATION_INVALID');
   }
-  Object.assign(declaration, clone(op.changes));
-  replaceDimensionBindings(page, op.filterId, op.bindings);
+  if (op.changes !== undefined) {
+    const keepsHierarchy =
+      Boolean(declaration.hierarchy) && op.changes.hierarchy !== null;
+    if ('dimension' in op.changes && keepsHierarchy) {
+      throw new EditFailure('HIERARCHICAL_DIMENSION_CHANGE_UNSUPPORTED', '/changes/dimension');
+    }
+    applyFilterChanges(
+      declaration,
+      op.changes,
+      DIMENSION_CHANGE_ALLOWED_KEYS,
+      DIMENSION_NON_NULLABLE_KEYS,
+    );
+  }
+  if (op.bindings !== undefined) {
+    replaceDimensionBindings(page, op.filterId, op.bindings);
+  } else {
+    verifyExistingDimensionBindings(page, op.filterId, declaration);
+  }
   bumpFilterVersion(page, declaration);
   return [];
 }
@@ -536,6 +692,76 @@ function addDateFilter(page: DraftPage, op: Edit<'add_date_filter'>): unknown[] 
   return [];
 }
 
+function verifyExistingDateBindings(
+  page: DraftPage,
+  filterId: string,
+  declaration: JsonRecord,
+): void {
+  for (const { sourceId, source, binding } of collectExistingFilterBindings(page, filterId)) {
+    const candidateBinding: DateBinding = {
+      dataSourceId: sourceId,
+      target: String(binding.target ?? ''),
+      ...(typeof binding.queryField === 'string' ? { queryField: binding.queryField } : {}),
+      ...(binding.window !== undefined ? { window: binding.window } : {}),
+    };
+    validateDateTargetConstraint(binding.target, declaration, candidateBinding, source);
+    if (
+      binding.target === 'time' &&
+      typeof binding.queryField === 'string' &&
+      binding.queryField.length > 0
+    ) {
+      throw new EditFailure('DATE_BINDING_INVALID', '/bindings');
+    }
+  }
+}
+
+function assertValidDateUpdatePayload(op: Edit<'update_date_filter'>): void {
+  const hasBoth = op.declaration !== undefined && op.changes !== undefined;
+  const hasAny =
+    op.declaration !== undefined ||
+    op.changes !== undefined ||
+    op.bindings !== undefined ||
+    op.headerId !== undefined;
+  if (hasBoth || !hasAny) {
+    throw new EditFailure('OPERATION_INVALID');
+  }
+}
+
+function applyDateDeclarationOrChanges(
+  existing: JsonRecord,
+  op: Edit<'update_date_filter'>,
+): void {
+  if (op.declaration !== undefined) {
+    for (const key of Object.keys(existing)) {
+      delete existing[key];
+    }
+    Object.assign(existing, { id: op.filterId, ...clone(op.declaration) });
+    return;
+  }
+  if (op.changes === undefined) {
+    return;
+  }
+  const isTimePoint = existing.type === 'timePoint';
+  const allowed = isTimePoint ? TIME_POINT_CHANGE_KEYS : TIME_RANGE_CHANGE_KEYS;
+  const nonNullable = isTimePoint
+    ? new Set(['id', 'type', 'granularity'])
+    : new Set(['id', 'type']);
+  applyFilterChanges(existing, op.changes, allowed, nonNullable);
+}
+
+function attachFilterToReportHeader(
+  page: DraftPage,
+  headerId: string | undefined,
+  filterId: string,
+): void {
+  if (headerId === undefined || headerId.length === 0) {
+    return;
+  }
+  const header = componentById(page, headerId);
+  const mergedIds = [...new Set([...(header.props.filterIds ?? []), filterId])];
+  setReportHeaderFilters(page, { headerId, filterIds: mergedIds });
+}
+
 function updateDateFilter(page: DraftPage, op: Edit<'update_date_filter'>): unknown[] {
   const existing = (page.filters ?? []).find(
     (item: JsonRecord): boolean => item.id === op.filterId,
@@ -543,19 +769,17 @@ function updateDateFilter(page: DraftPage, op: Edit<'update_date_filter'>): unkn
   if (!existing || (existing.type !== 'timePoint' && existing.type !== 'timeRange')) {
     throw new EditFailure('DATE_FILTER_REQUIRED', '/filterId');
   }
+  assertValidDateUpdatePayload(op);
   const oldParam = existing.initialParam;
-  for (const key of Object.keys(existing)) {
-    delete existing[key];
+  applyDateDeclarationOrChanges(existing, op);
+  if (op.bindings !== undefined) {
+    applyDateBindings(page, op.filterId, existing, op.bindings);
+  } else {
+    verifyExistingDateBindings(page, op.filterId, existing);
   }
-  Object.assign(existing, { id: op.filterId, ...clone(op.declaration) });
-  applyDateBindings(page, op.filterId, existing, op.bindings);
   pruneDateParam(page, oldParam);
   page.schemaVersion = versionPolicy.current;
-  if (op.headerId !== undefined && op.headerId.length > 0) {
-    const header = componentById(page, op.headerId);
-    const mergedIds = [...new Set([...(header.props.filterIds ?? []), op.filterId])];
-    setReportHeaderFilters(page, { headerId: op.headerId, filterIds: mergedIds });
-  }
+  attachFilterToReportHeader(page, op.headerId, op.filterId);
   return [];
 }
 
@@ -703,6 +927,14 @@ function addNumberRangeFilter(page: DraftPage, op: Edit<'add_number_range_filter
   return [];
 }
 
+function verifyExistingNumberRangeBindings(page: DraftPage, filterId: string): void {
+  for (const { binding } of collectExistingFilterBindings(page, filterId)) {
+    if (binding.target !== 'numberRange') {
+      throw new EditFailure('FILTER_BINDING_ERROR', '/bindings');
+    }
+  }
+}
+
 function updateNumberRangeFilter(
   page: DraftPage,
   op: Edit<'update_number_range_filter'>,
@@ -713,11 +945,30 @@ function updateNumberRangeFilter(
   if (!declaration || declaration.type !== 'numberRange') {
     throw new EditFailure('NUMBER_RANGE_FILTER_REQUIRED', '/filterId');
   }
-  for (const key of Object.keys(declaration)) {
-    delete declaration[key];
+  if (
+    (op.declaration !== undefined && op.changes !== undefined) ||
+    (op.declaration === undefined && op.changes === undefined && op.bindings === undefined)
+  ) {
+    throw new EditFailure('OPERATION_INVALID');
   }
-  Object.assign(declaration, { id: op.filterId, ...clone(op.declaration) });
-  applyNumberRangeBindings(page, op.filterId, op.bindings);
+  if (op.declaration !== undefined) {
+    for (const key of Object.keys(declaration)) {
+      delete declaration[key];
+    }
+    Object.assign(declaration, { id: op.filterId, ...clone(op.declaration) });
+  } else if (op.changes !== undefined) {
+    applyFilterChanges(
+      declaration,
+      op.changes,
+      NUMBER_RANGE_CHANGE_KEYS,
+      new Set(['id', 'type']),
+    );
+  }
+  if (op.bindings !== undefined) {
+    applyNumberRangeBindings(page, op.filterId, op.bindings);
+  } else {
+    verifyExistingNumberRangeBindings(page, op.filterId);
+  }
   page.schemaVersion = versionPolicy.current;
   return [];
 }

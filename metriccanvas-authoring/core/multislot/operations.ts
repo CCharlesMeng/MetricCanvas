@@ -166,6 +166,9 @@ export function applyPostprocess(
     merged.status = 'error';
     merged.data.status = 'failed';
     merged.data.document = null;
+    if ('documentChanged' in merged.data) {
+      merged.data.documentChanged = false;
+    }
     if (isList(merged.data.issues)) {
       merged.data.issues.push(...clone(auditResult.diagnostics));
     }
