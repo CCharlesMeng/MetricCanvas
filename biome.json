@@ -60,7 +60,9 @@
       "style": {
         "noNestedTernary": "error",
         "useBlockStatements": "error",
-        "useNamedCaptureGroup": "error"
+        "useEnumInitializers": "error",
+        "useNamedCaptureGroup": "error",
+        "useSingleVarDeclarator": "error"
       },
       "suspicious": {
         "preset": "recommended",
@@ -71,6 +73,8 @@
         "noShadowRestrictedNames": "off",
         "noSparseArray": "off",
         "noTemplateCurlyInString": "off",
+        "noVar": "error",
+        "noWith": "error",
         "useGetterReturn": "off",
         "useIterableCallbackReturn": "off"
       }
