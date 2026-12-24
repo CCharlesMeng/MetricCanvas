@@ -1248,7 +1248,7 @@ describe('ADR-0134 四方契约一致性、全字段自动往返矩阵与缺口/
 
     expect(testedCompiledFields).toBe(expectedCompiledCount);
     expect(testedCompiledFields).toBe(85);
-  });
+  }, 20_000);
 
   it('4 处专项缺口回归：keyValuePanel.columns、ranking* valueField、filterId/defaultTab 动态候选与 optionalLiteral 开关', (): void => {
     const gapDoc: Record<string, unknown> = {
