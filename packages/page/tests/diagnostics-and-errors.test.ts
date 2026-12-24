@@ -2868,4 +2868,20 @@ describe('structured cross-node validation diagnostics and map nameMap lint', ()
     ]);
     expect(mappingEnriched[0]?.fixOptions?.[0]).toContain('fieldMappings');
   });
+
+  it('distinguishes missing outputs from missing mappings without overwriting caller guidance', (): void => {
+    const path = '/dataSources/s1/source/query/queryModes/cases/contracts/fieldMappings';
+    const message = 'queryField 金额 不在 DQE 输出字段中';
+    const errors = enrichSemanticDiagnostics([
+      { type: 'QUERY_MAPPING_ERROR', path: path + '/amt', message },
+      { type: 'QUERY_MAPPING_ERROR', path, message: 'DQE 输出字段 金额 缺少显式 queryField 映射' },
+      { type: 'SCHEMA_ERROR', path, message: 'fieldMappings缺少页面字段:amt' },
+      { type: 'QUERY_MAPPING_ERROR', path: path + '/amt', message, fixOptions: ['已有提示'] },
+    ]);
+    expect(errors[0]?.fixOptions?.[0]).toContain('原样追加');
+    expect(errors[0]?.fixOptions?.[0]).toContain('输出固定');
+    expect(errors[1]?.fixOptions?.[0]).toContain('保留该输出');
+    expect(errors[2]?.fixOptions?.[0]).toContain('保留根字段');
+    expect(errors[3]?.fixOptions).toEqual(['已有提示']);
+  });
 });

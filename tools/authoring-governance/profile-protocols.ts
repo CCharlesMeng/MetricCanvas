@@ -62,8 +62,8 @@ function errorCatalog(dir: string, profile: AuthoringProfile, operations: Record
     entry(code).guidance = [guide];
     entry(code).operations.push('page.lint');
   }
-  entry('QUERY_MAPPING_ERROR').guidance = ['按 path 对照 DQE 输出与字段映射。分支映射按各 case 的 fieldMappings 检查，普通查询检查 fields.<id>.queryField。'];
-  entry('QUERY_MODES_FIELD_MAPPING_MISMATCH').guidance?.push('移除根字段的 queryField，逐分支检查 fieldMappings 与 output_dims、output_metrics 和公式别名。');
+  entry('QUERY_MAPPING_ERROR').guidance = ['普通查询检查 fields.<id>.queryField。分支映射值已确认时，按原名补齐该 case 的 DQE 输出。输出固定时按真实输出名或公式别名修正映射值。保留字段，不用字段 ID 替换指标名。'];
+  entry('QUERY_MODES_FIELD_MAPPING_MISMATCH').guidance?.push('根字段只移除 queryField 属性，保留字段及类型。按分支补齐 fieldMappings，核对 output_dims、output_metrics 和公式别名。');
   return canonicalizeJson({ format: 'metriccanvas-error-catalog/1', profile, errors });
 }
 

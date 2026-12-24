@@ -861,6 +861,29 @@ def verify_profile_protocols(dashboard: Path, report: Path, spec: dict) -> dict[
     return checks
 
 
+def verify_repair_hints(dashboard: Path, spec: dict, page: dict) -> dict[str, bool]:
+    # One stale value, one missing mapping in the other case and a root conflict.
+    doc = deepcopy(page)
+    source = doc["dataSources"]["amount-trend"]
+    source["fields"]["amount"]["queryField"] = "签约金额"
+    cases = source["source"]["query"]["queryModes"]["cases"]
+    cases["contracts"]["fieldMappings"]["amount"] = "旧名称"
+    del cases["opportunities"]["fieldMappings"]["amount"]
+    path = "/dataSources/amount-trend/source/query"
+    targets = {
+        "rootConflict": path,
+        "missingOutput": path + "/queryModes/cases/contracts/fieldMappings/amount",
+        "fixedOutput": path + "/queryModes/cases/contracts/fieldMappings",
+        "missingMapping": path + "/queryModes/cases/opportunities/fieldMappings",
+    }
+    _, result = invoke_op(dashboard, spec["operation"], {"document": doc, "expectedLayout": "dashboard"}, "hints")
+    guidance = {item["path"]: " ".join(item.get("fixOptions", [])) for item in result["data"]["errors"]}
+    return {
+        name: all(term in guidance.get(targets[name], "") for term in terms)
+        for name, terms in spec["repairHints"].items()
+    }
+
+
 def verify_mapping_and_protocols(dashboard: Path, report: Path) -> dict[str, bool]:
     spec = json.loads((HERE / "ab_cases.json").read_text(encoding="utf8"))["relay1079"]
     page = json.loads((ROOT / spec["fixture"]).read_text(encoding="utf8"))
@@ -884,6 +907,7 @@ def verify_mapping_and_protocols(dashboard: Path, report: Path) -> dict[str, boo
             )
 
     check("valid")
+    checks.update(verify_repair_hints(dashboard, spec, page))
     source["fields"]["amount"]["queryField"] = "签约金额"
     check("rootOnly")
     for i in range(12):
