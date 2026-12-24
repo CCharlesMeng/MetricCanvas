@@ -195,12 +195,14 @@
     }
     return undefined;
   });
-  $effect((): void => {
+  $effect((): (() => void) => {
+    let current = true;
     if (taskUrl && store.authoring.draft) {
       void services.workSession
         .bind(taskUrl, String(store.authoring.draft.pageDocument.id), store.authoring.ref?.resourceId)
         .then((address): void => {
           if (
+            current &&
             active &&
             address &&
             new URL(address, taskUrl).href !== services.navigation.current().href
@@ -209,9 +211,10 @@
           }
         })
         .catch((error: unknown): void => {
-          store.editError = error instanceof Error ? error.message : String(error);
+          if (current) store.editError = error instanceof Error ? error.message : String(error);
         });
     }
+    return (): void => { current = false; };
   });
   const publishDisabled = $derived.by((): boolean => {
     if (store.cloudAgent) {
@@ -604,6 +607,7 @@
       slot={store.dataStudioSlot.slot}
       dataSourceId={store.dataStudioSlot.dataSourceId}
       {dataGateway}
+      {dataInspector}
       dataContextPort={services.dataContext ?? undefined}
       busy={store.savePending || store.previewOpen || store.loading}
       onClose={(): void => { store.dataStudioSlot = null; }}

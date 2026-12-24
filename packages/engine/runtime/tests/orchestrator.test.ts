@@ -2,6 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { type Page, parsePage } from '@metriccanvas/page';
 import { QUERY_ERROR_CODES, type EffectiveQuery } from '@metriccanvas/page/internal';
 import { createFilterState, type FilterValues } from '../src/filter-state';
+import { createDimensionValuesLoader } from '../src/dimension-values';
+import { prepareExportSnapshots } from '../src/export-snapshots';
+import { previewPageDataSource, readInspectedColumn } from '../src/inspection/auxiliary';
+import { defaultSourceView } from '@metriccanvas/data-execution/runtime';
 import { createDataInspector } from '../src/inspection/session';
 import { orchestrate, type PageDataSnapshots } from '../src/orchestrator';
 import { type DataGateway, type QueryDiagnosticContext } from '../src/ports';
@@ -156,6 +160,92 @@ describe('orchestrator', (): void => {
       expect(history?.[0].sourceIds.slice().sort()).toEqual(['alias', 'sales']);
       expect(dataInspector.currentIssues()?.map((issue): string => issue.dataSourceId).sort()).toEqual(['alias', 'sales']);
       stop();
+    });
+
+    it('reports rejected time input without sending a query or exposing the value', async (): Promise<void> => {
+      const current = page();
+      const source = current.dataSources.sales.source;
+      if (source.type !== 'query') {
+        throw new Error('Expected sales query');
+      }
+      const body = source.query.body;
+      if (!body) {
+        throw new Error('Expected the DQE request body');
+      }
+      body.dsl_list[0].filter = {
+        dims: [], metrics: [], time: { period: 'month', start: 'PRIVATE-TIME', end: '2026-12' },
+      };
+      const dataInspector = createDataInspector();
+      const fetchImpl = vi.fn(async (): Promise<Response> => Response.json({}));
+      const gateway = createDqeGateway({ fetchImpl });
+      const stop = orchestrate(current, gateway, undefined, undefined, undefined, { dataInspector })
+        .subscribe((): void => {});
+      await flush();
+      expect(fetchImpl).not.toHaveBeenCalled();
+      expect(dataInspector.currentIssues()).toEqual([{
+        dataSourceId: 'sales', code: 'DQE_QUERY_REJECTED', message: 'Invalid time parameter',
+        detail: { path: 'filter.time.start' },
+      }]);
+      expect(dataInspector.read()?.history[0]).toMatchObject({ stage: 'encode', trigger: 'initialRead', origin: 'local' });
+      expect(JSON.stringify(dataInspector.read())).not.toContain('PRIVATE');
+      stop();
+    });
+
+    it('isolates filter, column, trial and export reads from the current failure', async (): Promise<void> => {
+      const current = page();
+      const dataInspector = createDataInspector();
+      const fetchData = vi.fn(async () => ({ rows: [], totalCount: 0 }));
+      fetchData.mockRejectedValueOnce(Object.assign(new Error('PRIVATE-BODY'), { code: 'DQE_TIMEOUT' }));
+      const gateway = {
+        fetchData,
+        fetchDimensionValues: async () => ({ kind: 'values' as const, candidates: [{ value: 'PRIVATE-VALUE', label: 'PRIVATE-LABEL' }] }),
+      };
+      const stream = orchestrate(current, gateway, undefined, undefined, undefined, { dataInspector });
+      const stop = stream.subscribe((): void => {});
+      await flush();
+      const program = stream.getSourceProgram();
+      if (!program) {
+        throw new Error('Missing active source program');
+      }
+      const issues = dataInspector.currentIssues();
+      expect(issues?.[0]?.code).toBe('DQE_TIMEOUT');
+      const loader = createDimensionValuesLoader(gateway, undefined, () => dataInspector);
+      loader.load('region', undefined, { filterId: 'region-filter', context: 'PRIVATE-SCOPE' });
+      await flush();
+      await readInspectedColumn(program, {
+        sourceId: 'sales', field: 'region', conditions: new Map(), view: defaultSourceView(current, 'sales'),
+        candidateSearch: 'PRIVATE-SEARCH',
+      });
+      await previewPageDataSource({ page: current, targetSourceId: 'sales', gateway, dataInspector });
+      await prepareExportSnapshots(current, gateway, {
+        queries: stream.captureQueries(), filters: new Map(), signal: new AbortController().signal,
+        sharedProgram: program, completeSources: ['sales'],
+      });
+      expect(dataInspector.read()?.history.map((record): string => record.purpose))
+        .toEqual(['export', 'preview', 'candidate', 'candidate', 'screen']);
+      expect(dataInspector.currentIssues()).toEqual(issues);
+      expect(JSON.stringify(dataInspector.read())).not.toContain('PRIVATE');
+      loader.dispose();
+      stop();
+    });
+
+    it('retains the screen issue beyond the history limit and keeps revocation across resubscribe', async (): Promise<void> => {
+      const { dataInspector, stop, stream } = observedPage({ code: 'NO_MATCH', data: [] });
+      await flush();
+      const issues = dataInspector.currentIssues();
+      const gateway = { fetchData: async () => ({ rows: [], totalCount: 0 }) };
+      for (let i = 0; i < 102; i += 1) {
+        await previewPageDataSource({ page: page(), targetSourceId: 'sales', gateway, dataInspector });
+      }
+      expect(dataInspector.read()?.history).toHaveLength(100);
+      expect(dataInspector.read()?.dropped).toBe(3);
+      expect(dataInspector.currentIssues()).toEqual(issues);
+      stream.setDataInspector?.(undefined);
+      stop();
+      const again = stream.subscribe((): void => {});
+      await flush();
+      expect(dataInspector.read()).toBeUndefined();
+      again();
     });
 
     it('disconnects the old reader without restarting a query or transferring its history', async (): Promise<void> => {

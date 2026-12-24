@@ -22,6 +22,7 @@ export interface PageDataSourcePreviewRequest {
   signal?: AbortSignal;
   maxRows?: number;
   diagnostics?: QueryDiagnosticContext;
+  onQuery?: (fact: import('./query/inspection').QueryObservation) => void;
   displayInputs?: () => DisplayInputsSnapshot | undefined;
   filterRevision?: () => number;
   now?: Date;
@@ -202,6 +203,7 @@ export async function previewPageDataSource(
     let latest: DataSnapshot | undefined;
     for await (const update of program.read({
       roots: [targetSourceId],
+      onQuery: request.onQuery,
       conditions,
       views,
       presentation: { sections: [], detailViews: [] },

@@ -28,6 +28,8 @@ import {
 } from './snapshots';
 import type { OrchestratorSessionContext } from './types';
 
+type Trigger = NonNullable<import('../inspection/model').InspectionRecord['trigger']>;
+
 export function reconcileSessionColumns(ctx: OrchestratorSessionContext): Set<string> {
   const context = buildTableContext(ctx);
   const initialized = initializePendingTableDefaults(
@@ -103,11 +105,13 @@ async function fetchSourceRoot(
   controller: AbortController,
   {
     capturedToken,
+    trigger,
     generation,
     seeds,
     freshness,
   }: {
     capturedToken?: number;
+    trigger: Trigger;
     generation?: number;
     seeds: Map<string, DataSnapshot>;
     freshness: 'refresh' | 'reuse';
@@ -118,7 +122,7 @@ async function fetchSourceRoot(
     for await (const update of ctx.program.read({
       roots: [root],
       onQuery: inspector && ((fact): void => {
-        inspector.record(root, fact, !isStaleSourceProgress(ctx, root, controller, root, capturedToken));
+        inspector.record(root, fact, !isStaleSourceProgress(ctx, root, controller, root, capturedToken), capturedToken, trigger);
       }),
       conditions: ctx.values,
       views: captureTableViews(ctx),
@@ -171,6 +175,7 @@ function dispatchTargetFetch(
   capturedTokens: ReadonlyMap<string, number>,
   generations: ReadonlyMap<string, number>,
   seeds: Map<string, DataSnapshot>,
+  trigger: Trigger,
 ): void {
   ctx.requests.get(root)?.abort();
   void ctx.program.prepareInputs(root, ctx.values).catch((cause: unknown): void => {
@@ -199,6 +204,7 @@ function dispatchTargetFetch(
   const freshness = ctx.resumed.delete(root) ? ('refresh' as const) : ('reuse' as const);
   void fetchSourceRoot(ctx, root, controller, {
     capturedToken: capturedTokens.get(root),
+    trigger,
     generation: generations.get(root),
     seeds,
     freshness,
@@ -252,6 +258,7 @@ export function refetchSources(
   initialChanged: Set<string>,
   firstRead = false,
   releaseInitial = false,
+  trigger: Trigger = 'viewChange',
 ): void {
   if (ctx.disposed) {
     return;
@@ -281,7 +288,7 @@ export function refetchSources(
     publishSessionSnapshots(ctx);
   }
   for (const root of targets) {
-    dispatchTargetFetch(ctx, root, capturedTokens, generations, seeds);
+    dispatchTargetFetch(ctx, root, capturedTokens, generations, seeds, trigger);
   }
 }
 
@@ -348,7 +355,7 @@ export function handleFilterChange(ctx: OrchestratorSessionContext, next: Filter
     ctx.raw.set(id, { status: 'loading' });
   }
   if (targets.size > 0) {
-    refetchSources(ctx, targets, false, true);
+    refetchSources(ctx, targets, false, true, 'filterChange');
   }
   if (changed.size > 0) {
     publishSessionSnapshots(ctx);

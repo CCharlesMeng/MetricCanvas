@@ -197,6 +197,7 @@ function normalizeRows(
   const counts = observation ? new Map<string, number>() : undefined;
   const normalized = normalizeQueryRows(value, query.fieldMappings, counts);
   if (observation && counts?.size) {
+    observation.omittedFields = Math.max(0, counts.size - 32);
     observation.fields = [...counts].slice(0, 32)
       .map(([fieldId, count]) => ({ code: 'NULL_VALUE', fieldId, count }));
   }

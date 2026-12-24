@@ -8,15 +8,28 @@ export interface DataIssue {
   detail?: { upstreamCode: string } | { path: string };
 }
 
+export interface InspectionRecord extends QueryObservation {
+  purpose: 'screen' | 'candidate' | 'preview' | 'export';
+  disposition?: 'pending' | 'adopted' | 'expired' | 'recovered' | 'cancelled' | 'unavailable';
+  roots?: string[];
+  generation?: number;
+  trigger?: 'initialRead' | 'refresh' | 'viewChange' | 'filterChange' | 'activation';
+}
+
 export interface SourceInspection {
   id: string;
-  origin: QueryObservation['origin'] | 'initial' | 'inline' | 'local' | 'unknown';
+  origin: QueryObservation['origin'] | 'initial' | 'inline' | 'receipt' | 'local' | 'unknown';
   status: DataSnapshot['status'] | 'inactive' | 'waiting' | 'cancelled';
   rows?: number;
   totalCount?: number;
   error?: DataIssue;
   warnings: string[];
+  warningCount?: number;
+  failedMembers?: string[];
+  blockedBy?: string[];
+  recoveredFrom?: QueryError['code'];
   fact?: QueryObservation;
+  initialFields?: QueryObservation['fields'];
   dependencies: string[];
 }
 
@@ -24,8 +37,16 @@ export interface DataInspection {
   pageId: string;
   revisionId?: string;
   sources: SourceInspection[];
-  components: Array<{ id: string; title: string; slots: Record<string, string> }>;
-  history: QueryObservation[];
+  components: Array<{
+    id: string;
+    title: string;
+    section?: string;
+    slots: Record<string, string>;
+    fields: string[];
+    upstream: string[];
+  }>;
+  dropped: number;
+  history: InspectionRecord[];
 }
 
 /** One owner per mount. Unavailable and healthy are intentionally distinct. */

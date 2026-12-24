@@ -2,6 +2,7 @@
  * Package-internal runtime entry for `runtime-ui` within `@metriccanvas/engine`.
  * Symbols here are NOT part of the public `@metriccanvas/engine` API contract.
  */
+export { readInspectedColumn } from './inspection/auxiliary';
 export { updateInspector } from './inspection/session';
 export { detailViewInput } from './detail-view';
 export { candidateScopeKey } from './dimension-values';

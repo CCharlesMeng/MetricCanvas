@@ -11,6 +11,7 @@ import type {
   EffectiveQuery,
   TableQueryView,
 } from '@metriccanvas/page/internal';
+import { observeAuxiliary } from './inspection/session';
 import type { DataGateway, QueryDiagnosticContext } from './ports';
 import type { FilterValues } from './filter-state';
 export {
@@ -95,6 +96,7 @@ export async function prepareExportSnapshots(
       views,
       pinnedViews: options.pinnedViews,
       purpose: 'complete',
+      onQuery: observeAuxiliary(sharedProgram, 'export'),
       ordinaryQueryBatchSize: options.ordinaryQueryBatchSize,
       completeReadMaxRows: options.completeReadMaxRows,
       completeReadTimeoutMs: EXPORT_PREPARATION_TIMEOUT_MS,

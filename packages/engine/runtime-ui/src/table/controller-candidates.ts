@@ -1,3 +1,4 @@
+import { readInspectedColumn } from '../../../runtime/src/internal';
 import type { ColumnCandidatesPage } from '@metriccanvas/data-execution';
 import {
   type ColumnCandidatesRead,
@@ -119,7 +120,7 @@ async function readColumnCandidates(
   if (!current || !program) {
     return { kind: 'unavailable' as const };
   }
-  return program.readColumnCandidates({
+  return readInspectedColumn(program, {
     ...ctx.candidateContext(),
     valueSets: ctx.valueSets?.(),
     sourceId: table.data.main,

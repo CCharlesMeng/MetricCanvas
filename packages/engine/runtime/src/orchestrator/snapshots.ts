@@ -145,6 +145,18 @@ function checkEmptyIntersection(
   return undefined;
 }
 
+function initialOrigin(
+  source: Page['dataSources'][string], receipt?: DataSnapshot, empty?: DataSnapshot,
+): 'intersection' | 'receipt' | 'inline' | 'initial' {
+  if (empty) {
+    return 'intersection';
+  }
+  if (receipt) {
+    return 'receipt';
+  }
+  return source.source.type === 'inline' ? 'inline' : 'initial';
+}
+
 export function initializeSessionSnapshots(ctx: OrchestratorSessionContext): void {
   const initialSnapshots = ctx.execution
     ? new Map<string, DataSnapshot>()
@@ -174,8 +186,7 @@ export function initializeSessionSnapshots(ctx: OrchestratorSessionContext): voi
       initial = emptySnapshot;
     }
     if (initial && ctx.inspector) {
-      const origin = source.source.type === 'inline' ? 'inline' : 'initial';
-      ctx.inspector.initial.set(id, emptySnapshot ? 'intersection' : origin);
+      ctx.inspector.initial.set(id, initialOrigin(source, receipt, emptySnapshot));
     }
     if (isSourceGated(ctx, id)) {
       if (initial != null && !ctx.initialization.pending.has(id)) {

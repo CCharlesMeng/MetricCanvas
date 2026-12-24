@@ -324,6 +324,7 @@ async function executeBatch(ctx: DqeTransportContext, queued: PendingQuery[]): P
     if (observation) {
       observation.origin = 'dqe';
       observation.stage = 'transport';
+      observation.batchId = batchId;
     }
     call.batch = { batchId, abortIfAllSettled };
   }
@@ -428,6 +429,7 @@ export function enqueueFetchData(
   };
   const observation = observationOf(diagnosticContext);
   if (observation) {
+    observation.origin = 'local';
     observation.stage = 'encode';
     observation.executionId = execution.executionId;
   }

@@ -15,3 +15,5 @@
 `createDataInspector()` 为一个运行实例创建只读入口。将它作为 `dataInspector` 传给运行时，使用 `read()` 获取组件引用、当前源状态和最近 100 条屏幕取数记录的副本。订阅回调仅通知变化，需要自行解除订阅。未连接或释放后两个读取方法均返回 `undefined`。
 
 `currentIssues()` 只输出当前直接失败的源及固定错误描述，按源去重。空数组表示当前没有可交接的失败，不能据此判断查询已完成。转交前由调用方核对文档、修订和操作轮次。详见 [读取模型](inspection/model.ts) 与 [会话](inspection/session.ts)。
+
+筛选候选由 `dimension-values.ts` 记录读取结果。列候选与试跑见 [auxiliary.ts](inspection/auxiliary.ts)，完整导出见 [export-snapshots.ts](export-snapshots.ts)。这些读取只追加历史。共享取数程序按实例绑定，撤权后不再接收旧回执。

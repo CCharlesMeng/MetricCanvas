@@ -15,6 +15,7 @@ import {
   type TableComponent,
   type TableQueryView,
 } from '@metriccanvas/page/internal';
+import { createDataInspector } from '../src/inspection/session';
 import { orchestrate, type PageDataSnapshots } from '../src/orchestrator';
 import { type DataGatewayResult, createPageDataExecutor } from '@metriccanvas/data-execution';
 import { createFilterState } from '../src/filter-state';
@@ -233,6 +234,7 @@ describe('record-join-query-params', (): void => {
     return initializePageParams(parsed.page, inputs.values);
   }
   interface RecordJoinRun {
+    inspector: ReturnType<typeof createDataInspector>;
     page: Page;
     preview: { calls: EffectiveQuery[] };
     items: JsonObject[];
@@ -267,11 +269,13 @@ describe('record-join-query-params', (): void => {
     const filters = createFilterState(undefined, page.filters ?? [], new Map(), {
       candidates: true,
     });
-    const stream = orchestrate(page, dataGateway, filters);
+    const inspector = createDataInspector();
+    const stream = orchestrate(page, dataGateway, filters, undefined, undefined, { dataInspector: inspector });
     let snapshots: PageDataSnapshots = new Map();
     const stop = stream.subscribe((next): __m_PageDataSnapshots_2 => (snapshots = next));
     return {
       page,
+      inspector,
       preview: { calls },
       items,
       candidates,
@@ -440,6 +444,10 @@ describe('record-join-query-params', (): void => {
             error: { code: 'DQE_TRANSPORT_ERROR' },
           }),
         );
+        expect(run.inspector.currentIssues()).toMatchObject([{ dataSourceId: 'joined', code: 'DQE_TRANSPORT_ERROR' }]);
+        expect(run.inspector.read()?.history[0]).toMatchObject({
+          purpose: 'screen', roots: ['joined'], disposition: 'adopted', errorCode: 'DQE_TRANSPORT_ERROR',
+        });
         expect(run.candidates).not.toHaveBeenCalled();
       } finally {
         run.stop();

@@ -1001,6 +1001,12 @@ test('数据诊断复用阅读与编辑的实际取数，打开面板不改变�
     await expect(panel).toContainText('区域消耗对比');
     await expect(panel).toContainText('返回零行');
     await expect(panel).toContainText('初始数据');
+    await panel.getByRole('combobox', { name: '状态筛选' }).selectOption('zeros');
+    await expect(panel.getByRole('article')).toHaveCount(1);
+    await panel.getByRole('button', { name: '数据源', exact: true }).click();
+    await panel.getByRole('button', { name: /区域消耗对比/ }).click();
+    await expect(panel.getByRole('article')).toHaveCount(1);
+    await panel.getByRole('button', { name: '显示全部' }).click();
     await panel.getByRole('button', { name: '执行记录' }).click();
     await expect(panel).toContainText('DQE');
     await panel.getByRole('button', { name: '组件', exact: true }).click();
@@ -1008,7 +1014,19 @@ test('数据诊断复用阅读与编辑的实际取数，打开面板不改变�
     expect(requests).toBe(count);
     if (path.startsWith('/create')) {
       await panel.getByRole('button', { name: '查看数据源' }).first().click();
-      await expect(page.getByRole('dialog').last()).toBeVisible();
+      const drawer = page.getByRole('dialog').last();
+      await expect(drawer).toBeVisible();
+      await drawer.getByRole('tab', { name: /全部列与预览/ }).click();
+      await drawer.getByRole('button', { name: /刷新预览/ }).click();
+      await expect(drawer).toContainText('已加载 0 行示例数据');
+      await page.keyboard.press('Escape');
+      await expect(drawer).toHaveCount(0);
+      await page.getByRole('button', { name: '数据诊断', exact: true }).click();
+      await panel.getByRole('button', { name: '执行记录' }).click();
+      await panel.getByRole('combobox', { name: '取数用途' }).selectOption('preview');
+      await expect(panel.getByRole('article')).toHaveCount(1);
+      await expect(panel).toContainText('region-tokens');
+      await page.keyboard.press('Escape');
     } else {
       await expect(panel.getByRole('button', { name: '定位配置' })).toHaveCount(0);
       await page.keyboard.press('Escape');

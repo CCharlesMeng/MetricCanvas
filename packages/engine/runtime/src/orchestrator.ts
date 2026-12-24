@@ -70,6 +70,7 @@ export function orchestrate(
 
   return {
     setDataInspector(reader): void {
+      options.timeContext = { ...options.timeContext, dataInspector: reader };
       active?.setDataInspector(reader);
     },
     captureProgress: (): Map<string, ScreenProgress> => active?.progress() ?? new Map(),

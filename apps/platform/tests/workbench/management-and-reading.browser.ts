@@ -15,6 +15,12 @@ function recordTitle(record: { page_id: string; page_metadata_definition: string
 }
 
 test('management list filters draft/published assets, edits page info, reads and navigates between views', async ({ page }): Promise<void> => {
+  const lifecycleWarnings: string[] = [];
+  page.on('console', (message): void => {
+    if (message.type() === 'warning' && message.text().includes('derived_inert')) {
+      lifecycleWarnings.push(message.text());
+    }
+  });
   const identity = createTestIdentity('mgmt');
   const gatewayErrors = collectDqeErrors(page);
   const draftRecord = await loadPlaygroundPageRecord('golden-dashboard-detail-table', {
@@ -91,6 +97,8 @@ test('management list filters draft/published assets, edits page info, reads and
   await page.getByRole('button', { name: '删除当前记录', exact: true }).click();
   await page.getByRole('button', { name: '确认', exact: true }).click();
   await expect.poll((): boolean => writes.some((entry): boolean => entry.method === 'DELETE')).toBe(true);
+  await expect(page.getByRole('heading', { name: '页面管理', exact: true })).toBeVisible();
+  expect(lifecycleWarnings).toEqual([]);
 });
 
 test('management empty state and unknown routes render explicit fallbacks', async ({ page }): Promise<void> => {

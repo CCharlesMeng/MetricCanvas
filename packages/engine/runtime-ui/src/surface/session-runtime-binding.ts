@@ -649,7 +649,7 @@ function attachCandidatesLoader(
   receiveCandidates: (next: DimensionValuesSnapshots) => void,
   loadAll: (loader: ReturnType<typeof createDimensionValuesLoader>, values: FilterValues) => void,
 ): void {
-  const loader = createDimensionValuesLoader(ctx.session.gateway, host.getLocale);
+  const loader = createDimensionValuesLoader(ctx.session.gateway, host.getLocale, host.getDataInspector);
   ctx.session.attachCandidatesLoader(loader);
   ctx.session.addDisposer((): void => {
     loader.dispose();

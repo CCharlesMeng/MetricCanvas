@@ -4,11 +4,16 @@ import type { QueryRunner } from '../query-runner';
 
 export interface QueryObservation {
   sourceIds: readonly string[];
-  origin: 'gateway' | 'dqe' | 'intersection' | 'cache' | 'workbench';
+  origin: 'gateway' | 'local' | 'dqe' | 'intersection' | 'cache' | 'workbench';
   stage?: 'encode' | 'transport' | 'response' | 'mapping';
   startedAt: number;
   elapsedMs?: number;
   executionId?: string;
+  batchId?: string;
+  offset?: number;
+  omittedFields?: number;
+  recovery?: boolean;
+  unavailable?: boolean;
   upstreamCode?: string;
   path?: string;
   fieldId?: string;
@@ -83,6 +88,8 @@ export function observedRunner(runner: QueryRunner, observe?: (fact: QueryObserv
       const fact: QueryObservation = {
         sourceIds: context.dataSourceIds ?? [],
         startedAt: Date.now(),
+        offset: query.pagination?.offset,
+        recovery: query.resultPolicy === 'display',
         origin: query.matchNone ? 'intersection' : 'gateway',
       };
       const token = {};
@@ -91,6 +98,8 @@ export function observedRunner(runner: QueryRunner, observe?: (fact: QueryObserv
       const snapshot = await runner.run(query, carrier, scope, signal, background);
       if (snapshot.status === 'error') {
         fact.errorCode = snapshot.error.code;
+      } else if (snapshot.status !== 'loading') {
+        fact.rowCount ??= snapshot.status === 'ready' ? snapshot.rows.length : 0;
       }
       fact.elapsedMs = Date.now() - fact.startedAt;
       deliver(observe, fact);
@@ -114,7 +123,10 @@ export function recordFieldWarnings(
     .filter(({ fieldId, code, count }): boolean =>
       Object.hasOwn(mappings, fieldId) && allowed.has(code) && Number.isSafeInteger(count) && count > 0)
     .map(({ fieldId, count, code }) => ({ fieldId, count, code }));
-  observation.fields = [...fields, ...(observation.fields ?? [])].slice(0, 32);
+  const combined = [...fields, ...(observation.fields ?? [])];
+  observation.omittedFields = (observation.omittedFields ?? 0) + Math.max(0, combined.length - 32)
+    + Math.max(0, warnings.length - 32);
+  observation.fields = combined.slice(0, 32);
 }
 
 export function shareObservation(
