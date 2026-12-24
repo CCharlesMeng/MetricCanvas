@@ -450,7 +450,7 @@ const wireVectors: {
   unknownHttp: number[];
   rejectedHttp: Array<{ status: number; code: string }>;
 } = JSON.parse(
-  readFileSync('metriccanvas-authoring/test-harness/fixtures/java-page-assets.json', 'utf8'),
+  readFileSync('apps/platform/tests/fixtures/java-page-assets.json', 'utf8'),
 );
 it.each(wireVectors.successCodes)(
   'accepts shared Java success vector %s',
