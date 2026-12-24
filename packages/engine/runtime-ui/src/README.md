@@ -15,4 +15,4 @@
 
 ## 可选数据诊断
 
-运行视图向编排会话传递可选的 `dataInspector`，由集成应用在操作区独立加载 `@metriccanvas/engine/ui/inspector` 的 `DataInspectorPanel`。传入 `reader` 和 `onclose`，编辑态可提供 `selected` 和 `locate`。关闭面板只解除面板订阅。业务组件、空态和导出不依赖诊断模块。
+运行视图向编排会话传递可选的 `dataInspector`，由集成应用在操作区独立加载 `@metriccanvas/engine/ui/inspector` 的 `DataInspectorPanel`。传入 `reader` 和 `onclose`，编辑态可提供 `selected` 和 `locate`。传入可选的画布容器 `surface` 可双向定位。面板使用现有组件锚点计算独立高亮框的位置，不改动锚点或拦截画布点击。关闭面板解除订阅与定位监听。业务组件、空态和导出不依赖诊断模块。

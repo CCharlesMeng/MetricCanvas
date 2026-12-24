@@ -58,6 +58,7 @@
   } from './workbench/workbench-store.svelte';
 
   const services = usePlatformServices();
+  let diagnosticSurface = $state.raw<HTMLElement>();
   const { pageAuthoringPort, pageSavePort } = services;
   const { resolve } = services.navigation;
   const readRuntimeConfig = services.session.readConfig;
@@ -432,7 +433,7 @@
 >
   {#snippet diagnostics()}
     {#if active && dataInspector && store.currentDocument && !store.parameterReviewOpen && !store.publicationOpen}
-      <DiagnosticAction reader={dataInspector} register={services.runtime.onDataInspector} locale={services.runtime.locale}
+      <DiagnosticAction surface={diagnosticSurface} reader={dataInspector} register={services.runtime.onDataInspector} locale={services.runtime.locale}
         selected={store.previewOpen ? null : activeTargetComponentId(store.selectedComponent)}
         locate={store.previewOpen || store.instanceState.document ? undefined : locateData} />
     {/if}
@@ -499,7 +500,7 @@
     {/if}
   </aside>
 
-  <main class="canvas" aria-label="页面画布" data-testid="workbench-track">
+  <main bind:this={diagnosticSurface} class="canvas" aria-label="页面画布" data-testid="workbench-track">
     {#if store.settingsOpen && !store.previewOpen}
       <WorkbenchPageManagementDialog
         open={store.settingsOpen} onClose={(): void => { store.settingsOpen = false; }}

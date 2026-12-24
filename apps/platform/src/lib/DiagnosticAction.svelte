@@ -3,8 +3,9 @@
   import type { DataInspector } from '@metriccanvas/engine';
   import { isEnglishUiLocale } from '@metriccanvas/ui';
   import ToolAction from './ToolAction.svelte';
-  const { reader, selected, locale, locate, register }: {
+  const { reader, selected, locale, locate, register, surface }: {
     reader: DataInspector;
+    surface?: HTMLElement;
     register?: (reader: DataInspector) => () => void;
     selected?: string | null;
     locale?: string;
@@ -42,7 +43,7 @@
   {#await import('@metriccanvas/engine/ui/inspector')}
     <span role="status" style="position: fixed; inset: 4rem 1rem auto auto">{english ? 'Loading…' : '加载中…'}</span>
   {:then module}
-    <module.DataInspectorPanel {reader} {locale} {selected} onclose={close} locate={locate ? jump : undefined} />
+    <module.DataInspectorPanel {reader} {surface} {locale} {selected} onclose={close} locate={locate ? jump : undefined} />
   {:catch}
     <button type="button" onclick={close}>{english ? 'Inspector unavailable · Close' : '诊断面板加载失败，点击关闭'}</button>
   {/await}

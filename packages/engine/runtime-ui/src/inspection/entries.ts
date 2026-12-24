@@ -1,5 +1,12 @@
 import type { DataInspection, SourceInspection } from '../../../runtime/src';
 import type { inspectionMessages } from '../../../runtime/src/internal';
+import { advice, type Advice, type Tone } from './advice';
+
+interface Context {
+  ui: Messages;
+  data: DataInspection;
+  editing: boolean;
+}
 
 type Execution = DataInspection['history'][number];
 type Fact = NonNullable<SourceInspection['fact']>;
@@ -15,10 +22,7 @@ export interface Entry {
   indirect?: ComponentRef[];
   componentId?: string;
 }
-interface Section {
-  label: string;
-  status: string;
-  issue: boolean;
+interface Section extends Advice {
   zero?: boolean;
   idle?: boolean;
   notes: string[];
@@ -27,26 +31,13 @@ interface Section {
   id: string;
 }
 
-function fieldIssues(fact?: Fact): boolean {
-  return Boolean(fact?.fields?.some((field): boolean => field.code !== 'NULL_VALUE'));
-}
-
 function executionNotes(fact: Fact, ui: Messages): string[] {
   const notes: string[] = [];
-  if (fact.batchId) {
-    notes.push(fact.batchId);
-  }
   if (fact.offset !== undefined) {
     notes.push(ui.offset + ' ' + fact.offset);
   }
   if (fact.omittedFields) {
     notes.push(ui.omittedFields + ' ' + fact.omittedFields);
-  }
-  if (fact.executionId) {
-    notes.push(fact.executionId);
-  }
-  if (fact.stage) {
-    notes.push(ui[fact.stage]);
   }
   if (fact.elapsedMs !== undefined && (fact.origin === 'dqe' || fact.origin === 'gateway')) {
     notes.push(ui.time + ' ' + fact.elapsedMs + ' ms');
@@ -59,72 +50,10 @@ function executionNotes(fact: Fact, ui: Messages): string[] {
 
 function factNotes(fact: Fact, ui: Messages): string[] {
   const notes = executionNotes(fact, ui);
-  if (fact.upstreamCode && fact.upstreamCode !== 'SUCCESS') {
-    notes.push(fact.upstreamCode + (fact.errorCode ? '' : ' · ' + ui.accepted));
-  }
-  if (fact.fieldId) {
-    notes.push(ui.fields + ' · ' + fact.fieldId);
-  }
-  if (fact.path) {
-    notes.push(fact.path);
-  }
-  if (fact.errorCode) {
-    notes.push(fact.errorCode);
-  }
   for (const field of fact.fields ?? []) {
     notes.push(field.fieldId + ' · ' + ui[field.code] + ' × ' + field.count);
   }
   return notes;
-}
-
-function guidance(source: SourceInspection, ui: Messages): string[] {
-  if (source.fact?.stage === 'encode' && source.error) {
-    return [ui.rejectedBeforeSend, source.fact.path ?? ui.checkQuery];
-  }
-  if (source.blockedBy?.length) {
-    return [ui.upstream + ' · ' + source.blockedBy.join(', ')];
-  }
-  if (source.origin === 'intersection') {
-    return [ui.checkFilters];
-  }
-  if (source.fact?.upstreamCode === 'NO_PERMISSION') {
-    return [ui.checkAccess];
-  }
-  return errorGuidance(source, ui);
-}
-
-function errorGuidance(source: SourceInspection, ui: Messages): string[] {
-  switch (source.error?.code) {
-    case 'DQE_AUTH_REQUIRED':
-    case 'DQE_FORBIDDEN':
-      return [ui.checkAccess];
-    case 'DQE_ROW_CONTRACT_ERROR':
-    case 'DQE_FIELD_MAPPING_ERROR':
-      return [ui.checkFields];
-    case 'DQE_TIMEOUT':
-    case 'DQE_TRANSPORT_ERROR':
-      return [ui.checkService];
-    case 'DQE_QUERY_REJECTED':
-      return source.fact?.path ? [ui.checkQuery] : [ui.checkQuery, ui.notFound];
-    case 'DQE_CONFIG_ERROR':
-    case 'DQE_FILTER_BINDING_ERROR':
-      return [ui.checkQuery];
-    default:
-      return fieldIssues(source.fact) ? [ui.checkFields] : [];
-  }
-}
-
-function status(source: SourceInspection, issue: boolean, ui: Messages): string {
-  if (source.error) {
-    return ui[source.error.code as keyof Messages] ?? ui.error;
-  }
-  if (source.recoveredFrom || source.warnings.includes('TABLE_RESULT_RECOVERED')) {
-    return ui.recovered;
-  }
-  if (source.status === 'empty') {
-    return source.totalCount ? ui.thisPage : ui.noRows;
-  }
-  return issue ? ui.warning : ui[source.status];
 }
 
 function sourceNotes(source: SourceInspection, ui: Messages): string[] {
@@ -137,9 +66,6 @@ function sourceNotes(source: SourceInspection, ui: Messages): string[] {
   }
   if (source.fact) {
     notes.push(...factNotes(source.fact, ui));
-  }
-  if (source.error && !notes.includes(source.error.code)) {
-    notes.push(source.error.code);
   }
   if (source.totalCount !== undefined && source.totalCount !== source.rows) {
     notes.push(ui.total + ' ' + source.totalCount);
@@ -159,15 +85,14 @@ function sourceNotes(source: SourceInspection, ui: Messages): string[] {
   return notes;
 }
 
-function sourceSection(source: SourceInspection, ui: Messages): Section {
-  const issue = Boolean(source.error || source.recoveredFrom || source.initialFields?.length || fieldIssues(source.fact) || source.warnings.length);
+function sourceSection(source: SourceInspection, context: Context): Section {
+  const { ui } = context;
   const notes = sourceNotes(source, ui);
   for (const field of source.initialFields ?? []) {
     notes.push(field.fieldId + ' · ' + ui[field.code] + ' × ' + field.count);
   }
-  notes.splice(1, 0, ...guidance(source, ui));
   return {
-    label: source.id, issue, notes, status: status(source, issue, ui), id: source.id,
+    ...advice({ ...context, source, fact: source.fact }), notes, id: source.id,
     zero: source.rows === 0, idle: source.status === 'inactive' || source.status === 'waiting',
   };
 }
@@ -182,25 +107,11 @@ function dispositionLabel(fact: Execution, ui: Messages): string {
   return fact.disposition ? ui[fact.disposition] : '';
 }
 
-function executionStatus(fact: Execution, ui: Messages): string {
-  if (fact.unavailable) {
-    return ui.candidateMissing;
-  }
-  if (fact.errorCode) {
-    return ui[fact.errorCode as keyof Messages] ?? ui.cancelled;
-  }
-  if (fieldIssues(fact)) {
-    return ui.warning;
-  }
-  if (fact.rowCount === undefined) {
-    return ui[fact.purpose];
-  }
-  return fact.rowCount === 0 ? ui.noRows : fact.rowCount + ' ' + ui.rows;
-}
-
-function executionEntry(fact: Execution, ui: Messages): Entry {
+function executionEntry(fact: Execution, context: Context): Entry {
+  const { ui, data } = context;
+  const ids = fact.roots?.length ? fact.roots : fact.sourceIds;
+  const related = data.components.filter((c): boolean => Object.values(c.slots).some((id): boolean => ids.includes(id)));
   const name = fact.sourceIds.join(', ') || ui[fact.purpose];
-  const issue = Boolean(fact.errorCode && fact.errorCode !== 'DQE_CANCELLED') || fieldIssues(fact);
   const notes = factNotes(fact, ui);
   if (fact.roots?.length && fact.roots.join(', ') !== name) {
     notes.unshift(ui.source + ' · ' + fact.roots.join(', '));
@@ -218,9 +129,10 @@ function executionEntry(fact: Execution, ui: Messages): Entry {
     notes.push(fact.rowCount + ' ' + ui.rows);
   }
   return {
-    name, purpose: fact.purpose, subtitle: ui[fact.purpose] + ' · ' + new Date(fact.startedAt).toLocaleTimeString(),
-    sections: [{ label: ui[fact.origin], issue, notes, id: name, zero: fact.rowCount === 0,
-      status: executionStatus(fact, ui) }],
+    name: related.map((component): string => component.title).join(', ') || name,
+    related, purpose: fact.purpose,
+    subtitle: [ui[fact.purpose], ui[fact.origin], new Date(fact.startedAt).toLocaleTimeString()].join(' · '),
+    sections: [{ ...advice({ ...context, fact, execution: fact }), notes, id: name, zero: fact.rowCount === 0 }],
   };
 }
 
@@ -239,27 +151,33 @@ function componentSource(source: SourceInspection, component: ComponentRef): Sou
 }
 
 function componentEntry(
-  component: ComponentRef, sources: Map<string, SourceInspection>, ui: Messages,
+  component: ComponentRef, sources: Map<string, SourceInspection>, context: Context,
 ): Entry {
   const sections = Object.entries(component.slots).flatMap(([slot, id]): Section[] => {
     const raw = sources.get(id);
     if (!raw) {
       return [];
     }
-    const source = sourceSection(componentSource(raw, component), ui);
+    const source = sourceSection(componentSource(raw, component), context);
     const notes = [...source.notes];
     if (component.fields.length) {
-      notes.push(ui.fields + ' · ' + component.fields.join(', '));
+      notes.push(context.ui.fields + ' · ' + component.fields.join(', '));
     }
-    return [{ ...source, notes, component: component.id, slot, label: slot + ' · ' + id }];
+    return [{ ...source, notes, component: component.id, slot }];
   });
-  const subtitle = [component.section, component.id].filter(Boolean).join(' / ');
+  const subtitle = component.section ?? '';
   return { name: component.title, componentId: component.id, subtitle, sections };
 }
 
+export function verdict(row: Entry): Tone {
+  const tones = row.sections.map((section): Tone => section.tone);
+  return (['fail', 'attention', 'pendingCheck', 'pass'] as const).find((tone): boolean => tones.includes(tone)) ?? 'pendingCheck';
+}
+
 export function priority(row: Entry): number {
-  if (row.sections.some((part): boolean => part.issue)) {
-    return 0;
+  const tone = verdict(row);
+  if (tone === 'fail' || tone === 'attention') {
+    return tone === 'fail' ? -1 : 0;
   }
   if (row.sections.some((part): boolean => Boolean(part.zero))) {
     return 1;
@@ -267,17 +185,18 @@ export function priority(row: Entry): number {
   return row.sections.some((part): boolean => Boolean(part.idle)) ? 2 : 3;
 }
 
-export function entries(data: DataInspection, view: View, ui: Messages): Entry[] {
+export function entries(data: DataInspection, view: View, ui: Messages, editing: boolean): Entry[] {
+  const context = { data, ui, editing };
   if (view === 'history') {
-    return data.history.map((fact): Entry => executionEntry(fact, ui));
+    return data.history.map((fact): Entry => executionEntry(fact, context));
   }
   const sources = new Map(data.sources.map((source): [string, SourceInspection] => [source.id, source]));
   if (view === 'sources') {
     return [...sources.values()].map((source): Entry => {
       const usedBy = data.components.filter((c): boolean => Object.values(c.slots).includes(source.id));
       const indirect = data.components.filter((c): boolean => c.upstream.includes(source.id) && !usedBy.includes(c));
-      return { name: source.id, related: usedBy, indirect, subtitle: ui.impact + ' · ' + usedBy.length, sections: [sourceSection(source, ui)] };
+      return { name: source.id, related: usedBy, indirect, subtitle: ui.impact + ' · ' + usedBy.length, sections: [sourceSection(source, context)] };
     });
   }
-  return data.components.map((c): Entry => componentEntry(c, sources, ui));
+  return data.components.map((c): Entry => componentEntry(c, sources, context));
 }

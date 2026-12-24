@@ -22,6 +22,18 @@ function referencedFields(props: unknown, declared: Set<string>): string[] {
   return [...found];
 }
 
+export function fieldLabels(page: Page): DataInspection['fieldLabels'] {
+  return Object.fromEntries(Object.entries(page.dataSources).map(([id, source]) => {
+    const labels = Object.entries(source.fields ?? {}).map(([fieldId, field]) => {
+      const label = 'label' in field ? field.label : undefined;
+      const name = 'queryField' in field ? field.queryField : undefined;
+      const display = typeof name === 'string' ? name : label;
+      return [fieldId, typeof display === 'string' ? display.slice(0, 96) : fieldId];
+    });
+    return [id, Object.fromEntries(labels)];
+  }));
+}
+
 export function components(page: Page): DataInspection['components'] {
   const index: DataInspection['components'] = [];
   const dependencies = new Map<string, Set<string>>();

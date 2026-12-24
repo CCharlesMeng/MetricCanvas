@@ -37,6 +37,7 @@ export interface DataInspection {
   pageId: string;
   revisionId?: string;
   sources: SourceInspection[];
+  fieldLabels: Record<string, Record<string, string>>;
   components: Array<{
     id: string;
     title: string;

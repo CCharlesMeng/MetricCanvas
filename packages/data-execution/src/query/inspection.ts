@@ -1,4 +1,4 @@
-import type { DataSnapshot, QueryError, QueryRowNormalizationWarning } from '@metriccanvas/page/internal';
+import type { DataSnapshot, EffectiveQuery, JsonObject, QueryError, QueryRowNormalizationWarning } from '@metriccanvas/page/internal';
 import type { QueryDiagnosticContext } from '../ports';
 import type { QueryRunner } from '../query-runner';
 
@@ -10,6 +10,15 @@ export interface QueryObservation {
   elapsedMs?: number;
   executionId?: string;
   batchId?: string;
+  request?: {
+    metrics: string[];
+    dimensions: string[];
+    filteredFields: string[];
+    time: boolean;
+    limit?: number;
+    omitted: number;
+  };
+  firstRowFields?: string[];
   offset?: number;
   omittedFields?: number;
   recovery?: boolean;
@@ -52,7 +61,52 @@ export function markIntersection(context?: QueryDiagnosticContext): void {
   }
 }
 
-export function recordResponse(context: QueryDiagnosticContext | undefined, item: unknown): void {
+function declaredOutput(query: EffectiveQuery, names: unknown): string[] {
+  if (!Array.isArray(names)) {
+    return [];
+  }
+  const requested = new Set(names);
+  return Object.entries(query.fieldMappings)
+    .filter(([, mapping]): boolean => 'queryField' in mapping && requested.has(mapping.queryField))
+    .map(([id]): string => id);
+}
+
+/** Compare encoded output names to the declared contract. Retain identifiers only. */
+export function recordRequest(observation: QueryObservation, query: EffectiveQuery, item: JsonObject): void {
+  try {
+    collectRequest(observation, query, item);
+  } catch {
+    // An optional encoder may return an unfamiliar structure. Never interrupt execution.
+  }
+}
+
+function collectRequest(observation: QueryObservation, query: EffectiveQuery, item: JsonObject): void {
+  const metrics = declaredOutput(query, item.output_metrics);
+  const dimensions = declaredOutput(query, item.output_dims);
+  const filter = item.filter as JsonObject | undefined;
+  const clauses = [filter?.dims, filter?.metrics].flatMap((group): JsonObject[] =>
+    Array.isArray(group) ? group as JsonObject[] : []);
+  const filteredFields = declaredOutput(query, clauses.map((clause) => clause?.dim_name ?? clause?.metric_name));
+  const ids = [...metrics, ...dimensions, ...filteredFields];
+  observation.request = {
+    metrics: metrics.slice(0, 32),
+    dimensions: dimensions.slice(0, Math.max(0, 32 - metrics.length)),
+    filteredFields: filteredFields.slice(0, Math.max(0, 32 - metrics.length - dimensions.length)),
+    time: Boolean(filter?.time), limit: query.pagination?.limit, omitted: Math.max(0, ids.length - 32),
+  };
+}
+
+function presentFields(row: unknown, query: EffectiveQuery): string[] | undefined {
+  if (!row || typeof row !== 'object' || Array.isArray(row)) {
+    return undefined;
+  }
+  return Object.entries(query.fieldMappings)
+    .filter(([, mapping]): boolean => 'queryField' in mapping && typeof mapping.queryField === 'string'
+      && Object.hasOwn(row, mapping.queryField))
+    .slice(0, 32).map(([id]): string => id);
+}
+
+export function recordResponse(context: QueryDiagnosticContext | undefined, item: unknown, query: EffectiveQuery): void {
   const observation = observationOf(context);
   if (!observation || !item || typeof item !== 'object') {
     return;
@@ -63,6 +117,11 @@ export function recordResponse(context: QueryDiagnosticContext | undefined, item
   }
   if (Array.isArray(data)) {
     observation.rowCount = data.length;
+    try {
+      observation.firstRowFields = presentFields(data[0], query);
+    } catch {
+      // Evidence collection must not change how a malformed response is handled.
+    }
   }
 }
 

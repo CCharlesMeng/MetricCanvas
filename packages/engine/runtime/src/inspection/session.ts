@@ -5,7 +5,7 @@ import {
   type DataSnapshot,
   type Page,
 } from '@metriccanvas/page/internal';
-import { components } from './component-index';
+import { components, fieldLabels } from './component-index';
 import { safeIssue, type DataInspection, type DataInspector, type DataIssue, type SourceInspection, type InspectionRecord } from './model';
 
 const sessions = new WeakMap<SourceProgram, InspectionSession>();
@@ -60,6 +60,7 @@ class InspectionSession {
   readonly latest = new Map<string, QueryObservation>();
   readonly initial = new Map<string, Origin>();
   readonly direct = new Set<string>();
+  private labels: DataInspection['fieldLabels'];
   private index: DataInspection['components'];
   private closed = false;
   constructor(
@@ -69,6 +70,7 @@ class InspectionSession {
     readonly detach: () => void,
     readonly pageId = page.id,
   ) {
+    this.labels = fieldLabels(page);
     this.index = components(page);
     for (const [id, source] of Object.entries(page.dataSources)) {
       if (source.source.type === 'query' && source.source.initial?.warnings) {
@@ -85,6 +87,7 @@ class InspectionSession {
   }
 
   update(page: Page): void {
+    this.labels = fieldLabels(page);
     this.index = components(page);
     this.changed();
   }
@@ -228,7 +231,7 @@ class InspectionSession {
 
   read(): DataInspection {
     return structuredClone({
-      pageId: this.pageId, revisionId: this.revisionId, components: this.index,
+      fieldLabels: this.labels, pageId: this.pageId, revisionId: this.revisionId, components: this.index,
       sources: [...this.sources.values()].map((source): SourceInspection => ({
         ...source, blockedBy: source.error ? this.blockedBy(source) : undefined,
       })),
@@ -277,6 +280,7 @@ class InspectionSession {
     this.direct.clear();
     this.history.length = 0;
     this.index = [];
+    this.labels = {};
     this.detach();
   }
 }

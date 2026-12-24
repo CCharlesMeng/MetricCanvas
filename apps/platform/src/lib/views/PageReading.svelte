@@ -14,6 +14,7 @@
   import { formatAssetViewError } from '../page-assets/error-guidance';
   import RevisionPreview from '../RevisionPreview.svelte';
   const services = usePlatformServices();
+  let diagnosticSurface = $state.raw<HTMLElement>();
   const { pageAssets } = services;
   const { navigate } = services.navigation;
   const runtimeNavigation = createReadingRuntimeNavigation(services);
@@ -96,14 +97,14 @@
   onback={(): Promise<boolean> => navigate(services.workSession.snapshot().directory)}
 >
   {#if revision && dataInspector}
-    <DiagnosticAction reader={dataInspector} register={services.runtime.onDataInspector} locale={services.runtime.locale} />
+    <DiagnosticAction surface={diagnosticSurface} reader={dataInspector} register={services.runtime.onDataInspector} locale={services.runtime.locale} />
   {/if}
   {#if revision && editable}
     <a class="edit-link" aria-label="进入编辑"
       href={createHref(services.navigation.base, { resourceId: revision.resourceId })}>编辑</a>
   {/if}
 </ReadingHeader>
-<div class="reading-content" class:dashboard-layout={isDashboard}>
+<div bind:this={diagnosticSurface} class="reading-content" class:dashboard-layout={isDashboard}>
 {#if error}<Alert type="error" role="alert">{error}</Alert>{/if}
 {#if loading}<p role="status">正在读取页面…</p>{:else if revision}
   {@const currentRevision = revision}

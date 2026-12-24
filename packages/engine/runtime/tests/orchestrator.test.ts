@@ -276,6 +276,10 @@ describe('orchestrator', (): void => {
       const stop = orchestrate(current, gateway, undefined, undefined, undefined, { dataInspector })
         .subscribe((): void => {});
       await flush();
+      expect(dataInspector.read()?.history[0]).toMatchObject({
+        request: { metrics: ['revenue'], dimensions: ['region'] },
+        firstRowFields: ['region', 'revenue'],
+      });
       expect(dataInspector.read()?.history[0]?.fields).toEqual([
         { code: 'NULL_VALUE', fieldId: 'revenue', count: 1 },
       ]);
@@ -327,9 +331,13 @@ describe('orchestrator', (): void => {
 
     it('preserves nonblocking missing numeric evidence without exposing business values', async (): Promise<void> => {
       const { dataInspector, stop } = observedPage({
-        code: 'SUCCESS', data: [{ 地区: 'PRIVATE-ROW' }], total_count: 1,
+        code: 'SUCCESS', data: [{ 地区: 'PRIVATE-ROW', 'PRIVATE-COLUMN': 1 }], total_count: 1,
       });
       await flush();
+      expect(dataInspector.read()?.history[0]).toMatchObject({
+        request: { metrics: ['revenue'], dimensions: ['region'] },
+        firstRowFields: ['region'],
+      });
       expect(dataInspector.read()?.history[0]?.fields).toEqual([
         { fieldId: 'revenue', code: 'MISSING_NUMERIC_QUERY_FIELD', count: 1 },
       ]);

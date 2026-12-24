@@ -32,7 +32,7 @@ import {
   unpackBatchResult,
   unpackDimensionValuesResult,
 } from '../response';
-import { markIntersection, observationOf, recordResponse } from '../../query/inspection';
+import { markIntersection, observationOf, recordRequest, recordResponse } from '../../query/inspection';
 import { EmptyTableQuery } from '../table-filters';
 
 export const DEFAULT_DQE_ENDPOINT = '/rest/cdi/cdinl2databuilderservice/v1/dsl/execute';
@@ -292,7 +292,7 @@ function settleBatchResults(
   results.forEach((rawResult, index): void => {
     const call = calls[index];
     try {
-      recordResponse(call.context, rawResult);
+      recordResponse(call.context, rawResult, call.query);
       settleSuccess(ctx, call, unpackBatchResult(rawResult, call.query, observationOf(call.context)), batchId, requestId);
     } catch (cause) {
       settleFailure(ctx, call, cause, batchId, requestId);
@@ -477,6 +477,9 @@ export function enqueueFetchData(
       return Promise.resolve({ rows: [], totalCount: 0 });
     }
     return failEarly(ctx, execution, cause);
+  }
+  if (observation) {
+    recordRequest(observation, query, item);
   }
   ctx.devDetail?.record(execution.executionId, item);
   return new Promise<DataGatewayResult>((resolve, reject): void => {

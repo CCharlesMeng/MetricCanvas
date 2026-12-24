@@ -974,6 +974,8 @@ test('数据诊断复用阅读与编辑的实际取数，打开面板不改变�
   const doc = structuredClone(chartFixture);
   const sources = doc.dataSources as Record<string, { source: { initial?: unknown } }>;
   delete sources['region-tokens'].source.initial;
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error): void => { pageErrors.push(error.message); });
   const record = buildAssetRecord(doc, { resourceId: 'inspect-1' });
   await injectRuntimeConfig(page, createTestIdentity('inspect'));
   await installAssetRoutes(page, { records: [record] });
@@ -1003,6 +1005,21 @@ test('数据诊断复用阅读与编辑的实际取数，打开面板不改变�
     await expect(panel).toContainText('初始数据');
     await panel.getByRole('combobox', { name: '状态筛选' }).selectOption('zeros');
     await expect(panel.getByRole('article')).toHaveCount(1);
+    const article = panel.getByRole('article');
+    await expect(article.locator('[data-tone=pass]')).toContainText('通过');
+    await article.hover();
+    const frame = page.locator('[data-inspector-highlight="region-tokens-bar-chart"]');
+    await expect(frame).toBeVisible();
+    await panel.getByRole('button', { name: '在页面查看' }).click();
+    await expect(frame).toBeVisible();
+    await panel.getByRole('button', { name: '返回诊断' }).click();
+    await panel.getByRole('searchbox').hover();
+    await expect(frame).toHaveCount(0);
+    await chart.hover({ position: { x: 10, y: 40 } });
+    await expect(article).toHaveClass(/linked/);
+    await article.getByText('查看查询与结果').click();
+    await expect(article.getByText('查询指标')).toBeVisible();
+    await expect(article.getByText('分组维度')).toBeVisible();
     await panel.getByRole('button', { name: '数据源', exact: true }).click();
     await panel.getByRole('button', { name: /区域消耗对比/ }).click();
     await expect(panel.getByRole('article')).toHaveCount(1);
@@ -1012,6 +1029,7 @@ test('数据诊断复用阅读与编辑的实际取数，打开面板不改变�
     await panel.getByRole('button', { name: '组件', exact: true }).click();
     expect(await chart.boundingBox()).toEqual(before);
     expect(requests).toBe(count);
+    expect(pageErrors).toEqual([]);
     if (path.startsWith('/create')) {
       await panel.getByRole('button', { name: '查看数据源' }).first().click();
       const drawer = page.getByRole('dialog').last();
@@ -1033,4 +1051,34 @@ test('数据诊断复用阅读与编辑的实际取数，打开面板不改变�
     }
     await expect(panel).toHaveCount(0);
   }
+});
+
+test('数据诊断区分字段缺失与正常返回，复制给维护人的摘要隐藏明细', async ({ page }): Promise<void> => {
+  const doc = structuredClone(chartFixture);
+  const sources = doc.dataSources as Record<string, { source: { initial?: unknown } }>;
+  delete sources['region-tokens'].source.initial;
+  const record = buildAssetRecord(doc, { resourceId: 'inspect-fields' });
+  await injectRuntimeConfig(page, createTestIdentity('inspect'));
+  await installAssetRoutes(page, { records: [record] });
+  await page.route('**/fixture-dqe**', async (route): Promise<void> => {
+    const results = [{ code: 'SUCCESS', data: [{ 消耗量: 812357, PRIVATE_COLUMN: 'PRIVATE_VALUE' }], total_count: 1 }];
+    await route.fulfill({ json: { retCode: 'CBC.0000', results } });
+  });
+  await page.addInitScript((): void => {
+    Object.defineProperty(navigator, 'clipboard', { value: undefined });
+  });
+  await page.goto('/manage/pages/' + record.page_id + '?resource=inspect-fields');
+  await page.getByRole('button', { name: '数据诊断', exact: true }).click();
+  const panel = page.getByRole('complementary', { name: '数据诊断' });
+  const failed = panel.getByRole('article').filter({ hasText: '区域消耗对比' });
+  await expect(failed.locator('[data-tone=fail]')).toHaveCSS('color', 'rgb(180, 35, 24)');
+  await expect(panel.locator('article [data-tone=pass]').first()).toHaveCSS('color', 'rgb(8, 116, 67)');
+  await expect(failed).toContainText('缺少「区域」');
+  await failed.getByText('查看查询与结果').click();
+  await expect(failed.getByText('服务返回')).toBeVisible();
+  await expect(failed.getByText('首行已返回')).toBeVisible();
+  await failed.getByRole('button', { name: '复制给维护人' }).click();
+  const copy = panel.getByRole('textbox', { name: '复制诊断' });
+  await expect(copy).toHaveValue(/DQE_FIELD_MAPPING_ERROR/);
+  await expect(copy).not.toHaveValue(/PRIVATE|812357|区域消耗对比/);
 });

@@ -1,13 +1,15 @@
 <svelte:options css="injected" />
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { isEnglishUiLocale } from '@metriccanvas/ui';
   import type { DataInspection, DataInspector } from '../../../runtime/src';
   import { inspectionMessages } from '../../../runtime/src/internal';
-  import { entries, priority, type Entry, type View } from './entries';
+  import { anchor, followPointer, watchBox } from './spotlight';
+  import { entries, priority, verdict, type Entry, type View } from './entries';
 
-  const { reader, selected, locale, onclose, locate } : {
+  const { reader, surface, selected, locale, onclose, locate } : {
     reader: DataInspector;
+    surface?: HTMLElement;
     selected?: string | null;
     locale?: string;
     onclose: () => void;
@@ -25,12 +27,62 @@
   let fallback = $state('');
   let search: HTMLInputElement;
   let panel: HTMLElement;
+  let list: HTMLElement;
+  let back = $state.raw<HTMLButtonElement>();
+  let frame = $state.raw<HTMLElement>();
+  let fromPanel = $state<string>();
+  let fromPage = $state<string>();
+  let peek = $state<string>();
+  let missing = $state<string>();
+  let previousButton: HTMLElement | null;
+  const active = $derived(peek ?? fromPage ?? fromPanel);
+  const all = $derived(data ? entries(data, view, ui, Boolean(locate && view === 'components')) : []);
+  const counts = ['fail', 'pass', 'attention', 'pendingCheck'] as const;
+  function links(row: Entry): string[] {
+    if (row.componentId) return [row.componentId];
+    return [...(row.related ?? []), ...(row.indirect ?? [])].map((item): string => item.id);
+  }
+  async function reveal(id: string): Promise<void> {
+    const node = surface && anchor(surface, id);
+    missing = node ? undefined : id;
+    if (!node) return;
+    previousButton = document.activeElement as HTMLElement | null;
+    peek = id;
+    await tick();
+    node.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    back?.focus({ preventScroll: true });
+  }
+  async function restore(): Promise<void> {
+    peek = undefined;
+    await tick();
+    previousButton?.focus({ preventScroll: true });
+  }
+  $effect(() => {
+    if (!surface) return;
+    const pageOff = followPointer(surface, 'componentId', (id): void => { fromPage = id; fromPanel = undefined; });
+    const listOff = followPointer(panel, 'link', (id): void => { fromPanel = id; fromPage = undefined; });
+    return (): void => { pageOff(); listOff(); };
+  });
+  $effect(() => {
+    if (!surface || !frame || !highlight) return;
+    const target = anchor(surface, highlight);
+    if (target) return watchBox(target, surface, frame);
+    frame.hidden = true;
+  });
+  $effect(() => {
+    if (!fromPage || peek) return;
+    const item = list.querySelector('article.linked');
+    if (!item) return;
+    const rect = item.getBoundingClientRect();
+    const parent = list.getBoundingClientRect();
+    if (rect.top < parent.top || rect.bottom > parent.bottom) list.scrollTop += rect.top - parent.top;
+  });
   const tabs: View[] = ['components', 'sources', 'history'];
   const focused = $derived(view === 'components' ? pinned ?? (follow ? selected : null) : null);
   function visible(row: Entry): boolean {
-    if (view === 'history' && purpose !== 'allUses' && row.purpose !== purpose) return false;
-    if (status === 'failed') return row.sections.some((section): boolean => section.issue);
-    if (status === 'zeros') return row.sections.some((section): boolean => Boolean(section.zero));
+    if (status === 'failed') return ['attention', 'fail'].includes(verdict(row));
+    if (counts.some((tone): boolean => tone === status)) return verdict(row) === status;
+    if (status === 'zeros') return row.sections.some((section): boolean => section.tone === 'pass' && Boolean(section.zero));
     if (status === 'idle') return row.sections.some((section): boolean => Boolean(section.idle));
     return true;
   }
@@ -47,15 +99,21 @@
     if (view === 'components' && !data.components.length) return ui.noBindings;
     return ui.empty;
   });
-  const rows = $derived.by((): Entry[] => {
-    if (!data) return [];
-    const all = entries(data, view, ui);
+  const matches = $derived.by((): Entry[] => {
     const term = query.trim().toLowerCase();
-    const filtered = all.filter((row): boolean =>
+    return all.filter((row): boolean =>
       (!focused || row.componentId === focused) &&
-      visible(row) &&
+      (view !== 'history' || purpose === 'allUses' || row.purpose === purpose) &&
       (!term || JSON.stringify(row).toLowerCase().includes(term)));
+  });
+  const rows = $derived.by((): Entry[] => {
+    const filtered = matches.filter(visible);
     return view === 'history' ? filtered : filtered.sort((a, b): number => priority(a) - priority(b));
+  });
+
+  const highlight = $derived.by((): string | undefined => {
+    const id = active;
+    return id && rows.some((row): boolean => links(row).includes(id)) ? id : undefined;
   });
 
   $effect(() => {
@@ -69,7 +127,8 @@
       if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
       event.preventDefault();
       event.stopPropagation();
-      onclose();
+      if (peek) void restore();
+      else onclose();
     };
     panel.addEventListener('keydown', handleEscape);
     search.focus({ preventScroll: true });
@@ -79,17 +138,23 @@
     };
   });
 
-  async function copy(id: string, text: string): Promise<void> {
+  async function copy(text: string): Promise<void> {
     const current = data;
     try {
       await navigator.clipboard.writeText(text);
-      if (current === data) copied = id;
+      if (current === data) copied = text;
     } catch {
       if (current === data) fallback = text;
     }
   }
 </script>
-<aside bind:this={panel} aria-label={ui.title} class="inspection">
+{#if surface && highlight}
+  <div bind:this={frame} hidden class="frame" data-inspector-highlight={highlight} aria-hidden="true"></div>
+{/if}
+<aside class:compact={peek} bind:this={panel} aria-label={ui.title} class="inspection">
+  {#if peek}
+    <button type="button" bind:this={back} onclick={restore}>← {ui.backPanel}</button>
+  {/if}
   <header>
     <div><strong>{ui.title}</strong><small>{locate ? ui.editing : ui.reading} · {data?.pageId ?? ''} {data?.revisionId ?? ''}</small></div>
     <button type="button" aria-label={ui.close} onclick={onclose}>×</button>
@@ -103,13 +168,21 @@
     <input type="search" bind:this={search} bind:value={query} placeholder={ui.search} aria-label={ui.search}/>
     <select aria-label={ui.filter} bind:value={status}>
       <option value="everything">{ui.everything}</option>
+      {#each counts as tone}<option value={tone}>{ui[tone]}</option>{/each}
       <option value="failed">{ui.failed}</option>
       <option value="zeros">{ui.zeros}</option>
       <option value="idle">{ui.idle}</option>
     </select>
   </div>
   <div class="count">
-    {ui[view]} · {rows.length}
+    <div class="totals">
+      {#each counts as tone}
+        {@const n = matches.filter((row) => verdict(row) === tone).length}
+        {#if n}
+          <button type="button" data-tone={tone} aria-pressed={status === tone} onclick={(): void => { status = status === tone ? 'everything' : tone; }}>{ui[tone]} {n}</button>
+        {/if}
+      {/each}
+    </div>
     {#if view === 'history'}
       <select aria-label={ui.purpose} bind:value={purpose}>
         <option value="allUses">{ui.allUses}</option>
@@ -131,33 +204,58 @@
   </div>
   {#if view === 'history' && data?.dropped}<small>{ui.dropped} · {data.dropped}</small>{/if}
   {#if fallback}<textarea readonly aria-label={ui.copy} value={fallback}></textarea>{/if}
-  <div class="list">
-    {#each rows as row}
-      <article>
-        <strong>{row.name}</strong>
-        {#if row.sections.some((part) => part.issue) && row.sections.some((part) => !part.issue)}
-          <b class="issue">{ui.partial}</b>
+  {#if surface}<small>{ui.highlightHint}</small>{/if}
+  <div class="list" bind:this={list}>
+    {#each rows as row (row.componentId ?? (view === 'sources' ? row.name : row))}
+      {@const ids = links(row)}
+      {@const id = ids.length === 1 ? ids[0] : undefined}
+      <article data-link={id} class:linked={active && ids.includes(active)}>
+        <div class="line">
+          <strong>{row.name}</strong>
+          {#if surface && id}<button class="find" type="button" onclick={(): Promise<void> => reveal(id)}>{ui.locatePage} ↗</button>{/if}
+        </div>
+        {#if missing && ids.includes(missing)}<small role="status">{ui.hidden}</small>{/if}
+        {#if view !== 'components' && row.subtitle && row.subtitle !== row.name}<small>{row.subtitle}</small>{/if}
+        {#if view === 'sources' || ids.length > 1}
+          {#each [...(row.related ?? []), ...(row.indirect ?? [])] as component}
+            <button class="reference" data-link={component.id} type="button" onclick={(): void => showComponent(component.id)}>{row.indirect?.includes(component) ? ui.affected + ' · ' : ''}{component.title}</button>
+          {/each}
         {/if}
-        {#if row.subtitle !== row.name}<small>{row.subtitle}</small>{/if}
-        {#each row.related ?? [] as component}
-          <button class="reference" type="button" onclick={(): void => showComponent(component.id)}>{component.title} · {component.id}</button>
-        {/each}
-        {#each row.indirect ?? [] as component}
-          <button class="reference" type="button" onclick={(): void => showComponent(component.id)}>{ui.affected} · {component.title} · {component.id}</button>
-        {/each}
         {#each row.sections as section}
-          {@const summary = [data?.pageId, data?.revisionId, section.id, section.status, ...section.notes].filter(Boolean).join(' · ')}
+          {@const summary = [[ui.title, data?.pageId, data?.revisionId].filter(Boolean).join(' · '),
+            [section.component, section.slot, section.id].filter(Boolean).join(' · '),
+            [ui[section.tone], section.finding].join(' · '),
+            ...[...section.query, ...section.details].map((item) => item.join(' · ')), ...section.notes].join('\n')}
           <div class="section">
-            <div class="line"><span>{section.label}</span><b class:issue={section.issue}>{#if section.issue}<span aria-hidden="true">⚠ </span>{/if}{section.status}</b></div>
-            <p>{section.notes.slice(0, 3).join(' · ')}</p>
-            {#if section.notes.length > 3}
-              <details>
-                <summary>{ui.more}</summary>
-                {#each section.notes.slice(3) as note}<p>{note}</p>{/each}
-              </details>
+            {#if row.sections.length > 1}<small>{section.slot} · {section.id}</small>{/if}
+            <div class="finding">
+              <b data-tone={section.tone}>{section.tone === 'pass' ? '✓ ' : ''}{section.tone === 'fail' ? '× ' : ''}{ui[section.tone]}</b>
+              <span>{section.finding}</span>
+            </div>
+            {#if section.action && section.action !== ui.noChange}
+              <p><strong>{ui.next}</strong>　{section.action}</p>
             {/if}
+            <details>
+              <summary>{section.query.length ? ui.check : ui.more}</summary>
+              {#if !section.query.length}<small>{section.notes.join(' · ')}</small>{/if}
+              {#if section.query.length}
+                <dl>
+                  {#each section.query as [label, value]}<dt>{label}</dt><dd>{value}</dd>{/each}
+                </dl>
+                <small>{ui.knownOnly}</small>
+              {/if}
+              <details>
+                <summary>{ui.technical}</summary>
+                <dl>
+                  <dt>{ui.sources}</dt><dd>{section.id}</dd>
+                  {#if section.component}<dt>{ui.components}</dt><dd>{[row.subtitle, section.component, section.slot].filter(Boolean).join(' · ')}</dd>{/if}
+                  {#each section.details as [label, value]}<dt>{label}</dt><dd>{value}</dd>{/each}
+                </dl>
+                {#if section.query.length}<small>{section.notes.join(' · ')}</small>{/if}
+              </details>
+            </details>
             <div class="actions">
-              <button type="button" onclick={(): Promise<void> => copy(summary, summary)}>{copied === summary ? ui.copied : ui.copy}</button>
+              <button type="button" onclick={(): Promise<void> => copy(summary)}>{copied === summary ? ui.copied : section.copyLabel}</button>
               {#if locate && section.component && section.slot}
                 {#each [false, true] as studio}
                   <button type="button" onclick={(): void => locate?.(section.component!, section.slot!, section.id, studio)}>{studio ? ui.edit : ui.open}</button>
@@ -173,10 +271,10 @@
   </div>
 </aside>
 <style>
-  .inspection { position:fixed; inset:12px 12px 12px auto; z-index:1200; width:min(420px, calc(100vw - 24px)); display:flex; flex-direction:column; gap:12px; padding:18px; box-sizing:border-box; background:#fff; border:1px solid #dae1ea; border-radius:14px; box-shadow:0 10px 48px #11233c26; color:#152438; font:14px/1.5 system-ui,sans-serif; text-align:left; overflow-wrap:anywhere }
+  .inspection { position:fixed; inset:12px 12px 12px auto; z-index:1200; width:min(464px, calc(100vw - 24px)); display:flex; flex-direction:column; gap:8px; padding:16px; box-sizing:border-box; background:#fff; border:1px solid #dae1ea; border-radius:14px; box-shadow:0 10px 48px #11233c26; color:#152438; font:14px/1.5 system-ui,sans-serif; text-align:left; overflow-wrap:anywhere }
   header, nav, .tools, .count, .line, .actions { display:flex; align-items:center; gap:10px; justify-content:space-between }
   header strong { font-size:18px }
-  small, p, .count { display:block; color:#52657c; font-size:12px; margin:3px 0 }
+  small, p { display:block; color:#52657c; font-size:12px; margin:3px 0 }
   .count { display:flex; min-height:24px }
   summary { color:#175cb5; font-size:12px; cursor:pointer; margin:6px 0 }
   .reference { font-size:12px; padding:3px 0; overflow-wrap:anywhere }
@@ -191,11 +289,29 @@
   .tools input[type=search] { flex:1 }
   .count { flex-wrap:wrap }
   .list { min-height:0; overflow:auto; overscroll-behavior:contain }
-  article { padding:14px 0; border-top:1px solid #e2e9f0 }
+  article { padding:10px; margin-bottom:10px; border:1px solid #dce4ee; border-radius:10px }
+  .linked { border-color:#2973cb; box-shadow:inset 0 0 0 1px #2973cb }
+  .inspection.compact { inset:auto 12px 12px auto; width:auto; padding:6px }
+  .compact > :not(button) { display:none }
+  .frame { position:fixed; z-index:1199; pointer-events:none; box-shadow:inset 0 0 0 3px #2878d9; border-radius:8px; background:#2878d90a }
+  .find { flex-shrink:0; font-size:12px; padding:3px 6px }
+  .totals, .finding { display:flex; align-items:baseline; gap:7px }
+  .totals { flex-wrap:wrap }
+  .totals [aria-pressed=true] { outline:1px solid currentColor }
+  .finding { font-weight:550 }
+  .section p { margin:7px 0; font-size:13px; line-height:1.65 }
+  details { font-size:12px; margin-top:8px }
+  summary { cursor:pointer; color:#225ca5 }
+  dl { display:grid; grid-template-columns:auto 1fr; gap:5px 12px }
+  dt { color:#52657c }
+  dd { margin:0 }
+  [data-tone] { display:inline-block; font-size:12px; font-weight:600; padding:2px 7px; border-radius:5px; flex-shrink:0; color:#475569; background:#e6eaf0 }
+  [data-tone=pass] { color:#087443; background:#e0f5e8 }
+  [data-tone=fail] { color:#b42318; background:#ffe8e5 }
+  [data-tone=attention] { color:#884702; background:#ffefcb }
+  .actions button { border-color:#d4dfed }
+  @media (max-width:480px) { .inspection { padding:10px } .tools select { max-width:40% } }
   .section { background:#f7f9fc; padding:10px 12px; margin-top:9px; border-radius:8px }
-  b { flex-shrink:0; color:#38597b; font-size:12px }
-  b.issue { color:#ab3e12 }
-  .issue span { margin-right:4px }
   .actions { justify-content:flex-start; flex-wrap:wrap; gap:6px; margin-top:8px }
   .actions button, .count button { font-size:12px; padding:3px 6px }
 </style>
