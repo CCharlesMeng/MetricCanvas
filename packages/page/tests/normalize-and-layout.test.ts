@@ -735,7 +735,7 @@ describe('layout-compatibility', (): void => {
         expect.objectContaining({ type: 'SCHEMA_ERROR', path: '/layoutForm' }),
       ]);
     });
-    it.each(['4.0', '5.5', `${versionPolicy.major}.${versionPolicy.minor + 1}`, '7.0', '06.1'])(
+    it.each(['4.0', '5.5', '7.0', '06.1'])(
       '未知或非规范版本 %s 不得自动升级',
       (schemaVersion): void => {
         const input = { ...fixture('layout-6-1-dashboard'), schemaVersion };
@@ -745,6 +745,23 @@ describe('layout-compatibility', (): void => {
         });
       },
     );
+    it('同主版本高次版本按当前协议实检：兼容时保留原版本号，含未知新字段时拒绝', (): void => {
+      const futureMinor = `${versionPolicy.major}.${versionPolicy.minor + 1}`;
+      const compatible = { ...fixture('layout-6-1-dashboard'), schemaVersion: futureMinor };
+      expect(normalizePageDocument(compatible)).toMatchObject({
+        ok: true,
+        document: { schemaVersion: futureMinor },
+        errors: [],
+      });
+      const incompatible = { ...compatible, futureFeature: true };
+      expect(normalizePageDocument(incompatible)).toMatchObject({
+        ok: false,
+        errors: expect.arrayContaining([
+          expect.objectContaining({ path: '/schemaVersion' }),
+          expect.objectContaining({ path: '/futureFeature' }),
+        ]),
+      });
+    });
     it.each(['5.0', '5.1', '5.2', '5.3', '5.4'])(
       '%s 通过当前结构校验并规范化为当前版本的唯一写出形状',
       (schemaVersion): void => {

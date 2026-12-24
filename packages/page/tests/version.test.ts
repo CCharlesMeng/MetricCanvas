@@ -549,7 +549,7 @@ describe('runtime-capability-floor', (): void => {
     expect(report).not.toHaveBeenCalled();
   });
 
-  it.each(['4.0', '6.6', `6.${versionPolicy.minor + 1}`, '7.0'])(
+  it.each(['4.0', '6.6', '7.0'])(
     'prechecks unsupported declared version %s and renders when all properties are supported',
     (schemaVersion): void => {
       const document = { ...structuredClone(example), schemaVersion };
@@ -570,6 +570,64 @@ describe('runtime-capability-floor', (): void => {
       expect(document).toEqual(original);
     },
   );
+
+  it('accepts same-major higher minor version in parsePage and normalizePageDocument when all properties are supported without downgrading schemaVersion', (): void => {
+    const futureMinor = `${versionPolicy.major}.${versionPolicy.minor + 1}`;
+    const document = { ...structuredClone(example), schemaVersion: futureMinor };
+    const original = structuredClone(document);
+    const report = vi.fn();
+
+    expect(parsePage(document)).toMatchObject({
+      ok: true,
+      page: { schemaVersion: futureMinor },
+      errors: [],
+    });
+    expect(normalizePageDocument(document)).toMatchObject({
+      ok: true,
+      document: { schemaVersion: futureMinor },
+      errors: [],
+    });
+    expect(parseRuntimePage(document, {}, report)).toMatchObject({
+      ok: true,
+      page: { schemaVersion: versionPolicy.current },
+      errors: [],
+    });
+    expect(report).toHaveBeenCalledExactlyOnceWith([
+      expect.objectContaining({ path: '/schemaVersion', message: expect.stringContaining(futureMinor) }),
+    ]);
+    expect(document).toEqual(original);
+  });
+
+  it('rejects same-major higher minor version in parsePage when an unsupported future property or semantic error is present', (): void => {
+    const futureMinor = `${versionPolicy.major}.${versionPolicy.minor + 1}`;
+    const withUnknownProp = { ...structuredClone(example), schemaVersion: futureMinor };
+    Object.assign(withUnknownProp.sections[0].components[0].props, { futureFeature: true });
+    expect(parsePage(withUnknownProp)).toMatchObject({
+      ok: false,
+      errors: expect.arrayContaining([
+        expect.objectContaining({ path: '/schemaVersion', message: expect.stringContaining('高于运行时当前次版本') }),
+        expect.objectContaining({ path: '/sections/0/components/0/props/futureFeature' }),
+      ]),
+    });
+
+    const withSemanticError = { ...structuredClone(example), schemaVersion: futureMinor };
+    Object.assign(withSemanticError.sections[0].components[0].props, {
+      order: { field: 'missing-field', direction: 'desc' },
+    });
+    expect(parsePage(withSemanticError)).toMatchObject({
+      ok: false,
+      errors: expect.arrayContaining([
+        expect.objectContaining({ path: '/schemaVersion' }),
+        expect.objectContaining({ path: '/sections/0/components/0/props/order/field' }),
+      ]),
+    });
+
+    const malformed = { ...structuredClone(example), schemaVersion: `0${futureMinor}` };
+    expect(parsePage(malformed)).toMatchObject({
+      ok: false,
+      errors: [expect.objectContaining({ path: '/schemaVersion' })],
+    });
+  });
 
   it.each(['4.0', '6.6', `6.${versionPolicy.minor + 1}`, '7.0'])(
     'rejects unsupported declared version %s when precheck finds an unsupported property',

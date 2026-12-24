@@ -323,6 +323,7 @@ export const structureAndActionInvariants: InvariantDefinition[] = [
         expect: /高于运行时当前次版本/,
         mutate: (document): void => {
           document.schemaVersion = minorAheadOfCurrent;
+          document.futureFeature = true;
         },
       },
     ],

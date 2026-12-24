@@ -1112,6 +1112,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         expect: /高于运行时当前次版本/,
         mutate: (d): void => {
           d.schemaVersion = minorAheadOfCurrent;
+          d.futureFeature = true;
         },
       },
     ],
@@ -1193,6 +1194,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         expect: /高于运行时当前次版本/,
         mutate: (d): void => {
           d.schemaVersion = minorAheadOfCurrent;
+          d.futureFeature = true;
         },
       },
     ],

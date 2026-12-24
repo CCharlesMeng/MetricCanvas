@@ -95,6 +95,7 @@ describe('repair-page-metadata real CLI', (): void => {
       page.schemaVersion = versionPolicy.current;
       if (mode === 'version') {
         page.schemaVersion = `${versionPolicy.major}.999`;
+        Object.assign(page, { futureFeature: true });
       }
       if (mode === 'url') {
         page.sections[0].components[0].props.actions[0].navigate = { href: 'javascript:alert(1)' };

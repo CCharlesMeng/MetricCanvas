@@ -149,6 +149,10 @@ Relay 统一通过 `node mc-tools/cli.mjs invoke <operation>` 调用，stdin 传
 2. 纯样式/格式/单位/多语言修改走 `workflows/edit-style.md` + `specs/formats-and-conditions.md`；换源走 `page.analyze` → Relay 真实查数 → `page.rebind`。
 3. 改后走 `page.validate` + `page.lint` + `page.presentation`，再由 Relay 执行 CAS 保存。
 
+> **同主版本高次版本前向实检（重要 — 勿在 Relay 入口加硬版本拦截）**：
+> - `mc-tools` 内的 `page.project`、`page.validate` 与 `page.dry-run` 对同主版本高次版本（例如平台侧已升至 `6.154`，而 Relay 内置 MC 包仍为 `6.153`）采用**能力实检优先**：只要页面未用到当前包不认识的新属性，校验与增量修补均直接放行，并**原样保留页面原本的 `schemaVersion`**（不降级）；仅当页面确实包含高版本独占新字段时，`.strict()` 实检才会精确拒绝并返回 `/schemaVersion` 升级提示与未知字段路径。
+> - **Relay 适配层规范**：不要在 `mc_patch_and_verify` / `mc_build_components` / `mc_inspect_page` 入口处仅凭 `doc.schemaVersion > release.defaultPageSchema` 提前抛出 `WORKDOC_SCHEMA_STALE` 硬拦截；应直接交由 `mc-tools` 的 `page.project` / `page.validate` / `page.dry-run` 按实际能力裁决。同时 `save/update_local_page_metadata` 在写入草稿前应复用 `page.validate`（或 `page.dry-run`）门禁，避免落盘无法预览的无效草稿。
+
 ### 场景 D：校验报错或运行时交互排障
 1. 读 `workflows/debug.md`，同时收集 `page.validate` 错误与 `page.lint` 报告。
 2. 优先按 `relatedPaths` 与 `fixOptions` 定位跨节点不对齐（如 `pagedJoin` 误配 `defaultSort`、补列成员开 `sortable`、`barChart` 双轴与 `order` 互斥、`rowExpansion` 与 `toolbar.export` 互斥等）。

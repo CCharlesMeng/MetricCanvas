@@ -148,7 +148,7 @@
 | [0129](./0129-four-artifact-product-tools-and-relay-execution.md) | MC 交付稳定的资源与纯产品工具，Relay 拥有线上执行和 MCP 装配 | 现行；目标职责与稳定发行裁决；纯 JS 四件套已完成本地验收，旧 Python 创作服务与旧 MC 内容包已于 2026-12-23 从本仓退役 |
 | [0130](./0130-table-header-parameters-seed-session-view.md) | 页面参数初始化表头，会话拥有后续选择 | 现行；用户确认 URL 只供初值、表头会话拥有后续状态并授权实施 |
 | [0131](./0131-default-number-grouping-with-explicit-format-opt-out.md) | ADR-0131：普通数值默认千分位，format 显式关闭 | 现行；用户确认旧页面随引擎采用默认千分位；6.123新增ungrouped格式；限定修订0051既有语义兼容原则 |
-| [0132](./0132-read-pages-with-understated-capability-versions.md) | 统一运行时读取声明次版本偏低的可执行页面 | 现行；限定修订0051的运行时能力下限拦截 |
+| [0132](./0132-read-pages-with-understated-capability-versions.md) | 统一运行时与创作校验对版本差异的能力实检优先策略 | 现行；限定修订0051的运行时能力下限拦截与同主版本高次版本前向实检 |
 | [0133](./0133-page-i18n-and-engine-localization.md) | 页面国际化采用顶层可选 i18n 与纯引擎格式化，业务代码不维护运行时词典 | 现行；用户明确确认纯引擎与自包含页面 JSON 边界、顶层可选 i18n（6.143）、非金额 K/10K/M/100M/B 换算、英文隐藏量词与天-d/百分点-p 规则，并授权分批实施与验收 |
 | [0134](./0134-platform-inspector-semantic-mapping-and-governance.md) | 平台侧边编辑器以协议语义中间层驱动控件映射，并以双向穷尽与覆盖棘轮保障演进一致性 | 现行；用户确认四项裁决：z.registry() 纯领域语义标注与 internal-design.ts 导出边界、Phase 1 全量 203 字段穷尽账本与单向棘轮锁基线（含 4 处已知缺口修复）、SemanticKind 确定性选型与 Phase 2 统一 CollectionEditor 骨架、以及 Phase 3 脱敏逃逸/撤回信号作为默认关闭的可选端口 |
 

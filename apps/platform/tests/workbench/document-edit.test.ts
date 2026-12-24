@@ -360,12 +360,21 @@ describe('旧页面进入创作草稿的规范化', (): void => {
       expect(input).toEqual(original);
     },
   );
-  it('双字段与未来版本不能借草稿投影进入工作台', (): void => {
+  it('双字段、跨主版本与含未知属性的未来次版本不能借草稿投影进入工作台', (): void => {
     for (const input of [
       { ...assembled(), schemaVersion: '6.5', layout: 'report', layoutForm: 'report' },
-      { ...assembled(), schemaVersion: '6.999' },
+      { ...assembled(), schemaVersion: '7.0' },
+      { ...assembled(), schemaVersion: '6.999', futureFeature: true },
     ]) {
       expect(createCanvasAuthoringDraft(input).ok).toBe(false);
+    }
+    const compatibleFuture = createCanvasAuthoringDraft({
+      ...assembled(),
+      schemaVersion: '6.999',
+    });
+    expect(compatibleFuture.ok).toBe(true);
+    if (compatibleFuture.ok) {
+      expect(compatibleFuture.draft.pageDocument.schemaVersion).toBe('6.999');
     }
   });
 });

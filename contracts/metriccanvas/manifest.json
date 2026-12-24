@@ -785,7 +785,7 @@
     },
     {
       "file": "page/conformance/invalid/independent-exclusion-version-ahead.json",
-      "sha256": "f5dc6332cb34c3ed370ff12fbbc499e908541eab1bc470f106d1c6e660bea56d"
+      "sha256": "513d3685b9b84978264294a4d2f84c38052de77868c3866ad6c8b6e900d71a7b"
     },
     {
       "file": "page/conformance/invalid/initial-row-date-object.json",
@@ -2577,7 +2577,7 @@
     },
     {
       "file": "page/conformance/invalid/unrestricted-filter-clear-version-ahead.json",
-      "sha256": "ee96bf41b4943db961860f66ac7db3ac32c6fecd4eda81004a103d36b1f3b3c3"
+      "sha256": "eecb62ce25caeaaf0b92f18839a304704dbbab9dd62983b131f23966396e8770"
     },
     {
       "file": "page/conformance/invalid/value-label-bar-conflict.json",
@@ -2593,7 +2593,7 @@
     },
     {
       "file": "page/conformance/invalid/version-minor-ahead.json",
-      "sha256": "c7de2625c33de1c21d9e7af51028973b0c6e77da9d16dc36e2494792c4fc4c1e"
+      "sha256": "29821391e158c5f9608eb1c81c8d9331b2400bf921ae04948ba13a242f862f98"
     },
     {
       "file": "page/conformance/invalid/write-filter-non-dimension.json",
@@ -4673,7 +4673,7 @@
     },
     {
       "file": "page/reference/errors/independent-exclusion-version-ahead.json",
-      "sha256": "a5d63994db9bd665560cd9b1e381ba03711d1fc99167a186e0e3ec629ce364d5"
+      "sha256": "38a797db3c71958dfca9acae303632cdce841dd1fbde75c41ae8d68cd43c42a3"
     },
     {
       "file": "page/reference/errors/initial-row-date-object.json",
@@ -6465,7 +6465,7 @@
     },
     {
       "file": "page/reference/errors/unrestricted-filter-clear-version-ahead.json",
-      "sha256": "d69219ac0ee2128743e307622fb9d144bdcd6b8f52987afcb888db5394f90df6"
+      "sha256": "696d1844bf479ee4618106712fbf76b3d5d46557f8a186f68f627a471bdf4c6b"
     },
     {
       "file": "page/reference/errors/value-label-bar-conflict.json",
@@ -6481,7 +6481,7 @@
     },
     {
       "file": "page/reference/errors/version-minor-ahead.json",
-      "sha256": "aa4957f401a47d50b611cb23b232cb349f275f8d54a99c155102517947dc1097"
+      "sha256": "8ef3ba92ed998b019a2e61e8cb8540f304cdf0a67b7618d6b2e727b907c3aff6"
     },
     {
       "file": "page/reference/errors/write-filter-non-dimension.json",
@@ -7661,7 +7661,7 @@
     },
     {
       "file": "page/reference/index.json",
-      "sha256": "e0e3549f1c08b9fb8e605cac0668766c75fb4cb87ad4e3476f6382c30e7ba026"
+      "sha256": "092697681a82509ca4e6b24a14f0a3349309bcbd32c68612bc0623225615ee9a"
     },
     {
       "file": "page/reference/page.md",
