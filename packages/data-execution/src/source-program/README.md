@@ -59,3 +59,7 @@
 - `packages/data-execution/tests/table/table-slot-search.test.ts`、`packages/data-execution/tests/table/table-slot-search-batches.test.ts`
 - `packages/data-execution/tests/export-diagnostics.test.ts`、`packages/data-execution/tests/ordinary-screen-progress.test.ts`
 - `packages/data-execution/tests/paged-join/paged-join.test.ts`、`packages/data-execution/tests/paged-union/paged-union.test.ts`
+
+## 屏幕取数观察
+
+`read` 可选接收 `onQuery`。普通和组合读取将回调绑定到本次读取，沿用原有调度与分页进度。本地筛选无交集单独记录，不能据此推断 DQE 返回零行。

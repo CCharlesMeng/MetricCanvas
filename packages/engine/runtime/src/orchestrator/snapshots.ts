@@ -145,6 +145,18 @@ function checkEmptyIntersection(
   return undefined;
 }
 
+function initialOrigin(
+  source: Page['dataSources'][string], receipt?: DataSnapshot, empty?: DataSnapshot,
+): 'intersection' | 'receipt' | 'inline' | 'initial' {
+  if (empty) {
+    return 'intersection';
+  }
+  if (receipt) {
+    return 'receipt';
+  }
+  return source.source.type === 'inline' ? 'inline' : 'initial';
+}
+
 export function initializeSessionSnapshots(ctx: OrchestratorSessionContext): void {
   const initialSnapshots = ctx.execution
     ? new Map<string, DataSnapshot>()
@@ -173,6 +185,9 @@ export function initializeSessionSnapshots(ctx: OrchestratorSessionContext): voi
     if (emptySnapshot) {
       initial = emptySnapshot;
     }
+    if (initial && ctx.inspector) {
+      ctx.inspector.initial.set(id, initialOrigin(source, receipt, emptySnapshot));
+    }
     if (isSourceGated(ctx, id)) {
       if (initial != null && !ctx.initialization.pending.has(id)) {
         ctx.pendingInitial.set(id, initial);
@@ -199,6 +214,14 @@ export function computeScreenSnapshots(ctx: OrchestratorSessionContext): Map<str
     if (snapshot) {
       next.set(id, snapshot.status === 'ready' ? (ctx.snapshots.get(id) ?? snapshot) : snapshot);
     }
+  }
+  if (ctx.inspector) {
+    for (const [id, snapshot] of next) {
+      const active = needed.has(id);
+      const gated = active && snapshot.status === 'loading' && isSourceGated(ctx, id);
+      ctx.inspector.accept(id, snapshot, ctx.raw.get(id), active, gated);
+    }
+    ctx.inspector.changed();
   }
   return next;
 }

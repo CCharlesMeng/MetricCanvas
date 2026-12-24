@@ -13,6 +13,10 @@ flowchart LR
   Yunbao -->|创作 / 发布 / 保存工具| API
 ```
 
+## 数据诊断快捷修复
+
+[盘古 Runtime 对接文档](pangu-data-repair-integration.md)提供精简与完整两份 Chat 请求样例。显式启用后，`adjust` 可携带单轮 `dataErrors`。这类请求只从同一回执的 `repairPreviewJson` 应用候选，禁止再推送页面应用事件。以下页面通知流程用于普通创作。
+
 ## 部署实现的公开接口
 
 `PlatformDialogueAdapter.mount(element, context?)` 挂载现有 Chat 并返回清理函数。云宝模式额外提供 `agent: DialogueAgentPort`，旧的单参数挂载仍兼容。SDK 名称、实例创建、身份和会话 API 由内网 Adapter 映射，不能从接口示例推断私有 SDK 已具有某个同名方法。

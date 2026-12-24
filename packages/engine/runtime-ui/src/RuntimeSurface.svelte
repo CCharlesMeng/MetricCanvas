@@ -59,6 +59,7 @@
     valueSets,
     sectionsContent,
     dataGateway,
+    dataInspector,
     regionMap,
     aiSummary,
     initialSearch = '',
@@ -203,6 +204,7 @@
   }
 
   const lifecycle: PageLifecycleController = new PageLifecycleController({
+    getDataInspector: () => dataInspector,
     getDisplaySnapshot: (): DisplaySnapshot | undefined => displaySnapshot,
     getValueSets: (): ReturnType<typeof readResolvedValueSets> => readResolvedValueSets(),
     getFilterEditingReadOnly: (): boolean | undefined => filterEditing?.readOnly,
@@ -404,6 +406,7 @@
     const next = {
       document,
       dataGateway,
+      dataInspector,
       initialSearch,
       pageRevisionId,
       execution,

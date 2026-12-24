@@ -31,6 +31,7 @@ export interface PageLifecycleDeps {
   getOnAuthRequired: () => ((event: AuthRequiredEvent) => void) | undefined;
   getOnEvent: () => ((event: RuntimeViewEvent) => void) | undefined;
   getPresentation: () => PresentationResult | null;
+  getDataInspector?: () => import('../../../runtime/src').DataInspector | undefined;
   getLocale?: () => string | undefined;
   urlSync: UrlParamSyncController;
   iocNav: IocNavigationController;
@@ -74,6 +75,7 @@ export interface SessionBindingHost {
   readonly getDisplaySnapshot: () => DisplaySnapshot | undefined;
   readonly getHeaderSharedState: () => HeaderSharedState;
   readonly getFilterEditingReadOnly: () => boolean | undefined;
+  readonly getDataInspector?: PageLifecycleDeps['getDataInspector'];
   readonly getLocale?: () => string | undefined;
   // 明确动作端口
   readonly publish: (patch: Partial<SurfaceLifecycleSnapshot>) => void;
@@ -102,6 +104,7 @@ export function createSessionBindingHost(input: {
     getDisplaySnapshot: input.deps.getDisplaySnapshot,
     getHeaderSharedState: input.getHeaderSharedState,
     getFilterEditingReadOnly: input.deps.getFilterEditingReadOnly,
+    getDataInspector: input.deps.getDataInspector,
     getLocale: input.deps.getLocale,
     publish: input.publish,
     updateExplicitURLFilterIds: input.updateExplicitURLFilterIds,

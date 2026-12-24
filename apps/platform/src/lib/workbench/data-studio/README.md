@@ -11,3 +11,5 @@
 | 查询、筛选排序、公式与多表 UI | `DataSourceStudio.svelte`、`DataSourceQueryEditor.svelte`、`DataSourceFieldGroupCard.svelte`、`DataSourceFilterSortPanel.svelte`、`DataSourceFormulaEditor.svelte`、`DataSourceCompositePanel.svelte` | 视图层只收集编辑意图并交回 `onApplyDraft`，不直接修改原页面文档或绕过数据网关直连远程端点。 |
 
 所有数据源改写保持整页契约有效，不得生成缺失 `currency` 的货币金额字段或悬空组件字段引用。
+
+`data-source-verify.ts` 把工作台实例读取器传给单源预览。手动字段验真和刷新预览统一归入「试跑」，不覆盖当前画布状态。关闭抽屉后可从数据诊断的执行记录回看。

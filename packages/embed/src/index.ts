@@ -372,6 +372,7 @@ const OPTIONAL_INPUT_KEYS = [
   'execution',
   'filterEditing',
   'dataGateway',
+  'dataInspector',
   'aiSummary',
   'locale',
   'headerSharedState',
@@ -466,3 +467,5 @@ export type {
 } from '@metriccanvas/engine/ui';
 
 export { withOperationMapRegion, type OperationMapRegionAdapter } from '@metriccanvas/engine';
+
+export { createDataInspector, type DataInspector, type DataInspection, type DataIssue } from '@metriccanvas/engine';

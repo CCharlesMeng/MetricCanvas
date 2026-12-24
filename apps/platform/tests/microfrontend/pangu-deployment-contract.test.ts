@@ -23,6 +23,29 @@ const adapter: PlatformDeploymentAdapter = {
   contractVersion:'1',
   connect() { return {props:{routeBase:'/metrics',readConfig:()=>null,configChanges:'reload',readPanguDeployment}}; }
 };
+const repair: PlatformDialogueAdapter = {
+  ...legacy,
+  agent: {
+    supportsDataRepair: true,
+    repairEvidence: 'redacted',
+    async openSession(input) { return {sessionId:input.sessionId ?? 'test'}; },
+    async send({requestId,dataErrors}) {
+      const stage: string | undefined = dataErrors?.[0]?.evidence?.stage;
+      return {requestId, status:'completed', message:stage};
+    }
+  }
+};
+const diagnostic: PlatformDeploymentAdapter = {
+  contractVersion:'1',
+  connect() {
+    return {props:{routeBase:'/metrics',readConfig:()=>null,configChanges:'reload',dialogueAdapter:repair,
+      runtime:{onDataInspector(reader) {
+        const pageId: string | undefined = reader.read()?.pageId;
+        return reader.subscribe(() => { if (pageId) reader.currentIssues()?.map(issue => issue.code); });
+      }}
+    }};
+  }
+};
 const custom: PlatformDeploymentAdapter = {
   contractVersion:'1',
   connect() { return {props:{routeBase:'/metrics',readConfig:()=>null,configChanges:'reload',dialogueAdapter:legacy}}; }

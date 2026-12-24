@@ -13,6 +13,7 @@ import {
   queryResultDependencies,
   type TableQueryView,
 } from '@metriccanvas/page/internal';
+import { attachInspector } from '../inspection/session';
 import { filterBlockedIds, type FilterValues } from '../filter-state';
 import { pinnedFilterKey, pinnedFollowSourceIds } from '../table/filter-reset-policy';
 import { initialTableView } from '../table/presentation-session';
@@ -115,11 +116,12 @@ function activateSessionDemand(ctx: OrchestratorSessionContext): void {
   const loading = [...demandedSourceIds(ctx)].filter(
     (id): boolean => ctx.raw.get(id)?.status === 'loading' && !ctx.requests.has(id),
   );
-  refetchSources(ctx, new Set(loading), true);
+  refetchSources(ctx, new Set(loading), true, false, 'activation');
 }
 
 function disposeSession(ctx: OrchestratorSessionContext): void {
   ctx.disposed = true;
+  ctx.inspector?.dispose();
   cancelProgressPublish(ctx);
   ctx.unsubscribe?.();
   for (const table of ctx.tables.values()) {
@@ -145,8 +147,10 @@ export function startOrchestratorSession(options: OrchestratorOptions): Orchestr
     options.initialViews,
     options.compiled.limits,
   );
+  let reader = options.timeContext.dataInspector;
   const ctx: OrchestratorSessionContext = {
     page: options.page,
+    inspector: attachInspector(options.timeContext.dataInspector, options.page, options.diagnostics?.pageRevisionId),
     filters: options.filters,
     execution: options.execution,
     timeContext: options.timeContext,
@@ -186,6 +190,7 @@ export function startOrchestratorSession(options: OrchestratorOptions): Orchestr
     primed: false,
   };
 
+  ctx.inspector?.bind(ctx.program);
   attachTableSessions(ctx);
   reconcileSessionColumns(ctx);
   ctx.presentationIds = demandedSourceIds(ctx);
@@ -197,9 +202,25 @@ export function startOrchestratorSession(options: OrchestratorOptions): Orchestr
   const initialLoading = [...demandedSourceIds(ctx)].filter(
     (id): boolean => !ctx.matched.has(id) && ctx.raw.get(id)?.status === 'loading',
   );
-  refetchSources(ctx, new Set(initialLoading), true);
+  refetchSources(ctx, new Set(initialLoading), true, false, 'initialRead');
 
   return {
+    setDataInspector(next): void {
+      if (reader === next || ctx.disposed) {
+        return;
+      }
+      reader = next;
+      ctx.inspector?.dispose();
+      ctx.inspector = attachInspector(next, ctx.page, options.diagnostics?.pageRevisionId);
+      if (ctx.inspector) {
+        ctx.inspector.bind(ctx.program);
+        const demanded = demandedSourceIds(ctx);
+        for (const [id, snapshot] of ctx.snapshots) {
+          ctx.inspector.accept(id, snapshot, ctx.raw.get(id), demanded.has(id), false);
+        }
+        ctx.inspector.changed();
+      }
+    },
     syncPresentation: (): void => syncSessionPresentation(ctx),
     activate: (): void => activateSessionDemand(ctx),
     refresh: (id: string): void => {
@@ -208,7 +229,7 @@ export function startOrchestratorSession(options: OrchestratorOptions): Orchestr
         ctx.resumed.add(target);
         ctx.program.retryPreparation(target, ctx.values);
       }
-      refetchSources(ctx, targets);
+      refetchSources(ctx, targets, false, false, 'refresh');
     },
     refreshAll: (): void => {
       const queryIds = [...demandedSourceIds(ctx)].filter(
@@ -228,7 +249,7 @@ export function startOrchestratorSession(options: OrchestratorOptions): Orchestr
         ctx.resumed.add(target);
         ctx.program.retryPreparation(target, ctx.values);
       }
-      refetchSources(ctx, targets);
+      refetchSources(ctx, targets, false, false, 'refresh');
     },
     syncLocalTableView: (id: string, view: TableQueryView): void =>
       syncLocalTableView(ctx, id, view),

@@ -108,7 +108,7 @@ async function executeUnion(
     (signal): Promise<{ snapshot: DataSnapshot; viewCorrection?: TableQueryView }> =>
       withTableRecovery(
         (): Promise<{ snapshot: DataSnapshot; viewCorrection?: TableQueryView }> =>
-          ctx.currentUnion.read(plan, ctx.scope, signal, complete, ctx.request.completeReadMaxRows),
+          ctx.currentUnion.read(plan, ctx.scope, signal, complete, ctx.request.completeReadMaxRows, ctx.execution),
         (): Promise<{ snapshot: DataSnapshot; viewCorrection?: TableQueryView }> =>
           recoverUnion(plan, ctx.execution, ctx.scope, {
             signal,

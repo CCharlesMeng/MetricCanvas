@@ -338,6 +338,7 @@ for (const version of versions) {
     '@metriccanvas/engine/ui',
     '@metriccanvas/engine/ui/types',
     '@metriccanvas/engine/ui/composition',
+    '@metriccanvas/engine/ui/inspector',
     '@metriccanvas/engine/dqe',
     '@metriccanvas/metric-canvas',
     '@metriccanvas/metric-canvas/types',

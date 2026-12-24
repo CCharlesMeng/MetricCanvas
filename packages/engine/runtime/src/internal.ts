@@ -2,6 +2,8 @@
  * Package-internal runtime entry for `runtime-ui` within `@metriccanvas/engine`.
  * Symbols here are NOT part of the public `@metriccanvas/engine` API contract.
  */
+export { readInspectedColumn } from './inspection/auxiliary';
+export { updateInspector } from './inspection/session';
 export { detailViewInput } from './detail-view';
 export { candidateScopeKey } from './dimension-values';
 export { withExportPermission } from './display-inputs';
@@ -49,3 +51,4 @@ export {
   rowExpansionFilters,
 } from './table/hierarchy-selection';
 export { createTableSession, type TableSession } from './table/table-session';
+export { inspectionMessages } from './inspection/messages';

@@ -12,6 +12,7 @@ import {
   selectQuerySource,
   type TableQueryView,
 } from '@metriccanvas/page/internal';
+import { observedRunner, observeLocalIntersection, observePreflightFailure } from '../../query/inspection';
 import { linkAbortSignals } from '../../abort-signals';
 import { createCandidateValidator } from '../../candidates/candidate-validation';
 import { computedSnapshots } from '../../compute/snapshots';
@@ -260,7 +261,7 @@ function contradictorySource(ctx: ReadContext, source: DataSource): boolean {
   return !intersectQueryFilters(query);
 }
 
-function sourcePreflightSnapshot(ctx: ReadContext, source: DataSource): DataSnapshot | undefined {
+function sourcePreflightSnapshot(ctx: ReadContext, source: DataSource, id: string): DataSnapshot | undefined {
   try {
     if (contradictorySource(ctx, source)) {
       return { status: 'empty', totalCount: 0 };
@@ -269,7 +270,11 @@ function sourcePreflightSnapshot(ctx: ReadContext, source: DataSource): DataSnap
     if (readFailureMustPropagate(ctx, cause)) {
       throw cause;
     }
-    return { status: 'error', error: preservedQueryError(cause) };
+    const error = preservedQueryError(cause);
+    if (ctx.request.onQuery) {
+      observePreflightFailure(ctx.request.onQuery, id, error.code);
+    }
+    return { status: 'error', error };
   }
   return undefined;
 }
@@ -327,8 +332,11 @@ async function executeSource(ctx: ReadContext, id: string): Promise<void> {
     return;
   }
   const view = ctx.views.get(id) ?? defaultSourceView(ctx.state.page, id, ctx.limits.get(id));
-  const preflight = sourcePreflightSnapshot(ctx, source);
+  const preflight = sourcePreflightSnapshot(ctx, source, id);
   if (preflight) {
+    if (preflight.status === 'empty' && ctx.request.onQuery) {
+      observeLocalIntersection(ctx.request.onQuery, id);
+    }
     ctx.raw.set(id, preflight);
     return;
   }
@@ -487,7 +495,7 @@ export async function* readSourceProgram(
     now,
   });
   const frozen = freezeReadRequest(input, now);
-  const execution = candidateQueryRunner(state.runner, frozen.background);
+  const execution = observedRunner(candidateQueryRunner(state.runner, frozen.background), input.onQuery);
   const currentUnion = candidateUnionReader(state.union, execution, frozen.background);
   const candidates = createCandidateValidator(state.page, candidateScope.gateway, {
     displayInputs: (): DisplayInputsSnapshot | undefined => frozenInputs,

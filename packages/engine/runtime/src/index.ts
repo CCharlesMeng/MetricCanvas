@@ -1,12 +1,13 @@
+export type { DataInspection, DataInspector, DataIssue, SourceInspection } from './inspection/model';
+export { previewPageDataSource, type PageDataSourcePreviewRequest } from './inspection/auxiliary';
+export { createDataInspector } from './inspection/session';
 export type { FinalizationSourceDefinition } from '@metriccanvas/data-execution';
 export {
   type OperationMapRegionAdapter,
-  type PageDataSourcePreviewRequest,
   type PageDataSourcePreviewResult,
-  previewPageDataSource,
   withOperationMapRegion,
 } from '@metriccanvas/data-execution';
-export { applyComputation, withAbortSignals } from '@metriccanvas/data-execution/runtime';
+export { markWorkbenchCacheHit, applyComputation, withAbortSignals } from '@metriccanvas/data-execution/runtime';
 export type {
   DimensionValuesSnapshot,
   DimensionValuesSnapshots,

@@ -39,6 +39,7 @@ interface Progress {
 }
 const MAX_SCAN = 100_000;
 interface ReadLimits {
+  execution: QueryRunner;
   complete: boolean;
   maxRows?: number;
 }
@@ -50,6 +51,7 @@ interface UnionReader {
     signal: AbortSignal,
     complete?: boolean,
     maxRows?: number,
+    execution?: QueryRunner,
   ) => Promise<{ snapshot: DataSnapshot; viewCorrection?: TableQueryView }>;
   clear: () => void;
 }
@@ -86,15 +88,17 @@ export function createUnionReader(runner: QueryRunner): UnionReader {
     signal: AbortSignal,
     complete = false,
     maxRows?: number,
+    execution = runner,
   ): ReturnType<UnionReader['read']> {
+    const limits = { complete, maxRows, execution };
     const key = `${scope}:${plan.key}`;
     try {
-      return await readAttempt(plan, key, scope, signal, { complete, maxRows });
+      return await readAttempt(plan, key, scope, signal, limits);
     } catch (cause) {
       if (!(cause instanceof CountChanged)) {
         throw cause;
       }
-      return await readAttempt(plan, key, scope, signal, { complete, maxRows });
+      return await readAttempt(plan, key, scope, signal, limits);
     }
   }
   async function readOnce(
@@ -102,14 +106,14 @@ export function createUnionReader(runner: QueryRunner): UnionReader {
     key: string,
     scope: string,
     signal: AbortSignal,
-    { complete, maxRows }: ReadLimits,
+    { complete, maxRows, execution }: ReadLimits,
   ): ReturnType<UnionReader['read']> {
     const requested = plan.view.pageIndex * plan.view.pageSize;
     const saved = checkpoints.get(key);
     let progress =
       !complete && saved != null && saved.position <= requested
         ? cloneProgress(saved)
-        : await open(plan, scope, signal);
+        : await open(plan, scope, signal, execution);
     if (complete) {
       assertCompleteRowLimit(progress.total, maxRows);
     }
@@ -119,7 +123,7 @@ export function createUnionReader(runner: QueryRunner): UnionReader {
     );
     const offset = complete ? 0 : pageIndex * plan.view.pageSize;
     if (progress.position > offset) {
-      progress = await open(plan, scope, signal);
+      progress = await open(plan, scope, signal, execution);
     }
     const end = complete ? progress.total : Math.min(progress.total, offset + plan.view.pageSize);
     if (!complete) {
@@ -130,7 +134,7 @@ export function createUnionReader(runner: QueryRunner): UnionReader {
       signal.throwIfAborted();
       await Promise.all(
         progress.cursors.map((memberCursor): Promise<void> =>
-          refill(plan, memberCursor, runner, scope, signal),
+          refill(plan, memberCursor, execution, scope, signal),
         ),
       );
       const cursor = first(progress.cursors, plan);
@@ -161,7 +165,7 @@ export function createUnionReader(runner: QueryRunner): UnionReader {
       checkpoints.clear();
     },
   };
-  async function open(plan: UnionPlan, scope: string, signal: AbortSignal): Promise<Progress> {
+  async function open(plan: UnionPlan, scope: string, signal: AbortSignal, execution: QueryRunner): Promise<Progress> {
     const cursors = await Promise.all(
       plan.members.map(async (member): Promise<Cursor> => {
         const cursor: Cursor = {
@@ -172,7 +176,7 @@ export function createUnionReader(runner: QueryRunner): UnionReader {
           total: -1,
           seen: new Map(),
         };
-        await refill(plan, cursor, runner, scope, signal);
+        await refill(plan, cursor, execution, scope, signal);
         return cursor;
       }),
     );

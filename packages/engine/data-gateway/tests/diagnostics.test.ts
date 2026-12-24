@@ -60,6 +60,24 @@ function successResponse(): Response {
 }
 
 describe('查询诊断默认不保留业务数据行(issue #47)', (): void => {
+  it('failed sinks and subscribers do not interfere with request settlement', async (): Promise<void> => {
+    const diagnostics = createInMemoryDqeDiagnostics();
+    const listener = vi.fn();
+    diagnostics.subscribe((): never => { throw new Error('observer'); });
+    diagnostics.subscribe(listener);
+    const gateway = createDqeGateway({
+      diagnostics,
+      fetchImpl: async (): Promise<Response> => successResponse(),
+    });
+    expect((await gateway.fetchData(sentinelQuery())).rows).toHaveLength(1);
+    expect(listener).toHaveBeenCalledTimes(2);
+    const broken = createDqeGateway({
+      diagnostics: { record(): never { throw new Error('sink'); } },
+      fetchImpl: async (): Promise<Response> => successResponse(),
+    });
+    expect((await broken.fetchData(sentinelQuery())).rows).toHaveLength(1);
+  });
+
   it('成功执行恰好落一条封闭形状的诊断记录,只含标识、时间、行数与状态', async (): Promise<void> => {
     const spies = consoleSpies();
     const diagnostics = createInMemoryDqeDiagnostics();

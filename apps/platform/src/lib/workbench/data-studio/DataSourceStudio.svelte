@@ -27,6 +27,7 @@
     slot,
     dataSourceId,
     dataGateway,
+    dataInspector,
     dataContextPort,
     busy = false,
     onClose,
@@ -40,6 +41,7 @@
     slot: string;
     dataSourceId: string;
     dataGateway: DataGateway;
+    dataInspector?: import('@metriccanvas/engine').DataInspector;
     dataContextPort?: DataContextPort;
     busy?: boolean;
     onClose: () => void;
@@ -140,6 +142,8 @@
         activeSourceId,
         dataGateway,
         signal,
+        10,
+        dataInspector,
       );
       if (signal.aborted) {
         return;
@@ -239,6 +243,7 @@
           {summary}
           {catalog}
           {dataGateway}
+          {dataInspector}
           {busy}
           {onApplyDraft}
           onSwitchToFormula={(): string => (activeTab = 'formula')}

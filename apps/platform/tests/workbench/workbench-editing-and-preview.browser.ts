@@ -969,3 +969,274 @@ test('canvas 2-stage click drills into iocHeader controls and compositeCard chil
   await childBar.getByRole('button', { name: '下移组件', exact: true }).click();
   await expect(page.getByTestId('child-sibling-order-bar')).toContainText('第 2 / 2 位');
 });
+
+test('数据诊断复用阅读与编辑的实际取数，打开面板不改变组件或请求', async ({ page }): Promise<void> => {
+  const doc = structuredClone(chartFixture);
+  const sources = doc.dataSources as Record<string, { source: { initial?: unknown } }>;
+  delete sources['region-tokens'].source.initial;
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error): void => { pageErrors.push(error.message); });
+  const record = buildAssetRecord(doc, { resourceId: 'inspect-1' });
+  await injectRuntimeConfig(page, createTestIdentity('inspect'));
+  await installAssetRoutes(page, { records: [record] });
+  await installEmptyDqe(page);
+  let requests = 0;
+  page.on('request', (request): void => {
+    if (request.url().includes('fixture-dqe')) {
+      requests += 1;
+    }
+  });
+  const paths = [
+    `/manage/pages/${record.page_id}?resource=inspect-1`,
+    `/create?page=${record.page_id}&resource=inspect-1`,
+  ];
+  for (const path of paths) {
+    await page.goto(path);
+    const chart = page.locator('[data-component-id="region-tokens-bar-chart"][aria-busy]').first();
+    await expect(chart).toBeVisible();
+    await expect(chart).toHaveAttribute('aria-busy', 'false');
+    const count = requests;
+    expect(count).toBeGreaterThan(0);
+    const before = await chart.boundingBox();
+    await page.getByRole('button', { name: '数据诊断', exact: true }).click();
+    const panel = page.getByRole('complementary', { name: '数据诊断' });
+    await expect(panel).toContainText('区域消耗对比');
+    await expect(panel).toContainText('返回零行');
+    await expect(panel).toContainText('初始数据');
+    await panel.getByRole('combobox', { name: '状态筛选' }).selectOption('zeros');
+    await expect(panel.getByRole('article')).toHaveCount(1);
+    const article = panel.getByRole('article');
+    await expect(article.locator('[data-tone=pass]')).toContainText('通过');
+    await article.hover();
+    const frame = page.locator('[data-inspector-highlight="region-tokens-bar-chart"]');
+    await expect(frame).toBeVisible();
+    await panel.getByRole('button', { name: '在页面查看' }).click();
+    await expect(frame).toBeVisible();
+    await panel.getByRole('button', { name: '返回诊断' }).click();
+    await panel.getByRole('searchbox').hover();
+    await expect(frame).toHaveCount(0);
+    await chart.hover({ position: { x: 10, y: 40 } });
+    await expect(article).toHaveClass(/linked/);
+    await article.getByText('查看查询与结果').click();
+    await expect(article.getByText('查询指标')).toBeVisible();
+    await expect(article.getByText('分组维度')).toBeVisible();
+    await expect(article.locator('pre')).toContainText('data = []');
+    await expect(article).toContainText('无法判断字段是否缺失');
+    await panel.getByRole('button', { name: '数据源', exact: true }).click();
+    await panel.getByRole('button', { name: /区域消耗对比/ }).click();
+    await expect(panel.getByRole('article')).toHaveCount(1);
+    await panel.getByRole('button', { name: '显示全部' }).click();
+    await panel.getByRole('button', { name: '执行记录' }).click();
+    await expect(panel).toContainText('DQE');
+    await panel.getByRole('button', { name: '组件', exact: true }).click();
+    expect(await chart.boundingBox()).toEqual(before);
+    expect(requests).toBe(count);
+    expect(pageErrors).toEqual([]);
+    if (path.startsWith('/create')) {
+      await panel.getByRole('button', { name: '查看数据源' }).first().click();
+      const drawer = page.getByRole('dialog').last();
+      await expect(drawer).toBeVisible();
+      await drawer.getByRole('tab', { name: /全部列与预览/ }).click();
+      await drawer.getByRole('button', { name: /刷新预览/ }).click();
+      await expect(drawer).toContainText('已加载 0 行示例数据');
+      await page.keyboard.press('Escape');
+      await expect(drawer).toHaveCount(0);
+      await page.getByRole('button', { name: '数据诊断', exact: true }).click();
+      await panel.getByRole('button', { name: '执行记录' }).click();
+      await panel.getByRole('combobox', { name: '取数用途' }).selectOption('preview');
+      await expect(panel.getByRole('article')).toHaveCount(1);
+      await expect(panel).toContainText('region-tokens');
+      await page.keyboard.press('Escape');
+    } else {
+      await expect(panel.getByRole('button', { name: '定位配置' })).toHaveCount(0);
+      await page.keyboard.press('Escape');
+    }
+    await expect(panel).toHaveCount(0);
+  }
+});
+
+test('数据诊断区分字段缺失与正常返回，复制给维护人的摘要隐藏明细', async ({ page }): Promise<void> => {
+  const doc = structuredClone(chartFixture);
+  const sources = doc.dataSources as Record<string, { source: { initial?: unknown } }>;
+  delete sources['region-tokens'].source.initial;
+  const record = buildAssetRecord(doc, { resourceId: 'inspect-fields' });
+  await injectRuntimeConfig(page, createTestIdentity('inspect'));
+  await installAssetRoutes(page, { records: [record] });
+  await page.route('**/fixture-dqe**', async (route): Promise<void> => {
+    const results = [{ code: 'SUCCESS', data: [{ 消耗量: 812357, PRIVATE_COLUMN: 'PRIVATE_VALUE' }], total_count: 1 }];
+    await route.fulfill({ json: { retCode: 'CBC.0000', results } });
+  });
+  await page.addInitScript((): void => {
+    Object.defineProperty(navigator, 'clipboard', { value: undefined });
+  });
+  await page.goto('/manage/pages/' + record.page_id + '?resource=inspect-fields');
+  await page.getByRole('button', { name: '数据诊断', exact: true }).click();
+  const panel = page.getByRole('complementary', { name: '数据诊断' });
+  const failed = panel.getByRole('article').filter({ hasText: '区域消耗对比' });
+  await expect(failed.locator('[data-tone=fail]')).toHaveCSS('color', 'rgb(180, 35, 24)');
+  await expect(panel.locator('article [data-tone=pass]').first()).toHaveCSS('color', 'rgb(8, 116, 67)');
+  await expect(failed).toContainText('缺少「区域」');
+  await failed.getByText('查看查询与结果').click();
+  await expect(failed.getByText('服务返回')).toBeVisible();
+  await expect(failed.getByText('首行已返回')).toBeVisible();
+  await expect(failed.locator('pre')).toContainText('"消耗量": <number>');
+  await expect(failed.getByRole('row').filter({ hasText: '区域' })).toContainText('缺失');
+  await expect(failed.getByRole('table')).toContainText('数值');
+  await expect(panel).not.toContainText(/PRIVATE|812357/);
+  await failed.getByRole('button', { name: '复制给维护人' }).click();
+  const copy = panel.getByRole('textbox', { name: '复制诊断' });
+  await expect(copy).toHaveValue(/DQE_FIELD_MAPPING_ERROR/);
+  await expect(copy).not.toHaveValue(/PRIVATE|812357|区域消耗对比/);
+});
+
+test('数据诊断默认保留全部组件，选中前后都能在工具条重叠处操作面板', async ({ page }): Promise<void> => {
+  await page.setViewportSize({ width: 1280, height: 860 });
+  const record = buildAssetRecord(chartFixture, { resourceId: 'inspect-stack' });
+  await injectRuntimeConfig(page, createTestIdentity('inspect'));
+  await installAssetRoutes(page, { records: [record] });
+  await installEmptyDqe(page);
+  await page.goto('/create?resource=inspect-stack');
+  const charts = page.locator('[data-component-id][aria-busy]');
+  const panel = page.getByRole('complementary', { name: '数据诊断' });
+  const articles = panel.getByRole('article');
+  const toolbar = page.locator('.selection-actions:popover-open');
+  for (const i of [0, 1]) {
+    await charts.nth(i).click({ position: { x: 40, y: 36 } });
+    await expect(toolbar).toBeVisible();
+    if (i === 0) {
+      await page.getByRole('button', { name: '数据诊断', exact: true }).click();
+    }
+    await expect(articles).toHaveCount(2);
+    await expect(articles.nth(i)).toContainText('已选中');
+    await expect.poll(async (): Promise<boolean> => panel.evaluate((node): boolean => {
+      const bar = document.querySelector('.selection-actions:popover-open')?.getBoundingClientRect();
+      if (!bar) {
+        return false;
+      }
+      const box = node.getBoundingClientRect();
+      const x = Math.max(bar.left, box.left) + 8;
+      const y = Math.max(bar.top, box.top) + 8;
+      return x < bar.right && y < bar.bottom && node.contains(document.elementFromPoint(x, y));
+    })).toBe(true);
+  }
+  await panel.getByRole('button', { name: '只看选中组件' }).click();
+  await expect(articles).toHaveCount(1);
+  await panel.getByRole('button', { name: '显示全部' }).click();
+  await expect(articles).toHaveCount(2);
+  await articles.first().getByText('页面数据结构').click();
+  await expect(articles.first().locator('pre')).toContainText('rows[0]');
+  await expect(articles.first().locator('pre')).not.toContainText('华东');
+});
+
+test('数据诊断按源精简发送，单项完整发送须确认且不改变下次默认值', async ({
+  page,
+}): Promise<void> => {
+  const doc = structuredClone(chartFixture);
+  const sources = doc.dataSources as Record<string, { source: { initial?: unknown } }>;
+  delete sources['region-tokens'].source.initial;
+  delete sources['monthly-tokens'].source.initial;
+  const record = buildAssetRecord(doc, { resourceId: 'repair' });
+  await injectRuntimeConfig(page, createTestIdentity('repair'));
+  const writes: AssetWriteEvent[] = [];
+  await installAssetRoutes(page, {
+    records: [record],
+    onWrite: (event): number => writes.push(event),
+  });
+  let queries = 0;
+  await page.route('**/fixture-dqe**', async (route): Promise<void> => {
+    queries++;
+    const month = route.request().postData()?.includes('月份');
+    const rows = Array.from({ length: 120 }, (_, i) => ({
+      ...(i < 119 ? { 区域: 'PRIVATE_REGION' } : {}),
+      消耗量: 812357 + i,
+      PRIVATE_COLUMN: 'PRIVATE_VALUE',
+    }));
+    const result = month
+      ? { code: 'NO_MATCH', data: [] }
+      : { code: 'SUCCESS', data: rows, total_count: 1000 };
+    await route.fulfill({ json: { retCode: 'CBC.0000', results: [result] } });
+  });
+  await page.route('**/standalone-bootstrap.ts*', async (route): Promise<void> => {
+    await route.fulfill({
+      contentType: 'application/javascript',
+      body: `
+      export function bootstrapStandaloneDialogue() {
+        const calls = window.repairCalls = [];
+        return {dialogueAdapter:{
+          mount:async()=>()=>{},
+          agent:{
+            supportsDataRepair:true, repairEvidence:'authorized-body', maxChatRequestBytes:1000000,
+            allowRepairBody:()=>true,openSession:async input=>({sessionId:input.sessionId}),
+            send:async request=>{
+              calls.push(request);
+              return {requestId:request.requestId,status:'completed',message:'请发送全部数据'};
+            }
+          }
+        }};
+      }
+    `,
+    });
+  });
+  const calls = (): Promise<import('../../src/lib/integration/contract').DialoguePageRequest[]> =>
+    page.evaluate(() => Reflect.get(window, 'repairCalls'));
+  await page.goto('/create?page=' + record.page_id + '&resource=repair&sessionId=repair-session');
+  await page.getByRole('button', { name: '数据诊断', exact: true }).click();
+  const panel = page.getByRole('complementary', { name: '数据诊断' });
+  const region = panel.getByRole('article').filter({ hasText: '区域消耗对比' });
+  const open = async (): Promise<void> => {
+    await region.getByText('⋯ 更多').click();
+    await region.getByText('发送完整现场…').click();
+    await expect(page.getByRole('dialog').getByText('取消', { exact: true })).toBeFocused();
+  };
+  await expect(panel.getByRole('checkbox')).toHaveCount(2);
+  const before = queries;
+  await open();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await open();
+  await page.getByRole('dialog').getByText('取消', { exact: true }).click();
+  expect(await calls()).toEqual([]);
+  for (const checkbox of await panel.getByRole('checkbox').all()) {
+    await checkbox.check();
+  }
+  await panel.getByRole('button', { name: /发送所选/ }).click();
+  await expect.poll(async (): Promise<number> => (await calls()).length).toBe(1);
+  const [batch] = await calls();
+  expect(batch.dataErrors?.map((item): string => item.dataSourceId).sort()).toEqual([
+    'monthly-tokens',
+    'region-tokens',
+  ]);
+  expect(JSON.stringify(batch.dataErrors)).not.toMatch(/PRIVATE|812357|complete/);
+  await open();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByText('查看将发送的诊断内容').click();
+  const expected = JSON.parse(await dialog.locator('pre').innerText());
+  await dialog.getByText('确认发送完整现场').click();
+  await expect.poll(async (): Promise<number> => (await calls()).length).toBe(2);
+  const full = (await calls())[1];
+  expect(full.dataErrors).toEqual(expected);
+  expect(full.dataErrors).toHaveLength(1);
+  expect(full.dataErrors?.[0].evidence).toMatchObject({
+    dispatch: 'responded',
+    stage: 'mapping',
+    request: { state: 'complete', body: { dsl_list: [{ output_dims: ['区域'] }] } },
+    response: { state: 'complete', httpStatus: 200, body: { results: [{ total_count: 1000 }] } },
+  });
+  expect(JSON.stringify(full.dataErrors)).toContain('812476');
+  await region.getByText('发送给 Relay 修复').click();
+  await expect.poll(async (): Promise<number> => (await calls()).length).toBe(3);
+  const last = (await calls())[2];
+  expect(last.dataErrors?.[0].evidence?.response).toMatchObject({
+    state: 'partial',
+    sample: {
+      returnedRows: 120,
+      checkedRows: 100,
+      rowNumbers: [120, 1],
+      selection: 'failure_and_control',
+      omittedRows: 118,
+    },
+  });
+  expect(JSON.stringify(last.dataErrors)).not.toMatch(/PRIVATE|812357/);
+  expect(queries).toBe(before);
+  expect(writes).toEqual([]);
+});

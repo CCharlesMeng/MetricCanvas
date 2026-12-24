@@ -75,6 +75,14 @@ export function diagnosticErrorCode(cause: unknown): NonNullable<DqeDiagnosticRe
   return 'UNKNOWN';
 }
 
+function isolateDiagnostic(deliver: () => void): void {
+  try {
+    void Promise.resolve(deliver()).catch(() => undefined);
+  } catch {
+    // Observers must never interrupt settlement or another subscriber.
+  }
+}
+
 export function recordDqeDiagnostic(
   call: DiagnosticCallMeta,
   outcome: ExecutionOutcome,
@@ -84,7 +92,7 @@ export function recordDqeDiagnostic(
     return;
   }
   const { pageId, pageRevisionId, dataSourceIds } = call.context ?? {};
-  diagnostics.record({
+  const record: DqeDiagnosticRecord = {
     executionId: call.executionId,
     ...(outcome.batchId !== undefined ? { batchId: outcome.batchId } : {}),
     ...(outcome.requestId !== undefined ? { requestId: outcome.requestId } : {}),
@@ -99,7 +107,8 @@ export function recordDqeDiagnostic(
     ...(outcome.totalCount !== undefined ? { totalCount: outcome.totalCount } : {}),
     ...(outcome.errorCode !== undefined ? { errorCode: outcome.errorCode } : {}),
     ...(outcome.warnings !== undefined ? { warnings: outcome.warnings } : {}),
-  });
+  };
+  isolateDiagnostic((): void => diagnostics.record(record));
 }
 
 export function createInMemoryDqeDiagnostics(limit = 100): InMemoryDqeDiagnostics {
@@ -108,7 +117,7 @@ export function createInMemoryDqeDiagnostics(limit = 100): InMemoryDqeDiagnostic
   const publish = (): void => {
     const snapshot = entries.slice();
     for (const subscriber of subscribers) {
-      subscriber(snapshot);
+      isolateDiagnostic((): void => subscriber(snapshot));
     }
   };
   return {
@@ -126,7 +135,7 @@ export function createInMemoryDqeDiagnostics(limit = 100): InMemoryDqeDiagnostic
     },
     subscribe(run): () => boolean {
       subscribers.add(run);
-      run(entries.slice());
+      isolateDiagnostic((): void => run(entries.slice()));
       return (): boolean => subscribers.delete(run);
     },
   };

@@ -11,6 +11,7 @@ import type {
   ColumnCandidatesQuery,
   ColumnCandidatesPage,
 } from './ports';
+import { shareObservation } from './query/inspection';
 import { executeQuery } from './query/effective-query';
 import { candidateKey, validateCandidatePage } from './candidates/column-candidates';
 
@@ -321,9 +322,11 @@ export function createQueryRunner({
     if (hit) {
       cache.delete(key);
       cache.set(key, hit);
+      shareObservation(diagnostics, undefined, true);
       return Promise.resolve(hit);
     }
-    let request = pending.get(key);
+    const shared = pending.get(key);
+    let request = shared;
     if (!request) {
       request = {
         key,
@@ -346,7 +349,10 @@ export function createQueryRunner({
     const current = request;
     return new Promise((resolve, reject): void => {
       const consumer: Consumer = {
-        resolve,
+        resolve(value): void {
+          shareObservation(diagnostics, shared?.diagnostics, false);
+          resolve(value);
+        },
         reject,
         onProgress,
         detach(): void {

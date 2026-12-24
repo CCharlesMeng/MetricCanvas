@@ -427,3 +427,24 @@ const runtime = mount(container, { document, navigation });
 回调在提交、确认拆分或主动取消时分别 resolve `{ status: 'submitted', taskId? }`、`{ status: 'split', fileCount? }`、`{ status: 'cancelled' }`。失败时抛出 Error。确认框打开时保持 busy；监听 signal 关闭确认框并阻止后续提交。已经提交的任务由集成应用管理。回调失败后显示错误，避免重复下载。
 
 运行 `pnpm --filter @metriccanvas/embed build` 和 `pnpm --filter @metriccanvas/embed preview:examples`，打开 [OM 本地模拟](http://127.0.0.1:4175/examples/table-export-handler.html)。
+
+## 可选的数据诊断
+
+每个已授权的挂载实例分别创建读取器。默认不增加按钮或面板。接入应用可以在自己的操作区读取当前异常。
+
+```js
+const dataInspector = MetricCanvas.createDataInspector();
+const input = { document: pageDocument, dataGateway };
+const handle = MetricCanvas.mount(container, { ...input, dataInspector });
+const unsubscribe = dataInspector.subscribe(() => {
+  const issues = dataInspector.currentIssues();
+  if (issues !== undefined) updateIssueCount(issues.length);
+});
+
+// 权限撤回时取消订阅，使用完整的其余输入更新实例
+unsubscribe();
+handle.update(input);
+// 页面卸载时调用 handle.destroy()
+```
+
+`read()` 返回当前状态及有界历史的副本。`currentIssues()` 返回当前直接异常，正常零行不计入。空数组表示当前没有可交接的失败，未绑定或释放后返回 `undefined`。接入方负责校验授权及当前页面版本，不自动上传。
