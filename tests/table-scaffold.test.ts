@@ -685,6 +685,21 @@ describe('page.scaffold 4-archetype compiler and page.lint(intentCheck)', (): vo
     });
     expect(yearProf.pendingSlots).toEqual([]);
 
+    // Regression: detail + timeModes + paramDim must omit paramBindings (mutually exclusive with timeModes)
+    const detailTimeModes = assertCleanScaffold({
+      archetype: 'detail',
+      pageId: 'detail-time-modes-param-dim',
+      title: '多时间模式明细下钻',
+      header: { filters: ['timeModes'], paramDim: '地区部' },
+      slots: {
+        kpiStrip: [{ type: 'metricCard', title: '签约额', metric: '签约额' }],
+        tables: [{ type: 'table', title: '区域明细', dims: ['地区部'], metrics: ['签约额'] }],
+      },
+    });
+    expect(detailTimeModes.pendingSlots).toEqual([]);
+    expect(JSON.stringify(detailTimeModes.document)).not.toContain('"paramBindings"');
+    expect(detailTimeModes.document.params).toBeUndefined();
+
     // Verify page.dry-run patch returns patched document + runs intentCheck
     const dry = runPageDryRun(
       {

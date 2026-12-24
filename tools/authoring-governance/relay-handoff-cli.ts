@@ -147,6 +147,9 @@ console.log(reportLines.join('\\n'));
 
 const DASHBOARD_PROMPT_DICTIONARY_SOURCE = 'docs/integrations/relay-dashboard-prompt-dictionary.md';
 const DASHBOARD_PROMPT_DICTIONARY_OUTPUT = 'DASHBOARD-PROMPT-DICTIONARY.md';
+const RELAY_DASHBOARD_INTEGRATION_GUIDE_SOURCE =
+  'docs/integrations/relay-dashboard-skill-integration-guide.md';
+const RELAY_DASHBOARD_INTEGRATION_GUIDE_OUTPUT = 'RELAY-DASHBOARD-INTEGRATION-GUIDE.md';
 
 function buildReadme(releaseVersion: string): string {
   return [
@@ -154,20 +157,28 @@ function buildReadme(releaseVersion: string): string {
     '',
     '本交付夹已彻底移除 Python 及第三方 pip 依赖，**唯一运行环境要求为 Node.js ≥ 22**。',
     '',
-    '## 1. Relay 内网接收侧：一条命令验包、安装并生成签收回执',
+    '## 1. 一条命令安装验签（Relay 内网接收侧）',
     '',
     '```sh',
     'node install.mjs --dest /opt/mc-packs/3.0.0',
     '```',
     '',
-    '## 2. Relay MCP 调用方式（标准 stdin/stdout 信封不变）',
+    '## 2. Relay 研发必读（架构指南与有状态草稿模式）',
+    '',
+    `- 完整接入说明：\`${RELAY_DASHBOARD_INTEGRATION_GUIDE_OUTPUT}\`（含架构边界、18 项算子与 Node/TS 胶水代码）`,
+    '- 强烈推荐采用 **3 步有状态草稿模式**，消除 Flash 等轻量模型重吐 400+ 行大 JSON 触发 `[INVALID_JSON_ARGS]` 截断：',
+    '  1. 调用 `page.scaffold` / `table.scaffold` 后将整页文档存入 Relay 会话内存 `currentDraft`；',
+    '  2. 对模型暴露不含 `document` 参数的 `mc_patch_draft({ patch })`，由 Relay 后台注入 `currentDraft` 代调 `page.dry-run` 并将修补后文档覆写回 `currentDraft`，只把 `ok / summary / findings` 返给模型；',
+    '  3. 终检清零后调用 `mc_deliver_draft()` 零重吐完成保存与预览。',
+    '',
+    '## 3. 业务与产品词典',
+    '',
+    `- Dashboard 提示词词典：\`${DASHBOARD_PROMPT_DICTIONARY_OUTPUT}\`（覆盖 13 类活跃组件、日期选择、币种按钮切换与常用场景词条）`,
+    '',
+    '## 4. 离线 CLI 调用入口（标准 stdin/stdout 信封不变）',
     '',
     '- 看板 / 报表 / 复杂表：`node /opt/mc-packs/3.0.0/dashboard/mc-tools/cli.mjs invoke <operation>`',
     '- 分析报告：`node /opt/mc-packs/3.0.0/report/mc-tools/cli.mjs invoke <operation>`',
-    '',
-    '## 3. 自然语言开发标准词典（面向业务与产品）',
-    '',
-    `- Dashboard 提示词词典：\`${DASHBOARD_PROMPT_DICTIONARY_OUTPUT}\`（覆盖 13 类活跃组件、日期选择、币种按钮切换与常用场景词条）`,
     '',
   ].join('\n');
 }
@@ -276,6 +287,8 @@ export function buildRelayHandoffBundle(
     const report = packSingleProfile('report', context);
     const dictBytes = readFileSync(join(repoRoot, DASHBOARD_PROMPT_DICTIONARY_SOURCE));
     writeFileSync(join(outputDir, DASHBOARD_PROMPT_DICTIONARY_OUTPUT), dictBytes);
+    const guideBytes = readFileSync(join(repoRoot, RELAY_DASHBOARD_INTEGRATION_GUIDE_SOURCE));
+    writeFileSync(join(outputDir, RELAY_DASHBOARD_INTEGRATION_GUIDE_OUTPUT), guideBytes);
     const manifest = {
       format: 'metriccanvas-relay-dual-handoff/2',
       engine: 'pure-nodejs-esm',
@@ -287,6 +300,11 @@ export function buildRelayHandoffBundle(
           file: DASHBOARD_PROMPT_DICTIONARY_OUTPUT,
           bytes: dictBytes.length,
           sha256: sha256(dictBytes),
+        },
+        relayDashboardIntegrationGuide: {
+          file: RELAY_DASHBOARD_INTEGRATION_GUIDE_OUTPUT,
+          bytes: guideBytes.length,
+          sha256: sha256(guideBytes),
         },
       },
       packs: { dashboard, report },

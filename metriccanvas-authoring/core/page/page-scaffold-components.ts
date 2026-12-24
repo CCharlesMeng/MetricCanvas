@@ -276,7 +276,6 @@ function buildQueryObject(
     const agg = aggregateTime ? 1 : 0;
     const makeCase = (period: 'day' | 'week' | 'month'): Record<string, unknown> => ({
       ...(Object.keys(filterBindings).length > 0 ? { filterBindings: structuredClone(filterBindings) } : {}),
-      ...(paramBindings ? { paramBindings: structuredClone(paramBindings) } : {}),
       body: {
         dsl_list: [
           { ...structuredClone(dsl), filter: { dims: [], metrics: [], time: { is_aggregate: agg, period } } },
