@@ -1,11 +1,12 @@
 # 计划总览
 
-更新：2026-12-04。先按下表选择任务；**`docs/plan/` 只保留未完成工作与跨仓联调台账**，已完成记录和被替代的分稿退出执行入口，必要历史依据使用归档路径或固定提交链接。这里的完成状态区分方案、本仓实现、本地验收与真实集成，不按文档日期或旧勾选推断生产完成。编写页面优先使用[现行文档导航](../README.md)，计划中的提案不作为字段契约。
+更新：2026-12-24。先按下表选择任务；**`docs/plan/` 只保留未完成工作与跨仓联调台账**，已完成记录和被替代的分稿退出执行入口，必要历史依据使用归档路径或固定提交链接。这里的完成状态区分方案、本仓实现、本地验收与真实集成，不按文档日期或旧勾选推断生产完成。编写页面优先使用[现行文档导航](../README.md)，计划中的提案不作为字段契约。
 
 ## 当前在研与未开工计划
 
 | 主题 | 当前状态 | 唯一主入口及剩余工作 |
 |---|---|---|
+| 统一数据诊断（运行态与 Platform 编辑态） | 本地验收中 | [设计与实施计划](2026-12-24-unified-data-inspector.md)。两态共用执行事实、诊断判定与独立面板，[Relay 快捷修复对接方案](2026-12-24-data-inspector-relay-repair.md) 待评审，含并行会话提示词 |
 | Platform 侧边编辑器协议映射与体验治理（Phase 1–3） | 本仓实现与本地验收完成（[ADR-0134](../adr/0134-platform-inspector-semantic-mapping-and-governance.md)），待合入 PR | [实施方案](2026-12-23-platform-inspector-governance-mechanism.md)：`packages/page` 以 `z.registry()` 导出纯领域 `ComponentFieldManifest`，`apps/platform` 建立按组件 203 字段编译期穷尽账本、确定性 `SemanticKind` 控件编译器、覆盖率单向棘轮、统一 `CollectionEditor` 骨架、可选脱敏逃逸/撤回端口与 20/20 类 Kitchen-Sink 浏览器体验门禁 |
 | IOC 页头筛选顺序治理、`currencyFilter` 沉淀与 `[titleTip]` 对齐（Wave 0–4） | 本仓实现与本地验收已完成，待合入 PR | [实施方案](2026-12-23-ioc-header-order-and-currency-control.md)：新增 Schema `6.153` `currencyFilter` 内置子控件、建立页头顺序单一真源并落地 1B 分级 Lint（前段 `warnings` 硬阻断 / 后段 `advisories` 软提醒留例外出口）、`IocHeader.svelte` `[titleTip]` 紧跟标题对齐，以及 Skill/治理卡/Relay Eval 去术语化统一 |
 | 父子组件直接选中、调序与配置（Wave 1–2） | Wave 1 已合入 `main`（PR #373）；Wave 2 本仓实现与本地验收完成 | [实施方案](2026-12-23-parent-child-component-authoring.md)：热更新调序免重查、分层 `childPath` 寻址、侧边栏大纲树与面包屑、`iocHeader`/`compositeCard`/`tabContainer` 子节点配置与混排、以及画布两段式点击钻入与子级拖拽排序 |

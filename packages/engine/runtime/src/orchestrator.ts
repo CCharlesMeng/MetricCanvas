@@ -69,6 +69,10 @@ export function orchestrate(
   let active: OrchestratorSession | undefined;
 
   return {
+    setDataInspector(reader): void {
+      options.timeContext = { ...options.timeContext, dataInspector: reader };
+      active?.setDataInspector(reader);
+    },
     captureProgress: (): Map<string, ScreenProgress> => active?.progress() ?? new Map(),
     getScreenProgress: (id: string): ScreenProgress | undefined => active?.screen(id),
     syncPresentation(): void {

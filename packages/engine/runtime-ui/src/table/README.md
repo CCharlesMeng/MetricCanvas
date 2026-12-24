@@ -22,3 +22,5 @@
 
 - 单测：`packages/engine/runtime-ui/tests/table-export.test.ts`、`packages/engine/runtime-ui/tests/hierarchy-export.test.ts`、`packages/engine/runtime-ui/tests/table-state.test.ts`、`packages/engine/runtime-ui/tests/currency-presentation.test.ts`
 - 页面与浏览器：`/pages/report-filters-and-queries`、`/pages/table-search-and-filters`、`apps/playground/tests/table/table-column-visibility.browser.ts`
+
+`controller-candidates.ts` 通过当前取数程序记录列候选读取结果，仅保留字段标识、状态和数量。完整导出沿用同一程序，执行摘要进入导出分组。

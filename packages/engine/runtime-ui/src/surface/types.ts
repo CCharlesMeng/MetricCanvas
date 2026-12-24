@@ -51,7 +51,7 @@ export type PageState =
 
 export type SessionInput = Pick<
   RuntimeSurfaceProps,
-  'document' | 'dataGateway' | 'pageRevisionId' | 'execution'
+  'document' | 'dataInspector' | 'dataGateway' | 'pageRevisionId' | 'execution'
 > & {
   initialSearch: string;
 };

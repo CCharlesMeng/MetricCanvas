@@ -105,6 +105,7 @@
   document={input.document}
   execution={input.execution}
   dataGateway={gateway}
+  dataInspector={input.dataInspector}
   {regionMap}
   aiSummary={summaryConfig}
   initialSearch={input.initialSearch}

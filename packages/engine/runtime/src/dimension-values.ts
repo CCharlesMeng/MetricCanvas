@@ -4,6 +4,8 @@ import {
   preservedQueryError,
   validFilterCandidates,
 } from '@metriccanvas/data-execution/runtime';
+import type { DataInspector } from './inspection/model';
+import { observeAuxiliary } from './inspection/session';
 import type { QueryError } from '@metriccanvas/page/internal';
 import type { Subscribable } from './orchestrator';
 import type {
@@ -211,6 +213,7 @@ function candidateLoadIdentity(
 export function createDimensionValuesLoader(
   gateway: RuntimeDataGateway,
   getLocale?: () => string | undefined,
+  getInspector?: () => DataInspector | undefined,
 ): DimensionValuesStream {
   const snapshots = new Map<string, DimensionValuesSnapshot>();
   const subscribers = new Set<(value: DimensionValuesSnapshots) => void>();
@@ -288,8 +291,10 @@ export function createDimensionValuesLoader(
     if (!claimSlot(slot, key)) {
       return;
     }
+    const observe = candidateObserver(getInspector?.(), inputScope);
     const cached = cache.get(key);
     if (cached) {
+      observe?.(cached, 'cache');
       publish(slot, cached, contextSlot);
       return;
     }
@@ -297,15 +302,20 @@ export function createDimensionValuesLoader(
       filterRequest != null &&
       Object.values(filterRequest.constraints.dimensions).some((values): boolean => values.length === 0)
     ) {
+      observe?.({ status: 'empty' }, 'intersection');
       publish(slot, { status: 'empty' }, contextSlot);
       return;
     }
     const fetch = candidateReader(gateway, dimension, normalized, locale, effectiveRequest);
     if (!fetch) {
+      observe?.({ status: 'unavailable' }, 'local');
       publish(slot, { status: 'unavailable' }, contextSlot);
       return;
     }
     const controller = new AbortController();
+    if (observe) {
+      controller.signal.addEventListener('abort', (): void => observe('cancelled'), { once: true });
+    }
     requests.set(slot, controller);
     publish(slot, { status: 'loading' }, contextSlot);
     if (requests.get(slot) !== controller) {
@@ -316,12 +326,14 @@ export function createDimensionValuesLoader(
         return;
       }
       requests.delete(slot);
+      observe?.(snapshot);
       cache.set(key, snapshot);
       publish(slot, snapshot, contextSlot);
     }
     function fail(cause: unknown): void {
       const error = preservedQueryError(cause);
       if (error.code === 'DQE_CANCELLED') {
+        observe?.('cancelled');
         if (requests.get(slot) === controller) {
           requests.delete(slot);
           activeLoads.delete(slot);
@@ -516,4 +528,32 @@ export function candidateScopeKey(
 
 export function candidateKey(dimension: string, consumerId?: string): string {
   return consumerId ? `${consumerId}:${dimension}` : dimension;
+}
+
+function candidateObserver(reader: DataInspector | undefined, scope?: { filterId: string } | string) {
+  const observe = observeAuxiliary(reader, 'candidate');
+  if (!observe) {
+    return undefined;
+  }
+  const startedAt = Date.now();
+  const sourceIds = typeof scope === 'object' ? [scope.filterId] : [];
+  let settled = false;
+  return (snapshot: DimensionValuesSnapshot | 'cancelled', origin: 'cache' | 'intersection' | 'gateway' | 'local' = 'gateway'): void => {
+    if (settled) {
+      return;
+    }
+    settled = true;
+    const base = { origin, sourceIds, startedAt, elapsedMs: Date.now() - startedAt };
+    if (snapshot === 'cancelled') {
+      observe({ ...base, errorCode: 'DQE_CANCELLED' });
+      return;
+    }
+    const emptyCount = snapshot.status === 'empty' ? 0 : undefined;
+    observe({
+      ...base,
+      unavailable: ['unavailable', 'denied', 'unconfigured'].includes(snapshot.status),
+      errorCode: snapshot.status === 'error' ? snapshot.error.code : undefined,
+      rowCount: snapshot.status === 'ready' ? snapshot.candidates.length : emptyCount,
+    });
+  };
 }

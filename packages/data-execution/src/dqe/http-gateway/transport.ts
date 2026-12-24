@@ -32,6 +32,7 @@ import {
   unpackBatchResult,
   unpackDimensionValuesResult,
 } from '../response';
+import { captureFailure, markIntersection, observationOf, recordRequest, recordResponse } from '../../query/inspection';
 import { EmptyTableQuery } from '../table-filters';
 
 export const DEFAULT_DQE_ENDPOINT = '/rest/cdi/cdinl2databuilderservice/v1/dsl/execute';
@@ -266,9 +267,10 @@ function postDqeItems(
   items: readonly JsonObject[],
   signal: AbortSignal,
   locale?: string,
+  dispatched?: (body: string) => void,
 ): Promise<Response> {
   const doFetch = ctx.fetchImpl;
-  return doFetch(ctx.endpoint, {
+  const init: RequestInit = {
     method: 'POST',
     headers: {
       'content-type': 'application/json;charset=utf-8',
@@ -278,21 +280,39 @@ function postDqeItems(
     credentials: ctx.credentials,
     body: JSON.stringify({ dsl_list: items }),
     signal,
-  });
+  };
+  dispatched?.(init.body as string);
+  return doFetch(ctx.endpoint, init);
+}
+
+function canCaptureFailure(cause: unknown, call: PendingQuery): boolean {
+  if (call.settled || !(cause instanceof DqeGatewayError)) {
+    return false;
+  }
+  const code = observationOf(call.context)?.upstreamCode;
+  if (cause.code === 'DQE_QUERY_REJECTED') {
+    return code === 'NO_MATCH' || code === 'FILTER_NO_MATCH';
+  }
+  return cause.code === 'DQE_FIELD_MAPPING_ERROR' && code === 'SUCCESS';
 }
 
 function settleBatchResults(
   ctx: DqeTransportContext,
   calls: readonly PendingQuery[],
   results: readonly unknown[],
+  wire: { request: string; response: unknown },
   batchId: string,
   requestId?: string,
 ): void {
   results.forEach((rawResult, index): void => {
     const call = calls[index];
     try {
-      settleSuccess(ctx, call, unpackBatchResult(rawResult, call.query), batchId, requestId);
+      recordResponse(call.context, rawResult, call.query, index);
+      settleSuccess(ctx, call, unpackBatchResult(rawResult, call.query, observationOf(call.context)), batchId, requestId);
     } catch (cause) {
+      if (calls.length === 1 && canCaptureFailure(cause, call)) {
+        captureFailure(observationOf(call.context), wire.request, wire.response);
+      }
       settleFailure(ctx, call, cause, batchId, requestId);
     }
   });
@@ -318,6 +338,12 @@ async function executeBatch(ctx: DqeTransportContext, queued: PendingQuery[]): P
     }
   };
   for (const call of calls) {
+    const observation = observationOf(call.context);
+    if (observation) {
+      observation.origin = 'dqe';
+      observation.stage = 'transport';
+      observation.batchId = batchId;
+    }
     call.batch = { batchId, abortIfAllSettled };
   }
   const timer = setTimeout((): void => {
@@ -325,12 +351,24 @@ async function executeBatch(ctx: DqeTransportContext, queued: PendingQuery[]): P
     controller.abort();
   }, ctx.timeoutMs);
   try {
+    let request = '';
+    const fact = observationOf(calls[0]?.context);
     const response = await postDqeItems(
       ctx,
       calls.map((call): JsonObject => call.item),
       controller.signal,
       calls[0]?.context?.locale,
+      (body): void => {
+        request = body;
+        if (fact) {
+          fact.dispatch = 'attempted';
+        }
+      },
     );
+    if (fact) {
+      fact.dispatch = 'responded';
+      fact.httpStatus = response.status;
+    }
     requestId = response.headers.get('x-request-id') ?? undefined;
     if (!response.ok) {
       for (const call of calls) {
@@ -338,8 +376,15 @@ async function executeBatch(ctx: DqeTransportContext, queued: PendingQuery[]): P
       }
       throw httpStatusError(response.status);
     }
-    const results = envelopeResults(await response.json(), calls.length);
-    settleBatchResults(ctx, calls, results, batchId, requestId);
+    for (const call of calls) {
+      const observation = observationOf(call.context);
+      if (observation) {
+        observation.stage = 'response';
+      }
+    }
+    const envelope: unknown = await response.json();
+    const results = envelopeResults(envelope, calls.length);
+    settleBatchResults(ctx, calls, results, { request, response: envelope }, batchId, requestId);
   } catch (cause) {
     const error = classifiedFetchError(
       cause,
@@ -413,6 +458,13 @@ export function enqueueFetchData(
     startedMs: Date.now(),
     ...(diagnosticContext ? { context: diagnosticContext } : {}),
   };
+  const observation = observationOf(diagnosticContext);
+  if (observation) {
+    observation.origin = 'local';
+    observation.stage = 'encode';
+    observation.dispatch = 'not_sent';
+    observation.executionId = execution.executionId;
+  }
   if (signal?.aborted ?? false) {
     return failEarly(ctx, execution, cancelledError());
   }
@@ -437,7 +489,14 @@ export function enqueueFetchData(
   try {
     item = encodedDqeItem(query, ctx.config.encodeSearch, ctx.config.encodeObjectSort);
   } catch (cause) {
+    if (observation && cause instanceof DqeGatewayError) {
+      const path = (cause.detail as { path?: unknown } | undefined)?.path;
+      if (path === 'filter.time.start' || path === 'filter.time.end' || path === 'filter.time.period') {
+        observation.path = path;
+      }
+    }
     if (cause instanceof EmptyTableQuery) {
+      markIntersection(diagnosticContext);
       recordDqeDiagnostic(
         execution,
         {
@@ -450,6 +509,9 @@ export function enqueueFetchData(
       return Promise.resolve({ rows: [], totalCount: 0 });
     }
     return failEarly(ctx, execution, cause);
+  }
+  if (observation) {
+    recordRequest(observation, query, item);
   }
   ctx.devDetail?.record(execution.executionId, item);
   return new Promise<DataGatewayResult>((resolve, reject): void => {

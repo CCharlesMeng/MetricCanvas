@@ -27,6 +27,7 @@ export interface Subscribable<T> {
 export type { QueryHeaderFilters };
 
 export interface PageSnapshotStream extends Subscribable<PageDataSnapshots> {
+  setDataInspector?: (reader?: OrchestrateTimeContext['dataInspector']) => void;
   captureProgress?: () => ReadonlyMap<string, ScreenProgress>;
   getScreenProgress?: (sourceId: string) => ScreenProgress | undefined;
   syncPresentation?: () => void;
@@ -56,6 +57,7 @@ export interface PageSnapshotStream extends Subscribable<PageDataSnapshots> {
 }
 
 export interface OrchestrateTimeContext {
+  dataInspector?: import('../inspection/model').DataInspector;
   displayInputs?: () => DisplayInputsSnapshot | undefined;
   filterRevision?: () => number;
   now?: Date;
@@ -88,6 +90,7 @@ export interface OrchestratorOptions {
 }
 
 export interface OrchestratorSessionContext {
+  inspector?: ReturnType<typeof import('../inspection/session').attachInspector>;
   page: Page;
   filters?: FilterState;
   execution?: OrchestrateExecutionBootstrap;
@@ -125,6 +128,7 @@ export interface OrchestratorSessionContext {
 }
 
 export interface OrchestratorSession {
+  setDataInspector: (reader?: OrchestrateTimeContext['dataInspector']) => void;
   program: ReturnType<typeof createSourceProgram>;
   tables: Map<string, TableSession>;
   year: number;

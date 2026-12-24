@@ -1,6 +1,6 @@
 # 对话模块接缝与 CI
 
-云宝工作副本模式新增公开的 `PlatformDialogueAdapter` / `DialogueAgentPort` / `DialogueMountContext`，仍由独立 dialogue 实现并注入平台，详见[交接说明](../../../../../docs/pangu-agent-authoring.md)。下文 mount-only / Relay v1 是兼容接入，不自动具备新模式。
+云宝工作副本模式新增公开的 `PlatformDialogueAdapter` / `DialogueAgentPort` / `DialogueMountContext`，仍由独立 dialogue 实现并注入平台，详见[交接说明](../../../../../docs/pangu-agent-authoring.md)。数据诊断仅由显式声明能力的代理接收，见[单轮上下文和修复回执](../../../../../docs/pangu-data-repair-integration.md)。下文 mount-only / Relay v1 是兼容接入，不自动具备新模式。
 
 
 公开类型以归档内的 `portal-contract.d.ts` 为契约，仓内 `port.ts` 复用同一真源；部署不深导入平台源码：

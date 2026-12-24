@@ -1,4 +1,9 @@
 <script lang="ts">
+  import { createDataInspector } from '@metriccanvas/engine';
+  import { captureBody, fullEnabled, type RepairContext, type RepairPlan } from './workbench/ai-bridge/repair-turn';
+  import DiagnosticAction from './DiagnosticAction.svelte';
+  import { activeTargetComponentId, locatorOfAnyComponent } from './workbench/editing/child-locator';
+  import { componentDataSlots } from './workbench/data-studio/data-source-studio';
   import type { AuthoringIntegration } from './dialogue/authoring-integration';
   import { onDestroy, onMount, tick, untrack } from 'svelte';
   import PanguDialogue from './dialogue/PanguDialogue.svelte';
@@ -54,6 +59,7 @@
   } from './workbench/workbench-store.svelte';
 
   const services = usePlatformServices();
+  let diagnosticSurface = $state.raw<HTMLElement>();
   const { pageAuthoringPort, pageSavePort } = services;
   const { resolve } = services.navigation;
   const readRuntimeConfig = services.session.readConfig;
@@ -92,6 +98,45 @@
   const store = new WorkbenchStore(coordinator, {
     confirmations: getWorkbenchConfirmations(),
     settingsOpen: untrack((): boolean => taskUrl?.searchParams.get('info') === '1'),
+  });
+  const inspectorScope = $derived(store.previewOpen ? store.previewRef ?? 'preview' : store.authoring.ref?.pageId ?? 'edit');
+  const dataInspector = $derived.by(() => {
+    void inspectorScope;
+    const port = dialogueAdapter.agent;
+    const allow = !store.previewOpen && taskUrl?.searchParams.get('sessionId') && fullEnabled(port);
+    const limit = port?.maxChatRequestBytes ?? 0;
+    return active && (services.runtime.canInspectData ?? !services.embedded) === true
+      ? createDataInspector(allow ? (token, request, response): void => {
+        if (store.cloudAgent && fullEnabled(port)) captureBody(token, request, response, limit);
+      } : undefined) : undefined;
+  });
+  let repairProgress = $state('');
+  function repairContext(): RepairContext | undefined {
+    const port = dialogueAdapter.agent;
+    const sessionId = store.dialogueContext?.sessionId;
+    if (!active || store.previewOpen || store.instanceState.document || !store.cloudAgent ||
+      !port?.supportsDataRepair || !sessionId || !store.currentDocument || !dataInspector ||
+      store.loading || store.publicationOpen || store.parameterReviewOpen) return undefined;
+    return { port, reader:dataInspector, document:store.currentDocument as unknown as RepairContext['document'], sessionId };
+  }
+  async function sendRepair(plan: RepairPlan, ids: string[]): Promise<void> {
+    const agent = store.cloudAgent;
+    if (!agent || store.saveBlocked || !plan.current()) return;
+    store.chatCollapsed = false;
+    if (isNarrowViewport()) store.mobilePanel = 'chat';
+    const prefix = ids.join('、') + ' · ';
+    repairProgress = prefix + '正在排查，仅修改当前工作副本';
+    await agent.startDataRepair(plan);
+    const result = agent.snapshot();
+    if (result.phase === 'completed') {
+      repairProgress = prefix + '对话已结束，请按原条件复验。';
+    } else {
+      repairProgress = prefix + (result.phase === 'unknown' ? '结果待核实，请先查看对话。' : result.message);
+    }
+  }
+  $effect(() => {
+    void inspectorScope;
+    repairProgress = '';
   });
   const inspectorTelemetry = createInspectorTelemetryTracker(services.inspectorTelemetry);
   const recordManager = createAssetManagement(
@@ -185,12 +230,14 @@
     }
     return undefined;
   });
-  $effect((): void => {
+  $effect((): (() => void) => {
+    let current = true;
     if (taskUrl && store.authoring.draft) {
       void services.workSession
         .bind(taskUrl, String(store.authoring.draft.pageDocument.id), store.authoring.ref?.resourceId)
         .then((address): void => {
           if (
+            current &&
             active &&
             address &&
             new URL(address, taskUrl).href !== services.navigation.current().href
@@ -199,9 +246,10 @@
           }
         })
         .catch((error: unknown): void => {
-          store.editError = error instanceof Error ? error.message : String(error);
+          if (current) store.editError = error instanceof Error ? error.message : String(error);
         });
     }
+    return (): void => { current = false; };
   });
   const publishDisabled = $derived.by((): boolean => {
     if (store.cloudAgent) {
@@ -379,6 +427,21 @@
     },
   );
 
+  async function locateData(component: string, slot: string, id: string, studio: boolean): Promise<void> {
+    const draft = store.currentDraft;
+    if (!draft || store.previewOpen || store.loading || store.savePending) return;
+    const locator = locatorOfAnyComponent(draft.canvasDocument, component);
+    const target = componentDataSlots(draft, locator).find((s): boolean => s.slot === slot && s.dataSourceId === id);
+    if (!locator || !target) return;
+    selectWorkbenchLocator(store, locator);
+    if (isNarrowViewport()) store.mobilePanel = 'inspector';
+    else store.inspectorCollapsed = false;
+    await tick();
+    if (studio && store.currentDraft === draft && !store.previewOpen && locatorKey(store.selectedComponent) === locatorKey(locator)) {
+      store.dataStudioSlot = target;
+    }
+  }
+
   function handleToggleInspectorPanel(): void {
     if (isNarrowViewport()) {
       store.toggleMobilePanel('inspector');
@@ -402,7 +465,17 @@
   style:--analysis-rail-w={`${store.chatWidth}px`}
   data-testid="workbench"
 >
+  {#snippet diagnostics()}
+    {#if active && dataInspector && store.currentDocument && !store.parameterReviewOpen && !store.publicationOpen}
+      <DiagnosticAction surface={diagnosticSurface} reader={dataInspector} register={services.runtime.onDataInspector} locale={services.runtime.locale}
+        repair={store.previewOpen || store.instanceState.document ? undefined : repairContext}
+        send={sendRepair} progress={repairProgress} busy={store.saveBlocked || store.loading}
+        selected={store.previewOpen ? null : activeTargetComponentId(store.selectedComponent)}
+        locate={store.previewOpen || store.instanceState.document ? undefined : locateData} />
+    {/if}
+  {/snippet}
   <WorkbenchHeaderBar
+    {diagnostics}
     previewOpen={store.previewOpen} previewRef={store.previewRef}
     savedPreviewTitle={store.savedPreviewTitle} savedPreviewNumber={store.savedPreviewNumber}
     savedPreviewStatus={store.savedPreviewStatus} displayTitle={store.displayTitle}
@@ -463,7 +536,7 @@
     {/if}
   </aside>
 
-  <main class="canvas" aria-label="页面画布" data-testid="workbench-track">
+  <main bind:this={diagnosticSurface} class="canvas" aria-label="页面画布" data-testid="workbench-track">
     {#if store.settingsOpen && !store.previewOpen}
       <WorkbenchPageManagementDialog
         open={store.settingsOpen} onClose={(): void => { store.settingsOpen = false; }}
@@ -516,6 +589,7 @@
     />
 
     <WorkbenchCanvasStage
+      {dataInspector}
       {active} previewOpen={store.previewOpen} previewRef={store.previewRef}
       parameterReviewOpen={store.parameterReviewOpen} parameterReview={store.parameterReview}
       publicationOpen={store.publicationOpen} publication={store.publication}
@@ -570,6 +644,7 @@
       slot={store.dataStudioSlot.slot}
       dataSourceId={store.dataStudioSlot.dataSourceId}
       {dataGateway}
+      {dataInspector}
       dataContextPort={services.dataContext ?? undefined}
       busy={store.savePending || store.previewOpen || store.loading}
       onClose={(): void => { store.dataStudioSlot = null; }}

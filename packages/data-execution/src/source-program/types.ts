@@ -22,6 +22,7 @@ import type { PinnedSourcePlan } from './pinned-views';
 import type { createTableSlotSearchReader } from './slot-search';
 
 export interface SourceRead {
+  onQuery?: (fact: import('../query/inspection').QueryObservation) => void;
   /** Frozen consumer scope; a shared program may serve a single-table export. */
   presentation?: Pick<Page, 'sections' | 'detailViews'>;
   selections?: TabSelections;

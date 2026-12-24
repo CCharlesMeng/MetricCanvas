@@ -48,6 +48,7 @@ FilterValues
 FinalizationSourceDefinition
 NumberRangeFilterValue
 QueryHeaderFilters
+QueryObservation
 ScreenProgress
 SearchFilterValue
 SortOrder
@@ -106,12 +107,14 @@ inheritMembershipCandidates
 initialFilterValues
 initialTableViews
 initializePageParams
+inspectShape
 intersectQueryFilters
 invalidateFinalizationCache
 joinAggregate
 localColumnCandidates
 lookupSortOrderRank
 lookupValueSetMembership
+markWorkbenchCacheHit
 metricCardPresentation
 observeQueryHttpError
 presentationQuerySources

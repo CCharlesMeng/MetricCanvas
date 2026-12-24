@@ -8,6 +8,7 @@ import type {
 } from '@metriccanvas/engine/ui';
 
 export interface RuntimeInput {
+  dataInspector?: import('@metriccanvas/engine').DataInspector;
   onAuthRequired?: (event: import('@metriccanvas/engine/ui').AuthRequiredEvent) => void;
   exportHandler?: import('@metriccanvas/engine/ui').TableExportHandler;
   displayInputs?: import('@metriccanvas/engine').DisplayInputs;

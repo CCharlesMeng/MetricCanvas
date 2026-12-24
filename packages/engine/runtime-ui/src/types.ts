@@ -157,6 +157,8 @@ export interface RuntimeViewProps {
   document: unknown;
 
   execution?: import('../../runtime/src').ExecutionBootstrap;
+  /** Optional out-of-band diagnostics. One reader per mounted instance. */
+  dataInspector?: import('../../runtime/src').DataInspector;
   dataGateway?: RuntimeDataGateway;
   regionMap?: import('./region-map').RegionMapAdapter;
   aiSummary?: import('./ai-summary').AiSummaryConfig;

@@ -43,3 +43,5 @@
 
 - 单测：`packages/engine/runtime-ui/tests/surface-filter-search-policy.test.ts`、`packages/engine/runtime-ui/tests/surface-url-param-sync.test.ts`、`packages/engine/runtime-ui/tests/surface-page-lifecycle.test.ts`、`packages/engine/runtime-ui/tests/p14-filter-export-consistency.test.ts`、`packages/engine/runtime-ui/tests/url-search.test.ts`、`packages/engine/runtime-ui/tests/header-shared-state.test.ts`、`packages/engine/runtime-ui/tests/surface-document-hot-patch.test.ts`、`packages/engine/runtime-ui/tests/runtime-surface-build.test.ts`、`packages/engine/runtime-ui/tests/surface-detail-modal-controller.test.ts`、`packages/engine/runtime-ui/tests/surface-export-controller.test.ts`、`packages/engine/runtime-ui/tests/surface-ioc-navigation-controller.test.ts`
 - 页面样例：`/pages/ioc-header-demo`、`/pages/table-detail-overlay`、`/pages/report-pdf-export`
+
+筛选加载器在开始读取时获取当前实例的诊断入口。运行时在 `session-runtime-binding.ts` 先绑定页面流，再启动候选。候选加载、导出和表格列候选不得修改屏幕异常。

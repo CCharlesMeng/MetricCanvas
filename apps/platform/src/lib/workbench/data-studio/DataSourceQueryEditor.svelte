@@ -23,6 +23,7 @@
     summary,
     catalog,
     dataGateway,
+    dataInspector,
     busy = false,
     onApplyDraft,
     onSwitchToFormula,
@@ -32,6 +33,7 @@
     summary: DataSourceSummary;
     catalog: ResolvedDataCatalog;
     dataGateway: DataGateway;
+    dataInspector?: import('@metriccanvas/engine').DataInspector;
     busy?: boolean;
     onApplyDraft: (result: DocumentEditResult) => void;
     onSwitchToFormula: () => void;
@@ -184,6 +186,7 @@
         queryField,
         dataGateway,
         signal,
+        dataInspector,
       );
       if (signal.aborted) {
         return;

@@ -1,3 +1,4 @@
+import { updateInspector } from '../../../runtime/src/internal';
 import { canonicalizeJson, type Page } from '@metriccanvas/page';
 import { parseRuntimePage } from '@metriccanvas/page/internal';
 import type { DisplayInputs, DisplaySnapshot } from '../../../runtime/src';
@@ -182,6 +183,7 @@ export function executeDocumentHotPatch(
   if (tabsChanged) {
     session.stream?.setActiveTabs(patch.tabSelections);
   }
+  updateInspector(next.dataInspector, patch.loaded);
   ports.syncPresentation(presentationPage);
 }
 

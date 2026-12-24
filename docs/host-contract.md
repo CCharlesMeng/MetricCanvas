@@ -18,6 +18,16 @@ MetricCanvas 统一运行时（渲染引擎）不拥有应用路由器、返回�
 - `update(input)` 是完整运行输入替换，`document` 必填，省略的可选输入不会沿用旧值。文档、网关或初始查询串变化按既有语义初始化，不保证保留筛选与分页；同容器同时只允许一个实例，重复 `mount` 更新完整运行输入并返回原句柄，本次 `onEvent` 替换旧回调（省略则清除），普通 `update` 保留回调。同一容器须有一个生命周期所有者，任一共享句柄调用 `destroy` 都会销毁该实例。`destroy` 可重复调用，销毁后不能继续 `update`，容器可以重新挂载新实例。组件卸载仍须显式 `destroy`。
 - Report 发出 `ready` 后，集成应用可以调用实例的 `downloadReport(options?)`（默认 2 倍 PNG 且直接复用当前页面已加载数据，可传 `{ format: 'pdf', scale?: 2 | 3 | 4, completeData?: boolean }` 或使用兼容入口 `downloadReportPdf()`），将当前已应用筛选下的整份报告保存为 PNG 或 PDF。global 接入也可以调用 `window.metric_canvas.downloadReport(target?, options?)`（兼容 `downloadReportPdf(target?)`），有多个挂载实例时传入挂载目标。页面可以省略下载按钮配置。调用方式和 Promise 语义见 [Embed 接入](../packages/embed/README.md#由集成应用触发-report-下载)。
 
+## 实例数据诊断
+
+- 独立 Platform 工作台及可编辑阅读页默认显示「数据诊断」。嵌入 Platform 显式授予 `runtime.permissions.canInspectData: true` 才启用。可选的 `runtime.onDataInspector(reader)` 必须返回注销函数。使用 [Embed](../packages/embed/README.md) 或直接挂载引擎时，每个授权实例单独创建 `createDataInspector()`，通过 `dataInspector` 传入。授权变化时撤销旧实例的订阅和读取器，销毁后释放引用。
+- 面板可按组件、数据源和执行记录检索。点击数据源关联的组件可以回看绑定。工作台允许定位配置并进入数据源工作室。阅读和修订预览仅查看。试跑可在执行记录中按用途筛选。打开、关闭和复制均不重查。
+- 组件视图默认展示全部组件，包含容器和未激活页签内的组件。编辑态可切换为只看选中组件。无直接绑定的组件单独标记。其余组件、数据源与执行记录共用通过、未通过、需留意、未判定四种结论。允许零行与合法空值通过检查。传入 `surface` 可在面板和当前页面间联动高亮。只有点击「在页面查看」才主动滚动画布。
+- `read()` 提供当前来源、状态、字段摘要、依赖及历史的隔离副本。可用 `fieldLabels` 解释 `request` 和 `firstRowFields` 中已声明的字段标识。查询项的 `shape` 记录返回结构，`snapshotShape` 仅描述页面快照。最多检查前 100 行与 32 个声明字段，统计实际类型、缺失次数和空值次数。抽样仅作对照，筛选值和业务明细均省略。仅保留最近 100 条，超出时同时显示淘汰数量。单次字段摘要最多 32 项。取消、过期、恢复以及候选、试跑、导出记录不作为新的屏幕失败。
+- `currentIssues()` 在无会话时返回 `undefined`，无当前直接失败时返回空数组。调用者可在确认文档、身份和读取轮次后包装为 `{ dataErrors: issues }`。若仍在加载或无法核对归属，应停止交接。每项仅有 `dataSourceId`、`code`、固定描述 `message` 和可选的 `detail.path` 或 `detail.upstreamCode`。不自动上传。现有 `data-error` 和登录处理保持不变。
+
+- 可编辑工作副本可通过 [盘古 Runtime 对接](pangu-data-repair-integration.md) 显式启用修复。按当前失败标记 `issueToken(id)` 校验本轮归属，禁止持久化或向外发送标记。常规诊断读取权限不授予完整报文发送权。阅读、修订预览、历史记录和纯挂载适配器不投递。
+
 ## DQE 401 / 403 / 419 登录处理
 
 JS `mount` / `update` 与 Svelte `RuntimeView` 接受可选 `onAuthRequired(event)`。集成应用只增加这个方法，既有 `createDqeGateway`、请求头和拦截器无需调整：

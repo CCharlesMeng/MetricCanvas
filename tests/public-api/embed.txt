@@ -7,6 +7,9 @@ AiSummaryDataSource
 AiSummaryGenerate
 AuthRequiredEvent
 DataGateway
+DataInspection
+DataInspector
+DataIssue
 DataPeriodFact
 DimensionValuesGateway
 DisplayDictionaries
@@ -55,6 +58,7 @@ TableExportHandler
 TypedError
 ValueSet
 ValueSets
+createDataInspector
 createDqeGateway
 createHeaderSharedState
 createLastFilterRecorder
