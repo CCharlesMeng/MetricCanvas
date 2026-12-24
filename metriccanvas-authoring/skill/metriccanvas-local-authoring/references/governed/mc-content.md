@@ -1,9 +1,11 @@
 # Dashboard（看板/报表）产品资源总入口
 
-> **工具调用与轮次铁律**：① 调用 `scripts/cli.mjs validate` / `scripts/cli.mjs lint` 时入参**必须显式包 `{ "document": <整页JSON> }`**（禁传裸文档或 `page` 键），双绿后**立即交付**，严禁重复校验/扫描浪费轮次；② 需读多张卡时**同一轮并行读取**（最多 2 轮读完即构建，禁 6+ 轮串行读卡）；③ 读 `schemas` 下组件键须带 `components/` 前缀（如 `components/table`）。
-> **双快车道直达路由（禁止无谓反复读卡与整页克隆）**：
-> - **快车道 A（常规新建看板，1 跳闭环）**：将需求中的审批范式（`overview`/`topic`/`detail`/`profile`/`custom`）、页头筛选、各槽位组件与真实业务维度/指标名**一次填入 `page.scaffold`**（槽位直填 `dim`/`dims`/`metric`/`metrics`/`progressMetric`/`extraMetrics`，同排多指标卡自动合并为单 KPI 源 `ds-kpi-strip`）→ 一步编译出完整真实 DQE 页面（`pendingSlots: []`）与 `intentSummary` → 调 `scripts/cli.mjs validate` + `page.lint(intentCheck)` 全绿即交付！**此路径无需反复查阅组件卡、无需克隆黄金示例、也无需逐个手工拼装数据源**。
-> - **快车道 B（复杂多源表、高阶特性或已有页编辑）**：复杂多源表（`pagedJoin`/`pagedUnion`/`pinnedTop`）直接调 ``scripts/cli.mjs scaffold``；仅当需高阶特性（`queryModes`/`timeModes`/`compute`）或已有页修改时，按需只读 1 张对应 `specs/` 或参考示例（按 `topic` 与 `key` 读取时**严禁带 `.md`/`.json` 扩展名**，`.md` 读 `data.content`，`.json` 读 `data.json`）。
+> **工具调用与防截断铁律（必守）**：
+> ① **单次校验铁律**：校验修改后的页面一律只调 **`page.dry-run({ "document": <整页JSON>, "expectedLayout": "dashboard", "evaluation": {"instant":"2026-10-19T00:00:00Z","timeZone":"Asia/Shanghai"} })`**（1 次调用同时完成 `validate` + `lint` + `intentCheck`；修错时优先传紧凑 `patch` 拿回修补后 `document`）。**严禁在同一轮并行调用 `scripts/cli.mjs validate` 与 `scripts/cli.mjs lint`（重吐两份整页 JSON 必触发参数截断），也严禁省去外层 `{ "document": ... }` 包装！** `ok: true` 后立即交付，不再重复校验/扫描；
+> ② **并行读卡铁律**：需读多张卡时同一轮并行读取（最多 2 轮读完即构建，禁 6+ 轮串行读卡）；读 `schemas` 下组件键须带 `components/` 前缀（如 `components/table`）。
+> **双快车道直达路由（常规看板 1 跳直出，拒绝 400 行盲手写）**：
+> - **快车道 A（首选 `page.scaffold` 一步编译）**：`header.filters` 已覆盖全部 10 种常用筛选预设（`keyOffice`/`currency`/`period`/`yearOnly`/`monthRange`/`timeModes`/`monthPoint`/`datePoint`/`region`/`numberRange`），且支持 `header.dropdowns`/`dataAsOf`/`officeNavigateHref`/`paramDim`、`sectionGroups`/`i18n`，以及槽位直出 `definitionTip`/`yoyMetric`/`momMetric`/`selectTab`/`colorRule:"inverse"`/`table(expand,export,search,dynamicCurrencyTitle,drillHref)`/`pieChart(legendTable)`/`barChart(referenceLine)`/`button(href)`。**凡常规总览、专题、下钻、单项目档案与视角切换，均先用 `page.scaffold` 一步编译 0 残留真 DQE 骨架**（`ok: true` 且 `pendingSlots: []` 且无需再改时直接交付；若还需叠高阶特性，在 `page.scaffold` 产物上用 `page.dry-run(patch)` 局部增强，切勿从零手写整页）！
+> - **快车道 B（多源复杂表 / 高阶派生）**：横向补列 `pagedJoin`、纵向合并 `pagedUnion`、置顶汇总 `pinnedTop` 直接调 ``scripts/cli.mjs scaffold``；高阶特性（`queryModes`/`resultBindings`/`timeFill`/`compute.cagr`/`rowExpansion`/`openDetail`）按需 1 轮并行只读 1–2 张 `specs/` 或参考示例（按 `topic`/`key` 读取严禁带扩展名）。
 > **看板视觉美观硬红线（6 条）**：
 > 1. **零双层标题**：单组件分区不写 `section.title`（由组件 `props.title` 负责），`compositeCard` 带 `title` 时单数据子组件不重复写 `props.title`；
 > 2. **页签不套卡**：`tabContainer` 外层 `section` 一律使用 `container: "plain"`，禁套 `container: "card"`；

@@ -15,6 +15,30 @@ export function sessionIdOf(value: unknown): string {
   return value;
 }
 
+const MAX_RESTORED_SESSIONS = 128;
+
+function rememberRestoredSession(
+  restored: Set<string>,
+  openedFrom: Map<string, string>,
+  pending: Map<string, Promise<string>>,
+  id: string,
+): void {
+  restored.delete(id);
+  restored.add(id);
+  while (restored.size > MAX_RESTORED_SESSIONS) {
+    const oldest = restored.values().next().value;
+    if (oldest === undefined) {
+      break;
+    }
+    restored.delete(oldest);
+    const creationKey = openedFrom.get(oldest);
+    if (creationKey) {
+      pending.delete(creationKey);
+      openedFrom.delete(oldest);
+    }
+  }
+}
+
 /** Reuse pending creation across route effects; only the returned cloud ID becomes identity. */
 export function createDialogueSessions(port: DialogueAgentPort): DialogueSessions {
   const pending = new Map<string, Promise<string>>();
@@ -31,6 +55,7 @@ export function createDialogueSessions(port: DialogueAgentPort): DialogueSession
           pending.delete(creationKey);
         }
         openedFrom.delete(sessionId);
+        rememberRestoredSession(restored, openedFrom, pending, sessionId);
         return sessionId;
       }
       const key = sessionId ? `restore:${sessionId}` : `create:${openingKey}`;
@@ -46,8 +71,12 @@ export function createDialogueSessions(port: DialogueAgentPort): DialogueSession
           if (sessionId && id !== sessionId) {
             throw Error('恢复的云宝会话与地址不一致。');
           }
-          restored.add(id);
-          openedFrom.set(id, key);
+          rememberRestoredSession(restored, openedFrom, pending, id);
+          if (sessionId) {
+            pending.delete(key);
+          } else {
+            openedFrom.set(id, key);
+          }
           return id;
         });
       pending.set(key, promise);
