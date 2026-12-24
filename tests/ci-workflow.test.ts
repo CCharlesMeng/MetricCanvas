@@ -238,40 +238,20 @@ describe('parallel CI keeps a complete required gate', (): void => {
     const downloadNames = distribution.steps
       .filter((step: { uses?: string }): boolean => step.uses === 'actions/download-artifact@v4')
       .map((step): string => requiredFixture(step.with?.name, 'download name'));
-    expect(downloadNames).toContain('mc-content-${{ github.sha }}');
     expect(downloadNames).toContain('metriccanvas-local-authoring-${{ github.sha }}');
     expect(
       distribution.steps.some((step: { run?: string }): boolean | undefined =>
         step.run?.includes('skill-release.py verify --archive'),
       ),
     ).toBe(true);
-    expect(
-      distribution.steps.some((step: { run?: string }): boolean | undefined =>
-        step.run?.includes('mc-content-pack.py verify --archive'),
-      ),
-    ).toBe(true);
   });
 
   it('uses the CI-only compatibility profile and uploads diagnostics without workspace dependencies', (): void => {
     const steps = full.jobs.compatibility.steps;
-    const setupPythonIndex = steps.findIndex(
-      (step: WorkflowStep): boolean =>
-        step.uses === 'actions/setup-python@v5' &&
-        step.with?.['python-version'] === '3.12' &&
-        step.with?.cache === 'pip' &&
-        step.with?.['cache-dependency-path'] === 'metriccanvas-authoring/tool/requirements.lock',
-    );
-    const pipInstallIndex = steps.findIndex(
-      (step: { run?: string }): boolean =>
-        step.run ===
-        'python -m pip install --require-hashes -r metriccanvas-authoring/tool/requirements.lock',
-    );
     const compatCheckIndex = steps.findIndex((step: { run?: string }): boolean | undefined =>
       step.run?.includes('compatibility:check'),
     );
-    expect(setupPythonIndex).toBeGreaterThan(-1);
-    expect(pipInstallIndex).toBeGreaterThan(setupPythonIndex);
-    expect(compatCheckIndex).toBeGreaterThan(pipInstallIndex);
+    expect(compatCheckIndex).toBeGreaterThan(-1);
     expect(steps[compatCheckIndex].run).toContain('--source-checks=ci');
     const paths = requiredFixture(steps.at(-1)?.with?.path, 'compatibility paths')
       .trim()
@@ -305,8 +285,6 @@ describe('parallel CI keeps a complete required gate', (): void => {
     expect(archiveCommands).toContain('pnpm authoring:materialize');
     expect(archiveCommands).toContain('pnpm authoring:contracts:check');
     expect(archiveCommands).toContain('pnpm skills:pack');
-    expect(archiveCommands).toContain('pnpm mc:content:test');
-    expect(archiveCommands).toContain('mc-content-fixtures.py --check');
   });
 
   it('builds chart fixtures in the same job before the selected Embed specs run', (): void => {

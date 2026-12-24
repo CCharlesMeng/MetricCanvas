@@ -117,7 +117,7 @@ export async function localPagePatternOutputs(root: string): Promise<Map<string,
   const outputs = new Map<string, string>();
   outputs.set(
     'references/page-patterns/report-composition.md',
-    await readFile(path.join(root, 'tools/mc-content/layouts/report-composition.md'), 'utf8'),
+    await readFile(path.join(root, 'tools/authoring-governance/report/report-composition.md'), 'utf8'),
   );
   const pages = pageFilesById(path.join(root, 'pages'));
   for (const source of pagePatternSources) {

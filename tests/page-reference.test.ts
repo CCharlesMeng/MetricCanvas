@@ -33,11 +33,7 @@ import {
 import { requiredMinorVersion, supportedVersions } from '../packages/page/src/version';
 
 const root = process.cwd();
-const bundle: typeof import('../metriccanvas-authoring/bundle.json') = JSON.parse(
-  await readFile('metriccanvas-authoring/bundle.json', 'utf8'),
-);
-const skills: Array<{ id: string; entrypoint: string; referenceProjection?: string }> =
-  bundle.skills ?? [{ id: 'metriccanvas-page-builder', entrypoint: bundle.skill.entrypoint }];
+const LOCAL_SKILL_DIR = 'metriccanvas-authoring/skill/metriccanvas-local-authoring';
 const authorMap = JSON.parse(
   await readFile('docs/page-metadata/reference-map.json', 'utf8'),
 ) as ReferenceMap;
@@ -377,99 +373,64 @@ describe('页面参考手册生成与分发', (): void => {
   it('真实复制 Bundle 与独立 Skill 后，相对链接和页面样例仍独立闭合', async (): Promise<void> => {
     const temp = await mkdtemp(path.join(tmpdir(), 'page-reference-copy-'));
     try {
-      await cp('metriccanvas-authoring', path.join(temp, 'bundle'), {
+      await cp('contracts/metriccanvas/page/reference', path.join(temp, 'product-reference'), {
         recursive: true,
-        filter: (source): boolean =>
-          !source
-            .split(path.sep)
-            .some((part): boolean => ['__pycache__', '.venv', 'node_modules'].includes(part)),
       });
-      expect(bundle.skill.entrypoint).toBe('skill/metriccanvas-page-builder/SKILL.md');
-      expect(skills.map((skill): string => skill.id)).toEqual([
-        'metriccanvas-page-builder',
-        'metriccanvas-platform-authoring',
-        'metriccanvas-local-authoring',
-      ]);
-      const prefixes = ['bundle/contract-snapshot/page/reference'];
-      for (const skill of skills) {
-        const directory = path.dirname(skill.entrypoint);
-        await cp(path.join('metriccanvas-authoring', directory), path.join(temp, skill.id), {
-          recursive: true,
-        });
-        const standalone = new Map<string, string>();
-        for (const entry of await readdir(path.join(temp, skill.id), {
-          recursive: true,
-          withFileTypes: true,
-        })) {
-          if (entry.isFile()) {
-            const absolute = path.join(entry.parentPath, entry.name);
-            standalone.set(
-              path.relative(path.join(temp, skill.id), absolute).split(path.sep).join('/'),
-              await readFile(absolute, 'utf8'),
-            );
-          }
-        }
-        validateReferenceLinks(standalone);
-        if (skill.id === 'metriccanvas-page-builder') {
-          prefixes.push(`${skill.id}/references/page-metadata`);
-        } else if (skill.id === 'metriccanvas-platform-authoring') {
-          expect(standalone.has('workflows/create.md')).toBe(true);
-          expect(standalone.has('workflows/edit.md')).toBe(true);
-          expect(
-            [...standalone.values()].reduce(
-              (total, content): number => total + content.split('\n').length,
-              0,
-            ),
-          ).toBeLessThanOrEqual(10000);
-        } else {
-          expect(standalone.has('references/knowledge.json')).toBe(true);
-          expect(standalone.has('scripts/cli.mjs')).toBe(true);
+      await cp(LOCAL_SKILL_DIR, path.join(temp, 'metriccanvas-local-authoring'), {
+        recursive: true,
+      });
+      const standalone = new Map<string, string>();
+      for (const entry of await readdir(path.join(temp, 'metriccanvas-local-authoring'), {
+        recursive: true,
+        withFileTypes: true,
+      })) {
+        if (entry.isFile()) {
+          const absolute = path.join(entry.parentPath, entry.name);
+          standalone.set(
+            path
+              .relative(path.join(temp, 'metriccanvas-local-authoring'), absolute)
+              .split(path.sep)
+              .join('/'),
+            await readFile(absolute, 'utf8'),
+          );
         }
       }
-      for (const prefix of prefixes) {
-        const copied = new Map<string, string>();
-        for (const entry of await readdir(path.join(temp, prefix), {
-          recursive: true,
-          withFileTypes: true,
-        })) {
-          if (entry.isFile()) {
-            const absolute = path.join(entry.parentPath, entry.name);
-            copied.set(
-              path.relative(path.join(temp, prefix), absolute).split(path.sep).join('/'),
-              await readFile(absolute, 'utf8'),
-            );
-          }
+      validateReferenceLinks(standalone);
+      expect(standalone.has('references/knowledge.json')).toBe(true);
+      expect(standalone.has('scripts/cli.mjs')).toBe(true);
+      const copied = new Map<string, string>();
+      for (const entry of await readdir(path.join(temp, 'product-reference'), {
+        recursive: true,
+        withFileTypes: true,
+      })) {
+        if (entry.isFile()) {
+          const absolute = path.join(entry.parentPath, entry.name);
+          copied.set(
+            path.relative(path.join(temp, 'product-reference'), absolute).split(path.sep).join('/'),
+            await readFile(absolute, 'utf8'),
+          );
         }
-        expect(copied.size).toBe(reference.size);
-        validateReferenceLinks(copied);
-        for (const [file, content] of copied) {
-          if (file.startsWith('examples/') && file.endsWith('.json')) {
-            expect(validate(JSON.parse(content)), file).toEqual([]);
-          }
+      }
+      expect(copied.size).toBe(reference.size);
+      validateReferenceLinks(copied);
+      for (const [file, content] of copied) {
+        if (file.startsWith('examples/') && file.endsWith('.json')) {
+          expect(validate(JSON.parse(content)), file).toEqual([]);
         }
       }
     } finally {
       await rm(temp, { recursive: true, force: true });
     }
   }, 30000);
-  it('产品与Bundle参考逐字一致，合法Skill示例保留来源版本，旧作者形状才迁移', async (): Promise<void> => {
+  it('产品参考逐字一致，合法本地 Skill 示例保留来源版本，旧作者形状才迁移', async (): Promise<void> => {
     for (const [file, content] of reference) {
-      for (const prefix of [
-        'contracts/metriccanvas/page/reference',
-        'metriccanvas-authoring/contract-snapshot/page/reference',
-      ]) {
-        expect(await readFile(`${prefix}/${file}`, 'utf8'), `${prefix}/${file}`).toBe(content);
-      }
-      for (const skill of skills.filter((candidate): boolean => candidate.id === 'metriccanvas-page-builder')) {
-        const actual = await readFile(
-          `metriccanvas-authoring/${path.dirname(skill.entrypoint)}/references/page-metadata/${file}`,
-          'utf8',
-        );
-        if (file.startsWith('examples/') && file.endsWith('.json')) {
-          expectProjectedExample(content, actual, file);
-        } else {
-          expect(actual, file).toBe(content);
-        }
+      expect(
+        await readFile(`contracts/metriccanvas/page/reference/${file}`, 'utf8'),
+        `contracts/metriccanvas/page/reference/${file}`,
+      ).toBe(content);
+      if (file.startsWith('examples/') && file.endsWith('.json')) {
+        const actual = await readFile(`${LOCAL_SKILL_DIR}/references/page-metadata/${file}`, 'utf8');
+        expectProjectedExample(content, actual, file);
       }
     }
   });

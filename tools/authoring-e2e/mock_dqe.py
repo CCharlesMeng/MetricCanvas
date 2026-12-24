@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_DATA_CONTEXT_PATH = ROOT / "metriccanvas-authoring/test-harness/fixtures/data-context.json"
+DEFAULT_DATA_CONTEXT_PATH = ROOT / "tools/authoring-e2e/fixtures/data-context.json"
 
 SAMPLE_DIM_VALUES = {
     "区域": ["华东", "华南", "华北"],
