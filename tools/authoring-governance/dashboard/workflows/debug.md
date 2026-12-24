@@ -1,6 +1,6 @@
 # 流程：排障与修复（Debug）
 
-> 职责边界：纯步骤与工具顺序，不写 DSL 字段规则。
+> 职责边界：纯步骤与工具顺序，不写 DSL 字段规则。运行态 `dataErrors` 转 `workflows/repair-data-error`。
 
 1. 先运行 `page.validate` 与表格能力预检，严格区分三类问题：
    - **协议错误（Error）**：按诊断路径、`relatedPaths` 与 `fixOptions` 定向修正 JSON；

@@ -1,10 +1,44 @@
 export type DataSourceKind = 'metric' | 'object' | 'composite' | 'inline';
 
+export type DataSourceConsumerKind =
+  | 'component-slot'
+  | 'row-expansion'
+  | 'ai-summary'
+  | 'detail-view'
+  | 'filter-candidates'
+  | 'derived-data-source';
+
+export interface DataSourceConsumerRef {
+  componentId: string;
+  title: string;
+  kind?: DataSourceConsumerKind;
+  slot?: string;
+  viaDataSourceId?: string;
+}
+
+export interface DataSourceUsageItem extends DataSourceConsumerRef {
+  kind: DataSourceConsumerKind;
+}
+
+export interface DataSourceSlotTarget {
+  componentId: string;
+  slot: string;
+}
+
+export interface DataSourceUsageAnalysis {
+  dataSourceId: string;
+  activeBinding: DataSourceUsageItem | null;
+  directConsumers: DataSourceUsageItem[];
+  indirectConsumers: DataSourceUsageItem[];
+  sharedWith: DataSourceUsageItem[];
+  allConsumers: DataSourceUsageItem[];
+}
+
 export interface ComponentDataSlotInfo {
   slot: string;
   slotLabel: string;
   dataSourceId: string;
-  sharedWith: Array<{ componentId: string; title: string }>;
+  sharedWith: DataSourceConsumerRef[];
 }
 
 export interface DataSourceComputeSummary {
@@ -93,7 +127,7 @@ export interface DataSourceSummary {
   formulaItems: DataSourceFormulaItem[];
   fields: DataSourceFieldItem[];
   filterLinks: DataSourceFilterLink[];
-  consumers: Array<{ componentId: string; title: string }>;
+  consumers: DataSourceConsumerRef[];
 }
 
 export const KIND_LABELS: Record<DataSourceKind, string> = {
