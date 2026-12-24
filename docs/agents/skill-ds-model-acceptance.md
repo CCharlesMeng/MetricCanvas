@@ -98,6 +98,14 @@
 - **`pnpm relay:handoff`**：构建纯 JS `report` + `dashboard` 四件套双包并做零 Python 自检。
 - **`pnpm relay:eval`**：运行纯 TS Relay 评测引擎（脚本化与真实模型回归），支持基线对照。
 
+### 2.0.3 DeepSeek 评测成本控制与波峰提醒（必选）
+
+发起任何真实 DeepSeek 模型评测（如 `run-benchmark.mjs`、`runPackModel` 或 `layer2_mini_relay.py --driver openai`）时，必须遵守以下三条成本防线：
+
+1. **波峰必提醒（防 2× 溢价）**：DeepSeek 官方 `deepseek-flash` 在**北京时间工作日 `09:00–12:00` 与 `14:00–18:00`** 按高峰 **2×** 计费（缓存命中 ¥0.04 / 未命中 ¥2.00 / 输出 ¥8.00 / 百万 tokens），其余时段及周末节假日半价。**只要当前处于波峰时段，Agent 在发起真实 DS 评测前必须先明确提醒用户当前为 2× 高峰计费，告知预计费用与最近空闲窗口（12:00–14:00 或 18:00 后），待用户明确确认后再执行**。
+2. **分层运行 + 连续报错早停**：日常调优优先用单臂 1 轮快检（`--profile smoke`，默认 `repeats=1`、`maxTurns=10`、`maxConsecutiveErrors=4`），定版评审再跑 `pass^3`（`--profile review`，`repeats=3`、`maxTurns=12`）；连续 4 轮工具报错无进展自动熔断，避免死循环空烧额度。
+3. **分项 Token 与精确账单**：评测输出必须按 `promptCacheHitTokens` / `promptCacheMissTokens` / `completionTokens`（含 `reasoningTokens`）分项记账，并同时报告实际档位费用（精确到 ¥0.01）与空闲档等值费用。
+
 ### 2.1 无模型预检
 
 1. 从当前 Skill 和用例清单读取注入源，记录文件 hash。

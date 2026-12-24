@@ -963,6 +963,8 @@ describe('standalone Dashboard feedback adapter', (): void => {
 
 import {
   DEFAULT_PACK_MODEL_MAX_TOKENS,
+  estimateDeepSeekFlashCost,
+  isDeepSeekPeakHour,
   runPackModel,
 } from '../tools/authoring-governance/relay-eval/pack-model.mjs';
 
@@ -1069,6 +1071,64 @@ describe('runPackModel DeepSeek caller guardrails', (): void => {
       expect(res.status).toBe('blocked');
       expect(res.reason).toBe('INVALID_MODEL_JSON');
       expect(res.finishReason).toBe('stop');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('detects Beijing peak hours and accounts itemized DeepSeek Flash CNY cost', async (): Promise<void> => {
+    expect(isDeepSeekPeakHour(new Date('2026-12-24T02:30:00Z'))).toBe(true); // Thu 10:30 CST
+    expect(isDeepSeekPeakHour(new Date('2026-12-24T06:30:00Z'))).toBe(true); // Thu 14:30 CST
+    expect(isDeepSeekPeakHour(new Date('2026-12-24T04:30:00Z'))).toBe(false); // Thu 12:30 CST
+    expect(isDeepSeekPeakHour(new Date('2026-12-24T11:30:00Z'))).toBe(false); // Thu 19:30 CST
+    expect(isDeepSeekPeakHour(new Date('2026-12-26T02:30:00Z'))).toBe(false); // Sat 10:30 CST
+
+    const sampleUsage = {
+      promptTokens: 2_000_000,
+      promptCacheHitTokens: 1_500_000,
+      promptCacheMissTokens: 500_000,
+      completionTokens: 250_000,
+      reasoningTokens: 150_000,
+      totalTokens: 2_250_000,
+    };
+    const peakCost = estimateDeepSeekFlashCost(sampleUsage, new Date('2026-12-24T06:30:00Z'));
+    expect(peakCost.pricingTier).toBe('peak');
+    expect(peakCost.costCny).toBe(3.06); // 1.5*0.04 + 0.5*2.0 + 0.25*8.0 = 0.06 + 1.0 + 2.0
+    expect(peakCost.offPeakCostCny).toBe(1.53);
+    expect(peakCost.cacheHitRatePct).toBe(75);
+
+    const { dir, pack } = createStubPack();
+    try {
+      const res = await runPackModel(
+        pack,
+        { id: 'T-4', userPrompt: '建看板' },
+        async () => ({
+          model: 'deepseek-v4-flash',
+          usage: {
+            prompt_tokens: 100_000,
+            prompt_cache_hit_tokens: 80_000,
+            prompt_cache_miss_tokens: 20_000,
+            completion_tokens: 10_000,
+            completion_tokens_details: { reasoning_tokens: 6_000 },
+            total_tokens: 110_000,
+          },
+          choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({ document: { id: 'p4' } }) } }],
+        }),
+        6,
+        { now: new Date('2026-12-24T12:00:00Z') }, // Thu 20:00 CST off-peak
+      );
+      expect(res.status).toBe('delivered');
+      expect(res.usage).toEqual({
+        promptTokens: 100_000,
+        promptCacheHitTokens: 80_000,
+        promptCacheMissTokens: 20_000,
+        completionTokens: 10_000,
+        reasoningTokens: 6_000,
+        totalTokens: 110_000,
+      });
+      expect(res.cost?.pricingTier).toBe('off-peak');
+      expect(res.cost?.costCny).toBe(0.06); // 0.08*0.02 + 0.02*1.0 + 0.01*4.0 = 0.0616
+      expect(res.cost?.peakCostCny).toBe(0.12);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
