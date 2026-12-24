@@ -27,6 +27,10 @@ function canonicalTargetMinor(schemaVersion: string): number {
   if (!supportsUnrestrictedFilterClear(schemaVersion)) {
     return Math.min(versionPolicy.minor, UNRESTRICTED_FILTER_CLEAR_MINOR - 1);
   }
+  const parsed = /^(?<major>\d+)\.(?<minor>\d+)$/.exec(schemaVersion)?.groups;
+  if (parsed && Number(parsed.major) === versionPolicy.major && Number(parsed.minor) > versionPolicy.minor) {
+    return Number(parsed.minor);
+  }
   return supportsIndependentExclusionCandidates(schemaVersion)
     ? versionPolicy.minor
     : Math.min(versionPolicy.minor, INDEPENDENT_EXCLUSION_CANDIDATES_MINOR - 1);

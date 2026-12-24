@@ -547,6 +547,7 @@ isFilterTextValueReference
 isFinalizationDefault
 isFirstQueryWindow
 isFoldingOperator
+isForwardCompatibleMinorVersion
 isInlineDataSource
 isIocGlobalRegionValue
 isIocOfficeLevel

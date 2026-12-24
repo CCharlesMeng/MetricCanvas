@@ -4,10 +4,36 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
+import { versionPolicy } from '../packages/page/src/version';
 import { buildRelayHandoffBundle } from '../tools/authoring-governance/relay-handoff-cli';
 import { createDeterministicTarGz, extractTarGz } from '../tools/authoring-governance/relay-tar';
 
 const repoRoot = resolve(import.meta.dirname, '..');
+
+function invokePackCli(
+  cliPath: string,
+  operation: string,
+  input: Record<string, unknown>,
+): { exitCode: number; payload: Record<string, unknown> } {
+  const envelope = JSON.stringify({
+    format: 'metriccanvas-mc-request/1',
+    requestId: `test-${operation}`,
+    input,
+  });
+  try {
+    const stdout = execFileSync(process.execPath, [cliPath, 'invoke', operation], {
+      input: envelope,
+      encoding: 'utf8',
+    });
+    return { exitCode: 0, payload: JSON.parse(stdout) as Record<string, unknown> };
+  } catch (error) {
+    const failed = error as { status?: number; stdout?: string };
+    return {
+      exitCode: failed.status ?? 1,
+      payload: JSON.parse(String(failed.stdout ?? '{}')) as Record<string, unknown>,
+    };
+  }
+}
 
 describe('pure-JS Relay 3.0.0 dual-pack handoff CLI', (): void => {
   it('packs deterministic <400KB pure-JS archives and installs via zero-dependency install.mjs', (): void => {
@@ -55,6 +81,70 @@ describe('pure-JS Relay 3.0.0 dual-pack handoff CLI', (): void => {
       expect(readme).toContain('DASHBOARD-PROMPT-DICTIONARY.md');
       expect(readme).toContain('RELAY-DASHBOARD-INTEGRATION-GUIDE.md');
       expect(readme).toContain('mc_patch_draft');
+
+      // Verify same-major higher-minor forward-compatible precheck in packaged dashboard mc-tools
+      const futureMinor = `${versionPolicy.major}.${versionPolicy.minor + 1}`;
+      const dashboardCli = join(installDest, 'dashboard/mc-tools/cli.mjs');
+      const forwardDoc = {
+        schemaVersion: futureMinor,
+        id: 'forward-minor-dashboard-smoke',
+        layout: 'dashboard',
+        dataSources: {},
+        sections: [
+          {
+            id: 's1',
+            components: [
+              { id: 't1', type: 'text', layout: { span: 12 }, props: { body: 'before' } },
+            ],
+          },
+        ],
+      };
+      const proj = invokePackCli(dashboardCli, 'page.project', { document: forwardDoc });
+      expect(proj.exitCode).toBe(0);
+      expect(proj.payload).toMatchObject({
+        status: 'ok',
+        data: { readable: true, declaredVersion: futureMinor, status: 'readable' },
+      });
+
+      const dryOk = invokePackCli(dashboardCli, 'page.dry-run', {
+        document: forwardDoc,
+        expectedLayout: 'dashboard',
+        patch: [{ op: 'replace', path: '/sections/0/components/0/props/body', value: 'after' }],
+      });
+      expect(dryOk.exitCode).toBe(0);
+      expect(dryOk.payload).toMatchObject({
+        status: 'ok',
+        data: { ok: true, patchApplied: true, document: { schemaVersion: futureMinor } },
+      });
+
+      const incompatibleDoc = {
+        ...forwardDoc,
+        sections: [
+          {
+            id: 's1',
+            components: [
+              {
+                id: 't1',
+                type: 'text',
+                layout: { span: 12 },
+                props: { body: 'before', futureFeature: true },
+              },
+            ],
+          },
+        ],
+      };
+      const valFail = invokePackCli(dashboardCli, 'page.validate', { document: incompatibleDoc });
+      expect(valFail.exitCode).toBe(2);
+      expect(valFail.payload).toMatchObject({
+        status: 'error',
+        data: {
+          ok: false,
+          errors: expect.arrayContaining([
+            expect.objectContaining({ path: '/schemaVersion' }),
+            expect.objectContaining({ path: '/sections/0/components/0/props/futureFeature' }),
+          ]),
+        },
+      });
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }

@@ -61,6 +61,7 @@ import { invariantErrors } from './validate/invariants';
 import { unionStructureErrors } from './validate/union-structure-errors';
 import {
   capabilityFloorErrors,
+  isForwardCompatibleMinorVersion,
   isRuntimePrecheckVersion,
   PAGE_SCHEMA_MAJOR,
   versionErrors,
@@ -103,19 +104,29 @@ function structuralErrors(document: unknown, errors?: ErrorObject[] | null): Typ
   );
 }
 
-function prepareRuntimePrecheckDocument(
+function preparePrecheckDocument(
   document: unknown,
   runtimeRead: boolean,
-): { validationDocument: unknown; versionDiagnostics: TypedError[] } {
-  if (!runtimeRead || !isRuntimePrecheckVersion(document)) {
+): {
+  validationDocument: unknown;
+  versionDiagnostics: TypedError[];
+  preservedSchemaVersion?: string;
+} {
+  const forwardMinor = !runtimeRead && isForwardCompatibleMinorVersion(document);
+  const runtimePrecheck = runtimeRead && isRuntimePrecheckVersion(document);
+  if (!forwardMinor && !runtimePrecheck) {
     return { validationDocument: document, versionDiagnostics: [] };
   }
+  const record = document as Record<string, unknown>;
   return {
     validationDocument: {
-      ...(document as Record<string, unknown>),
+      ...record,
       schemaVersion: versionPolicy.current,
     },
     versionDiagnostics: versionErrors(document),
+    ...(forwardMinor && typeof record.schemaVersion === 'string'
+      ? { preservedSchemaVersion: record.schemaVersion }
+      : {}),
   };
 }
 
@@ -155,10 +166,8 @@ function parsePageDocument(
   const compatibleDocument = expandIocHeaderRegion(
     normalizeReportExportScales(adaptLegacyPageDocument(document)),
   );
-  const { validationDocument, versionDiagnostics } = prepareRuntimePrecheckDocument(
-    compatibleDocument,
-    reportCapabilityDiagnostics !== undefined,
-  );
+  const { validationDocument, versionDiagnostics, preservedSchemaVersion } =
+    preparePrecheckDocument(compatibleDocument, reportCapabilityDiagnostics !== undefined);
   const validateStructure = pageStructureValidator(validationDocument);
   if (!validateStructure(validationDocument)) {
     const structural = structuralErrors(validationDocument, validateStructure.errors);
@@ -177,16 +186,17 @@ function parsePageDocument(
   if (timeContractErrors.length > 0) {
     return withVersionDiagnostics({ ok: false, errors: timeContractErrors }, versionDiagnostics);
   }
-  return withVersionDiagnostics(
-    materializeValidatedPage(
-      validationDocument as PageDocument,
-      validateStructure,
-      options,
-      reportCapabilityDiagnostics,
-      versionDiagnostics,
-    ),
+  const materializedResult = materializeValidatedPage(
+    validationDocument as PageDocument,
+    validateStructure,
+    options,
+    reportCapabilityDiagnostics,
     versionDiagnostics,
   );
+  if (materializedResult.ok && preservedSchemaVersion !== undefined) {
+    materializedResult.page.schemaVersion = preservedSchemaVersion;
+  }
+  return withVersionDiagnostics(materializedResult, versionDiagnostics);
 }
 
 function materializeValidatedPage(

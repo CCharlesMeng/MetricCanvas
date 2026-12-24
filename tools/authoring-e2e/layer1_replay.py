@@ -623,6 +623,53 @@ def verify_page_lint_controls(pack: Path) -> dict:
     return {**results, **verify_lint_paths(pack, controls)}
 
 
+def verify_forward_minor_compat(dashboard_pack: Path, sample_doc: dict) -> tuple[str, bool]:
+    """Verify same-major higher-minor precheck passes compatible docs and rejects unknown future fields."""
+    current_ver = str(sample_doc.get("schemaVersion", "6.153"))
+    major_str, minor_str = current_ver.split(".")
+    future_minor = f"{major_str}.{int(minor_str) + 1}"
+    forward_doc = json.loads(json.dumps(sample_doc))
+    forward_doc["schemaVersion"] = future_minor
+    fwd_proj = _must_ok(dashboard_pack, "page.project", {"document": forward_doc}, "dash-fwd-project")
+    fwd_val = _must_ok(
+        dashboard_pack,
+        "page.validate",
+        {"document": forward_doc, "expectedLayout": "dashboard"},
+        "dash-fwd-validate",
+    )
+    patch = (
+        [{"op": "replace", "path": "/meta/title", "value": "高次版本前向实检回归"}]
+        if isinstance(forward_doc.get("meta"), dict)
+        else [{"op": "add", "path": "/meta", "value": {"title": "高次版本前向实检回归"}}]
+    )
+    fwd_dry = _must_ok(
+        dashboard_pack,
+        "page.dry-run",
+        {"document": forward_doc, "patch": patch, "expectedLayout": "dashboard"},
+        "dash-fwd-dry-run",
+    )
+    incompat_doc = json.loads(json.dumps(forward_doc))
+    incompat_doc["futureFeature"] = True
+    incompat_code, incompat_val = invoke_op(
+        dashboard_pack,
+        "page.validate",
+        {"document": incompat_doc, "expectedLayout": "dashboard"},
+        "dash-fwd-incompat",
+    )
+    incompat_paths = {item.get("path") for item in incompat_val.get("data", {}).get("errors", [])}
+    passed = (
+        fwd_proj["data"].get("readable") is True
+        and fwd_proj["data"].get("declaredVersion") == future_minor
+        and fwd_val["data"].get("ok") is True
+        and fwd_dry["data"].get("ok") is True
+        and fwd_dry["data"].get("document", {}).get("schemaVersion") == future_minor
+        and incompat_code == 2
+        and "/schemaVersion" in incompat_paths
+        and "/futureFeature" in incompat_paths
+    )
+    return future_minor, passed
+
+
 def run_dashboard_chain(dashboard_pack: Path) -> dict:
     started = time.perf_counter()
     steps = []
@@ -738,11 +785,21 @@ def run_dashboard_chain(dashboard_pack: Path) -> dict:
             "negativeLintCaught": "TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION" in codes,
         }
     )
+    future_minor, forward_minor_ok = verify_forward_minor_compat(dashboard_pack, sample_doc)
+    steps.append(
+        {
+            "op": "forward-minor-compat",
+            "futureVersion": future_minor,
+            "ok": forward_minor_ok,
+        }
+    )
+
     controls = verify_page_lint_controls(dashboard_pack)
     return {
         "chain": "dashboard",
         "pageLintControls": controls,
-        "ok": all(controls.values()) and "TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION" in codes
+        "forwardMinorCompat": forward_minor_ok,
+        "ok": all(controls.values()) and forward_minor_ok and "TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION" in codes
         and all(item.get("lintWarnings", 0) == 0 for item in steps if "lintWarnings" in item),
         "elapsedMs": round((time.perf_counter() - started) * 1000, 1),
         "steps": steps,

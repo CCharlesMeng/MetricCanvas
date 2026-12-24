@@ -375,6 +375,23 @@ export function isRuntimePrecheckVersion(
   return !supportedVersions(policy).includes(version);
 }
 
+/**
+ * 判断文档是否声明了与当前主版本相同但次版本更高的规范 `MAJOR.MINOR` 版本。
+ * 按 ADR-0051，同主版本次版本均为纯增量：校验路径先按当前协议执行完整结构与语义实检，
+ * 仅当文档实际包含当前包不认识的新属性或语义不合法时才拦截。
+ */
+export function isForwardCompatibleMinorVersion(
+  document: unknown,
+  policy: VersionPolicy = versionPolicy,
+): boolean {
+  const version = schemaVersionOf(document);
+  if (version === undefined || !/^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/.test(version)) {
+    return false;
+  }
+  const parsed = parseVersion(version);
+  return parsed !== undefined && parsed.major === policy.major && parsed.minor > policy.minor;
+}
+
 /** 文档实际结构所需的最低次版本;0 表示只用到该主版本首个次版本的能力。 */
 export function requiredMinorVersion(document: unknown): number {
   let required = 0;
