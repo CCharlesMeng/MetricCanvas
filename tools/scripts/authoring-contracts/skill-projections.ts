@@ -1,4 +1,4 @@
-import { mkdir, readFile, realpath } from 'node:fs/promises';
+import { readFile, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { BUILTIN_GLOSSARY_EN_US, versionPolicy } from '../../../packages/page/src/internal.ts';
 import { localGovernedDashboardOutputs } from '../local-authoring/local-authoring-governed.ts';
@@ -14,7 +14,6 @@ import {
   localValidatorOutputs,
   referenceProjection,
 } from '../local-authoring/local-authoring-projection.ts';
-import { mcPlatformFacts } from '../mc-content/mc-content.ts';
 import { validateReferenceLinks } from '../page-reference.ts';
 import {
   bundleRoot,
@@ -31,6 +30,9 @@ export interface SkillProjection {
   outputs: OutputMap;
   generated?: OutputMap;
 }
+
+export const LOCAL_SKILL_DIRECTORY = 'skill/metriccanvas-local-authoring';
+const LOCAL_SKILL_ENTRYPOINT = `${LOCAL_SKILL_DIRECTORY}/SKILL.md`;
 
 export const generatedSkillTrees = [
   'references/page-patterns',
@@ -67,92 +69,9 @@ export async function writeSkillGenerated(root: string, outputs: OutputMap): Pro
   }
 }
 
-export async function writeMcContent(outputs: OutputMap, platformFacts: OutputMap): Promise<void> {
-  await syncGeneratedTree(path.join(bundleRoot, 'mc-content'), outputs);
-  for (const [file, content] of platformFacts) {
-    const target = path.join(bundleRoot, 'skill/metriccanvas-platform-authoring', file);
-    await mkdir(path.dirname(target), { recursive: true });
-    await writeChangedFile(target, content);
-  }
-}
-
-interface SkillEntry {
-  id: string;
-  entrypoint: string;
-  referenceProjection?: string;
-  mcpServer?: string;
-}
-interface SkillBundle {
-  skill?: { entrypoint?: string };
-  skills?: SkillEntry[];
-  toolServices?: Record<string, { module?: string; platformProtocolVersion?: string }>;
-}
-
-function isValidSkillIdentity(entry: SkillEntry, seen: Set<string>): boolean {
-  return Boolean(
-    entry &&
-      typeof entry.id === 'string' &&
-      /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(entry.id) &&
-      entry.entrypoint === `skill/${entry.id}/SKILL.md` &&
-      !seen.has(entry.id),
-  );
-}
-
-function hasValidPlatformContentService(entry: SkillEntry, bundle: SkillBundle): boolean {
-  if (entry.id !== 'metriccanvas-platform-authoring') {
+function isGeneratedLocalSkillFile(file: string): boolean {
+  if (file.startsWith('references/page-metadata/')) {
     return true;
-  }
-  const platformService = bundle.toolServices?.['metriccanvas-platform-content'];
-  return (
-    entry.mcpServer === 'metriccanvas-platform-content' &&
-    platformService?.module === 'metriccanvas_authoring.platform_server' &&
-    platformService?.platformProtocolVersion === '2.0'
-  );
-}
-
-function validateSkillEntry(entry: SkillEntry, bundle: SkillBundle, seen: Set<string>): void {
-  if (!isValidSkillIdentity(entry, seen)) {
-    throw new Error('Invalid or duplicate Skill entry');
-  }
-  if (!hasValidPlatformContentService(entry, bundle)) {
-    throw new Error('Unified Platform deployment requires gated content service');
-  }
-}
-
-function skillProjectionMode(entry: SkillEntry): string {
-  const mode =
-    entry.referenceProjection ??
-    (entry.id === 'metriccanvas-page-builder' ? 'page-metadata' : 'none');
-  if (!['none', 'page-metadata', 'local-page-metadata'].includes(mode)) {
-    throw new Error('Unknown Skill reference projection');
-  }
-  if (mode === 'local-page-metadata' && entry.id !== 'metriccanvas-local-authoring') {
-    throw new Error('Local reference projection requires the local authoring entrypoint');
-  }
-  if (
-    entry.id === 'metriccanvas-local-authoring' &&
-    (mode !== 'local-page-metadata' || entry.mcpServer)
-  ) {
-    throw new Error('Local authoring requires standalone knowledge and no MCP service');
-  }
-  if (
-    entry.id.startsWith('metriccanvas-platform-') &&
-    entry.id !== 'metriccanvas-platform-authoring'
-  ) {
-    throw new Error('Retired Platform Skill entry');
-  }
-  if (entry.id === 'metriccanvas-platform-authoring' && mode !== 'none') {
-    throw new Error('Platform Skill must use authored references');
-  }
-  return mode;
-}
-
-function generatedSkillFile(file: string, mode: string): boolean {
-  if (mode !== 'none' && file.startsWith('references/page-metadata/')) {
-    return true;
-  }
-  if (mode !== 'local-page-metadata') {
-    return false;
   }
   return (
     generatedSkillTrees.some((tree): boolean => file.startsWith(`${tree}/`)) ||
@@ -160,10 +79,10 @@ function generatedSkillFile(file: string, mode: string): boolean {
   );
 }
 
-async function authoredSkillDocuments(directory: string, mode: string): Promise<OutputMap> {
+async function authoredSkillDocuments(directory: string): Promise<OutputMap> {
   const documents: OutputMap = new Map();
   for (const file of await listFiles(path.join(bundleRoot, directory))) {
-    if (!generatedSkillFile(file, mode)) {
+    if (!isGeneratedLocalSkillFile(file)) {
       documents.set(file, await readFile(path.join(bundleRoot, directory, file), 'utf8'));
     }
   }
@@ -178,9 +97,11 @@ function projectedMapRegions(productOutputs: OutputMap): string {
   return json({
     contractVersion: mapContract.contractVersion,
     maps: Object.fromEntries(
-      Object.entries(mapContract.maps).map(([name, item]): [string, { regions: string[]; sourceSha256: string }] => {
-        return [name, { regions: item.regions, sourceSha256: item.source.sha256 }];
-      }),
+      Object.entries(mapContract.maps).map(
+        ([name, item]): [string, { regions: string[]; sourceSha256: string }] => {
+          return [name, { regions: item.regions, sourceSha256: item.source.sha256 }];
+        },
+      ),
     ),
   });
 }
@@ -221,7 +142,8 @@ async function localSkillArtifacts(
     localKnowledgeManifest(
       new Map([
         ...[...projected].map(
-          ([file, text]): [string, string] => [`references/page-metadata/${file}`, text] as [string, string],
+          ([file, text]): [string, string] =>
+            [`references/page-metadata/${file}`, text] as [string, string],
         ),
         ...generated,
       ]),
@@ -230,21 +152,6 @@ async function localSkillArtifacts(
     ),
   );
   return generated;
-}
-
-async function addSkillReferences(
-  documents: OutputMap,
-  projected: OutputMap,
-  id: string,
-): Promise<void> {
-  for (const [file, content] of projected) {
-    documents.set(`references/page-metadata/${file}`, content);
-  }
-  if (id === 'metriccanvas-platform-authoring') {
-    for (const [file, content] of await mcPlatformFacts(repoRoot)) {
-      documents.set(file, content);
-    }
-  }
 }
 
 async function assertIndependentEntrypoint(
@@ -260,51 +167,24 @@ async function assertIndependentEntrypoint(
   }
 }
 
-/** Registry is a distribution index, not a Relay router or tool allowlist. */
+/** Build standalone local-authoring Skill projections and verify internal link closure. */
 export async function buildSkillProjections(productOutputs: OutputMap): Promise<SkillProjection[]> {
-  const bundle: SkillBundle = JSON.parse(await readFile(path.join(bundleRoot, 'bundle.json'), 'utf8'));
-  const legacy = 'skill/metriccanvas-page-builder/SKILL.md';
-  if (bundle.skill?.entrypoint !== legacy) {
-    throw new Error('Legacy Skill entrypoint changed');
-  }
-  const entries =
-    'skills' in bundle ? bundle.skills : [{ id: 'metriccanvas-page-builder', entrypoint: legacy }];
-  if (!Array.isArray(entries) || !entries.length) {
-    throw new Error('Invalid Skill registry');
-  }
   const actualBundleRoot = await realpath(bundleRoot);
-  const seen = new Set<string>();
-  const projections: SkillProjection[] = [];
-  for (const entry of entries) {
-    validateSkillEntry(entry, bundle, seen);
-    seen.add(entry.id);
-    const directory = path.posix.dirname(entry.entrypoint);
-    await assertIndependentEntrypoint(actualBundleRoot, directory, entry.entrypoint);
-    const mode = skillProjectionMode(entry);
-    const documents = await authoredSkillDocuments(directory, mode);
-    const outputs =
-      mode === 'none' ? new Map<string, string>() : referenceProjection(productOutputs);
-    const projected =
-      mode === 'local-page-metadata'
-        ? localPageReference(outputs, { includeErrors: false })
-        : outputs;
-    const generated =
-      mode === 'local-page-metadata'
-        ? await localSkillArtifacts(projected, productOutputs)
-        : undefined;
-    if (generated) {
-      for (const [file, content] of generated) {
-        documents.set(file, content);
-      }
-    }
-    await addSkillReferences(documents, projected, entry.id);
-    validateReferenceLinks(documents);
-    if (mode !== 'none') {
-      projections.push({ directory, outputs: projected, generated });
-    }
+  await assertIndependentEntrypoint(
+    actualBundleRoot,
+    LOCAL_SKILL_DIRECTORY,
+    LOCAL_SKILL_ENTRYPOINT,
+  );
+  const documents = await authoredSkillDocuments(LOCAL_SKILL_DIRECTORY);
+  const outputs = referenceProjection(productOutputs);
+  const projected = localPageReference(outputs, { includeErrors: false });
+  const generated = await localSkillArtifacts(projected, productOutputs);
+  for (const [file, content] of generated) {
+    documents.set(file, content);
   }
-  if (!seen.has('metriccanvas-page-builder')) {
-    throw new Error('Skill registry missing legacy entrypoint');
+  for (const [file, content] of projected) {
+    documents.set(`references/page-metadata/${file}`, content);
   }
-  return projections;
+  validateReferenceLinks(documents);
+  return [{ directory: LOCAL_SKILL_DIRECTORY, outputs: projected, generated }];
 }

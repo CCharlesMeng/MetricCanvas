@@ -44,7 +44,7 @@ test('reports individual hotspots even when the average passes; strict function 
 });
 test('keeps generated and historical code separately visible rather than treating duplicate copies as fixes', () => {
   assert.equal(
-    categoryOf('metriccanvas-authoring/mc-content/scripts/inspect-page.mjs'),
+    categoryOf('metriccanvas-authoring/skill/metriccanvas-local-authoring/scripts/cli.mjs'),
     'generated',
   );
   assert.equal(

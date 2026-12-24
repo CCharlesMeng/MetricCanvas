@@ -5,9 +5,6 @@ export const MIRROR_LOCK_FILE = 'contracts/authoring-mirrors.lock.json';
 export const UNTRACKED_MIRROR_TREES = [
   'contracts/metriccanvas/page/conformance',
   'contracts/metriccanvas/page/reference',
-  'metriccanvas-authoring/contract-snapshot',
-  'metriccanvas-authoring/mc-content',
-  'metriccanvas-authoring/skill/metriccanvas-page-builder/references/page-metadata',
 ] as const;
 
 export interface MirrorLockIdentity {

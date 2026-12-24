@@ -474,7 +474,10 @@ describe('local-authoring-skill', (): void => {
     }, 30_000);
 
     it('仓外Skill携带同源Report组合参考，并由报表创作入口触发读取', async (): Promise<void> => {
-      const canonical = await readFile('tools/mc-content/layouts/report-composition.md', 'utf8');
+      const canonical = await readFile(
+        'tools/authoring-governance/report/report-composition.md',
+        'utf8',
+      );
       expect(files.get('references/page-patterns/report-composition.md')).toBe(canonical);
       expect(files.get('references/report-patterns.md')).toContain(
         '](page-patterns/report-composition.md)',

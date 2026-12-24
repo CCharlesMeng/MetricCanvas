@@ -1,7 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { type OutputMap, requiredOutput, sha256 } from './output-map';
-import { versionPolicy } from '../../../packages/page/src/internal.ts';
+import { type OutputMap, sha256 } from './output-map';
 
 export { type OutputMap, requiredOutput, sha256 } from './output-map';
 
@@ -43,7 +42,6 @@ export const authoredAgentConformance = path.join(
   'authored/agent-conformance.schema.json',
 );
 export const authoringContractVersion = '0.3.1';
-export const snapshotRoot = path.join(bundleRoot, 'contract-snapshot');
 // 旧接口仅供退场中的客户端对照；提供方新接口以 #105 为准。
 export const legacyContractRoot = path.join(repoRoot, 'tools/fixtures/legacy-contracts');
 export const interfaceCopyRelative = 'page-assets/rest-services-page-assets.yaml';
@@ -56,21 +54,6 @@ export function manifestFiles(outputs: OutputMap): Array<{ file: string; sha256:
   return [...outputs.entries()]
     .map(([file, content]): { file: string; sha256: string } => ({ file, sha256: sha256(content) }))
     .sort((left, right): number => left.file.localeCompare(right.file));
-}
-
-/** Build the unified cross-artifact version lock JSON consumed by bundle and MC outputs. */
-export function buildContractLock(productOutputs: OutputMap, authoringOutputs: OutputMap): string {
-  const productManifest = requiredOutput(productOutputs, 'manifest.json');
-  const authoringManifest = requiredOutput(authoringOutputs, 'manifest.json');
-  return json({
-    productContractVersion,
-    productManifest: 'contract-snapshot/manifest.json',
-    productManifestSha256: sha256(productManifest),
-    authoringContractVersion,
-    authoringManifest: 'contracts/manifest.json',
-    authoringManifestSha256: sha256(authoringManifest),
-    pageSchemaVersion: versionPolicy.current,
-  });
 }
 
 /** 历史迁移期望固定到原始提交；生成命令不得覆盖来源或摘要。 */

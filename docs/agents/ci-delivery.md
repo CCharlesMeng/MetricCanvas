@@ -4,7 +4,7 @@
 
 日常提交前不再在本地重复跑全量跨包构建与全量浏览器套件，本地只跑秒级闭环，全量重型回归统一交给远端 PR CI：
 
-- **本地提交前必跑（`< 30s`）**：`pnpm verify:fast`（`lint` + `hygiene:check` + `architecture:check` + `docs:check` + `public-api:check` + `test:governance:check` + `governance:check` + `floor:check`）+ 受影响包的定向 `pnpm test <路径>`；修改协议、Authoring/Skill 契约、公开导出或减债时加跑一条 `pnpm sync`（`~15s`，已自动串联 `edd:check` 校验 Bundle 与 EDD 确定性单测）；涉及创作 Skill/评测链路变更时可按需跑 `pnpm edd:eval` 或 `pnpm edd:eval:real`。
+- **本地提交前必跑（`< 30s`）**：`pnpm verify:fast`（`lint` + `hygiene:check` + `architecture:check` + `docs:check` + `public-api:check` + `test:governance:check` + `governance:check` + `floor:check`）+ 受影响包的定向 `pnpm test <路径>`；修改协议、Authoring/Skill 契约、公开导出或减债时加跑一条 `pnpm sync`（`~15s`）；涉及 Relay 四件套评测链路变更时可按需跑 `pnpm relay:eval`。
 - **暂存后必跑**：`node tools/scripts/check-repo-hygiene.mjs --staged && node tools/scripts/check-diff-floor.mjs --staged`。
 
 ## 2. 远端 PR CI 与定期全量 CI
@@ -14,7 +14,7 @@ PR 和推送 `main` 触发 `.github/workflows/ci.yml`（已启用 PR 级 `concur
 | 任务 | 职责 |
 |---|---|
 | `architecture` | `hygiene:check`、`lint`、`design:facts:check`、`docs:check`、`architecture:check`、`floor:check`、`public-api:check`、工具单测与 `test:governance:check` |
-| `authoring` | Python 复杂度、全仓单向 `complexity:check`、`validate`、单进程 `pnpm authoring:verify`（一次构建同时完成物化、锁校验与 MC 覆盖率）+ `git diff --exit-code`、治理单测、Skill 类型与 `adr:index:check` |
+| `authoring` | 全仓单向 `complexity:check`、`validate`、单进程 `pnpm authoring:verify`（一次构建同时完成物化与镜像锁校验）+ `git diff --exit-code`、治理单测、Skill 类型与 `adr:index:check` |
 | `tests` | Vitest 3 分片并行（自动物化供测试消费） |
 | `types` | 全仓 `pnpm check` |
 | `build` | `pnpm build` + [`select-pr-browser-targets.mjs`](../../tools/scripts/select-pr-browser-targets.mjs) 路径感知裁剪，复用 Runner 预装 `google-chrome` 跳过重复 `apt-get` 安装，按改动路径覆盖 `packages:check`、Embed、UI、搭建画布、Platform 与受影响 Playground spec |

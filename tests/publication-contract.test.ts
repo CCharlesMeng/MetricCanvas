@@ -71,12 +71,6 @@ describe('publication/1 single-author contract', (): void => {
         'utf8',
       ),
     );
-    expect(
-      readFileSync(
-        'metriccanvas-authoring/contract-snapshot/authoring/publication.schema.json',
-        'utf8',
-      ),
-    ).toEqual(readFileSync('contracts/metriccanvas/authoring/publication.schema.json', 'utf8'));
   });
   for (const vector of vectors.cases) {
     it(vector.id, (): void => {

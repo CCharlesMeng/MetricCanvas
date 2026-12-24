@@ -7,11 +7,9 @@ import {
   writeOutputs,
 } from './authoring-contracts/locks-and-drift';
 import { buildInterfaceOutputs, buildProductOutputs } from './authoring-contracts/product-outputs';
-import { buildContractLock, repoRoot } from './authoring-contracts/shared';
 import { getLocalBuildCacheStats } from './local-authoring/local-authoring-build-cache';
 import { getKnowledgeCacheStats } from './local-authoring/local-authoring-generation-cache';
 import { getOutputSyncStats } from './local-authoring/local-authoring-output-sync';
-import { mcContentOutputs } from './mc-content/mc-content.ts';
 
 const checkOnly = process.argv.includes('--check');
 const verifyAll = process.argv.includes('--verify-all');
@@ -19,10 +17,7 @@ if (process.argv.includes('--no-cache')) {
   process.env.METRICCANVAS_LOCAL_BUILD_CACHE = '0';
 }
 
-async function writeGenerationReport(
-  destination: string,
-  startedAt: number,
-): Promise<void> {
+async function writeGenerationReport(destination: string, startedAt: number): Promise<void> {
   await mkdir(path.dirname(path.resolve(destination)), { recursive: true });
   await writeFile(
     destination,
@@ -51,24 +46,17 @@ if (verifyAll) {
   await materializeAndVerify(productOutputs, authoringOutputs, interfaceOutputs);
   process.stdout.write(
     `${[
-      `verified authoring contracts, locks and MC coverage (${productOutputs.size} product,`,
+      `verified authoring contracts and mirror locks (${productOutputs.size} product,`,
       `${authoringOutputs.size} authoring, ${interfaceOutputs.size} interface files)`,
     ].join(' ')}\n`,
   );
-} else if (process.argv.includes('--mc-coverage')) {
-  await mcContentOutputs(repoRoot, {
-    product: productOutputs,
-    authoring: authoringOutputs,
-    lock: buildContractLock(productOutputs, authoringOutputs),
-  });
-  process.stdout.write('MC source coverage current\n');
 } else if (checkOnly) {
   await assertCurrent(productOutputs, authoringOutputs, interfaceOutputs);
 } else {
   await writeOutputs(productOutputs, authoringOutputs, interfaceOutputs);
 }
 
-if (!process.argv.includes('--mc-coverage') && !verifyAll) {
+if (!verifyAll) {
   const modeLabel = checkOnly ? 'authoring contract export current' : 'exported authoring contracts';
   process.stdout.write(
     `${modeLabel} (${productOutputs.size} product, ${authoringOutputs.size} authoring, ${interfaceOutputs.size} interface files)\n`,

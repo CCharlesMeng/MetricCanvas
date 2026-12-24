@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { validate, versionPolicy } from '@metriccanvas/page';
 import type { QueryFieldDefinition, DataRow } from '@metriccanvas/page/internal';
-import vectors from '../../../../metriccanvas-authoring/test-harness/fixtures/component-building.json';
+import vectors from '../fixtures/component-building.json';
 import {
   constructComponent,
   type ComponentInput,

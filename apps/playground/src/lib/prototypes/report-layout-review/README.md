@@ -2,7 +2,7 @@
 
 2026-10-27，首轮用户审核9项保留、2项调整、1项不采用；补充复核后C4-A转为保留，C1-B去蓝色并补齐红绿，C3-B仍不采用。使用 `prototype` Skill，问题是“五类局部布局组合的哪些排法值得保留”。用户要求所有候选放在一页，因此默认全部展开，通过目录锚点定位，不逐个隐藏切换。
 
-最终用户确认11项通过并要求纳入创作流程。规则真源现为 `tools/mc-content/layouts/report-composition.md`，MC查询键为 `layout/report-composition`；本原型只保留视觉审核上下文，不作为另一份持续维护的布局规则。正式组件／自动装配仍按实际协议能力核对。
+最终用户确认11项通过并要求纳入创作流程。规则真源现为 `tools/authoring-governance/report/report-composition.md`；本原型只保留视觉审核上下文，不作为另一份持续维护的布局规则。正式组件／自动装配仍按实际协议能力核对。
 
 - 地址：<http://localhost:5173/prototypes/report-layout-review>
 - 启动：仓库根目录运行 `pnpm --filter playground dev`（默认 5173；已有服务时直接访问）。

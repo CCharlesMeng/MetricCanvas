@@ -1504,7 +1504,7 @@
         "metriccanvas-authoring/core/presentation/audit.ts",
         "metriccanvas-authoring/core/presentation/policy.json",
         "packages/page/src/fields/field-resolution.ts",
-        "metriccanvas-authoring/tool/metriccanvas_authoring/data/field_presentation.py"
+        "metriccanvas-authoring/core/data/field-presentation.ts"
       ],
       "rules": []
     }

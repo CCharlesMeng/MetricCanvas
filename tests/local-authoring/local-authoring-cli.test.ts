@@ -8,7 +8,6 @@ import { build } from 'esbuild';
 describe('local-authoring-context-cli', (): void => {
   const root = mkdtempSync(path.join(tmpdir(), 'authoring-context-installed-'));
   const skill = path.join(root, 'skill');
-  const bridge = path.join(root, 'mc-content');
   const firstTable = '/sections/0/components/0/props/tabs/0/components/0';
   const secondTable = '/sections/0/components/0/props/tabs/1/component';
   const formatId = 'schema:#/definitions/staticFieldBinding/anyOf/1/properties/format';
@@ -120,19 +119,9 @@ describe('local-authoring-context-cli', (): void => {
   function find(value: unknown, at: string, extra: string[] = []): ContextResponse {
     return read(['find', '--document', target(value), '--at', at, ...extra]);
   }
-  function invokeBridge(input: unknown): SpawnSyncReturns<string> {
-    return spawnSync(process.execPath, [path.join(bridge, 'scripts/read-knowledge.mjs')], {
-      cwd: root,
-      encoding: 'utf8',
-      input: JSON.stringify(input),
-      timeout: 15_000,
-      env: { PATH: process.env.PATH },
-    });
-  }
 
   beforeAll((): void => {
     cpSync('metriccanvas-authoring/skill/metriccanvas-local-authoring', skill, { recursive: true });
-    cpSync('metriccanvas-authoring/mc-content', bridge, { recursive: true });
   });
   afterAll((): void => rmSync(root, { recursive: true, force: true }));
 
@@ -345,9 +334,6 @@ describe('local-authoring-context-cli', (): void => {
       ]);
       expect(changed.status).toBe(1);
       expect(changed.stderr).toContain('Stale or mismatched query cursor');
-      const mc = invokeBridge({ command: 'find', kind: 'semantic', example: id, query: '时间' });
-      expect(mc.status, mc.stderr).toBe(0);
-      expect(JSON.parse(mc.stdout)).toEqual(scoped);
     });
 
     it.each([
@@ -371,20 +357,6 @@ describe('local-authoring-context-cli', (): void => {
       const result = execute(args.map((arg): string => (arg === 'TARGET' ? file : arg)));
       expect(result.status).toBe(1);
       expect(result.stdout).toBe('');
-    });
-
-    it('独立复制的 MC JSON bridge 接受同一 raw 文档并返回相同规范身份', (): void => {
-      const raw = document();
-      const at = `${firstTable}/props/columns/0/field/format`;
-      const local = find(raw, at);
-      const result = invokeBridge({ command: 'find', document: raw, at });
-      expect(result.status, result.stderr).toBe(0);
-      expect(Buffer.byteLength(result.stdout)).toBeLessThanOrEqual(1024);
-      expect(result.stdout).not.toMatch(/PRIVATE_ROWS|RAW_QUERY/u);
-      expect(JSON.parse(result.stdout)).toEqual(local);
-      const rejected = invokeBridge({ command: 'show', document: raw, id: formatId });
-      expect(rejected.status).toBe(1);
-      expect(rejected.stdout).toBe('');
     });
   });
 });
@@ -526,7 +498,6 @@ describe('local-authoring-continuation-cli', (): void => {
 describe('local-authoring-contract-cli', (): void => {
   const root = mkdtempSync(path.join(tmpdir(), 'authoring-contract-installed-'));
   const skill = path.join(root, 'skill');
-  const bridge = path.join(root, 'mc');
   const target = path.join(root, 'page.json');
   const at = '/sections/10/components/3/props/columns/1/field';
   function execute(args: string[]): SpawnSyncReturns<string> {
@@ -587,7 +558,6 @@ describe('local-authoring-contract-cli', (): void => {
   }
   beforeAll((): void => {
     cpSync('metriccanvas-authoring/skill/metriccanvas-local-authoring', skill, { recursive: true });
-    cpSync('metriccanvas-authoring/mc-content', bridge, { recursive: true });
   });
   afterAll((): void => rmSync(root, { recursive: true, force: true }));
 
@@ -652,28 +622,12 @@ describe('local-authoring-contract-cli', (): void => {
       expect(stale.stderr).toContain('Stale');
     });
 
-    it('MC与local消费同一关联，且源页面字节不变', (): void => {
+    it('本地关联解析保持源页面字节不变', (): void => {
       const page = original();
       save(page);
       const before = readFileSync(target, 'utf8');
       const local = resolve();
-      const result = spawnSync(
-        process.execPath,
-        [path.join(bridge, 'scripts/read-knowledge.mjs')],
-        {
-          cwd: root,
-          encoding: 'utf8',
-          input: JSON.stringify({
-            command: 'resolve',
-            document: page,
-            at,
-            aspect: 'numeric-format',
-          }),
-          timeout: 15_000,
-        },
-      );
-      expect(result.status, result.stderr).toBe(0);
-      expect(JSON.parse(result.stdout)).toEqual(local);
+      expect(local.kind).toBe('contract');
       expect(readFileSync(target, 'utf8')).toBe(before);
     });
 
@@ -841,28 +795,6 @@ describe('local-authoring-query-cli', (): void => {
       } finally {
         writeFileSync(file, original);
       }
-    });
-
-    it('shares bounded queries with the MC bridge while preserving its legacy pointer interface', (): void => {
-      const bridge = 'metriccanvas-authoring/mc-content/scripts/read-knowledge.mjs';
-      const invoke = (input: unknown): SpawnSyncReturns<string> =>
-        spawnSync(process.execPath, [bridge], {
-          encoding: 'utf8',
-          input: JSON.stringify(input),
-          timeout: 15_000,
-        });
-      const found = invoke({ command: 'find', kind: 'example', owner: 'table', query: '时间格式' });
-      expect(found.status, found.stderr).toBe(0);
-      expect(Buffer.byteLength(found.stdout)).toBeLessThanOrEqual(1024);
-      expect(JSON.parse(found.stdout).items[0].id).toBe('example:table-time-format');
-      const legacy = invoke({ pointers: ['#/definitions/staticFieldBinding'] });
-      expect(legacy.status, legacy.stderr).toBe(0);
-      expect(
-        JSON.parse(legacy.stdout).nodes.some(
-          (node: { pointer: string }): boolean => node.pointer === '#/definitions/staticFieldBinding',
-        ),
-      ).toBe(true);
-      expect(invoke({ command: 'find', kind: 'example', limit: 0 }).status).toBe(1);
     });
   });
 });

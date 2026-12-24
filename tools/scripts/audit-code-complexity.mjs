@@ -11,9 +11,8 @@ import { countLines, measureSource } from './measure-ts-complexity.mjs';
 import { resolveMetricCanvasPython } from './resolve-python.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const generatedPrefixes = ['metriccanvas-authoring/mc-content/', 'metriccanvas-authoring/skill/'];
+const generatedPrefixes = ['metriccanvas-authoring/skill/'];
 const generatedFiles = new Set([
-  'metriccanvas-authoring/scripts/page-validation-bridge.mjs',
   'packages/engine/runtime-ui/src/report-export/report-pdf-capture.ts',
 ]);
 export const limits = {
