@@ -281,7 +281,7 @@ function applyFilterChanges(
       }
       delete target[key];
     } else {
-      writeEntry(target, key, clone(val));
+      writeEntry<unknown>(target, key, clone(val));
     }
   }
 }

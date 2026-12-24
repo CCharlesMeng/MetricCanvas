@@ -72,7 +72,7 @@ function patchObject(
       }
       delete target[key];
     } else {
-      writeEntry(target, key, clone(val));
+      writeEntry<unknown>(target, key, clone(val));
     }
   }
 }
@@ -95,7 +95,7 @@ function applyTableToolbarPatch(props: JsonRecord, toolbarPatch: unknown): void 
     if (subVal === null) {
       delete nextToolbar[subKey];
     } else {
-      writeEntry(nextToolbar, subKey, clone(subVal));
+      writeEntry<unknown>(nextToolbar, subKey, clone(subVal));
     }
   }
   if (Object.keys(nextToolbar).length === 0) {
