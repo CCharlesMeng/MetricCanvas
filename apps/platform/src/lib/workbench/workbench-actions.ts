@@ -296,19 +296,24 @@ export async function executeWorkbenchSaveRevision(
   await store.coordinator.save();
 }
 
-export async function reloadWorkbenchPage(store: WorkbenchStore, fallbackPageId?: string | null): Promise<void> {
+export async function reloadWorkbenchPage(
+  store: WorkbenchStore,
+  fallbackPageId?: string | null,
+  fallbackResourceId?: string | null,
+): Promise<void> {
   const snapshot = store.coordinator.snapshot();
   const pageId =
     snapshot.ref?.pageId ?? String(snapshot.draft?.pageDocument.id ?? fallbackPageId ?? '');
+  const resourceId = snapshot.ref?.resourceId ?? fallbackResourceId ?? undefined;
   const hasUnsettledSync =
     snapshot.sync?.protection === 'failed' || (snapshot.sync?.pending ?? 0) > 0;
-  if (!pageId || hasUnsettledSync || snapshot.save?.status === 'unknown') {
+  if ((!pageId && !resourceId) || hasUnsettledSync || snapshot.save?.status === 'unknown') {
     window.location.reload();
     return;
   }
   store.saveError = '';
   store.editError = '';
-  await store.coordinator.load(pageId, { resourceId: snapshot.ref?.resourceId });
+  await store.coordinator.load(pageId, { resourceId });
 }
 
 export async function handleWorkbenchNoticeAction(
@@ -316,6 +321,7 @@ export async function handleWorkbenchNoticeAction(
   kind: NoticeActionKind,
   fallbackPageId?: string | null,
   navigateToManage?: () => unknown,
+  fallbackResourceId?: string | null,
 ): Promise<void> {
   switch (kind) {
     case 'save':
@@ -325,7 +331,7 @@ export async function handleWorkbenchNoticeAction(
       await store.coordinator.retrySync();
       break;
     case 'reload-latest':
-      await reloadWorkbenchPage(store, fallbackPageId);
+      await reloadWorkbenchPage(store, fallbackPageId, fallbackResourceId);
       break;
     case 'refresh-window':
       window.location.reload();

@@ -5,7 +5,7 @@
   - `writeFilter`：写入指定页面筛选器（配常量 `value`，无数据行上下文不可用 `field`）。
   - `navigate`：跨页导航（`href` + 可选 `query` 参数来源 `param`/`filter`/`literal`）。
   - `openDetail`：打开页内 `detailViews` 弹窗/抽屉（`surface: "modal"|"drawer"` + `view`）。
-  - `selectSectionGroup` / `scrollToSection` / `selectTab`：页内分区或页签跳转。
+  - **边界**：`button` 仅支持上述 3 种动作；页内切 Tab（`selectTab`）、筛表（`filterTable`）与滚动定位（`scrollTo`）仅挂在 `metricCard` 行/变化项动作，整页视角切换由根级 `sectionGroups` 承载。
 - **权限与显隐**：可在组件级或动作级声明 `visibleWhen` / `enabledWhen`，引用已声明筛选器或权限事实。
 
 <!-- AUTO-GENERATED-SCHEMA-REF:START -->

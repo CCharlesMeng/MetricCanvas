@@ -63,19 +63,20 @@ function createRoute(url: URL, original: URL): RouteResult {
     query.set('page', legacyPageId);
     query.delete('pageId');
   }
-  const pageId = query.get('page');
+  const rawPageId = query.get('page');
   const resourceId = query.get('resource');
   const taskId = query.get('task');
   const sessionId = query.get('sessionId');
-  if (resourceId && !pageId) {
-    return invalid(original, CREATE_PATH);
-  }
   if (query.has('new') && query.get('new') !== '1') {
     return invalid(original, CREATE_PATH);
   }
-  if (query.get('new') === '1' && !taskId && pageId) {
+  if (query.get('new') === '1' && !taskId && (rawPageId || resourceId)) {
     return invalid(original, CREATE_PATH);
   }
+  if (resourceId) {
+    query.delete('page');
+  }
+  const pageId = resourceId ? null : rawPageId;
   if (taskId) {
     query.delete('new');
   }
@@ -197,7 +198,7 @@ export function createHref(
   } = {},
 ): string {
   const query = new URLSearchParams();
-  if (input.pageId !== undefined) {
+  if (input.pageId !== undefined && input.resourceId === undefined) {
     query.set('page', input.pageId);
   }
   if (input.resourceId !== undefined) {
@@ -225,6 +226,9 @@ export function workTaskKey(route: Extract<PlatformRoute, { kind: 'create' }>): 
   }
   if (route.taskId) {
     return `new:${route.taskId}`;
+  }
+  if (route.resourceId) {
+    return `resource:${route.resourceId}`;
   }
   if (route.pageId) {
     return JSON.stringify(route.pageId);

@@ -121,6 +121,7 @@
         const asset = await services.pageAssets.resolve(currentRoute.pageId, controller.signal);
         controller.signal.throwIfAborted();
         next.searchParams.set('resource', asset.resourceId);
+        next.searchParams.delete('page');
       }
       const target = await services.workSession.open(next, controller.signal);
       const destination = new URL(target, next);
@@ -204,7 +205,7 @@
         services.dialogueSessions &&
         (opening || workError) &&
         route.kind === 'create' &&
-        route.pageId}<PageReading pageId={route.pageId} resourceId={route.resourceId} editable={false}/>{/if}
+        (route.pageId || route.resourceId)}<PageReading pageId={route.pageId ?? ''} resourceId={route.resourceId} editable={false}/>{/if}
     {#if restored}
       <div class="work-stack" class:work-stack-hidden={!creating || !work.current || !!DevView || opening || !!workError}>
         {#each work.tasks as task(task.key)}

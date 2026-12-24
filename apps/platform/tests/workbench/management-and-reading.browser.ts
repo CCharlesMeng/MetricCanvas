@@ -135,12 +135,18 @@ test('java CDI asset adapter sends cftk without legacy identity headers and surf
       }
       const url = new URL(req.url());
       if (req.method() === 'PUT') {
-        const body = req.postDataJSON() as { base_revision_id: string; page_metadata_definition: Record<string, unknown> };
+        const body = req.postDataJSON() as {
+          base_revision_id: string;
+          layout?: string;
+          page_metadata_definition: Record<string, unknown>;
+        };
         expect(body.base_revision_id).toBe(record.revision_id);
+        expect(body.layout).toBe('dashboard');
+        expect('layout' in body.page_metadata_definition).toBe(false);
         record.revision_number += 1;
         record.revision_id = `r${record.revision_number}-${record.page_id}`;
         record.page_metadata_definition = JSON.stringify(body.page_metadata_definition);
-        await route.fulfill({ json: { retCode: 'CBC.0000', ...record } });
+        await route.fulfill({ json: { retCode: 'CBC.0000', layout: body.layout, ...record } });
         return;
       }
       if (

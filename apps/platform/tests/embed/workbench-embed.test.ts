@@ -118,7 +118,7 @@ describe('memory navigation mode for embedded workbench', (): void => {
     });
 
     expect(navigation.current().pathname).toBe('/create');
-    expect(navigation.current().searchParams.get('page')).toBe('ioc-overview');
+    expect(navigation.current().searchParams.get('page')).toBeNull();
     expect(navigation.current().searchParams.get('resource')).toBe('res-1');
     expect(host.pushState).not.toHaveBeenCalled();
     expect(host.replaceState).not.toHaveBeenCalled();

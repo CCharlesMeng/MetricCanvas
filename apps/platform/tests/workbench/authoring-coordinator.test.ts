@@ -1,7 +1,10 @@
 import { setImmediate as flush } from 'node:timers/promises';
 import { type Mock, describe, expect, it, vi } from 'vitest';
 import { classifyPlatformError } from '../../src/lib/page-assets/error-guidance';
-import { unavailableStableSave } from '../../src/lib/workbench/session/authoring-sync';
+import {
+  type DurableAuthoringState,
+  unavailableStableSave,
+} from '../../src/lib/workbench/session/authoring-sync';
 import { listenForSavedDrafts, DRAFT_SAVED_EVENT } from '../../src/lib/dialogue/port';
 import {
   createAuthoringCoordinator,
@@ -382,4 +385,58 @@ describe('工作副本同步挂接', (): void => {
       }
     },
   );
+
+  it('仅传入 resourceId 时先按资源读取页面并恢复未保存本地工作副本', async (): Promise<void> => {
+    const records = new Map<string, { version: number; value: DurableAuthoringState }>();
+    const storage = {
+      read: async (scope: unknown): Promise<{ version: number; value: DurableAuthoringState } | null> =>
+        structuredClone(records.get(JSON.stringify(scope)) ?? null),
+      write: async (
+        scope: unknown,
+        version: number,
+        value: DurableAuthoringState,
+      ): Promise<number> => {
+        records.set(JSON.stringify(scope), { version: version + 1, value: structuredClone(value) });
+        return version + 1;
+      },
+    };
+    const createResourceCoordinator = (): ReturnType<typeof setup> => {
+      const base = setup();
+      const coordinator = createAuthoringCoordinator({
+        manualSave: true,
+        storageTarget: (): string => 'https://assets.test',
+        port: {
+          ...base.port,
+          assets: {} as NonNullable<AuthoringPort['assets']>,
+        },
+        identity: (): { actorId: string; workspaceId: string } => ({
+          actorId: 'alice',
+          workspaceId: 'work',
+        }),
+      });
+      coordinator.enableAutoSync({ storage, port: unavailableStableSave });
+      return { ...base, coordinator };
+    };
+
+    const first = createResourceCoordinator();
+    await first.coordinator.load('', { resourceId: 'resource' });
+    expect(first.port.getLatest).toHaveBeenCalledWith('', expect.any(AbortSignal), 'resource');
+    expect(first.coordinator.snapshot().ref).toMatchObject({ pageId: 'p', resourceId: 'resource' });
+
+    const edited = structuredClone(document);
+    edited.sections[0].components[0].props.title = '仅按资源恢复的草稿';
+    const parsed = createCanvasAuthoringDraft(edited);
+    if (!parsed.ok) {
+      throw Error(parsed.message);
+    }
+    first.coordinator.replaceDraft(parsed.draft);
+    await flush();
+    first.coordinator.dispose();
+
+    const reopened = createResourceCoordinator();
+    await reopened.coordinator.load('', { resourceId: 'resource' });
+    expect(reopened.coordinator.snapshot().error).toBe('');
+    expect(JSON.stringify(reopened.coordinator.snapshot().draft)).toContain('仅按资源恢复的草稿');
+    reopened.coordinator.dispose();
+  });
 });

@@ -98,9 +98,10 @@ export function readRuntimeIdentity(
 
 function canRefreshActiveTask(
   currentPageId: string,
+  resourceId: string | undefined,
   snapshot: ReturnType<ReturnType<typeof createAuthoringCoordinator>['snapshot']>,
 ): boolean {
-  if (!currentPageId || snapshot.loading || snapshot.dirty) {
+  if ((!currentPageId && !resourceId) || snapshot.loading || snapshot.dirty) {
     return false;
   }
   return !snapshot.languageLocked && !snapshot.sync?.pending;
@@ -114,10 +115,11 @@ function refreshActiveTaskIfIdle(
   const currentPageId =
     snapshot.ref?.pageId ??
     String(snapshot.draft?.pageDocument.id ?? taskUrl?.searchParams.get('page') ?? '');
-  if (canRefreshActiveTask(currentPageId, snapshot)) {
+  const resourceId = snapshot.ref?.resourceId ?? taskUrl?.searchParams.get('resource') ?? undefined;
+  if (canRefreshActiveTask(currentPageId, resourceId, snapshot)) {
     void coordinator.load(currentPageId, {
       refreshCurrent: !!snapshot.draft,
-      resourceId: snapshot.ref?.resourceId ?? taskUrl?.searchParams.get('resource') ?? undefined,
+      resourceId,
     });
   }
 }
@@ -142,11 +144,13 @@ function setupRecoveryAndSync(ctx: WorkbenchMountContext, { isDisposed, defer }:
       return;
     }
     enableSync();
-    if (!targetPageId || isDisposed()) {
+    const targetResourceId =
+      (taskUrl ?? services.navigation.current()).searchParams.get('resource') ?? undefined;
+    if ((!targetPageId && !targetResourceId) || isDisposed()) {
       return;
     }
-    await coordinator.load(targetPageId, {
-      resourceId: (taskUrl ?? services.navigation.current()).searchParams.get('resource') ?? undefined,
+    await coordinator.load(targetPageId ?? '', {
+      resourceId: targetResourceId,
       localOnly: !ctx.getActive(),
     });
   };

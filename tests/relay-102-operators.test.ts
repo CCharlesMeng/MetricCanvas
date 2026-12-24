@@ -331,6 +331,7 @@ describe('Track B4: page.normalize authoring tolerance operator', (): void => {
   it('registers page.normalize and page.bind in GOVERNANCE_OPERATIONS and passes all GOVERNANCE_SELF_TESTS', (): void => {
     expect(Object.keys(GOVERNANCE_OPERATIONS)).toEqual([
       'page.lint',
+      'page.scaffold',
       'table.scaffold',
       'page.normalize',
       'page.bind',

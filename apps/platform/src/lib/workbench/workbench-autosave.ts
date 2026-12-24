@@ -41,12 +41,17 @@ function isSyncReadyForAutoSave(store: WorkbenchStore, stableSavePort: StableSav
   return canDeliver && sync.phase !== 'saving' && sync.phase !== 'rejected';
 }
 
+function hasPersistedRevisionTarget(store: WorkbenchStore): boolean {
+  const ref = store.authoring.ref;
+  return Boolean(ref?.resourceId && ref.revisionId);
+}
+
 function canRunSilentAutoSave(
   store: WorkbenchStore,
   stableSavePort: StableSavePort,
   getActive: () => boolean,
 ): boolean {
-  if (!getActive() || store.cloudAgent) {
+  if (!getActive() || store.cloudAgent || !hasPersistedRevisionTarget(store)) {
     return false;
   }
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {

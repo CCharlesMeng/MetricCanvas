@@ -944,8 +944,9 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
       expect(typeof mounted.store.dialogueContext?.submit).toBe('function');
       expect(mounted.store.dialogueContext?.getPageMetadataId?.()).toBe('res-from-url');
 
-      await mounted.coordinator.load(mounted.revision.pageId);
-      expect(mounted.store.dialogueContext?.getPageMetadataId?.()).toBe('res-session-1');
+      await vi.waitFor((): void => {
+        expect(mounted.store.dialogueContext?.getPageMetadataId?.()).toBe('res-session-1');
+      });
     } finally {
       cleanup();
     }

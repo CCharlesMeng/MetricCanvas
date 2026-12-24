@@ -504,6 +504,7 @@
           kind,
           (taskUrl ?? services.navigation.current()).searchParams.get('page'),
           (): Promise<boolean> => services.navigation.navigate(services.workSession.snapshot().directory),
+          (taskUrl ?? services.navigation.current()).searchParams.get('resource'),
         )}
     />
 

@@ -87,7 +87,7 @@
     },
     {
       "file": "references/governed/components/button.md",
-      "sha256": "f335cd8b5a9f9b3d151a321f652ef200790d8aebad3fee0c84a1d3c358d112e3"
+      "sha256": "27eb00e1b61238d3ef7983ac42b1c395830c19b3a4aa9228ceb04f8041a949f9"
     },
     {
       "file": "references/governed/components/compositeCard.md",
@@ -127,7 +127,7 @@
     },
     {
       "file": "references/governed/components/tabContainer.md",
-      "sha256": "6809c12db77ff0555f9b2691959f58c19119de38640964273d6961c5b4bc7a03"
+      "sha256": "0bb5470d4873852987258be79e439bdace613495c5b63164071d06565de91256"
     },
     {
       "file": "references/governed/components/table.md",
@@ -195,7 +195,7 @@
     },
     {
       "file": "references/governed/mc-content.md",
-      "sha256": "39a333e734ab5ac521f41dfe194445ac08a08f82aedd29c6ecbe036e02f2f94b"
+      "sha256": "526e3eadf706c7747ba7e4cab2162c45260755b5fbd64cbc4e4413aaf17512a3"
     },
     {
       "file": "references/governed/patterns/charts-and-filters.md",
@@ -383,11 +383,11 @@
     },
     {
       "file": "references/governed/specs/formats-and-conditions.md",
-      "sha256": "9eecfa11df558889b3f759a300c045dcebac8fdb51dc96297a40a736a1357724"
+      "sha256": "534298bc6a9d385b91ea37cf042e286932c51cedb1b1d419e17e9f3545973465"
     },
     {
       "file": "references/governed/specs/interactions-and-export.md",
-      "sha256": "729c607cc9578f5d5facd42b0fc3ca393119f2b9b1385fc983252e0580b86a39"
+      "sha256": "5740ecce109d86796a76fc3eaa98a51ba797811df61a664bba2b4841ec608345"
     },
     {
       "file": "references/governed/workflows/debug.md",
@@ -403,7 +403,7 @@
     },
     {
       "file": "references/governed/workflows/new-page.md",
-      "sha256": "b01edb316e9f9409fb7d89f70ff387cabb46a6892dbac495f85bdd16eae72496"
+      "sha256": "c2f58b9198e95398c2cf71749f28884131ea497164507ca27cba44e9dc0a5dd7"
     },
     {
       "file": "references/i18n-glossary.json",

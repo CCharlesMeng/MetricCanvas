@@ -50,7 +50,7 @@
       return;
     }
     if (!services.workSession.canMutate(original)) {
-      const target = { pageId: original.pageId, resourceId: original.resourceId };
+      const target = { resourceId: original.resourceId };
       services.toast.warning('当前页面仍有未保存或正在执行的工作，请先在工作台处理。', {
         action: {
           label: '去工作台',

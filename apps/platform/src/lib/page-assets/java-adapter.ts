@@ -4,6 +4,7 @@ import {
   type PageRevision,
   type PageListItem,
   type SavePageRevision,
+  type AssetLayout,
   type AssetRef,
   type AssetSummary,
   type DraftHistoryEntry,
@@ -25,6 +26,7 @@ const AUTH_FAILURE_CODES = new Set(['UNAUTHENTICATED', 'DQE_AUTH_REQUIRED', 'AUT
 
 interface ProviderPageMetadata {
   is_draft?: unknown;
+  layout?: unknown;
   page_metadata_id?: unknown;
   page_id?: unknown;
   page_url?: unknown;
@@ -240,6 +242,37 @@ function buildSaveFallback(command: SavePageRevision): SaveReceiptFallback {
   };
 }
 
+function stripLayoutFromDefinition(
+  document: PageDocument | Record<string, unknown>,
+): Record<string, unknown> {
+  const { layout: _layout, ...definition } = document as Record<string, unknown>;
+  return definition;
+}
+
+function isAssetLayout(value: unknown): value is AssetLayout {
+  return value === 'dashboard' || value === 'report';
+}
+
+function hydrateWireLayout(
+  document: PageDocument,
+  wireLayout: unknown,
+  fallback?: SaveReceiptFallback,
+  defaultLayout?: AssetLayout,
+): PageDocument {
+  const legacyLayoutForm = (document as { layoutForm?: unknown }).layoutForm;
+  if (document.layout !== undefined || legacyLayoutForm !== undefined) {
+    return document;
+  }
+  const fallbackLayout = fallback?.document.layout;
+  let resolved: AssetLayout | undefined = defaultLayout;
+  if (isAssetLayout(wireLayout)) {
+    resolved = wireLayout;
+  } else if (isAssetLayout(fallbackLayout)) {
+    resolved = fallbackLayout;
+  }
+  return resolved ? { ...document, layout: resolved } : document;
+}
+
 function collectionUrl(config: InjectedRuntimeConfig): string {
   const base = config.pageMetadataBaseUrl.replace(/\/+$/, '');
   return base.endsWith('/user-page-metadata') ? base : `${base}/user-page-metadata`;
@@ -327,6 +360,7 @@ export function createPageAssetsClient({
         pageNo: String(pageNo),
         pageSize: String(PAGE_SIZE),
         needDefinition: 'false',
+        layout: 'dashboard',
       });
       const payload = (await request('GET', `${collectionUrl(config)}?${query}`, config, {
         signal,
@@ -441,11 +475,13 @@ export function createPageAssetsClient({
       const config = requireConfig();
       const collection = collectionUrl(config);
       const fallback = buildSaveFallback(command);
+      const definition = stripLayoutFromDefinition(command.document);
       if (command.baseRevisionId === null) {
         const createdPayload = await request('POST', collection, config, {
           body: {
             page_id: pageId,
-            page_metadata_definition: command.document,
+            layout: 'dashboard',
+            page_metadata_definition: definition,
             is_draft: fallback.isDraft,
             ...optionalWirePageUrl(command.pageUrl),
           },
@@ -459,7 +495,8 @@ export function createPageAssetsClient({
         config,
         {
           body: {
-            page_metadata_definition: command.document,
+            layout: 'dashboard',
+            page_metadata_definition: definition,
             base_revision_id: command.baseRevisionId,
             is_draft: fallback.isDraft,
             ...optionalWirePageUrl(command.pageUrl),
@@ -488,9 +525,7 @@ export function createPageAssetsClient({
       if (input.state) {
         query.set('isDraft', String(input.state === 'draft'));
       }
-      if (input.layout) {
-        query.set('layout', input.layout);
-      }
+      query.set('layout', input.layout ?? 'dashboard');
       const value = await request('GET', `${collectionUrl(config)}?${query}`, config, { signal });
       const rawList = value.page_metadata_list ?? [];
       if (!Array.isArray(rawList)) {
@@ -508,14 +543,16 @@ export function createPageAssetsClient({
       return { pageId, resourceId: metadataId };
     },
     async read(asset, signal): Promise<PageRevision> {
-      if (!asset.resourceId || !asset.pageId) {
+      if (!asset.resourceId) {
         throw new PageAssetsError('INVALID_INPUT', '页面资源标识缺失。', 400);
       }
       const config = requireConfig();
       const revision = revisionOf(
         await request('GET', editLookupUrl(config, asset.resourceId), config, { signal }),
-        asset.pageId,
+        asset.pageId ?? null,
         asset.resourceId,
+        undefined,
+        'dashboard',
       );
       assertDocument(revision.document);
       return revision;
@@ -560,7 +597,7 @@ export function createPageAssetsClient({
         if (isBlankDefinition(payload.page_metadata_definition)) {
           return assets.read(asset);
         }
-        const revision = revisionOf(payload, asset.pageId, asset.resourceId);
+        const revision = revisionOf(payload, asset.pageId, asset.resourceId, undefined, 'dashboard');
         assertDocument(revision.document);
         return revision;
       });
@@ -619,25 +656,42 @@ function resolveDraftFlag(
   return rawFlag === null ? { isDraft: null } : {};
 }
 
-function revisionOf(
-  payload: ProviderPageMetadata,
-  expectedPageId: string,
-  expectedResourceId?: string,
-  fallback?: SaveReceiptFallback,
-): PageRevision {
-  const hasFallback = fallback !== undefined;
-  const usedFallbackDoc = hasFallback && isBlankDefinition(payload.page_metadata_definition);
-  const document = usedFallbackDoc
-    ? structuredClone(fallback.document)
-    : pageDocumentOf(payload.page_metadata_definition);
-  const pageId = resolveRevisionId(
-    payload.page_id,
+function resolveRevisionPageId(
+  payloadPageId: unknown,
+  document: PageDocument,
+  expectedPageId: string | null,
+  hasFallback: boolean,
+): string {
+  const hasPayloadPageId = typeof payloadPageId === 'string' && payloadPageId.length > 0;
+  if (!hasPayloadPageId && expectedPageId === null) {
+    return requiredString(document.id, 'page_id');
+  }
+  return resolveRevisionId(
+    payloadPageId,
     'page_id',
     expectedPageId,
     hasFallback,
     '页面资产响应与请求的页面 ID 不一致。',
   );
-  if (!usedFallbackDoc && document.id !== expectedPageId) {
+}
+
+function revisionOf(
+  payload: ProviderPageMetadata,
+  expectedPageId: string | null,
+  expectedResourceId?: string,
+  fallback?: SaveReceiptFallback,
+  defaultLayout?: AssetLayout,
+): PageRevision {
+  const hasFallback = fallback !== undefined;
+  const usedFallbackDoc = hasFallback && isBlankDefinition(payload.page_metadata_definition);
+  const rawDocument = usedFallbackDoc
+    ? structuredClone(fallback.document)
+    : pageDocumentOf(payload.page_metadata_definition);
+  const document = usedFallbackDoc
+    ? rawDocument
+    : hydrateWireLayout(rawDocument, payload.layout, fallback, defaultLayout);
+  const pageId = resolveRevisionPageId(payload.page_id, document, expectedPageId, hasFallback);
+  if (!usedFallbackDoc && document.id !== pageId) {
     throw new PageAssetsError(
       'PAGE_ASSETS_RESPONSE_ERROR',
       '页面资产响应与请求的页面 ID 不一致。',

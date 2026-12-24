@@ -281,7 +281,8 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
   }
 
   adoptLoadedRevision(revision: PageRevision, pageId: string): void {
-    if (revision.pageId !== pageId || revision.document.id !== pageId) {
+    const expectedPageId = pageId || revision.pageId;
+    if (!expectedPageId || revision.pageId !== expectedPageId || revision.document.id !== expectedPageId) {
       throw new Error('RESPONSE_MISMATCH：页面身份不匹配。');
     }
     const ref = refOf(revision);
