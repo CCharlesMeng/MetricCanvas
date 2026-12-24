@@ -119,7 +119,7 @@ describe('surface/page-lifecycle', (): void => {
       localFilterInitializationIssue(
         options,
         optionalEmpty,
-        { filters: new Map(), tables: {}, headerFilters: {}, currentYear: 2026 },
+        { filters: new Map() },
         true,
         new Set(['region']),
       ),

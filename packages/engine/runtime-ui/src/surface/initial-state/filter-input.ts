@@ -45,7 +45,7 @@ function validLocalOptionValue(
 export function localFilterInitializationIssue(
   optionsById: ReadonlyMap<string, readonly string[]>,
   values: Map<string, FilterValue>,
-  bootstrap?: ExecutionBootstrap,
+  bootstrap?: Pick<ExecutionBootstrap, 'filters'>,
   strict = false,
   optionalIds: ReadonlySet<string> = new Set(),
 ): TypedError | undefined {
