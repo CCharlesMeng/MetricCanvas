@@ -1,6 +1,6 @@
 import mock from '../../../apps/playground/fixtures/organization-union/mock.json';
 import { selectOrganizationRows } from '../../../apps/playground/fixtures/organization-union/organizations';
-import document from '../../../apps/playground/fixtures/organization-union/partner-health-union-null-probe.json';
+import document from '../../../pages/business/dashboard/ioc/partner/partner-health-union-null-probe.json';
 import { parsePage } from '../../../packages/page/src';
 import { isQueryDataSource, type JsonValue } from '../../../packages/page/src/internal';
 import { dqeDimensionConditions, dqeRecord } from '../../../packages/page/src/query/dqe-object';

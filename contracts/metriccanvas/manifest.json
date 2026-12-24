@@ -3913,7 +3913,7 @@
     },
     {
       "file": "page/reference/compute.md",
-      "sha256": "06e59792bb0517be8b1dc5d4312e46c6aaeed800fb9f4a40bf1c471b9a7ce45b"
+      "sha256": "fb38b5daf5a9f40f1aae6478a67bf58fa364605211296007ab71b7e56f4e1161"
     },
     {
       "file": "page/reference/conditions.md",
@@ -3921,7 +3921,7 @@
     },
     {
       "file": "page/reference/data-sources.md",
-      "sha256": "a2b42d6618788d26aeb5d5ee30efa5ed0e883919078d2e618cd33346f2bc3682"
+      "sha256": "95e2972e50c7775721a7ee24d1d4c408f902bbb16c70c33f1a9db2978e867156"
     },
     {
       "file": "page/reference/errors/actual-after-captured-month.json",
@@ -7653,7 +7653,7 @@
     },
     {
       "file": "page/reference/fields.md",
-      "sha256": "879c9e0f534a0a9b9d00f69fdf7cf929adf34ac1cfd66932e155fa4b51827790"
+      "sha256": "12a3399d131b65c40b9adb384e738ddf5001e77e2a9f18f24f49b03442a9fa44"
     },
     {
       "file": "page/reference/filters.md",
@@ -7673,7 +7673,7 @@
     },
     {
       "file": "page/reference/queries-and-bindings.md",
-      "sha256": "bbf93943b1923b2533591ba11c07ad317e81d7f18c8a3856eb5dfcd6cf93a5ce"
+      "sha256": "0b3183f347ed3131c661576b6331244e59e6a43fa9791e4cb683e3c1f490a788"
     },
     {
       "file": "page/reference/README.md",

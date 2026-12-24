@@ -18,7 +18,10 @@ import type { FilterValues } from '../../../../packages/data-execution/src/query
 const result = parsePage(
   JSON.parse(
     readFileSync(
-      new URL('../../../../tools/dqe-sim/fixtures/business-result-metrics-2.json', import.meta.url),
+      new URL(
+        '../../../../pages/business/dashboard/ioc-archive/business-result-metrics-2.json',
+        import.meta.url,
+      ),
       'utf8',
     ),
   ),

@@ -25,7 +25,9 @@ function setup(): {
   providePeriodFact: () => void;
 } {
   const parsed = parsePage(
-    JSON.parse(readFileSync('tools/dqe-sim/fixtures/business-result-metrics-2.json', 'utf8')),
+    JSON.parse(
+      readFileSync('pages/business/dashboard/ioc-archive/business-result-metrics-2.json', 'utf8'),
+    ),
   );
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
