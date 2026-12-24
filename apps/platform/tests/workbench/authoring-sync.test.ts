@@ -475,4 +475,24 @@ describe('explicit manual save', (): void => {
     expect(restored.snapshot()).toMatchObject({ phase: 'unknown', pending: 1 });
     restored.dispose();
   });
+  it('online manual commit stays in saving phase across local protection writes and only reports idle when offline', async (): Promise<void> => {
+    const { sync, port } = setup(true);
+    await sync.enqueue(draft('online-save'), 'edit', true);
+    const observed: Array<{ pending: number; phase: string; protection: string }> = [];
+    const unsubscribe = sync.subscribe((snap): void => {
+      observed.push({ pending: snap.pending, phase: snap.phase, protection: snap.protection });
+    });
+    await sync.commit();
+    expect(port.save).toHaveBeenCalledTimes(1);
+    expect(observed.some((item): boolean => item.pending > 0 && item.phase === 'idle')).toBe(false);
+    expect(sync.snapshot()).toMatchObject({ pending: 0, phase: 'idle', protection: 'protected' });
+
+    sync.setOnline(false);
+    await sync.enqueue(draft('offline-save'), 'edit-offline', true);
+    await sync.commit();
+    expect(port.save).toHaveBeenCalledTimes(1);
+    expect(sync.snapshot()).toMatchObject({ pending: 1, phase: 'idle', protection: 'protected' });
+    unsubscribe();
+    sync.dispose();
+  });
 });

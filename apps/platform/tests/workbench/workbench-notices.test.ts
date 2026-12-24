@@ -598,6 +598,36 @@ describe('加载、编辑和保存的错误恢复动作', (): void => {
     expect(buildWorkbenchNotices({ ...blank, authoring: done })).toEqual([]);
   });
 
+  it('本地写入过渡期不误报断网，提交阶段存储失败给出存储提示而非断网提示', (): void => {
+    const writing = baseSnapshot({
+      dirty: true,
+      sync: { ...sync, phase: 'idle', protection: 'pending', pending: 1 },
+    });
+    expect(buildWorkbenchNotices({ ...blank, authoring: writing })).toEqual([]);
+
+    const storageFailed = baseSnapshot({
+      dirty: true,
+      sync: {
+        ...sync,
+        phase: 'storage-failed',
+        protection: 'failed',
+        pending: 1,
+        message: '其他窗口或先前工作已更新本地记录，已暂停同步并保留当前内容。',
+      },
+    });
+    const notices = buildWorkbenchNotices({ ...blank, authoring: storageFailed });
+    expect(notices).toMatchObject([
+      {
+        id: 'sync-storage-failed',
+        type: 'warning',
+        action: { kind: 'retry-sync' },
+        secondaryAction: { kind: 'refresh-window' },
+      },
+    ]);
+    expect(notices[0].message).toContain('本地浏览器草稿保护失败');
+    expect(notices[0].message).not.toContain('网络连接暂不可用');
+  });
+
   it('有本地编辑的加载失败避免宣称首次打开失败，编辑提示可独立关闭', (): void => {
     const authoring = baseSnapshot({ dirty: true, error: 'HTTP 503' });
     const notices = buildWorkbenchNotices({

@@ -69,11 +69,25 @@ export interface ComponentSlotSpec {
   span?: number;
   variant?: string;
   withProgress?: boolean;
+  definitionTip?: boolean;
+  yoyMetric?: string;
+  momMetric?: string;
+  changes?: Array<{ label: string; metric: string }>;
+  selectTab?: { componentId: string; tabId: string };
+  colorRule?: 'inverse';
   donut?: boolean;
+  legendTable?: boolean;
   map?: 'china' | 'world';
   horizontal?: boolean;
   dualAxis?: boolean;
+  referenceLine?: { value: number; label?: string; axis?: 'primary' | 'secondary' };
   pagination?: 'local' | 'query';
+  expand?: boolean;
+  export?: boolean;
+  search?: boolean;
+  dynamicCurrencyTitle?: boolean;
+  drillHref?: string;
+  href?: string;
   body?: string;
   dim?: string;
   dims?: string[];
@@ -101,6 +115,8 @@ export interface ScaffoldBuildContext {
   filterIds: Set<string>;
   defaultFilterBindings: Record<string, Record<string, unknown>>;
   defaultParamBindings: Record<string, Record<string, unknown>>;
+  timeDslPeriod?: 'month' | 'day';
+  hasNumberRange?: boolean;
   pendingSlots: PendingSlotDescriptor[];
   usedComponentIds: Set<string>;
   seq: number;
@@ -119,6 +135,7 @@ interface CompiledMeasureField {
   queryField?: string;
   format?: string;
   unit?: string;
+  metricCode?: string;
 }
 
 interface CompiledSourceConfig {
@@ -239,9 +256,47 @@ function populateSourceFields(
       queryField: qf,
       ...(m.format ? { defaultFormat: m.format } : {}),
       ...(m.unit ? { unit: m.unit } : {}),
+      ...(m.metricCode ? { metricCode: m.metricCode } : {}),
     };
   }
   return { fields, outputDims, outputMetrics, pendingFieldIds };
+}
+
+function buildQueryObject(
+  ctx: ScaffoldBuildContext,
+  dsl: Record<string, unknown>,
+  filterBindings: Record<string, Record<string, unknown>>,
+  aggregateTime?: boolean,
+): Record<string, unknown> {
+  const paramBindings =
+    Object.keys(ctx.defaultParamBindings).length > 0
+      ? structuredClone(ctx.defaultParamBindings)
+      : undefined;
+  if (ctx.filterIds.has('time-modes')) {
+    const agg = aggregateTime ? 1 : 0;
+    const makeCase = (period: 'day' | 'week' | 'month'): Record<string, unknown> => ({
+      ...(Object.keys(filterBindings).length > 0 ? { filterBindings: structuredClone(filterBindings) } : {}),
+      ...(paramBindings ? { paramBindings: structuredClone(paramBindings) } : {}),
+      body: {
+        dsl_list: [
+          { ...structuredClone(dsl), filter: { dims: [], metrics: [], time: { is_aggregate: agg, period } } },
+        ],
+      },
+    });
+    return {
+      language: 'dqe',
+      timeModes: {
+        filterId: 'time-modes',
+        cases: { day: makeCase('day'), isoWeek: makeCase('week'), month: makeCase('month') },
+      },
+    };
+  }
+  return {
+    language: 'dqe',
+    ...(Object.keys(filterBindings).length > 0 ? { filterBindings } : {}),
+    ...(paramBindings ? { paramBindings } : {}),
+    body: { dsl_list: [dsl] },
+  };
 }
 
 function registerCompiledDataSource(
@@ -261,29 +316,44 @@ function registerCompiledDataSource(
   const hasTimeBinding = Object.values(ctx.defaultFilterBindings).some(
     (b): boolean => b.target === 'time',
   );
+  const timeFilterObj = hasTimeBinding
+    ? {
+        is_aggregate: cfg.aggregateTime ? 1 : 0,
+        ...(ctx.timeDslPeriod ? { period: ctx.timeDslPeriod } : {}),
+      }
+    : undefined;
   const dsl: Record<string, unknown> = {
     output_dims: outputDims,
     output_metrics: outputMetrics,
     filter: {
       dims: [],
       metrics: [],
-      ...(hasTimeBinding ? { time: { is_aggregate: cfg.aggregateTime ? 1 : 0 } } : {}),
+      ...(timeFilterObj ? { time: timeFilterObj } : {}),
     },
     order: cfg.queryPaged ? { offset: 0, limit: 20 } : {},
   };
+  const filterBindings = structuredClone(ctx.defaultFilterBindings);
+  if (ctx.hasNumberRange && outputMetrics.length > 0) {
+    const m0 = outputMetrics[0];
+    if (ctx.filterIds.has('currency')) {
+      const cnyQf = `${m0}RMB`;
+      const usdQf = `${m0}USD`;
+      appendUniqueString(outputMetrics, cnyQf);
+      appendUniqueString(outputMetrics, usdQf);
+      fields['amt-cny'] = { type: 'money', role: 'measure', currency: 'CNY', label: `${m0}(RMB)`, queryField: cnyQf };
+      fields['amt-usd'] = { type: 'money', role: 'measure', currency: 'USD', label: `${m0}(USD)`, queryField: usdQf };
+      filterBindings['amount-range'] = {
+        target: 'numberRange',
+        metricByFilter: { filterId: 'currency', cases: { CNY: cnyQf, USD: usdQf } },
+      };
+    } else {
+      filterBindings['amount-range'] = { target: 'numberRange', metric: m0 };
+    }
+  }
   const source: Record<string, unknown> = {
     type: 'query',
     ...(cfg.resultScope ? { resultScope: cfg.resultScope } : {}),
-    query: {
-      language: 'dqe',
-      ...(Object.keys(ctx.defaultFilterBindings).length > 0
-        ? { filterBindings: structuredClone(ctx.defaultFilterBindings) }
-        : {}),
-      ...(Object.keys(ctx.defaultParamBindings).length > 0
-        ? { paramBindings: structuredClone(ctx.defaultParamBindings) }
-        : {}),
-      body: { dsl_list: [dsl] },
-    },
+    query: buildQueryObject(ctx, dsl, filterBindings, cfg.aggregateTime),
   };
   ctx.dataSources[sourceId] = { fields, source };
   if (pendingFieldIds.length > 0) {
@@ -369,6 +439,73 @@ function buildMetricCardExtras(
   return { extraRows, secondaryRows };
 }
 
+function collectMetricChanges(
+  spec: ComponentSlotSpec,
+  fieldId: (suffix: string) => string,
+  measures: CompiledMeasureField[],
+  fieldByQf: Map<string, string>,
+): Array<Record<string, unknown>> {
+  const changeDefs: Array<{ label: string; metric: string }> = [];
+  if (Array.isArray(spec.changes)) {
+    for (const ch of spec.changes) {
+      const m = cleanStr(ch?.metric);
+      if (m) changeDefs.push({ label: cleanStr(ch.label) ?? m, metric: m });
+    }
+  }
+  const yoy = cleanStr(spec.yoyMetric);
+  if (yoy) changeDefs.push({ label: '同比', metric: yoy });
+  const mom = cleanStr(spec.momMetric);
+  if (mom) changeDefs.push({ label: '环比', metric: mom });
+  return changeDefs.map((ch, idx): Record<string, unknown> => {
+    const cid = registerMeasure(measures, fieldByQf, {
+      id: fieldId(`chg-${idx + 1}`),
+      label: ch.label,
+      queryField: ch.metric,
+      format: inferMeasureFormat(ch.metric, 'percent-adaptive-signed'),
+    });
+    return {
+      label: ch.label,
+      field: cid,
+      ...(spec.colorRule === 'inverse'
+        ? { colorRule: { mode: 'sign', positive: 'red', negative: 'green' } }
+        : {}),
+    };
+  });
+}
+
+function buildMetricSelectTabAction(
+  spec: ComponentSlotSpec,
+): Record<string, unknown> | undefined {
+  if (!isObjectRecord(spec.selectTab)) {
+    return undefined;
+  }
+  const componentId = cleanStr(spec.selectTab.componentId);
+  const tabId = cleanStr(spec.selectTab.tabId);
+  if (!componentId || !tabId) {
+    return undefined;
+  }
+  return { on: 'click', selectTab: { componentId, tabId } };
+}
+
+function buildPrimaryMetricRow(
+  spec: ComponentSlotSpec,
+  title: string,
+  mainId: string,
+  changes: Array<Record<string, unknown>>,
+): Record<string, unknown> {
+  const action = buildMetricSelectTabAction(spec);
+  return {
+    label: title,
+    valueField: mainId,
+    ...(spec.definitionTip ? { showDefinition: true } : {}),
+    ...(changes.length > 0 ? { changes } : {}),
+    ...(spec.colorRule === 'inverse'
+      ? { colorRule: { mode: 'sign', positive: 'red', negative: 'green' } }
+      : {}),
+    ...(action ? { action } : {}),
+  };
+}
+
 function planMetricCard(
   spec: ComponentSlotSpec,
   prefix?: string,
@@ -386,8 +523,10 @@ function planMetricCard(
     queryField: mainQf,
     format: inferMeasureFormat(mainQf ?? title, cleanStr(spec.format)),
     unit: cleanStr(spec.unit),
+    ...(spec.definitionTip ? { metricCode: mainIdCode(prefix, title) } : {}),
   });
-  const rows: Array<Record<string, unknown>> = [{ label: title, valueField: mainId }];
+  const changes = collectMetricChanges(spec, fieldId, measures, fieldByQf);
+  const rows: Array<Record<string, unknown>> = [buildPrimaryMetricRow(spec, title, mainId, changes)];
   const { extraRows, secondaryRows } = buildMetricCardExtras(
     spec,
     variant,
@@ -398,9 +537,8 @@ function planMetricCard(
   );
   rows.push(...extraRows);
   const progressQf = cleanStr(spec.progressMetric);
-  const hasProgress = Boolean(spec.withProgress || progressQf);
   let progress: Record<string, unknown> | undefined;
-  if (hasProgress) {
+  if (spec.withProgress || progressQf) {
     const progressLabel = progressQf ?? '达成率';
     const rateId = registerMeasure(measures, fieldByQf, {
       id: fieldId('rate'),
@@ -419,6 +557,11 @@ function planMetricCard(
       ...(progress ? { progress } : {}),
     },
   };
+}
+
+function mainIdCode(prefix: string | undefined, title: string): string {
+  const slug = title.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  return `MC_${(prefix || slug || 'KPI').toUpperCase()}`;
 }
 
 function buildMetricCard(
@@ -638,12 +781,33 @@ function buildBarChart(
     measures: plan.measures,
     resultScope: 'complete',
   });
+  const series = [...plan.series];
+  if (
+    isObjectRecord(spec.referenceLine) &&
+    typeof spec.referenceLine.value === 'number' &&
+    Number.isFinite(spec.referenceLine.value)
+  ) {
+    const refAxis = spec.referenceLine.axis ?? (plan.dualAxis ? 'secondary' : undefined);
+    const matchingSeries = series.find((s): boolean => (refAxis ? s.axis === refAxis : true));
+    const matchingMeasure = matchingSeries
+      ? plan.measures.find((m): boolean => m.id === matchingSeries.field)
+      : plan.measures[0];
+    const refUnit = matchingMeasure?.unit ?? (refAxis === 'secondary' ? '%' : '数值');
+    const refEntry: Record<string, unknown> = {
+      value: spec.referenceLine.value,
+      label: cleanStr(spec.referenceLine.label) ?? '达标红线',
+      kind: 'line',
+      unit: refUnit,
+      ...(refAxis ? { axis: refAxis } : {}),
+    };
+    series.push(refEntry);
+  }
   const props: Record<string, unknown> = {
     ...(spec.title ? { title: spec.title } : {}),
     categoryField: 'category',
     ...(spec.horizontal ? { horizontal: true } : {}),
     ...(plan.dualAxis ? { dualAxis: true } : {}),
-    series: plan.series,
+    series,
   };
   return { id, type: 'barChart', layout: { span }, data: { main: sourceId }, props };
 }
@@ -695,6 +859,7 @@ function buildPieChart(
     ],
     resultScope: 'complete',
   });
+  const metricLabel = metricQf ?? '金额';
   return {
     id,
     type: 'pieChart',
@@ -705,6 +870,18 @@ function buildPieChart(
       categoryField: 'category',
       valueField: 'value',
       ...(spec.donut !== false ? { ring: '55%' } : {}),
+      ...(spec.legendTable
+        ? {
+            legend: {
+              type: 'table',
+              position: 'right',
+              columns: [
+                { label: metricLabel, field: 'value' },
+                { label: '占比', value: 'percentage', format: 'percent-1' },
+              ],
+            },
+          }
+        : {}),
     },
   };
 }
@@ -803,10 +980,34 @@ function buildTable(
     measures,
     ...(queryPaged ? { queryPaged: true } : { resultScope: 'complete' }),
   });
+  const useCurrencyTitle = Boolean(spec.dynamicCurrencyTitle && ctx.filterIds.has('currency'));
+  const drillHref = cleanStr(spec.drillHref);
   const columns = [
-    ...dims.map((d): { field: string; title: string } => ({ field: d.id, title: d.label })),
-    ...measures.map((m): { field: string; title: string } => ({ field: m.id, title: m.label })),
+    ...dims.map((d, idx): Record<string, unknown> => ({
+      field: d.id,
+      title: d.label,
+      ...(idx === 0 && drillHref
+        ? {
+            link: true,
+            navigate: { href: drillHref, query: { [d.id]: { source: 'row', field: d.id } } },
+          }
+        : {}),
+    })),
+    ...measures.map((m): Record<string, unknown> => ({
+      field: m.id,
+      title: useCurrencyTitle
+        ? { parts: [`${m.label}（`, { filter: 'currency' }, '）'] }
+        : m.label,
+      sortable: !queryPaged,
+    })),
   ];
+  const toolbar: Record<string, unknown> = {};
+  if (spec.search && dims.length > 0) {
+    toolbar.search = { fields: [dims[0].id], placeholder: `按${dims[0].label}搜索` };
+  }
+  if (spec.export) {
+    toolbar.export = { format: 'xlsx' };
+  }
   return {
     id,
     type: 'table',
@@ -814,8 +1015,10 @@ function buildTable(
     data: { main: sourceId },
     props: {
       ...(spec.title ? { title: spec.title } : {}),
+      ...(spec.expand ? { expand: true } : {}),
       columns,
       pagination: queryPaged ? { mode: 'query' } : { mode: 'local', pageSize: 10 },
+      ...(Object.keys(toolbar).length > 0 ? { toolbar } : {}),
     },
   };
 }
@@ -992,13 +1195,14 @@ export function buildBodyComponent(
     };
   }
   if (spec.type === 'button') {
+    const href = cleanStr(spec.href) ?? '/pages/detail';
     return {
       id,
       type: 'button',
       layout: { span },
       props: {
         label: spec.title ?? '查看详情',
-        action: { on: 'click', navigate: { href: '/pages/detail' } },
+        action: { on: 'click', navigate: { href } },
       },
     };
   }

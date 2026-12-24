@@ -314,6 +314,58 @@ function applyPaginationToDsl(
   return { resultScope: requestedScope, tableHints: null };
 }
 
+function buildSyntheticFilter(
+  id: string,
+  binding: unknown,
+  dslTimePeriod?: string,
+): Record<string, unknown> {
+  const target = isRecord(binding) ? binding.target : undefined;
+  if (target === 'time') {
+    if (dslTimePeriod === 'month' || dslTimePeriod === 'day') {
+      return { id, type: 'timeRange', precision: dslTimePeriod, label: id };
+    }
+    return {
+      id,
+      type: 'timeRange',
+      display: 'period',
+      precision: 'month',
+      label: id,
+      required: true,
+      default: { mode: 'month' },
+    };
+  }
+  if (target === 'timePoint') {
+    return { id, type: 'timePoint', granularity: 'month', label: id };
+  }
+  if (target === 'boolean') {
+    return { id, type: 'boolean', label: id, default: false };
+  }
+  if (target === 'numberRange') {
+    return { id, type: 'numberRange', label: id };
+  }
+  if (target === 'search') {
+    return { id, type: 'search', label: id };
+  }
+  if (isRecord(binding) && isRecord(binding.levelQueryFields)) {
+    const levels = Object.keys(binding.levelQueryFields);
+    if (levels.length > 0) {
+      return {
+        id,
+        type: 'dimension',
+        dimension: id,
+        label: id,
+        hierarchy: levels.map((lvl): { id: string; dimension: string; label: string } => ({
+          id: lvl,
+          dimension: lvl,
+          label: lvl,
+        })),
+        defaultLevel: levels[0],
+      };
+    }
+  }
+  return { id, type: 'dimension', dimension: id, label: id };
+}
+
 function validateConstructedSource(
   dataSourceId: string,
   dataSource: Record<string, unknown>,
@@ -322,11 +374,13 @@ function validateConstructedSource(
     paginationMode,
     filterBindings,
     paramBindings,
+    dslTimePeriod,
   }: {
     fields: Record<string, unknown>;
     paginationMode: 'none' | 'local' | 'query';
     filterBindings?: Record<string, unknown>;
     paramBindings?: Record<string, unknown>;
+    dslTimePeriod?: string;
   },
 ): TypedError[] {
   const firstField = Object.keys(fields)[0];
@@ -334,27 +388,7 @@ function validateConstructedSource(
     return [];
   }
   const syntheticFilters = Object.entries(filterBindings ?? {}).map(
-    ([id, binding]): Record<string, unknown> => {
-      const target = isRecord(binding) ? binding.target : undefined;
-      if (target === 'time') {
-        return {
-          id,
-          type: 'timeRange',
-          display: 'period',
-          precision: 'month',
-          label: id,
-          required: true,
-          default: { mode: 'month' },
-        };
-      }
-      if (target === 'boolean') {
-        return { id, type: 'boolean', label: id, default: false };
-      }
-      if (target === 'numberRange') {
-        return { id, type: 'numberRange', label: id };
-      }
-      return { id, type: 'dimension', dimension: id, label: id };
-    },
+    ([id, binding]): Record<string, unknown> => buildSyntheticFilter(id, binding, dslTimePeriod),
   );
   const syntheticParams =
     paramBindings && Object.keys(paramBindings).length > 0
@@ -573,11 +607,16 @@ export function buildDashboardDataSource(input: DataSourceBuildInput): DataSourc
   alignDslTimeForPeriodBinding(dsl, adjustments, input.filterBindings);
   const dataSource = assembleQueryDataSource(dsl, fields, input, resultScope);
 
+  const dslTimePeriod =
+    isRecord(dsl.filter) && isRecord(dsl.filter.time) && typeof dsl.filter.time.period === 'string'
+      ? dsl.filter.time.period
+      : undefined;
   const rawValidationErrors = validateConstructedSource(input.dataSourceId, dataSource, {
     fields,
     paginationMode,
     filterBindings: input.filterBindings,
     paramBindings: input.paramBindings,
+    dslTimePeriod,
   });
   const validationErrors = enrichSemanticDiagnostics(rawValidationErrors);
   if (validationErrors.length > 0) {

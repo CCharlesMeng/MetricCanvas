@@ -97,7 +97,13 @@ function buildObjectQuerySource(
   fields: Record<string, Record<string, unknown>>,
   bindPeriod: boolean,
 ): Record<string, unknown> {
-  const outputFields = Object.values(fields).map((item): string => item.queryField as string);
+  const outputFields = [
+    ...new Set(
+      Object.values(fields)
+        .map((item): string => (typeof item.queryField === 'string' ? item.queryField.trim() : ''))
+        .filter((qf): boolean => qf.length > 0),
+    ),
+  ];
   const query: Record<string, unknown> = {
     language: 'dqe',
     body: {
@@ -120,15 +126,34 @@ function buildObjectQuerySource(
   return { fields, source: { type: 'query', resultScope: 'complete', query } };
 }
 
+function normalizeScaffoldColumn(col: TableScaffoldColumn, idx: number): TableScaffoldColumn {
+  const field = typeof col.field === 'string' && col.field.trim() ? col.field.trim() : `col-${idx + 1}`;
+  const title = typeof col.title === 'string' && col.title.trim() ? col.title.trim() : field;
+  const queryField =
+    typeof col.queryField === 'string' && col.queryField.trim() ? col.queryField.trim() : title;
+  const type =
+    col.type === 'number' || col.type === 'money' || col.type === 'string' ? col.type : 'string';
+  let role: 'dimension' | 'measure';
+  if (col.role === 'measure' || col.role === 'dimension') {
+    role = col.role;
+  } else if (type === 'number' || type === 'money') {
+    role = 'measure';
+  } else {
+    role = 'dimension';
+  }
+  return { ...col, field, title, queryField, type, role };
+}
+
 function buildFieldSpec(
   col: TableScaffoldColumn,
   includeQueryField: boolean,
+  nullable = true,
 ): Record<string, unknown> {
   const spec: Record<string, unknown> = {
     type: col.type ?? 'string',
     role: col.role ?? 'dimension',
     label: col.title,
-    nullable: true,
+    nullable,
   };
   if (col.type === 'money') {
     spec.currency = 'CNY';
@@ -228,13 +253,17 @@ function populateJoinColumns(
   cols: TableScaffoldColumn[],
   acc: JoinAccumulator,
   isRecords: boolean,
+  nonNullKeyFields: ReadonlySet<string>,
 ): void {
   for (const col of cols) {
     const member = col.member ?? 'main';
-    const target = member === 'main' ? acc.mainFields : acc.suppFields;
-    target[col.field] = buildFieldSpec(col, true);
-    acc.joinedFields[col.field] = buildFieldSpec(col, false);
-    acc.projection[col.field] = { member, field: col.field };
+    const isKeyCol = nonNullKeyFields.has(col.field);
+    if (!isKeyCol) {
+      const target = member === 'main' ? acc.mainFields : acc.suppFields;
+      target[col.field] = buildFieldSpec(col, true);
+      acc.joinedFields[col.field] = buildFieldSpec(col, false);
+      acc.projection[col.field] = { member, field: col.field };
+    }
     if (col.sortable && (!isRecords || member === 'main')) {
       acc.sortableAllowed.add(col.field);
     }
@@ -290,7 +319,9 @@ function scaffoldPagedJoin(
   intent: TableScaffoldIntent,
   isRecords: boolean,
 ): Record<string, unknown> {
-  const cols = intent.columns != null && intent.columns.length > 0 ? intent.columns : defaultJoinColumns();
+  const rawCols =
+    intent.columns != null && intent.columns.length > 0 ? intent.columns : defaultJoinColumns();
+  const cols = rawCols.map(normalizeScaffoldColumn);
   const joinKey = intent.joinKey ?? { field: 'biz-id', queryField: '业务ID', label: '业务ID' };
   const recordKey = intent.recordKey ?? {
     field: 'record-id',
@@ -300,7 +331,10 @@ function scaffoldPagedJoin(
   const rowKey = isRecords ? recordKey.field : joinKey.field;
 
   const acc = initJoinAccumulator(joinKey, recordKey, isRecords);
-  populateJoinColumns(cols, acc, isRecords);
+  const nonNullKeys = new Set<string>(
+    isRecords ? [joinKey.field, recordKey.field] : [joinKey.field],
+  );
+  populateJoinColumns(cols, acc, isRecords, nonNullKeys);
 
   const defaultSort =
     intent.defaultSortField && acc.sortableAllowed.has(intent.defaultSortField)

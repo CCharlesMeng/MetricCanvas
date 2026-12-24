@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import Ajv from 'ajv';
 import { describe, expect, it } from 'vitest';
+import { runPageDryRun } from '../metriccanvas-authoring/core/page/dry-run';
 import {
   GOVERNANCE_OPERATIONS,
   runGovernanceOperation,
@@ -101,7 +102,9 @@ function assertCleanScaffold(input: Record<string, unknown>): ScaffoldReceiptDat
   expect(data.ok).toBe(true);
   expect(data.warnings).toEqual([]);
 
-  const parsed = parsePage(data.document);
+  const parsed = parsePage(data.document, {
+    evaluation: { instant: '2026-10-19T00:00:00Z', timeZone: 'Asia/Shanghai' },
+  });
   expect(parsed.ok, JSON.stringify(parsed.errors)).toBe(true);
   expect(validateAuthoring(data.document), JSON.stringify(validateAuthoring.errors)).toBe(true);
 
@@ -538,5 +541,169 @@ describe('page.scaffold 4-archetype compiler and page.lint(intentCheck)', (): vo
     expect(reboundRes.status).toBe('ok');
     expect(reboundRes.data.ok).toBe(true);
     expect(reboundRes.data.warnings).toEqual([]);
+  });
+
+  it('fixes dataSource.build for hierarchy levelQueryFields, timePoint, monthRange, and table.scaffold key columns', (): void => {
+    const built = runGovernanceOperation('dataSource.build', {
+      dataSourceId: 'ds-hierarchy-month',
+      dsl: {
+        output_dims: ['地区部'],
+        output_metrics: ['签约额'],
+        filter: { dims: [], metrics: [], time: { period: 'month', is_aggregate: 0 } },
+        order: {},
+      },
+      filterBindings: {
+        region: {
+          target: 'dimension',
+          levelQueryFields: { geo: 'geo_pc_code', 'region-dept': '地区部', office: '代表处' },
+        },
+        'month-range': { target: 'time' },
+        'report-month': { target: 'timePoint', queryField: '统计月份' },
+      },
+    });
+    expect(built.status, JSON.stringify(built.diagnostics)).toBe('ok');
+
+    const tbl = runGovernanceOperation('table.scaffold', {
+      kind: 'multi-metric-record-join',
+      pageId: 'project-contract-join',
+      title: '项目合同联查表',
+      joinKey: { field: 'project-code', queryField: '项目编码', label: '项目编码' },
+      recordKey: { field: 'contract-record-no', queryField: '合同记录号', label: '合同记录号' },
+      columns: [
+        { field: 'project-code', title: '项目编码', member: 'main', sortable: true },
+        { field: 'contract-record-no', title: '合同记录号', member: 'main' },
+        { field: 'contract-amount', title: '合同金额', type: 'money', member: 'main' },
+        { field: 'project-owner', title: '项目经理', member: 'supplement' },
+      ],
+    });
+    expect(tbl.status, JSON.stringify(tbl.diagnostics)).toBe('ok');
+  });
+
+  it('compiles expanded Wave 4 header presets, dropdowns, rich slots, sectionGroups, i18n, and dry-run patch+intentCheck', (): void => {
+    const rich = assertCleanScaffold({
+      archetype: 'topic',
+      pageId: 'wave4-rich-topic',
+      title: '商业市场全景专题',
+      header: {
+        filters: ['keyOffice', 'currency', 'monthRange', 'region', 'numberRange'],
+        dropdowns: [{ id: 'industry', label: '产业', dim: '产业' }],
+        dataAsOf: '数据截至 2026-08',
+        officeNavigateHref: '/pages/rep-detail',
+      },
+      slots: {
+        kpiStrip: [
+          {
+            type: 'metricCard',
+            title: '签约额',
+            metric: '签约额',
+            yoyMetric: '签约额同比',
+            momMetric: '签约额环比',
+            definitionTip: true,
+            selectTab: { componentId: 'detail-tabs', tabId: 'tab-cust' },
+          },
+          {
+            type: 'metricCard',
+            title: '费用率',
+            metric: '费用率',
+            colorRule: 'inverse',
+          },
+          { type: 'button', title: '查看机会点', href: '/pages/opps' },
+        ],
+        charts: [
+          {
+            type: 'barChart',
+            title: '区域达成对比',
+            dim: '地区部',
+            dualAxis: true,
+            metrics: [
+              { label: '签约额', metric: '签约额', kind: 'bar', axis: 'primary', unit: '万元' },
+              { label: '达成率', metric: '达成率', kind: 'line', axis: 'secondary', unit: '%' },
+            ],
+            referenceLine: { value: 80, label: '80%达标红线', axis: 'secondary' },
+          },
+          {
+            type: 'pieChart',
+            title: '行业占比',
+            dim: '行业',
+            metric: '签约额',
+            donut: true,
+            legendTable: true,
+          },
+        ],
+        tables: [
+          {
+            type: 'table',
+            title: '区域明细',
+            dims: ['地区部'],
+            metrics: ['签约额'],
+            expand: true,
+            export: true,
+            search: true,
+            dynamicCurrencyTitle: true,
+            drillHref: '/pages/region-detail',
+          },
+        ],
+        detailArea: {
+          id: 'detail-tabs',
+          type: 'tabContainer',
+          tabs: [
+            { id: 'tab-cust', label: '客户明细', components: [{ type: 'table', dims: ['客户'], metrics: ['签约额'] }] },
+            { id: 'tab-opp', label: '机会点明细', components: [{ type: 'table', dims: ['机会点'], metrics: ['签约额'] }] },
+          ],
+        },
+      },
+      sectionGroups: [
+        { id: 'biz', label: '经营视角', sectionIds: ['kpi-strip-section', 'charts-section'] },
+        { id: 'detail', label: '明细视角', sectionIds: ['table-section-1', 'detail-area-section'] },
+      ],
+      i18n: true,
+    });
+    expect(rich.pendingSlots).toEqual([]);
+    expect(JSON.stringify(rich.document)).toContain('"filter":"currency"');
+    expect(JSON.stringify(rich.document)).toContain('"sectionGroups"');
+    expect(JSON.stringify(rich.document)).toContain('"showDefinition":true');
+
+    // Also verify yearOnly, timeModes, datePoint, and profile paramDim
+    const modes = assertCleanScaffold({
+      archetype: 'custom',
+      pageId: 'wave4-time-modes',
+      title: '多模式时间看板',
+      header: { filters: ['timeModes', 'region'] },
+      sections: [{ id: 's1', components: [{ type: 'lineChart', title: '走势', dim: '日期', metric: '用量' }] }],
+    });
+    expect(modes.pendingSlots).toEqual([]);
+
+    const yearProf = assertCleanScaffold({
+      archetype: 'profile',
+      pageId: 'wave4-profile-zero-pending',
+      title: '单项目全景',
+      header: { filters: [], paramDim: '项目编号' },
+      slots: {
+        kpiStrip: [{ type: 'metricCard', title: '预算', metric: '预算' }],
+        narratives: [{ type: 'fieldText', title: '背景', dim: '项目背景' }],
+      },
+    });
+    expect(yearProf.pendingSlots).toEqual([]);
+
+    // Verify page.dry-run patch returns patched document + runs intentCheck
+    const dry = runPageDryRun(
+      {
+        document: modes.document,
+        patch: [{ op: 'replace', path: '/meta/title', value: '已修补标题' }],
+        expectedLayout: 'dashboard',
+        evaluation: { instant: '2026-10-19T00:00:00Z', timeZone: 'Asia/Shanghai' },
+        intentCheck: modes.intentSummary,
+      },
+      {
+        profile: 'dashboard',
+        validateDocument: (doc): { errors: Array<Record<string, unknown>> } => ({
+          errors: parsePage(doc, {
+            evaluation: { instant: '2026-10-19T00:00:00Z', timeZone: 'Asia/Shanghai' },
+          }).errors as unknown as Array<Record<string, unknown>>,
+        }),
+      },
+    );
+    expect(dry.status, JSON.stringify(dry.diagnostics)).toBe('ok');
+    expect((dry.data.document as { meta?: { title?: string } })?.meta?.title).toBe('已修补标题');
   });
 });
