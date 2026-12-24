@@ -6,6 +6,7 @@
 - **单柱排序**：`order: { field, direction: "asc"|"desc" }`（不是 `categoryOrder` 或 `by`）。
 - **混合柱线双轴**：声明 `dualAxis: true` 时，每条系列必须写 `kind: "bar"|"line"` + `axis: "primary"|"secondary"`（不是 `type`/`right`），且所绑度量字段必须在数据源契约声明 `unit`。
 - **互斥禁忌**：混合双轴（`dualAxis: true`）或 `seriesField` 不可同时声明 `order`；参考常量线使用 `series[].value`（与 `field` 互斥）。
+- **图例定位**：默认左上角，需右对齐等位置调整时通过 `echartsOption.legend` 声明（如 `{ "right": 0 }`）。
 
 <!-- AUTO-GENERATED-SCHEMA-REF:START -->
 ## Schema 真源速查（`barChart`）
