@@ -960,3 +960,117 @@ describe('standalone Dashboard feedback adapter', (): void => {
     },
   );
 });
+
+import {
+  DEFAULT_PACK_MODEL_MAX_TOKENS,
+  runPackModel,
+} from '../tools/authoring-governance/relay-eval/pack-model.mjs';
+
+describe('runPackModel DeepSeek caller guardrails', (): void => {
+  const createStubPack = (): {
+    dir: string;
+    invocations: Array<{ op: string; input: unknown }>;
+    pack: Parameters<typeof runPackModel>[0];
+  } => {
+    const dir = mkdtempSync(join(tmpdir(), 'mc-pack-model-test-'));
+    writeFileSync(join(dir, 'mc-content.md'), '# content', 'utf8');
+    writeFileSync(join(dir, 'mc-tools.md'), '# tools', 'utf8');
+    const invocations: Array<{ op: string; input: unknown }> = [];
+    const pack: Parameters<typeof runPackModel>[0] = {
+      identity: { profiles: { dashboard: { root: dir, releaseId: 'rel-test', sha256: 'abc' } } },
+      invoke: (op, input): Record<string, unknown> => {
+        invocations.push({ op, input });
+        return { status: 'ok', data: { ok: true } };
+      },
+    };
+    return { dir, invocations, pack };
+  };
+
+  it('defaults max_tokens to 32768 and supports page.dry-run', async (): Promise<void> => {
+    const { dir, invocations, pack } = createStubPack();
+    const requests: Array<Record<string, unknown>> = [];
+    try {
+      let step = 0;
+      const res = await runPackModel(pack, { id: 'T-1', userPrompt: '建看板' }, async (req) => {
+        requests.push(req);
+        step += 1;
+        if (step === 1) {
+          return {
+            model: 'deepseek-v4-flash',
+            usage: { total_tokens: 1200, completion_tokens: 400 },
+            choices: [
+              {
+                finish_reason: 'stop',
+                message: {
+                  content: JSON.stringify({
+                    operation: 'page.dry-run',
+                    input: { document: { id: 'p1' } },
+                  }),
+                },
+              },
+            ],
+          };
+        }
+        return {
+          model: 'deepseek-v4-flash',
+          usage: { total_tokens: 1500, completion_tokens: 500 },
+          choices: [
+            {
+              finish_reason: 'stop',
+              message: { content: JSON.stringify({ document: { id: 'p1' } }) },
+            },
+          ],
+        };
+      });
+      expect(DEFAULT_PACK_MODEL_MAX_TOKENS).toBe(32768);
+      expect(requests[0]?.max_tokens).toBe(32768);
+      expect(invocations.map((i): string => i.op)).toEqual(['page.dry-run', 'page.validate']);
+      expect(res.status).toBe('delivered');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('reports OUTPUT_TRUNCATED_MAX_TOKENS explicitly when finish_reason is length', async (): Promise<void> => {
+    const { dir, pack } = createStubPack();
+    try {
+      const res = await runPackModel(pack, { id: 'T-2', userPrompt: '建复杂看板' }, async () => ({
+        model: 'deepseek-v4-flash',
+        usage: {
+          total_tokens: 14000,
+          completion_tokens: 8192,
+          completion_tokens_details: { reasoning_tokens: 5200 },
+        },
+        choices: [
+          {
+            finish_reason: 'length',
+            message: { content: '{"document":{"id":"truncated' },
+          },
+        ],
+      }));
+      expect(res.status).toBe('blocked');
+      expect(res.reason).toBe('OUTPUT_TRUNCATED_MAX_TOKENS');
+      expect(res.finishReason).toBe('length');
+      expect(res.completionTokens).toBe(8192);
+      expect(res.reasoningTokens).toBe(5200);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('reports INVALID_MODEL_JSON cleanly when non-truncated JSON is malformed', async (): Promise<void> => {
+    const { dir, pack } = createStubPack();
+    try {
+      const res = await runPackModel(pack, { id: 'T-3', userPrompt: '建看板' }, async () => ({
+        model: 'deepseek-v4-flash',
+        usage: { total_tokens: 800, completion_tokens: 120 },
+        choices: [{ finish_reason: 'stop', message: { content: '{not-valid-json' } }],
+      }));
+      expect(res.status).toBe('blocked');
+      expect(res.reason).toBe('INVALID_MODEL_JSON');
+      expect(res.finishReason).toBe('stop');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

@@ -193,14 +193,18 @@ def _fallback_inline_page(case: dict) -> dict:
 
 def _call_openai_chat(api_base: str, api_key: str, model: str, messages: list[dict]) -> dict:
     url = api_base.rstrip("/") + "/chat/completions"
-    body = json.dumps({"model": model, "messages": messages, "tools": TOOL_SCHEMAS, "temperature": 0}).encode("utf-8")
+    payload: dict[str, Any] = {"model": model, "messages": messages, "tools": TOOL_SCHEMAS, "temperature": 0}
+    max_tokens_env = os.environ.get("EVAL_MAX_TOKENS")
+    if max_tokens_env:
+        payload["max_tokens"] = int(max_tokens_env)
+    body = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(
         url,
         data=body,
         headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=120) as resp:
+    with urllib.request.urlopen(req, timeout=180) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 
@@ -218,15 +222,23 @@ def run_case_openai_driver(session: MiniRelaySession, case: dict, max_turns: int
     for _ in range(max_turns):
         resp = _call_openai_chat(api_base, api_key, model, messages)
         total_tokens += resp.get("usage", {}).get("total_tokens", 0)
-        msg = resp["choices"][0]["message"]
+        choice = resp["choices"][0]
+        if choice.get("finish_reason") == "length":
+            break
+        msg = choice["message"]
         messages.append(msg)
         tool_calls = msg.get("tool_calls") or []
         if not tool_calls:
             break
         for tc in tool_calls:
             fn = tc["function"]["name"]
-            args = json.loads(tc["function"].get("arguments") or "{}")
-            out = session.dispatch(fn, args)
+            raw_args = tc["function"].get("arguments") or "{}"
+            try:
+                args = json.loads(raw_args)
+            except json.JSONDecodeError as exc:
+                out = {"status": "error", "error": f"INVALID_JSON_ARGS: {exc}"}
+            else:
+                out = session.dispatch(fn, args)
             messages.append({"role": "tool", "tool_call_id": tc["id"], "content": json.dumps(out, ensure_ascii=False)})
         if session.final_passed:
             break
