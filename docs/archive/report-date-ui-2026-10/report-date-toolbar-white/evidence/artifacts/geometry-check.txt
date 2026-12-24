@@ -1,3 +1,0 @@
-desktop / 390 / 320: white toolbar top and both edges align; no header gap; no overflow.
-period change: Jan-May displayed with 5 matching monthly rows.
-Assertions passed.
