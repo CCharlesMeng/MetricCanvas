@@ -9,6 +9,7 @@ import {
   prepareSourceHistory,
   sourceCheckCommands,
 } from '../tools/package-build/compatibility-profile.mjs';
+import { CHECKS } from '../tools/scripts/verify.mjs';
 import vitestConfig from '../vitest.config';
 
 const root = resolve(import.meta.dirname, '..');
@@ -123,14 +124,14 @@ describe('parallel CI keeps a complete required gate', (): void => {
     const architectureCommands = checks.architecture.steps.map(
       (step: { run?: string }): string => step.run ?? '',
     );
-    expect(architectureCommands).toContain('pnpm hygiene:check');
+    expect(architectureCommands).toContain('pnpm verify hygiene');
     expect(architectureCommands).toContain('pnpm lint');
-    expect(architectureCommands).toContain('pnpm design:facts:check');
-    expect(architectureCommands).toContain('pnpm docs:check');
-    expect(architectureCommands).toContain('pnpm test:governance:check');
+    expect(architectureCommands).toContain('pnpm design:facts --check');
+    expect(architectureCommands).toContain('pnpm verify docs');
+    expect(architectureCommands).toContain('pnpm verify test-governance');
     const architecture = requiredFixture(
       checks.architecture.steps.find((step: { run?: string }): boolean | undefined =>
-        step.run?.includes('pnpm architecture:check'),
+        step.run?.includes('pnpm verify architecture'),
       ),
       'architecture check',
     );
@@ -139,7 +140,7 @@ describe('parallel CI keeps a complete required gate', (): void => {
     ).toBe('${{ github.event.pull_request.base.sha || github.event.before }}');
     expect(
       requiredFixture(architecture.run, 'architecture command').trim().split('\n').at(-1),
-    ).toBe('pnpm architecture:check');
+    ).toBe('pnpm verify architecture');
     const testGovernance = requiredFixture(checks.architecture.steps.at(-1), 'governance step');
     expect(
       requiredFixture(testGovernance.env, 'governance environment').METRICCANVAS_TEST_BASE,
@@ -148,7 +149,7 @@ describe('parallel CI keeps a complete required gate', (): void => {
     expect(
       requiredFixture(testGovernance.env, 'governance environment').METRICCANVAS_REQUIRE_TEST_BASE,
     ).toBe("${{ github.event_name == 'pull_request' && '1' || '' }}");
-    expect(testGovernance.run).toBe('pnpm test:governance:check');
+    expect(testGovernance.run).toBe('pnpm verify test-governance');
     // Source checks execute independently, rather than serially behind other jobs.
     for (const job of Object.values(checks)) {
       expect(job).not.toHaveProperty('needs');
@@ -237,7 +238,7 @@ describe('parallel CI keeps a complete required gate', (): void => {
   it('uses the CI-only compatibility profile and uploads diagnostics without workspace dependencies', (): void => {
     const steps = full.jobs.compatibility.steps;
     const compatCheckIndex = steps.findIndex((step: { run?: string }): boolean | undefined =>
-      step.run?.includes('compatibility:check'),
+      step.run?.includes('pnpm verify compatibility'),
     );
     expect(compatCheckIndex).toBeGreaterThan(-1);
     expect(steps[compatCheckIndex].run).toContain('--source-checks=ci');
@@ -256,22 +257,20 @@ describe('parallel CI keeps a complete required gate', (): void => {
     const commands = regular.jobs.authoring.steps
       .map((step: { run?: string }): string => step.run ?? '')
       .join('\n');
-    expect(commands).not.toMatch(
-      /^\s*pnpm (?:test|skills:check|skills:repair:check|authoring:check)\b/m,
-    );
-    expect(commands).toContain('pnpm authoring:verify');
+    expect(commands).not.toMatch(/^\s*pnpm (?:test|verify skills)\b/m);
+    expect(commands).toContain('pnpm verify authoring');
     expect(commands).toContain('git diff --exit-code -- contracts/ metriccanvas-authoring/');
     expect(commands).toContain('pnpm exec tsc --noEmit -p tools/tsconfig.skills.json');
-    expect(commands).toContain('pnpm adr:index:check');
+    expect(commands).toContain('pnpm adr:index --check');
     expect(commands).not.toContain('pnpm skills:pack');
-    const rootScripts = readScripts('package.json');
-    expect(rootScripts['authoring:verify']).toContain('--verify-all');
-    expect(rootScripts['authoring:verify']).toContain('--no-cache');
+    const authoringStepArgs = CHECKS.authoring.steps.flatMap((step): string[] => step.args);
+    expect(authoringStepArgs).toContain('--verify-all');
+    expect(authoringStepArgs).toContain('--no-cache');
     const archiveCommands = full.jobs['authoring-distribution'].steps
       .map((step: { run?: string }): string => step.run ?? '')
       .join('\n');
     expect(archiveCommands).toContain('pnpm authoring:materialize');
-    expect(archiveCommands).toContain('pnpm authoring:contracts:check');
+    expect(archiveCommands).toContain('pnpm verify authoring-contracts');
     expect(archiveCommands).toContain('pnpm skills:pack');
   });
 
@@ -279,7 +278,7 @@ describe('parallel CI keeps a complete required gate', (): void => {
     const steps: Array<{ if?: string; run?: string; env?: Record<string, string> }> =
       regular.jobs.build.steps;
     const fixtures = steps.findIndex(
-      (step): boolean => step.run === 'pnpm authoring:page-reference',
+      (step): boolean => step.run === 'pnpm exec tsx tools/scripts/export-page-reference.ts',
     );
     const browser = steps.findIndex((step): string | undefined => step.env?.EMBED_SPECS);
     expect(fixtures).toBeGreaterThan(-1);
@@ -294,7 +293,7 @@ describe('parallel CI keeps a complete required gate', (): void => {
       .map((step: { run?: string }): string => step.run ?? '')
       .join('\n');
     expect(commands).toContain('pnpm build');
-    expect(commands).toContain('pnpm packages:check');
+    expect(commands).toContain('pnpm verify packages');
     expect(commands).toContain('check:dist');
     expect(commands).toContain('playwright test mount-lifecycle.spec.ts distribution.spec.ts');
     expect(commands).toContain(
@@ -331,8 +330,8 @@ describe('parallel CI keeps a complete required gate', (): void => {
       'pnpm --filter @metriccanvas/embed exec playwright test --workers=1',
     );
     expect(playwrightRun).toBeGreaterThan(-1);
-    expect(runs.indexOf('pnpm authoring:page-reference')).toBeGreaterThan(-1);
-    expect(runs.indexOf('pnpm authoring:page-reference')).toBeLessThan(playwrightRun);
+    expect(runs.indexOf('pnpm exec tsx tools/scripts/export-page-reference.ts')).toBeGreaterThan(-1);
+    expect(runs.indexOf('pnpm exec tsx tools/scripts/export-page-reference.ts')).toBeLessThan(playwrightRun);
     expect(runs.join('\n')).not.toMatch(/python|authoring:materialize/);
     expect(
       requiredFixture(
@@ -532,6 +531,15 @@ function extractReferencedScripts(
   filterNames: Map<string, Record<string, string>>,
 ): string[] {
   const expanded: string[] = [];
+  for (const match of commandText.matchAll(/\bpnpm\s+verify\s+(?<check>[a-z0-9-]+)\b/gi)) {
+    const checkName = match.groups?.check;
+    const def = checkName ? CHECKS[checkName] : undefined;
+    if (def) {
+      for (const step of def.steps) {
+        expanded.push([step.command, ...step.args].join(' '));
+      }
+    }
+  }
   for (const match of commandText.matchAll(/\bpnpm\s+(?:run\s+)?(?<script>[a-z0-9:_-]+)\b/gi)) {
     const name = requiredFixture(match.groups?.script, 'root script');
     const rootScript = filterNames.get('__root__')?.[name];
@@ -758,7 +766,7 @@ describe('zero-blackhole layered CI & zero orphan test suites', (): void => {
       .map((s: { run?: string }): string => s.run ?? '')
       .join('\n');
     expect(authoringRuns).toContain('tools/authoring-e2e');
-    expect(authoringRuns).toContain('pnpm mutation:audit -- --core');
+    expect(authoringRuns).toContain('pnpm verify mutation -- --core');
   });
 
   it('has 0 orphan test suites across all workspace packages, apps and tools', (): void => {

@@ -20,11 +20,11 @@ description: 在 MetricCanvas 开始或恢复开发前同步工作树基线，�
 | 改动范围 | 本地必跑命令 |
 |---|---|
 | **任意改动（必选，`< 15s`）** | `pnpm verify:fast`（`lint` + `hygiene:check` + `architecture:check` + `docs:check` + `public-api:check` + `test:governance:check` + `floor:check`） |
-| **可执行源码改动** | 受影响包的定向 `pnpm test <测试路径>`；需要时跑 `pnpm complexity:check` |
+| **可执行源码改动** | 受影响包的定向 `pnpm test <测试路径>`；需要时跑 `pnpm verify complexity` |
 | **协议 / `docs/page-metadata` / 公开导出 / 减债** | 一条 `pnpm sync`（自动串联契约与 Skill 物化 + 公开 API 快照刷新 + 复杂度/测试台账单向收紧） |
 | **治理规则或 Embed 交付（按需）** | `node tools/authoring-governance/check-governance.mjs` / `pnpm --filter @metriccanvas/embed check:dist` |
 
-全量 `pnpm check`、`pnpm build`、`pnpm packages:check`、Vitest 3 分片与按路径触发的浏览器回归交由远端 PR CI 并行执行，本地不重复长跑。
+全量 `pnpm check`、`pnpm build`、`pnpm verify packages`、Vitest 3 分片与按路径触发的浏览器回归交由远端 PR CI 并行执行，本地不重复长跑。
 
 ## 3. 暂存、提交与 PR 推送
 

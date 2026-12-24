@@ -20,37 +20,37 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-workspace
       - name: 检查仓库卫生（单文件体积与证据目录）
-        run: pnpm hygiene:check
+        run: pnpm verify hygiene
       - name: 静态代码检查（Biome）
         run: pnpm lint
       - name: 检查设计事实结构
-        run: pnpm design:facts:check
+        run: pnpm design:facts --check
       - name: 检查文档术语与协议版本一致性
-        run: pnpm docs:check
+        run: pnpm verify docs
       - name: 检查新增循环与跨层依赖路径
         env:
           METRICCANVAS_ARCHITECTURE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           git fetch --no-tags --depth=1 origin "$METRICCANVAS_ARCHITECTURE_BASE"
           node tools/scripts/check-coding-standard.mjs --base "$METRICCANVAS_ARCHITECTURE_BASE" --head HEAD
-          pnpm architecture:check
+          pnpm verify architecture
       - name: 检查 Diff 级防降标守卫与脱敏凭据扫描
         env:
           METRICCANVAS_FLOOR_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: pnpm floor:check
+        run: pnpm verify floor
       - name: 检查公开 API 表面快照
-        run: pnpm public-api:check
+        run: pnpm verify public-api
       - name: 检查硬编码中文单向棘轮
-        run: pnpm i18n:literals:check
+        run: pnpm verify i18n-literals
       - name: 检查侧边检查器覆盖率单向棘轮
-        run: pnpm inspector:coverage:check
-      - name: 运行覆盖率棘轮、同步工具与 SVG 优化器单元测试
-        run: node --test tools/scripts/check-coverage-ratchet.test.mjs tools/scripts/optimize-svg.test.mjs tools/scripts/sync-workspace.test.mjs tools/scripts/check-coding-standard.test.mjs
+        run: pnpm verify inspector-coverage
+      - name: 运行覆盖率棘轮、同步工具、校验入口与 SVG 优化器单元测试
+        run: node --test tools/scripts/check-coverage-ratchet.test.mjs tools/scripts/optimize-svg.test.mjs tools/scripts/sync-workspace.test.mjs tools/scripts/verify.test.mjs tools/scripts/check-coding-standard.test.mjs
       - name: 检查测试治理门禁与防测试篡改审计
         env:
           METRICCANVAS_TEST_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           METRICCANVAS_REQUIRE_TEST_BASE: ${{ github.event_name == 'pull_request' && '1' || '' }}
-        run: pnpm test:governance:check
+        run: pnpm verify test-governance
 
   authoring:
     runs-on: ubuntu-latest
@@ -69,7 +69,7 @@ jobs:
           METRICCANVAS_COMPLEXITY_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           git fetch --no-tags --depth=1 origin "$METRICCANVAS_COMPLEXITY_BASE"
-          pnpm complexity:check
+          pnpm verify complexity
 
       # 校验页面文档(结构 + 语义 + 文件名)。失败时按错误分型汇总到 job summary:
       # 页面文档只做当前协议的结构与绑定契约校验；DQE 查询错误在预览/运行阶段返回。
@@ -89,7 +89,7 @@ jobs:
           exit "$code"
 
       - name: 单次构建物化并校验创作契约与镜像指纹锁（Layer 1 + Layer 2）
-        run: pnpm authoring:verify
+        run: pnpm verify authoring
 
       - name: 检查已跟踪契约与镜像指纹锁无漂移（Layer 2）
         run: git diff --exit-code -- contracts/ metriccanvas-authoring/
@@ -101,7 +101,7 @@ jobs:
         run: node --test tools/authoring-governance/check-governance.test.mjs tools/authoring-governance/check-pilot.test.mjs
 
       - name: 检查 ADR 索引与主题速查表
-        run: pnpm adr:index:check
+        run: pnpm adr:index --check
 
   tests:
     runs-on: ubuntu-latest
@@ -149,7 +149,7 @@ jobs:
 
       - name: 校验工作区包导出与构建产物
         if: steps.targets.outputs.packages_check == 'true'
-        run: pnpm packages:check
+        run: pnpm verify packages
 
       - name: 严格校验 Embed 分发基线（每个 JS 原始体积不超过 1 MB）
         if: steps.targets.outputs.embed == 'true'
@@ -178,7 +178,7 @@ jobs:
 
       - name: 为 Embed 图表回归生成页面参考示例
         if: steps.targets.outputs.embed == 'true' && contains(steps.targets.outputs.embed_specs, 'chart-dependencies.spec.ts')
-        run: pnpm authoring:page-reference
+        run: pnpm exec tsx tools/scripts/export-page-reference.ts
 
       - name: 验证 Embed 定稿月缓存与表格渐进渲染
         if: steps.targets.outputs.embed == 'true'

@@ -6,7 +6,7 @@
 
 ```sh
 # 本地与 PR 增量检查（0 通过 / 1 有新增硬命中 / 2 输入、UTF-8 或解析失败）
-pnpm coding-standard:check
+pnpm verify coding-standard
 # 固定提交对比（可复现）
 node tools/scripts/check-coding-standard.mjs --base <基线> --head <候选>
 # CI full 全量硬规则检查（不抵扣基线）

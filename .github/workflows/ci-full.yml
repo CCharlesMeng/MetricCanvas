@@ -52,10 +52,10 @@ jobs:
       - name: 检查已跟踪契约与镜像指纹锁无漂移（Layer 2）
         run: |
           git diff --exit-code -- contracts/ metriccanvas-authoring/
-          pnpm authoring:contracts:check
+          pnpm verify authoring-contracts
 
       - name: 运行纯逻辑核心 Stryker 增量变异审计冒烟
-        run: pnpm mutation:audit -- --core
+        run: pnpm verify mutation -- --core
 
       - name: 打包并回验独立 local-authoring Skill
         run: pnpm skills:pack --output "$RUNNER_TEMP/metriccanvas-local-authoring.tar.gz"
@@ -190,7 +190,7 @@ jobs:
           MICROFRONTEND_PROFILE=debug pnpm --filter platform test:pangu-deployment
 
       - name: 检查打包入口、声明与组件
-        run: pnpm packages:check
+        run: pnpm verify packages
 
       - name: 验证取数包Node独立安装与CLI
         run: node tools/package-build/data-execution-consumer.mjs
@@ -251,7 +251,7 @@ jobs:
         if: runner.os == 'Windows'
         run: pnpm test tests/embed-chunking.test.ts
       - name: 物化页面参考示例（纯 TypeScript，无需 Python）
-        run: pnpm authoring:page-reference
+        run: pnpm exec tsx tools/scripts/export-page-reference.ts
       - name: 原生构建 Embed 并严格检查每个 JS 不超过 1 MB
         run: pnpm --filter @metriccanvas/embed build
       - name: 安装 Embed 接入回归浏览器
@@ -276,7 +276,7 @@ jobs:
       - name: Install supported browser channels
         run: pnpm --filter @metriccanvas/embed exec playwright install --with-deps chrome msedge
       - name: Verify isolated source and installed consumers
-        run: pnpm compatibility:check --svelte=current --source-checks=ci
+        run: pnpm verify compatibility -- --svelte=current --source-checks=ci
         env:
           METRICCANVAS_COMPATIBILITY_DIR: ${{ runner.temp }}/metriccanvas-compatibility
       - uses: actions/upload-artifact@v4

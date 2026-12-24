@@ -6,7 +6,7 @@
 
 该方式利用 [pnpm 的 manifest 覆盖机制](https://pnpm.io/package_json#publishconfig)，仓内无需增加路径别名、私有解析条件或预构建步骤。page、data-execution、engine、metric-canvas、embed 五个产品交付物已解除 private，锁步版本以 manifest 为准；`@metriccanvas/ui` 独立 SemVer，不加入产品版本组；实际 registry 发布与真实集成应用验收由 #103 接续。
 
-`productContractVersion` 从 page 的 package.json 读取，与五包发布版本一致；页面协议版本及读取/写出策略独立，以 `packages/page/src/version-policy.ts` 为准。`pnpm authoring:contracts` 单向生成产品中立契约和 Bundle 只读快照，`pnpm authoring:contracts:check` 对产品 manifest、Bundle 快照及契约锁检查版本分叉，并明确报告两侧版本。版本调整后须重新导出、更新摘要锁并通过全部门禁；Python 运行时继续只读取 Bundle，不加载 Node。
+`productContractVersion` 从 page 的 package.json 读取，与五包发布版本一致；页面协议版本及读取/写出策略独立，以 `packages/page/src/version-policy.ts` 为准。`pnpm authoring:materialize` 单向生成产品中立契约和 Bundle 只读快照，`pnpm verify authoring-contracts` 对产品 manifest、Bundle 快照及契约锁检查版本分叉，并明确报告两侧版本。版本调整后须重新导出、更新摘要锁并通过全部门禁；Python 运行时继续只读取 Bundle，不加载 Node。
 
 打包准备只操作 `.svelte-kit/package-input` 中的副本：
 
@@ -15,13 +15,13 @@
 - 使用 [Svelte 官方打包工具](https://svelte.dev/docs/kit/packaging) 与 vitePreprocess 生成同批 JS、组件和声明。声明不带指向未发布源码的 source map。
 - `files: ["dist"]` 收窄产物；仓内校验 CLI、测试、构建暂存副本不发布。prepack 自动执行 build，避免代码与声明陈旧。
 
-`pnpm packages:check` 实际打包六个交付物，检查 tarball 的全部入口、运行导出、声明导出、相对引用、文件范围，并用标准 Svelte 编译器编译全部组件。五个库包的每个 JS 模块都须带同名声明文件，并覆盖显式导出的运行值。内部模块转发外部依赖的星号导出不展开，公开入口仍递归核对。Embed 使用独立分块，沿用入口和分块检查。该门禁已接入 CI。
+`pnpm verify packages` 实际打包六个交付物，检查 tarball 的全部入口、运行导出、声明导出、相对引用、文件范围，并用标准 Svelte 编译器编译全部组件。五个库包的每个 JS 模块都须带同名声明文件，并覆盖显式导出的运行值。内部模块转发外部依赖的星号导出不展开，公开入口仍递归核对。Embed 使用独立分块，沿用入口和分块检查。该门禁已接入 CI。
 
 Embed 的逐文件体积、ES/global 入口、分块闭合与浏览器接入执行[固定分发基线](../../docs/agents/embed-distribution.md)。`build` 和 `prepack` 自动运行 `check:dist`，CI 产品构建后显式复核同一门禁。
 
 ## 仓外兼容性门禁
 
-`pnpm compatibility:check` 仅验证锁文件安装的当前 Svelte，CI 运行一个兼容性 job。`--svelte=current` 可显式选择当前版本；其他版本会被拒绝。2026-10-14 按用户决定移除 5.29.0 验证。
+`pnpm verify compatibility` 仅验证锁文件安装的当前 Svelte，CI 运行一个兼容性 job。`--svelte=current` 可显式选择当前版本；其他版本会被拒绝。2026-10-14 按用户决定移除 5.29.0 验证。
 
 门禁默认从 **HEAD 的 Git 树**建立临时源码副本，执行既有 test/check/build，再实际打包六个交付物。在另一个仓外目录用 npm 安装 tarball，严格检查 peer、类型和全部公开入口，构建最小消费者，运行既有 embed 与画布浏览器测试。消费者没有源码别名或预处理器。page 另在独立 Node ESM 消费者安装执行，并检查没有引入 Svelte、ECharts。尚未发布的六包仅通过 npm overrides 指向本次 tarball，不替换框架版本。
 

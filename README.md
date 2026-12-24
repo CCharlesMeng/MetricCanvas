@@ -93,15 +93,15 @@ Windows 连接 gray 时，两个应用均可在各自 `.env.local` 配置开关�
 ```bash
 pnpm verify:fast  # 快速治理门禁（lint + hygiene:check + architecture:check + docs:check）
 pnpm lint         # Biome 代码静态检查（修复用 pnpm lint:fix）
-pnpm hygiene:check # 仓库卫生门禁（单文件 ≤1MB 与 docs/evidence 路径约束）
-pnpm architecture:check # 源码包级循环与跨层依赖门禁
+pnpm verify hygiene # 仓库卫生门禁（单文件 ≤1MB 与 docs/evidence 路径约束）
+pnpm verify architecture # 源码包级循环与跨层依赖门禁
 pnpm validate     # 递归校验 pages/**/*.json
 pnpm test         # 自动化测试（按包定向跑用 test:page / test:data-execution / test:engine / test:platform / test:playground）
 pnpm design:facts # 重新抽取设计稿字面量(docs/design-facts/)
 pnpm check        # 各包 TypeScript 与 Svelte 检查(pnpm -r check)
 pnpm build        # 构建引擎交付物与 Platform
 pnpm build:packages # 单独构建 ui、data-execution、page、engine、metric-canvas
-pnpm packages:check # 检查实际 tarball 的入口、声明和组件
+pnpm verify packages # 检查实际 tarball 的入口、声明和组件
 pnpm dev:playground   # 按需启动页面试验场
 pnpm build:playground # 按需构建页面试验场
 pnpm test:embed   # 嵌入运行时浏览器测试

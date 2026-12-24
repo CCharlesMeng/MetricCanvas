@@ -421,7 +421,7 @@ export function checkCapabilityMatrix(repoRoot, governanceRoot) {
         [
           `CAPABILITY_UNREGISTERED_NEW(${cap}@6.${minor}):`,
           '新能力必须登记到 tools/authoring-governance/capabilities/*.json 并补入 L1 黄金示例与 Skill',
-          '治理卡（随后运行 pnpm sync && pnpm governance:check）',
+          '治理卡（随后运行 pnpm sync && pnpm verify governance）',
         ].join(' '),
       );
     } else {

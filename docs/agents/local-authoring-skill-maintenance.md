@@ -72,8 +72,8 @@ Skill 验证按 [仓库约定](../../AGENTS.md#skill-验收范围) 只验收 loc
 ```sh
 pnpm install --frozen-lockfile
 pnpm authoring:materialize
-pnpm authoring:contracts:check
-pnpm skills:check
+pnpm verify authoring-contracts
+pnpm verify skills
 pnpm exec tsc --noEmit -p tests/tsconfig.json
 ```
 
@@ -105,7 +105,7 @@ pnpm exec tsc --noEmit -p tests/tsconfig.json
 
 ## 契约同步完成条件
 
-页面 Schema、验证器、迁移、组件目录、语义章节/规则/例子、发现/查询/参数或工具契约更新（包括不升 Schema 的语义修复），同批执行 `pnpm authoring:contracts` 与 `pnpm skills:check`。Relay 纯 JS 四件套另按 `pnpm relay:handoff` 构建与校验。不要从安装副本回读事实。
+页面 Schema、验证器、迁移、组件目录、语义章节/规则/例子、发现/查询/参数或工具契约更新（包括不升 Schema 的语义修复），同批执行 `pnpm authoring:materialize` 与 `pnpm verify skills`。Relay 纯 JS 四件套另按 `pnpm relay:handoff` 构建与校验。不要从安装副本回读事实。
 
 ## 局部读取与委派的效果复测
 

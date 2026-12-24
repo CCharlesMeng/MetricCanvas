@@ -20,7 +20,7 @@
 
 按成本从低到高构造自动化复现命令（目标耗时秒级、无需人工点选）：
 
-1. **最窄范围的失败单测**：直接针对目标包或领域文件运行 Vitest（如 `pnpm test <test-file>`、`pnpm test:page`、`pnpm test:data-execution`、`pnpm test:engine`、`pnpm test:platform`、`pnpm test:playground`）。
+1. **最窄范围的失败单测**：直接针对目标包或领域文件运行 Vitest（如 `pnpm test <test-file>`、`pnpm test packages/page`、`pnpm test packages/data-execution`、`pnpm test packages/engine`、`pnpm test apps/platform`、`pnpm test apps/playground`）。
 2. **CLI / 脚本夹具复现**：用最小输入文件调用对应脚本，直接断言退出码或输出 diff。
 3. **HTTP / DQE 仿真脚本**：向隔离动态端口的本地 `DQE 仿真` 或页面服务发请求复现状态码与响应体。
 4. **真实浏览器驱动**：调用 [verify-metriccanvas](../../.agents/skills/verify-metriccanvas/SKILL.md) 的 `launch → doctor → drive → cleanup` 捕获 DOM 状态、`console.error`、`pageerror` 与请求失败。
@@ -99,5 +99,5 @@
 - [ ] 新增或补充的公共接缝回归测试通过，且遵守 T1–T7（不新建零碎一 Bug 一文件，不擅自弱化既有断言）；
 - [ ] 临时调试日志清零：`rg '\[DEBUG-'` 在工作树内返回 `0` 处命中；
 - [ ] 被证伪的试探改动已彻底回滚，临时脚本与截图仅位于 `.scratch/` 或已删除，未污染 `src/` 与测试目录；
-- [ ] 已执行 `pnpm verify:fast`、`pnpm complexity:check` 与受影响范围的 `pnpm test` / `pnpm check`；
+- [ ] 已执行 `pnpm verify:fast`、`pnpm verify complexity` 与受影响范围的 `pnpm test` / `pnpm check`；
 - [ ] 最终答复或提交说明中写明**被证实的根因假设**、复现命令与验证结果，供后续维护者复用。

@@ -33,7 +33,7 @@
 | 集成应用接入专题 | [报告导出与PDF下载](docs/report-export.md)：内置下载、后台编码、运行环境及失败处理 |
 | 模块语义源与生成参考 | `docs/page-metadata/` 维护作者语义；[模块参考](contracts/metriccanvas/page/reference/README.md)提供 Schema 生成的字段表、分支、合法示例和反例，同时分发到 Authoring Bundle 与 Skill |
 
-[机器索引](contracts/metriccanvas/page/reference/index.json)记录 Schema 位置、模块与示例覆盖；[完整 Schema](contracts/metriccanvas/page/reference/schema.json)与参考正文同时生成。修改模块语义或示例索引后运行 `pnpm authoring:contracts`，不要手工维护分发副本。
+[机器索引](contracts/metriccanvas/page/reference/index.json)记录 Schema 位置、模块与示例覆盖；[完整 Schema](contracts/metriccanvas/page/reference/schema.json)与参考正文同时生成。修改模块语义或示例索引后运行 `pnpm authoring:materialize`，不要手工维护分发副本。
 
 ## 快速查阅与验证
 

@@ -1,5 +1,5 @@
 {
-  "description": "业务页面同仓公共术语表（示例与业务基线）：改此处术语后跑 pnpm i18n:format --sync-glossary 可一键刷新全部引用页面 JSON。",
+  "description": "业务页面同仓公共术语表（示例与业务基线）：改此处术语后跑 pnpm i18n format --sync-glossary 可一键刷新全部引用页面 JSON。",
   "locales": {
     "en-US": {
       "代表处": "Rep Office",

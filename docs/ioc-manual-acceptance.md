@@ -96,4 +96,4 @@ pnpm --filter @metriccanvas/embed preview:examples   # 4175
 
 - **`search` 筛选器仍无绑定目标**，继续走客户端 `inline-search`；在分页下它只筛当前页。
 - **排序的 DQE 请求编码未在真实环境复验**。编码沿用 `docs/evidence/中间层分析.md` §2.3.5 的 `@order(type, priority)` 语义，与 `dimensionValuesDqeItem` 同批归 issue #3。
-- **`pnpm compatibility:check` 尚未跑过**：嵌入测试应用的 DQE 端点是按隔离约束写的、拷贝清单也补了，但这条标未验证。
+- **`pnpm verify compatibility` 尚未跑过**：嵌入测试应用的 DQE 端点是按隔离约束写的、拷贝清单也补了，但这条标未验证。

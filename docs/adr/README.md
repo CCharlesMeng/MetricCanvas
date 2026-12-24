@@ -4,7 +4,7 @@
 
 **怎么用:** 先在速查表按编号定位状态,再进对应主题页读现行结论;需要背景、权衡或被否决的选项时,才打开 ADR 原文。
 
-**状态真源是每份 ADR 自己的 frontmatter**(`status` / `superseded-by` / `revised-by` / `note`)。速查表与主题索引由 `tools/scripts/adr-index.py` 从 frontmatter 和主题页生成,`pnpm adr:index:check` 守门,**两块生成区之间不要手改**。主题页正文是人写的,它做的补充判断(例如"实际已被后续 ADR 取代但原文未标注")会在原地说明理由和依据。
+**状态真源是每份 ADR 自己的 frontmatter**(`status` / `superseded-by` / `revised-by` / `note`)。速查表与主题索引由 `tools/scripts/adr-index.py` 从 frontmatter 和主题页生成,`pnpm adr:index --check` 守门,**两块生成区之间不要手改**。主题页正文是人写的,它做的补充判断(例如"实际已被后续 ADR 取代但原文未标注")会在原地说明理由和依据。
 
 **新决策怎么落:** 新增一份编号 ADR(当前下一编号 `0133`，按当前最高编号 `0132` 顺延，落盘前须重新扫描目录),在它自己的 frontmatter 写清状态与关系,跑 `pnpm adr:index` 刷新两张表,再把结论**并进对应主题页**。不要在任何地方追加「某某 ADR」单独一段——文末附录段正是 0075/0080/0082/0083 漂成孤岛的成因,已于 2026-09-21 清理并入主题页。
 

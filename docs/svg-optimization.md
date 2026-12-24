@@ -12,7 +12,7 @@ pnpm svg:optimize "/absolute/path/超大图片.svg"
 pnpm svg:optimize "/absolute/path/超大图片.svg" -o .scratch/preview.svg --precision 3
 
 pnpm svg:optimize --help
-pnpm svg:optimize:test
+node --test tools/scripts/optimize-svg.test.mjs
 ```
 
 输入和输出都必须是 `.svg` 文件，输入使用 UTF-8 编码并满足 SVG/XML 语法。非法编码或 XML（例如注释内含 `--`）会报错，不写出优化副本。命令保留源文件，拒绝同路径输出和覆盖已有文件；重复运行时使用新的输出路径。默认输出相对于当前工作目录，不递归处理目录，不会自动替换任何产品源码。如果优化结果更大，副本保留原始字节。

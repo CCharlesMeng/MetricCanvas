@@ -245,7 +245,7 @@ PC下人民币显示1.23万，视口缩至390px后为1.2万；美元为12.3K。�
 - 浏览器入口 `http://127.0.0.1:5187/pages/data-formats-and-compute`：9行结果及两种格式来源均符合上述预期，计算样式为正数 `rgb(245,34,45)`、负数 `rgb(82,196,26)`、零与缺失值 `rgb(25,25,25)`。
 - 复杂度按仓库 `metriccanvas-ts-ast/1` 的 `selfCC` 测量：`formatNumericValue` 5→6，`valuePolarity` 6→7，`changeValueColor` 7→8，新增 `yoyPresentation` 为2，新测试回调均为1；版本能力探测回调为1，扩展的版本测试回调保持7。本次无新增超限；未运行全仓平均复杂度或全仓测试。
 - Schema字段净增0，仅新增 `yoy-p-signed` 枚举值，舍入、缩放及展示方向由引擎承接。最新main的6.86已包含季度查询编码，本批使用6.87并保留其能力声明。
-- 使用仓库锁定Python环境执行 `pnpm authoring:contracts` 成功，同源生成协议、MC知识和本地创作产物。完整local-authoring目录复制到仓库外后，独立校验器报告Schema 6.87，示例页校验通过；`fields.format` 主题包含新格式及完整同比规则。
+- 使用仓库锁定Python环境执行 `pnpm authoring:materialize` 成功，同源生成协议、MC知识和本地创作产物。完整local-authoring目录复制到仓库外后，独立校验器报告Schema 6.87，示例页校验通过；`fields.format` 主题包含新格式及完整同比规则。
 - 本批未运行全仓测试、Embed构建、完整MC/Skill测试套件、真实模型或外部服务联调；未进行真实部署。
 
 ## main交付复验

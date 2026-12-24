@@ -9,4 +9,4 @@
 | 源码子域导航与模块分工 | [`src/README.md`](src/README.md) | 历史字段只在 `normalize/compatibility.ts` 归一化；版本真源只在 `version-bounds.ts` / `version.ts`。 |
 | 校验命令行入口 | [`src/validate-cli.ts`](src/validate-cli.ts) | 复用统一 `validate` 内核，与运行时校验保持零漂移。 |
 
-验证命令：`pnpm test:page`、`pnpm --filter @metriccanvas/page check`。
+验证命令：`pnpm test packages/page`、`pnpm --filter @metriccanvas/page check`。

@@ -37,7 +37,7 @@ MetricCanvas 将数据查询、页面描述、运行时渲染和发布治理分�
           静态数据行                    数据网关 → DQE
 ```
 
-依赖方向（包级静态门禁由 `pnpm architecture:check` 守护，完整边界见 [ARCHITECTURE.md](../ARCHITECTURE.md)）：
+依赖方向（包级静态门禁由 `pnpm verify architecture` 守护，完整边界见 [ARCHITECTURE.md](../ARCHITECTURE.md)）：
 
 ```text
 apps / packages/embed

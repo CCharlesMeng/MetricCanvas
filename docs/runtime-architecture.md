@@ -8,7 +8,7 @@
 
 ## 1. 运行边界与包职责分层
 
-统一运行时跨越四个对外交付包协作完成，依赖方向严格单向且由 `pnpm architecture:check` 机械守门：
+统一运行时跨越四个对外交付包协作完成，依赖方向严格单向且由 `pnpm verify architecture` 机械守门：
 
 ```mermaid
 flowchart TB
@@ -39,7 +39,7 @@ flowchart TB
 
 ## 2. 引擎真实目录结构与贴身模块文档
 
-引擎内部按业务子域组织，核心子域均配备贴身 `README.md` 并由 `pnpm docs:check` 校验源码路径存活：
+引擎内部按业务子域组织，核心子域均配备贴身 `README.md` 并由 `pnpm verify docs` 校验源码路径存活：
 
 ### 2.1 `packages/engine/runtime/src/`（纯 TypeScript 状态与编排）
 
