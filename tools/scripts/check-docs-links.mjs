@@ -9,8 +9,15 @@ const LOCAL_SRC_FILE_RE = /`(?<ref>[A-Za-z0-9_.\-/]+\.(?:ts|svelte|mjs|js))`/g;
 const PNPM_CMD_RE = /`pnpm\s+(?<cmd>[a-z][a-z0-9:_-]*)(?:\s|`)/g;
 
 const MATERIALIZED_PREFIXES = [
+  'contracts/metriccanvas/authoring/',
   'contracts/metriccanvas/page/reference/',
   'contracts/metriccanvas/page/conformance/',
+  'metriccanvas-authoring/skill/metriccanvas-local-authoring/references/page-metadata/',
+  'metriccanvas-authoring/skill/metriccanvas-local-authoring/references/page-patterns/',
+  'metriccanvas-authoring/skill/metriccanvas-local-authoring/references/authoring-knowledge/',
+  'metriccanvas-authoring/skill/metriccanvas-local-authoring/references/example-guides/',
+  'metriccanvas-authoring/skill/metriccanvas-local-authoring/references/governed/',
+  'metriccanvas-authoring/skill/metriccanvas-local-authoring/scripts/',
 ];
 
 const PNPM_BUILTINS = new Set([

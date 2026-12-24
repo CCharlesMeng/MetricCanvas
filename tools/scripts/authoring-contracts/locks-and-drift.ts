@@ -26,12 +26,28 @@ import {
   writeSkillGenerated,
 } from './skill-projections';
 
-function buildMirrorLock(productOutputs: OutputMap): string {
+function buildLocalSkillMirrorOutputs(skills: readonly SkillProjection[]): OutputMap {
+  const combined: OutputMap = new Map();
+  for (const skill of skills) {
+    for (const [file, content] of skill.outputs) {
+      combined.set(`references/page-metadata/${file}`, content);
+    }
+    for (const [file, content] of skill.generated ?? []) {
+      combined.set(file, content);
+    }
+  }
+  return combined;
+}
+
+function buildMirrorLock(productOutputs: OutputMap, skills: readonly SkillProjection[]): string {
   return buildAuthoringMirrorsLock(
     { productContractVersion, pageSchemaVersion: versionPolicy.current },
     {
+      'contracts/metriccanvas/authoring': selectSubtree(productOutputs, 'authoring/'),
       'contracts/metriccanvas/page/conformance': selectSubtree(productOutputs, 'page/conformance/'),
       'contracts/metriccanvas/page/reference': selectSubtree(productOutputs, 'page/reference/'),
+      'metriccanvas-authoring/skill/metriccanvas-local-authoring':
+        buildLocalSkillMirrorOutputs(skills),
     },
   );
 }
@@ -72,7 +88,10 @@ async function materializeArtifacts(
     await mkdir(path.dirname(target), { recursive: true });
     await writeChangedFile(target, content);
   }
-  await writeChangedFile(path.join(repoRoot, MIRROR_LOCK_FILE), buildMirrorLock(productOutputs));
+  await writeChangedFile(
+    path.join(repoRoot, MIRROR_LOCK_FILE),
+    buildMirrorLock(productOutputs, skills),
+  );
   return { skills };
 }
 
@@ -125,10 +144,14 @@ async function collectTreeDrift(
   }
 }
 
-async function collectMirrorLockDrift(productOutputs: OutputMap, drift: string[]): Promise<void> {
+async function collectMirrorLockDrift(
+  productOutputs: OutputMap,
+  skills: readonly SkillProjection[],
+  drift: string[],
+): Promise<void> {
   await collectFileDrift(
     path.join(repoRoot, MIRROR_LOCK_FILE),
-    buildMirrorLock(productOutputs),
+    buildMirrorLock(productOutputs, skills),
     MIRROR_LOCK_FILE,
     drift,
   );
@@ -232,7 +255,7 @@ export async function assertCurrent(
   const skills = precomputed?.skills ?? (await buildSkillProjections(productOutputs));
   await collectSkillDrift(skills, drift);
   await collectAuthoringDrift(authoringOutputs, drift);
-  await collectMirrorLockDrift(productOutputs, drift);
+  await collectMirrorLockDrift(productOutputs, skills, drift);
   if (drift.length > 0) {
     throw new Error(`authoring contract export drifted:\n${drift.join('\n')}`);
   }

@@ -77,7 +77,7 @@ pnpm skills:check
 pnpm exec tsc --noEmit -p tests/tsconfig.json
 ```
 
-> 说明：`contracts/metriccanvas/page/{reference,conformance}/` 已收敛为未跟踪生成镜像，由 `pnpm authoring:materialize` 一键幂等物化，Git 仅跟踪轻量指纹锁 `contracts/authoring-mirrors.lock.json` 与核心单源契约（含运行期兼容 `schema.json` 与面向 AI 创作的纯净规范态 `schema.authoring.json`）。`metriccanvas-authoring/skill/metriccanvas-local-authoring/` 保留在 Git 中以确保 `.agents/skills/metriccanvas-local-authoring` 开箱即用，并同步投影 `references/page-metadata/schema.authoring.json`。
+> 说明：`contracts/metriccanvas/{authoring,page/reference,page/conformance}/` 与 `metriccanvas-authoring/skill/metriccanvas-local-authoring/` 下的自动生成目录/脚本（`references/{page-metadata,page-patterns,authoring-knowledge,example-guides,governed}/`、`references/{knowledge.json,map-regions.json,i18n-glossary.json,page-diagnostic-handoff.md}`、`scripts/*.mjs`）均已收敛为未跟踪生成镜像，由 `pnpm authoring:materialize` 一键幂等物化，Git 仅跟踪手写作者文档与轻量指纹锁 `contracts/authoring-mirrors.lock.json`。`pnpm skills:pack` 打包离线归档前须先执行 `pnpm authoring:materialize`。
 
 独立安装运行校验只需 Node.js 22+，无需上述维护工具链。
 

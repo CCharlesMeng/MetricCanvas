@@ -44,7 +44,7 @@ interface ReadResponse extends Record<string, unknown> {
 
 describe('local-authoring-data-read', (): void => {
   type Json = Record<string, unknown>;
-  const schema: typeof import('../../metriccanvas-authoring/skill/metriccanvas-local-authoring/references/page-metadata/schema.json') =
+  const schema: typeof import('../../contracts/metriccanvas/page/schema.json') =
     JSON.parse(
       readFileSync(
         'metriccanvas-authoring/skill/metriccanvas-local-authoring/references/page-metadata/schema.json',

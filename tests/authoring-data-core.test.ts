@@ -14,7 +14,7 @@ import {
 } from '../tools/scripts/local-authoring/local-authoring-data-analysis';
 import { scopePageData as legacyScope } from '../tools/scripts/local-authoring/local-authoring-data-scope';
 
-const schema: typeof import('../metriccanvas-authoring/skill/metriccanvas-local-authoring/references/page-metadata/schema.json') =
+const schema: typeof import('../contracts/metriccanvas/page/schema.json') =
   JSON.parse(
     readFileSync(
       'metriccanvas-authoring/skill/metriccanvas-local-authoring/references/page-metadata/schema.json',
