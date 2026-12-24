@@ -355,7 +355,7 @@
                     {
                       "label": "在跟机会数",
                       "valueField": "cnt",
-                      "definition": "截至当前仍处于推进阶段的商机总数。"
+                      "definition": "当前在跟商机总数"
                     }
                   ]
                 }

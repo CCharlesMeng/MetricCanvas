@@ -5,7 +5,7 @@
   "mirrors": {
     "contracts/metriccanvas/authoring": {
       "fileCount": 2,
-      "treeSha256": "81a7572838fa1525b6ada80abe7f46c8d4d946a53948ea0c63bb2deb73424fe4",
+      "treeSha256": "c42922ddcf8fcb169ffaaadb2cf2fb82c6520ba915dad7d04524b45405c8cf23",
       "pageSchemaVersion": "6.154",
       "productContractVersion": "1.0.0-rc.4"
     },
@@ -17,13 +17,13 @@
     },
     "contracts/metriccanvas/page/reference": {
       "fileCount": 972,
-      "treeSha256": "ae5e35b8cc24178b11cf5b7641a4f8aee506c22fdb4d6bb4309397bc81dc343f",
+      "treeSha256": "22376f8f3368904f43f120296b04047d05bd0ca147b0b07a62c91f776f7aff58",
       "pageSchemaVersion": "6.154",
       "productContractVersion": "1.0.0-rc.4"
     },
     "metriccanvas-authoring/skill/metriccanvas-local-authoring": {
       "fileCount": 454,
-      "treeSha256": "9fc750d975abec7b4db5fc0546a7fde58d548108f221e5b2fd2d3304601538f8",
+      "treeSha256": "07ada3325c9ad00bcf5aa0b7b58066b69cf23275650b30370e9ebdab418b1aa3",
       "pageSchemaVersion": "6.154",
       "productContractVersion": "1.0.0-rc.4"
     }

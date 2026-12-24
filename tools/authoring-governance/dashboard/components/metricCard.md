@@ -6,7 +6,7 @@
   - `compactStack`：多主指标纵排（`rows >= 1`）或配 `layout.before` 等式连接。
 - **`changes` vs `secondaryRows`**：同比/环比放 `rows[].changes[]`（无同环比直接省略，禁拆裸变化卡）；同卡附属业务指标放 `secondaryRows[]`（不用即省，禁空数组）。
 - **着色、箭头与显隐**：主值 `rows[].colorRule`，变化项 `changes[].colorRule`/`tone`，条件显隐 `rows[].changes[].visibleWhen`；`showTrendArrows: true` 仅作用于绝对变化。
-- **定义气泡**：动态拉取用 `metricCode`+`showDefinition: true`（旧 `tipCode` 需非空 `title` 或单行主指标）；静态说明直接在行上写 `rows[].definition`/`secondaryRows[].definition` 或卡片级 `props.definition`（不依赖外部服务）；同卡卡片级与行级互斥、同行 `definition` 与 `showDefinition: true` 互斥（非 `definitionTip`）。
+- **定义气泡**：动态用 `metricCode`+`showDefinition: true`（旧 `tipCode` 需非空 `title` 或单行主指标）；静态用 `rows[].definition`/`props.definition`（不依赖外部服务）；同卡卡片级与行级、同行静态与动态均互斥（非 `definitionTip`）。
 - **多槽、进度环与联动**：达成率用 `progress`（环裁 0–100%，字留真实值）；支持 `data.compare`/`data.target`、`actions`+`rows[].link: true`（与同行 `action` 互斥）及 `rows[].action`/`changes[].action`（`selectTab`/`filterTable`/`scrollTo`，组件与分区 ID 勿同名）；格式走 `defaultFormat` 或 `valueField.format`。
 
 <!-- AUTO-GENERATED-SCHEMA-REF:START -->

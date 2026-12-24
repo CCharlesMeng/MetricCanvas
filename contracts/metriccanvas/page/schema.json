@@ -8425,7 +8425,7 @@
               "pattern": "^\\S+$"
             },
             "definition": {
-              "description": "指标定义气泡使用的静态说明文案，展示于主标题或无主标题单行卡片的指标名称旁，不依赖外部指标定义服务。",
+              "description": "卡片级静态指标说明",
               "allOf": [
                 {
                   "$ref": "#/definitions/nonEmptyTextValue"
@@ -8475,7 +8475,7 @@
                     "type": "boolean"
                   },
                   "definition": {
-                    "description": "该指标行的静态指标说明文案，悬停或点击问号后在气泡内直接展示，不依赖外部指标定义服务。",
+                    "description": "行级静态指标说明",
                     "allOf": [
                       {
                         "$ref": "#/definitions/nonEmptyTextValue"
@@ -8597,7 +8597,7 @@
                     "type": "boolean"
                   },
                   "definition": {
-                    "description": "该指标行的静态指标说明文案，悬停或点击问号后在气泡内直接展示，不依赖外部指标定义服务。",
+                    "description": "行级静态指标说明",
                     "allOf": [
                       {
                         "$ref": "#/definitions/nonEmptyTextValue"

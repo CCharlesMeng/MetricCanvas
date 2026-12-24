@@ -534,11 +534,12 @@ describe('dispatch parity per component family', (): void => {
     plan.props.onaction?.({ on: 'click', selectTab: { componentId: 'c-tabs', tabId: 't1' } });
     expect(selectFromMetric).toHaveBeenCalledWith('c-metric', 'c-tabs', 't1');
 
-    const staticCard = {
-      ...SAMPLE_COMPONENTS.metricCard,
+    const staticCard: Component = {
+      id: 'c-metric-static',
+      type: 'metricCard',
+      layout: { span: 4 },
+      data: { main: 'ds-main' },
       props: {
-        ...SAMPLE_COMPONENTS.metricCard.props,
-        tipCode: undefined,
         rows: [{ label: '营收', valueField: 'value', definition: '静态口径说明' }],
       },
     };
