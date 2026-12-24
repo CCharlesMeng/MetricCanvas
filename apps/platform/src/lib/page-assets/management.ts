@@ -57,7 +57,7 @@ function missingConfigOutcome(): Extract<MutationOutcome<never>, { status: 'reje
   return { status: 'rejected', code: 'CONFIG_UNAVAILABLE', message: MISSING_RUNTIME_CONFIG_MESSAGE };
 }
 
-/** Persist before destructive writes. Reopening never replays an uncertain action. */
+/** Persist before restore writes; removal executes directly and clears local records on confirmation. */
 export function createAssetManagement(
   assets: PageAssets,
   records: AuthoringStorage<ActionRecord> = createIndexedAuthoringStorage(),
@@ -67,7 +67,7 @@ export function createAssetManagement(
 ): AssetManagement {
   let busy = false;
 
-  function prepare(asset: AssetRef): ActionPreparation {
+  function resolveScopes(asset: AssetRef): ActionPreparation {
     if (busy) {
       return { status: 'rejected', code: 'BUSY', message: '当前操作尚未结束。' };
     }
@@ -81,26 +81,36 @@ export function createAssetManagement(
       workspaceId: config.workspaceId?.trim() || 'default',
       ...asset,
     };
-    const actionScope = { ...scope, channel: 'management' as const };
+    return { scope, actionScope: { ...scope, channel: 'management' as const } };
+  }
+
+  async function cleanupRemovedAsset(scope: StorageScope, actionScope: StorageScope): Promise<void> {
+    try {
+      await drafts.remove?.(scope);
+    } catch {
+      // 删除已获服务端确认，本地草稿清理失败不阻断结果返回。
+    }
+    try {
+      await records.remove?.(actionScope);
+    } catch {
+      // 删除已获服务端确认，管理记录清理失败不阻断结果返回。
+    }
+  }
+
+  async function runRestore(
+    asset: AssetRef,
+    draftVersion: number,
+  ): Promise<MutationOutcome<PageRevision>> {
+    const preparation = resolveScopes(asset);
+    if ('status' in preparation) {
+      return preparation;
+    }
     if (checkWork && !checkWork(asset)) {
       return {
         status: 'rejected',
         code: 'UNSYNCHRONIZED',
         message: '此页面仍有未保存或未决工作，请先在工作台处理。',
       };
-    }
-    return { scope, actionScope };
-  }
-
-  async function run<T>(
-    asset: AssetRef,
-    action: ActionRecord['action'],
-    execute: () => Promise<MutationOutcome<T>>,
-    version?: number,
-  ): Promise<MutationOutcome<T>> {
-    const preparation = prepare(asset);
-    if ('status' in preparation) {
-      return preparation;
     }
     const { scope, actionScope } = preparation;
     busy = true;
@@ -131,20 +141,24 @@ export function createAssetManagement(
       }
       const next = await records.write(actionScope, previous?.version ?? 0, {
         status: 'sending',
-        action,
-        version,
+        action: 'restore',
+        version: draftVersion,
       });
-      let outcome: MutationOutcome<T>;
+      let outcome: MutationOutcome<PageRevision>;
       try {
-        outcome = await execute();
+        outcome = await assets.restore({ asset, draftVersion });
       } catch {
         outcome = { status: 'unknown', message: '操作结果未确认，未重发。' };
       }
-      if (action === 'restore' && outcome.status === 'confirmed') {
-        const restored = restoredDraftState(scope, asset, outcome.value as PageRevision);
+      if (outcome.status === 'confirmed') {
+        const restored = restoredDraftState(scope, asset, outcome.value);
         await drafts.write(scope, draft?.version ?? 0, restored);
       }
-      await records.write(actionScope, next, { status: outcome.status, action, version });
+      await records.write(actionScope, next, {
+        status: outcome.status,
+        action: 'restore',
+        version: draftVersion,
+      });
       return outcome;
     } catch {
       return { status: 'unknown', message: '操作记录未能确认，已停止再次写入，请保留工作并核实。' };
@@ -152,15 +166,33 @@ export function createAssetManagement(
       busy = false;
     }
   }
+
+  async function runRemove(asset: AssetRef): Promise<MutationOutcome<void>> {
+    const preparation = resolveScopes(asset);
+    if ('status' in preparation) {
+      return preparation;
+    }
+    const { scope, actionScope } = preparation;
+    busy = true;
+    try {
+      let outcome: MutationOutcome<void>;
+      try {
+        outcome = await assets.remove(asset);
+      } catch {
+        outcome = { status: 'unknown', message: '删除结果未确认，请刷新页面目录核实后可重试。' };
+      }
+      if (outcome.status === 'confirmed') {
+        await cleanupRemovedAsset(scope, actionScope);
+      }
+      return outcome;
+    } finally {
+      busy = false;
+    }
+  }
+
   return {
     restore: (asset: AssetRef, draftVersion: number): Promise<MutationOutcome<PageRevision>> =>
-      run<PageRevision>(
-        asset,
-        'restore',
-        (): Promise<MutationOutcome<PageRevision>> => assets.restore({ asset, draftVersion }),
-        draftVersion,
-      ),
-    remove: (asset: AssetRef): Promise<MutationOutcome<void>> =>
-      run<void>(asset, 'remove', (): Promise<MutationOutcome<void>> => assets.remove(asset)),
+      runRestore(asset, draftVersion),
+    remove: (asset: AssetRef): Promise<MutationOutcome<void>> => runRemove(asset),
   };
 }

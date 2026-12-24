@@ -218,6 +218,7 @@ export class WorkbenchStore {
   readonly confirmations: WorkbenchConfirmations;
   confirmationsClosed = false;
   directPublishing = false;
+  removed = false;
   readonly coordinator: ReturnType<typeof createAuthoringCoordinator>;
 
   authoring = $state.raw<AuthoringSnapshot>(INITIAL_AUTHORING_SNAPSHOT);

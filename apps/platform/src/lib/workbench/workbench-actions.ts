@@ -527,11 +527,23 @@ export async function manageWorkbenchPageRecord(
   version?: number,
 ): Promise<void> {
   const { coordinator } = ctx.store;
+  if (action === 'remove') {
+    const ref = coordinator.snapshot().ref;
+    if (!ref) {
+      throw Error('当前页面尚未保存，无法删除远端记录。');
+    }
+    const outcome = await ctx.recordManager.remove(ref);
+    if (outcome.status !== 'confirmed') {
+      throw Error(outcome.message);
+    }
+    ctx.store.removed = true;
+    coordinator.dispose();
+    await ctx.services.workSession.forgetAsset(ref);
+    await ctx.services.navigation.navigate(ctx.services.workSession.snapshot().directory);
+    return;
+  }
   const ref = coordinator.requireSynchronizedRef();
-  const result =
-    action === 'remove'
-      ? ctx.recordManager.remove(ref)
-      : ctx.recordManager.restore(ref, requiredDraftVersion(version));
+  const result = ctx.recordManager.restore(ref, requiredDraftVersion(version));
   const preparation = coordinator.beginPreparation();
   let outcome: Awaited<typeof result>;
   try {
@@ -542,10 +554,5 @@ export async function manageWorkbenchPageRecord(
   if (outcome.status !== 'confirmed') {
     throw Error(outcome.message);
   }
-  if (action === 'remove') {
-    await ctx.services.workSession.forgetAsset(ref);
-    await ctx.services.navigation.navigate(ctx.services.workSession.snapshot().directory);
-  } else {
-    await coordinator.load(ref.pageId, { resourceId: ref.resourceId, refreshCurrent: true });
-  }
+  await coordinator.load(ref.pageId, { resourceId: ref.resourceId, refreshCurrent: true });
 }
