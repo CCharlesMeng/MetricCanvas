@@ -6,6 +6,7 @@
   import { VALUE_FORMAT_LABELS } from './schema-editor-labels';
 
   const {
+    componentType,
     controls,
     filters = [],
     busy = false,
@@ -16,6 +17,7 @@
     hideTablePinned = false,
     onEdit,
   }: {
+    componentType?: string;
     controls: PropertyControl[];
     filters?: ConditionFilter[];
     busy?: boolean;
@@ -93,6 +95,47 @@
   );
   let conditionError = $state('');
 
+  function chartValueBindingKey(key: string): string | null {
+    if (key === 'binding') {
+      return 'valueField';
+    }
+    if (key === 'value' || key === 'format' || key === 'unit' || key === 'currency') {
+      return key;
+    }
+    return null;
+  }
+
+  function fieldBindingFor(control: PropertyControl): string | undefined {
+    if (!componentType) {
+      return undefined;
+    }
+    switch (control.target.kind) {
+      case 'property':
+        return `${componentType}.${control.target.name}`;
+      case 'chart-empty':
+        return `${componentType}.emptyBehavior`;
+      case 'table-pinned':
+        return `${componentType}.pinnedTop`;
+      case 'report-export':
+        return `${componentType}.exportButtons`;
+      case 'chart-value': {
+        if (control.target.scope === 'series') {
+          return `${componentType}.series`;
+        }
+        const key = chartValueBindingKey(control.target.key);
+        return key ? `${componentType}.${key}` : undefined;
+      }
+      case 'series-label':
+        return `${componentType}.series`;
+      case 'table-column':
+        return `${componentType}.columns`;
+      case 'metric-row':
+        return `${componentType}.${control.target.rows}`;
+      default:
+        return undefined;
+    }
+  }
+
   function parseNonJsonControlValue(control: PropertyControl, raw: string): unknown {
     if (control.kind === 'number') {
       return raw.trim() === '' ? undefined : Number(raw);
@@ -127,8 +170,9 @@
 {#if fields.length}
   <section class="prop-section" aria-label="展示属性">
     {#each fields as control (control.id)}
+      {@const binding = fieldBindingFor(control)}
       {#if control.kind === 'boolean'}
-        <div class="switch-row">
+        <div class="switch-row" data-field-binding={binding}>
           <span class="field-label">{control.label}</span>
           <Switch
             label={control.label}
@@ -139,7 +183,7 @@
           />
         </div>
       {:else if control.kind === 'tags' || (control.kind === 'json' && !isSimpleNumericConstant(control))}
-        <div class="field-group">
+        <div class="field-group" data-field-binding={binding}>
           <span class="field-label">{control.label}</span>
           {#if control.kind === 'json'}
             <details class="advanced-json">
@@ -163,7 +207,7 @@
           {/if}
         </div>
       {:else}
-        <div class="field-group">
+        <div class="field-group" data-field-binding={binding}>
           <span class="field-label">{control.label}</span>
           <div class="prop-control">
             {#if control.kind === 'choice'}

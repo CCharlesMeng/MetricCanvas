@@ -67,6 +67,7 @@
     "test:audit": "node tools/scripts/audit-test-health.mjs",
     "mutation:audit": "node tools/scripts/run-mutation-audit.mjs",
     "coverage:check": "node --test tools/scripts/check-coverage-ratchet.test.mjs && pnpm --filter playground exec svelte-kit sync && vitest run --maxWorkers=2 --testTimeout=15000 --coverage --exclude tests/authoring-export-isolation.test.ts --exclude tests/authoring-temporal-evaluation.test.ts --exclude tests/skill-release.test.ts && node tools/scripts/check-coverage-ratchet.mjs",
+    "inspector:coverage:check": "tsx --test tools/scripts/check-inspector-coverage.test.mjs && tsx tools/scripts/check-inspector-coverage.mjs",
     "complexity:audit": "node tools/scripts/audit-code-complexity.mjs",
     "complexity:check": "node --test tools/scripts/resolve-python.test.mjs tools/scripts/measure-ts-complexity.test.mjs tools/scripts/audit-code-complexity.test.mjs && node tools/scripts/audit-code-complexity.mjs --check"
   },

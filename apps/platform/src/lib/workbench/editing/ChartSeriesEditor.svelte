@@ -1,5 +1,13 @@
 <script lang="ts">
   import { Input, Select, Switch } from '@metriccanvas/ui';
+  import CollectionEditor from './CollectionEditor.svelte';
+  import type { CollectionItemSummary } from './collection-editor-helpers';
+  import { deleteChartSeries, moveChartSeries } from './collection-mutations';
+  import type {
+    CanvasAuthoringDraft,
+    ComponentLocator,
+    DocumentEditResult,
+  } from './document-edit';
   import type { PropertyControl, PropertyEdit } from './property-edit';
   import { VALUE_FORMAT_LABELS } from './schema-editor-labels';
 
@@ -11,13 +19,21 @@
   }
 
   const {
+    componentType = 'barChart',
     controls,
+    draft = null,
+    locator = null,
     busy = false,
     onEdit,
+    onApplyDraft,
   }: {
+    componentType?: string;
     controls: PropertyControl[];
+    draft?: CanvasAuthoringDraft | null;
+    locator?: ComponentLocator | null;
     busy?: boolean;
     onEdit: (edit: PropertyEdit) => string | void;
+    onApplyDraft?: (result: DocumentEditResult) => void;
   } = $props();
 
   let activeIndex = $state<number | null>(null);
@@ -36,6 +52,39 @@
   const canAddSeries = $derived(
     controls.some((c): boolean => c.target.kind === 'chart-series-add'),
   );
+  const canMutateCollection = $derived(Boolean(draft && locator && onApplyDraft));
+
+  function buildSeriesSummary(index: number): SeriesSummary {
+    const labelCtrl = controls.find(
+      (c): boolean => c.target.kind === 'series-label' && c.target.index === index,
+    );
+    const sourceCtrl = controls.find(
+      (c): boolean =>
+        c.target.kind === 'chart-value' &&
+        c.target.scope === 'series' &&
+        c.target.index === index &&
+        c.target.key === 'source',
+    );
+    const bindingCtrl = controls.find(
+      (c): boolean =>
+        c.target.kind === 'chart-value' &&
+        c.target.scope === 'series' &&
+        c.target.index === index &&
+        (c.target.key === 'binding' || c.target.key === 'value'),
+    );
+    const source = sourceCtrl?.value === 'constant' ? 'constant' : 'field';
+    const rawLabel =
+      typeof labelCtrl?.value === 'string' && labelCtrl.value
+        ? labelCtrl.value
+        : `系列 ${index + 1}`;
+    let subtitle = source === 'constant' ? '固定数值' : '数据列';
+    if (source === 'constant' && typeof bindingCtrl?.value === 'number') {
+      subtitle = String(bindingCtrl.value);
+    } else if (source === 'field' && typeof bindingCtrl?.value === 'string' && bindingCtrl.value) {
+      subtitle = bindingCtrl.value;
+    }
+    return { index, label: rawLabel, source, subtitle };
+  }
 
   const seriesList = $derived.by((): SeriesSummary[] => {
     const indices = new Set<number>();
@@ -46,37 +95,18 @@
         indices.add(c.target.index);
       }
     }
-    return [...indices]
-      .sort((a, b): number => a - b)
-      .map((index): SeriesSummary => {
-        const labelCtrl = controls.find(
-          (c): boolean => c.target.kind === 'series-label' && c.target.index === index,
-        );
-        const sourceCtrl = controls.find(
-          (c): boolean =>
-            c.target.kind === 'chart-value' &&
-            c.target.scope === 'series' &&
-            c.target.index === index &&
-            c.target.key === 'source',
-        );
-        const bindingCtrl = controls.find(
-          (c): boolean =>
-            c.target.kind === 'chart-value' &&
-            c.target.scope === 'series' &&
-            c.target.index === index &&
-            (c.target.key === 'binding' || c.target.key === 'value'),
-        );
-        const source = sourceCtrl?.value === 'constant' ? 'constant' : 'field';
-        const rawLabel = typeof labelCtrl?.value === 'string' && labelCtrl.value ? labelCtrl.value : `系列 ${index + 1}`;
-        let subtitle = source === 'constant' ? '固定数值' : '数据列';
-        if (source === 'constant' && typeof bindingCtrl?.value === 'number') {
-          subtitle = String(bindingCtrl.value);
-        } else if (source === 'field' && typeof bindingCtrl?.value === 'string' && bindingCtrl.value) {
-          subtitle = bindingCtrl.value;
-        }
-        return { index, label: rawLabel, source, subtitle };
-      });
+    return [...indices].sort((a, b): number => a - b).map(buildSeriesSummary);
   });
+
+  const collectionItems = $derived(
+    seriesList.map(
+      (item): CollectionItemSummary => ({
+        key: String(item.index),
+        title: item.label,
+        meta: item.subtitle,
+      }),
+    ),
+  );
 
   const activeControls = $derived.by((): PropertyControl[] => {
     if (activeIndex === null) {
@@ -86,7 +116,11 @@
       if (c.target.kind === 'series-label') {
         return c.target.index === activeIndex;
       }
-      return c.target.kind === 'chart-value' && c.target.scope === 'series' && c.target.index === activeIndex;
+      return (
+        c.target.kind === 'chart-value' &&
+        c.target.scope === 'series' &&
+        c.target.index === activeIndex
+      );
     });
   });
 
@@ -123,6 +157,29 @@
     activeIndex = nextIdx;
   }
 
+  function handleReorder(fromIndex: number, toIndex: number): void {
+    if (!draft || !locator || !onApplyDraft) {
+      return;
+    }
+    const fromSeries = seriesList[fromIndex];
+    const toSeries = seriesList[toIndex];
+    if (!fromSeries || !toSeries) {
+      return;
+    }
+    onApplyDraft(moveChartSeries(draft, locator, fromSeries.index, toSeries.index));
+  }
+
+  function handleDelete(index: number): void {
+    if (!draft || !locator || !onApplyDraft) {
+      return;
+    }
+    const target = seriesList[index];
+    if (!target) {
+      return;
+    }
+    onApplyDraft(deleteChartSeries(draft, locator, target.index));
+  }
+
   function valueText(value: unknown): string {
     return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
   }
@@ -136,20 +193,24 @@
   }
 </script>
 
-{#if activeIndex !== null}
-  <div class="drill-view">
-    <button
-      type="button"
-      class="drill-back"
-      disabled={busy}
-      onclick={(): void => {
-        activeIndex = null;
-      }}
-    >
-      <span>‹</span>
-      <span>返回系列列表</span>
-    </button>
-
+<CollectionEditor
+  heading="数据系列"
+  listAriaLabel="图表系列列表"
+  backLabel="系列列表"
+  items={collectionItems}
+  activeKey={activeIndex === null ? null : String(activeIndex)}
+  minItems={1}
+  {busy}
+  fieldBinding={`${componentType}.series`}
+  addLabel={canAddSeries ? '参考线' : undefined}
+  onSelect={(key): void => {
+    activeIndex = key === null ? null : Number(key);
+  }}
+  onAdd={canAddSeries ? addConstantSeries : undefined}
+  onReorder={canMutateCollection ? handleReorder : undefined}
+  onDelete={canMutateCollection ? handleDelete : undefined}
+>
+  {#snippet detail()}
     <div class="prop-rows">
       {#each activeControls as control (control.id)}
         <div class="field-group">
@@ -160,13 +221,15 @@
                 type="button"
                 class:active={control.value !== 'constant'}
                 disabled={busy}
-                onclick={(): ReturnType<typeof onEdit> => onEdit({ ...control.target, value: 'field' })}
+                onclick={(): ReturnType<typeof onEdit> =>
+                  onEdit({ ...control.target, value: 'field' })}
               >数据列</button>
               <button
                 type="button"
                 class:active={control.value === 'constant'}
                 disabled={busy}
-                onclick={(): ReturnType<typeof onEdit> => onEdit({ ...control.target, value: 'constant' })}
+                onclick={(): ReturnType<typeof onEdit> =>
+                  onEdit({ ...control.target, value: 'constant' })}
               >固定值</button>
             </div>
           {:else if control.kind === 'choice'}
@@ -200,42 +263,18 @@
               label={control.label}
               disabled={busy}
               value={valueText(control.value)}
-              oncommit={(val): ReturnType<typeof onEdit> => onEdit({ ...control.target, value: val })}
+              oncommit={(val): ReturnType<typeof onEdit> =>
+                onEdit({ ...control.target, value: val })}
             />
           {/if}
         </div>
       {/each}
     </div>
-  </div>
-{:else}
-  <div class="series-panel">
-    <div class="section-head">
-      <span>数据系列（{seriesList.length}）</span>
-      {#if canAddSeries}
-        <button type="button" class="add-btn" disabled={busy} onclick={addConstantSeries}>
-          + 参考线
-        </button>
-      {/if}
-    </div>
+  {/snippet}
 
-    <div class="drill-list" role="list" aria-label="图表系列列表">
-      {#each seriesList as item (item.index)}
-        <button
-          type="button"
-          class="drill-row"
-          disabled={busy}
-          onclick={(): void => {
-            activeIndex = item.index;
-          }}
-        >
-          <span class="row-title">{item.label}</span>
-          <span class="row-meta">{item.subtitle} ›</span>
-        </button>
-      {/each}
-    </div>
-
+  {#snippet footer()}
     {#if emptyControl}
-      <div class="switch-row empty-switch">
+      <div class="switch-row" data-field-binding={`${componentType}.emptyBehavior`}>
         <span class="field-label">无数据时显示常量</span>
         <Switch
           label={emptyControl.label}
@@ -246,89 +285,10 @@
         />
       </div>
     {/if}
-  </div>
-{/if}
+  {/snippet}
+</CollectionEditor>
 
 <style>
-  .series-panel,
-  .drill-view {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .section-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: var(--tv-font-size-sm, 12px);
-    color: var(--tv-color-text-weaken, #808080);
-  }
-  .add-btn {
-    border: 0;
-    background: transparent;
-    padding: 2px 4px;
-    font: inherit;
-    font-size: var(--tv-font-size-sm, 12px);
-    color: var(--tv-color-bg-active-control, #1476ff);
-    cursor: pointer;
-  }
-  .add-btn:hover:not(:disabled) {
-    text-decoration: underline;
-  }
-  .drill-list {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .drill-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    width: calc(100% + 16px);
-    margin: 0 -8px;
-    padding: 7px 8px;
-    border: 0;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--tv-color-text, #191919);
-    font: inherit;
-    font-size: var(--tv-font-size-sm, 12px);
-    text-align: left;
-    cursor: pointer;
-    transition: background 0.12s ease;
-  }
-  .drill-row:hover:not(:disabled) {
-    background: rgba(25, 25, 25, 0.045);
-  }
-  .row-title {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-weight: 500;
-  }
-  .row-meta {
-    flex: none;
-    color: var(--tv-color-text-weaken, #808080);
-  }
-  .drill-back {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    align-self: flex-start;
-    padding: 2px 0 6px;
-    border: 0;
-    background: transparent;
-    color: var(--tv-color-text-secondary, #595959);
-    font: inherit;
-    font-size: var(--tv-font-size-sm, 12px);
-    font-weight: 500;
-    cursor: pointer;
-  }
-  .drill-back:hover:not(:disabled) {
-    color: var(--tv-color-text, #191919);
-  }
   .prop-rows {
     display: flex;
     flex-direction: column;
@@ -345,11 +305,6 @@
     justify-content: space-between;
     gap: 12px;
     min-height: 30px;
-  }
-  .empty-switch {
-    margin-top: 4px;
-    padding-top: 10px;
-    border-top: 1px solid var(--tv-color-border-divider, #f0f0f0);
   }
   .field-label {
     font-size: var(--tv-font-size-sm, 12px);

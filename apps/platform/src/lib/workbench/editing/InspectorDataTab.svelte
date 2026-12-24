@@ -1,12 +1,16 @@
 <script lang="ts">
+  import CategoryBreakdownColumnsEditor from './CategoryBreakdownColumnsEditor.svelte';
   import ChartSeriesEditor from './ChartSeriesEditor.svelte';
+  import CompiledFieldControls from './CompiledFieldControls.svelte';
   import ComponentProperties from './ComponentProperties.svelte';
   import IocHeaderEditor from './IocHeaderEditor.svelte';
+  import KeyValueItemsEditor from './KeyValueItemsEditor.svelte';
   import MetricRowsEditor from './MetricRowsEditor.svelte';
   import ReportDateProperties from './ReportDateProperties.svelte';
   import TableColumnsEditor from './TableColumnsEditor.svelte';
   import type { ComponentDataSlotInfo } from '../data-studio/data-source-studio';
   import type { ConditionFilter } from './condition-editor';
+  import type { CompiledFieldControl } from './control-compiler';
   import type {
     CanvasAuthoringDraft,
     ComponentLocator,
@@ -23,10 +27,12 @@
     dateDraft,
     selected,
     properties,
+    dataControls,
     filters,
     busy = false,
     onOpenDataStudio,
     onApplyDraft,
+    onCommitField,
     onPropertyEdit,
     onDateEdit,
     onSelectLocator,
@@ -40,10 +46,12 @@
     dateDraft: CanvasAuthoringDraft | null;
     selected: ComponentLocator;
     properties: PropertyControl[];
+    dataControls: CompiledFieldControl[];
     filters: ConditionFilter[];
     busy?: boolean;
     onOpenDataStudio?: (slot: ComponentDataSlotInfo) => void;
     onApplyDraft?: (result: DocumentEditResult) => void;
+    onCommitField: (key: string, value: unknown) => void;
     onPropertyEdit?: (edit: PropertyEdit) => string | void;
     onDateEdit?: (edit: ReportDateEdit) => void;
     onSelectLocator?: (locator: ComponentLocator) => void;
@@ -65,8 +73,11 @@
       componentType === 'metricCard' ||
       componentType === 'iocHeader' ||
       componentType === 'reportHeader' ||
+      componentType === 'keyValuePanel' ||
+      componentType === 'categoryBreakdown' ||
       isSeriesChart ||
-      (isSingleValueChart && chartValueOnlyControls.length > 0),
+      (isSingleValueChart && chartValueOnlyControls.length > 0) ||
+      dataControls.length > 0,
   );
 </script>
 
@@ -115,21 +126,60 @@
     <ReportDateProperties draft={dateDraft} locator={selected} {busy} onEdit={onDateEdit} />
   {/if}
 
+  {#if dataControls.length > 0 && dateDraft && onApplyDraft}
+    <div class="structure-block">
+      <CompiledFieldControls controls={dataControls} {busy} onCommit={onCommitField} />
+    </div>
+  {/if}
+
   {#if componentType === 'table' && dateDraft && onApplyDraft}
     <div class="structure-block">
       <TableColumnsEditor draft={dateDraft} locator={selected} {busy} {onApplyDraft} />
     </div>
   {/if}
 
+  {#if componentType === 'keyValuePanel' && dateDraft && onApplyDraft}
+    <div class="structure-block">
+      <KeyValueItemsEditor
+        draft={dateDraft}
+        locator={selected}
+        {fieldRows}
+        {busy}
+        {onApplyDraft}
+      />
+    </div>
+  {/if}
+
+  {#if componentType === 'categoryBreakdown' && dateDraft && onApplyDraft}
+    <div class="structure-block">
+      <CategoryBreakdownColumnsEditor
+        draft={dateDraft}
+        locator={selected}
+        {fieldRows}
+        {busy}
+        {onApplyDraft}
+      />
+    </div>
+  {/if}
+
   {#if isSeriesChart && onPropertyEdit}
     <div class="structure-block">
-      <ChartSeriesEditor controls={properties} {busy} onEdit={onPropertyEdit} />
+      <ChartSeriesEditor
+        {componentType}
+        controls={properties}
+        draft={dateDraft}
+        locator={selected}
+        {busy}
+        onEdit={onPropertyEdit}
+        {onApplyDraft}
+      />
     </div>
   {/if}
 
   {#if isSingleValueChart && chartValueOnlyControls.length > 0 && onPropertyEdit}
     <div class="structure-block">
       <ComponentProperties
+        {componentType}
         controls={chartValueOnlyControls}
         {filters}
         {busy}
@@ -141,7 +191,14 @@
 
   {#if componentType === 'metricCard' && onPropertyEdit}
     <div class="structure-block">
-      <MetricRowsEditor controls={properties} {busy} onEdit={onPropertyEdit} />
+      <MetricRowsEditor
+        controls={properties}
+        draft={dateDraft}
+        locator={selected}
+        {busy}
+        onEdit={onPropertyEdit}
+        {onApplyDraft}
+      />
     </div>
   {/if}
 

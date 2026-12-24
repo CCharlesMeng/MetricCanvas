@@ -1,9 +1,19 @@
 import { pageSchema, versionPolicy } from '@metriccanvas/page';
+import {
+  componentFieldManifest,
+  type ComponentFieldManifestEntry,
+  type ComponentType,
+} from '../../page-bridge';
 import { findPageFilter, resolveAuthoringNode } from './child-locator';
 import {
   editorSpecOf,
   hasLegacyRootHeader,
 } from './component-editor-registry';
+import {
+  applyCompiledFieldEdit,
+  extractDataFieldId,
+  type ComplexFallbackItem,
+} from './control-compiler';
 import {
   findComponent,
   projectCanvasDraft,
@@ -11,14 +21,16 @@ import {
   type ComponentLocator,
   type DocumentEditResult,
 } from './document-edit';
+import { fieldLedgerOf, isComponentType } from './field-ledger';
 import {
+  businessComponentPropLabel,
   businessEnumLabel,
+  businessPropEnumLabel,
   businessPropLabel,
   complexFallbackSummary,
-  HIDDEN_INTERNAL_KEYS,
-  TIER2_COMPOSITE_KEYS,
 } from './schema-editor-labels';
 
+export type { ComplexFallbackItem };
 export type SchemaControlKind = 'boolean' | 'choice' | 'text' | 'number';
 
 export interface SchemaScalarField {
@@ -30,12 +42,6 @@ export interface SchemaScalarField {
   min?: number;
   max?: number;
   isConst?: boolean;
-}
-
-export interface ComplexFallbackItem {
-  key: string;
-  label: string;
-  summary: string;
 }
 
 export interface SchemaInspectionResult {
@@ -174,16 +180,92 @@ function classifyScalarSchema(
   return null;
 }
 
-/**
- * 3-tier schema-driven analyzer:
- * - Tier 1 (scalars): auto-rendered & auto-synced with `pageSchema` additions/modifications/deletions
- * - Tier 2 (composite): handled by dedicated editors (columns, series, rows, iocHeader filters, etc.)
- * - Tier 3 (complex): surfaced as readable fallback summary cards + protected from accidental overwrite
- */
-export function inspectComponentSchema(
+function manifestEntryToScalar(
+  type: ComponentType,
+  entry: ComponentFieldManifestEntry,
+  currentValue: unknown,
+): SchemaScalarField {
+  const label = businessComponentPropLabel(type, entry.key);
+  switch (entry.semanticKind) {
+    case 'toggle.boolean':
+      return { key: entry.key, label, kind: 'boolean', value: currentValue };
+    case 'toggle.optionalLiteral':
+      return {
+        key: entry.key,
+        label,
+        kind: 'boolean',
+        value: currentValue === entry.literalValue,
+      };
+    case 'enum.short':
+    case 'enum.long':
+    case 'format.valuePreset':
+      return {
+        key: entry.key,
+        label,
+        kind: 'choice',
+        value: currentValue === undefined || currentValue === null ? undefined : String(currentValue),
+        choices: (entry.enumValues ?? []).map(
+          (val): { value: string; label: string } => ({
+            value: String(val),
+            label: businessPropEnumLabel(entry.key, String(val)),
+          }),
+        ),
+      };
+    case 'number.bounded':
+      return {
+        key: entry.key,
+        label,
+        kind: 'number',
+        value: currentValue,
+        min: entry.min,
+        max: entry.max,
+      };
+    case 'ref.dataField':
+      return {
+        key: entry.key,
+        label,
+        kind: 'text',
+        value: extractDataFieldId(currentValue),
+      };
+    default:
+      return { key: entry.key, label, kind: 'text', value: currentValue };
+  }
+}
+
+function inspectFromManifestAndLedger(
+  type: ComponentType,
+  props: Record<string, unknown> | null,
+): SchemaInspectionResult {
+  const manifestEntries = componentFieldManifest[type];
+  const ledger = fieldLedgerOf(type) ?? {};
+  const scalars: SchemaScalarField[] = [];
+  const complexFallbacks: ComplexFallbackItem[] = [];
+  const tier3SchemaKeys: string[] = [];
+
+  for (const [key, entry] of Object.entries(manifestEntries)) {
+    const binding = ledger[key];
+    if (!binding) {
+      continue;
+    }
+    const currentValue = props?.[key];
+    if (binding.kind === 'compiled') {
+      scalars.push(manifestEntryToScalar(type, entry, currentValue));
+    } else if (binding.kind === 'protected') {
+      tier3SchemaKeys.push(key);
+      if (currentValue !== undefined && currentValue !== null) {
+        const info = complexFallbackSummary(key);
+        complexFallbacks.push({ key, label: info.label, summary: info.summary });
+      }
+    }
+  }
+
+  return { type, scalars, complexFallbacks, tier3SchemaKeys };
+}
+
+function inspectFromJsonSchema(
   type: string,
   props: Record<string, unknown> | null,
-  schemaRoot: JsonSchemaNode = pageSchema as unknown as JsonSchemaNode,
+  schemaRoot: JsonSchemaNode,
 ): SchemaInspectionResult {
   const defs = (asObject(schemaRoot.definitions) ?? {}) as Record<string, JsonSchemaNode>;
   const propSchemas = componentSchemaProps(type, schemaRoot);
@@ -192,9 +274,6 @@ export function inspectComponentSchema(
   const tier3SchemaKeys: string[] = [];
 
   for (const [key, fieldSchema] of Object.entries(propSchemas)) {
-    if (TIER2_COMPOSITE_KEYS.has(key) || HIDDEN_INTERNAL_KEYS.has(key)) {
-      continue;
-    }
     const currentValue = props?.[key];
     const scalar = classifyScalarSchema(key, fieldSchema, defs, currentValue);
     if (scalar) {
@@ -211,29 +290,30 @@ export function inspectComponentSchema(
   return { type, scalars, complexFallbacks, tier3SchemaKeys };
 }
 
-/** Atomically writes a single Tier 1 scalar prop without disturbing sibling or Tier 3 complex fields. */
+/**
+ * 3-tier schema-driven analyzer:
+ * - Official components against `pageSchema` are driven by `componentFieldManifest` + `COMPONENT_FIELD_LEDGER`.
+ * - Synthetic schemas in unit tests fall back to direct JSON Schema inspection.
+ */
+export function inspectComponentSchema(
+  type: string,
+  props: Record<string, unknown> | null,
+  schemaRoot: JsonSchemaNode = pageSchema as unknown as JsonSchemaNode,
+): SchemaInspectionResult {
+  if (schemaRoot === (pageSchema as unknown as JsonSchemaNode) && isComponentType(type)) {
+    return inspectFromManifestAndLedger(type, props);
+  }
+  return inspectFromJsonSchema(type, props, schemaRoot);
+}
+
+/** Atomically writes a single compiled scalar/semantic prop without disturbing sibling or protected fields. */
 export function applySchemaScalarEdit(
   draft: CanvasAuthoringDraft,
   locator: ComponentLocator,
   key: string,
   value: unknown,
 ): DocumentEditResult {
-  const next = JSON.parse(JSON.stringify(draft.canvasDocument)) as Record<string, unknown>;
-  const component = findComponent(next, locator);
-  const props = asObject(component?.props);
-  if (!component || !props) {
-    return { ok: false, message: '未找到目标组件，未修改页面。' };
-  }
-  const inspection = inspectComponentSchema(String(component.type), props);
-  if (!inspection.scalars.some((item): boolean => item.key === key)) {
-    return { ok: false, message: '该属性不支持直接修改，未修改页面。' };
-  }
-  if (value === undefined || value === '') {
-    delete props[key];
-  } else {
-    props[key] = structuredClone(value);
-  }
-  return projectCanvasDraft(next);
+  return applyCompiledFieldEdit(draft, locator, key, value);
 }
 
 function isValidColumnIndex(index: number, length: number): boolean {
@@ -741,14 +821,16 @@ export function moveTabItem(
   return projectCanvasDraft(next);
 }
 
-/** Projects user-facing Tier 1 scalar fields with const/hidden/duplicate keys cleanly stripped. */
+/** Projects user-facing compiled scalar fields with const/hidden/duplicate keys cleanly stripped. */
 export function projectInspectorScalars(
   type: string,
   props: Record<string, unknown> | null,
   coveredKeys: ReadonlySet<string>,
   schemaRoot: JsonSchemaNode = pageSchema as unknown as JsonSchemaNode,
 ): SchemaScalarField[] {
-  const spec = editorSpecOf(type);
+  const isLedgerBacked =
+    schemaRoot === (pageSchema as unknown as JsonSchemaNode) && isComponentType(type);
+  const spec = isLedgerBacked ? null : editorSpecOf(type);
   const hidden = new Set([
     ...(spec?.hiddenScalarKeys ?? []),
     ...(spec?.specializedKeys ?? []),

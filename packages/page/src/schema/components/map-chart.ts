@@ -11,7 +11,7 @@ import {
   componentIdZ,
   componentLayoutZ,
   fieldBindingZ,
-  idZ,
+  filterIdRefZ,
   mainDataZ,
   nonEmptyTextValueZ,
   textValueZ,
@@ -80,7 +80,7 @@ const mapPropsShape = {
    * 层级维度筛选器 id。地图读它的当前层级决定底图与行集,
    * 中间级点击写回下一级,最深一级再走 actions.navigate。
    */
-  hierarchyFilter: idZ.optional(),
+  hierarchyFilter: filterIdRefZ.optional(),
   /** 行上标识「这行属于哪一级视图」的维度字段。 */
   levelField: fieldBindingZ.optional(),
   /** 行上指向父级取值的维度字段,用于收窄当前层级的行。 */

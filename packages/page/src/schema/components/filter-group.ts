@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { componentIdZ, componentLayoutZ, idZ } from '../primitives';
+import { componentIdZ, componentLayoutZ, filterIdRefZ } from '../primitives';
 import { visibilityShape } from '../condition';
 import { componentCatalogRegistry } from '../registry';
 
@@ -11,7 +11,7 @@ export const filterGroupComponentZ = z
     ...visibilityShape,
     props: z
       .object({
-        filterId: idZ,
+        filterId: filterIdRefZ,
         display: z.enum(['buttons', 'select']).optional(),
         align: z.enum(['left', 'right']).optional(),
         options: z
