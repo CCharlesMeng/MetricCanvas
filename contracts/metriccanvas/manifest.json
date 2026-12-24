@@ -3853,7 +3853,7 @@
     },
     {
       "file": "page/reference/components/filterGroup.md",
-      "sha256": "afbcd132a4d19f7baaaad47143776eb4a18dcfe7339a7bddbcf663c6ffa65a70"
+      "sha256": "1a751296f2cde63e28f3870186475dd358b7775701810d93cf477b6ca74e02fb"
     },
     {
       "file": "page/reference/components/gauge.md",
@@ -7661,11 +7661,11 @@
     },
     {
       "file": "page/reference/index.json",
-      "sha256": "73666679daf89aeaef5ec6364917340e740d27fab2d25fcd9279fda7b4ffc83a"
+      "sha256": "4f980417ecde4fd011df5fe66c9d5027ace92dd2855bbcede161711bf5f559a1"
     },
     {
       "file": "page/reference/page.md",
-      "sha256": "dd623a33dcb9f9f64ff390b409aff4706d5220ac62864ba3c5bc1729925c1d40"
+      "sha256": "813c6abe5108e57b2932010823625804fb83a4f8c9c535194fbdba0dda2c9c6a"
     },
     {
       "file": "page/reference/params-and-text-values.md",

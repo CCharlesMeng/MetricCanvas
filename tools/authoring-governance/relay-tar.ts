@@ -64,7 +64,14 @@ export function createDeterministicTarGz(
   relativePaths: readonly string[],
 ): Buffer {
   const chunks: Buffer[] = [];
-  for (const rel of [...relativePaths].sort()) {
+  const extOf = (p: string): string => {
+    const dot = p.lastIndexOf('.');
+    return dot >= 0 ? p.slice(dot) : '';
+  };
+  const ordered = [...relativePaths].sort(
+    (a, b): number => extOf(a).localeCompare(extOf(b)) || a.localeCompare(b),
+  );
+  for (const rel of ordered) {
     const content = readFileSync(join(rootDir, rel));
     chunks.push(buildUstarHeader(rel, content.length));
     chunks.push(content);

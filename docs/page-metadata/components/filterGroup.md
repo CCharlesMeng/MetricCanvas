@@ -71,6 +71,4 @@ Dashboard 正文中的独立固定单选筛选组件，也可放入组合卡。�
 
 ## 固定选项下拉默认不选中与占位文案（6.154）
 
-6.154 起，当固定选项 `filterGroup` 声明 `display: "select"` 且未被 `queryModes` 或 `fieldSelection` 用作模式选择器时，对应维度筛选器可省略 `default` 或声明 `default: []` 以默认不选中，运行期支持点击清除按钮回到空选（空选时不向查询下发该维度条件）；即使声明了单值 `default`，也允许运行期清空。`display: "buttons"`（默认）以及模式切换选择器仍保持必填单选。
-
-两类 `filterGroup` 下拉（固定选项与数据源候选）统一复用顶层维度筛选器的 `emptyLabel` 作为空选占位文案；未配置 `emptyLabel` 时默认显示“请选择”（英文 `Select`）。示例见 `/pages/filters-controls-exclusions-and-visibility#fg-optional-select`。
+6.154 起，非 `queryModes` / `fieldSelection` 的固定选项 `display:"select"` 允许省略 `default` 或写 `default:[]` 并支持清空；两类 `filterGroup` 下拉统一复用 `emptyLabel`（缺省“请选择”）。示例：`/pages/filters-controls-exclusions-and-visibility#fg-optional-select`。

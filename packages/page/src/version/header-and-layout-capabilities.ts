@@ -257,36 +257,25 @@ export const headerAndLayoutCapabilities = {
   'filter-group-optional-select': {
     minor: 154,
     legacyReadable: false,
-    description: '固定选项独立筛选下拉允许省略 default 或置空以默认不选中',
+    description: '固定选项独立筛选下拉允许空选',
     usedAt: (document): string[] => {
-      const filters = record(document)?.filters;
-      if (!Array.isArray(filters)) {
-        return [];
-      }
-      const emptyDefaultIds = new Set(
-        filters
-          .filter((item: unknown): boolean => {
-            const filter = record(item);
-            if (!filter || filter.type !== 'dimension' || typeof filter.id !== 'string') {
-              return false;
-            }
-            return (
-              filter.default === undefined ||
-              (Array.isArray(filter.default) && filter.default.length === 0)
-            );
-          })
-          .map((item: unknown): string => String(record(item)?.id)),
+      const emptyIds = new Set(
+        (arrayValue(record(document)?.filters) ?? []).flatMap((item): string[] => {
+          const f = record(item);
+          return f?.type === 'dimension' &&
+            typeof f.id === 'string' &&
+            (f.default === undefined || (Array.isArray(f.default) && f.default.length === 0))
+            ? [f.id]
+            : [];
+        }),
       );
       return componentPaths(document, (c): boolean => {
-        if (c.type !== 'filterGroup') {
-          return false;
-        }
-        const control = props(c);
+        const p = c.type === 'filterGroup' ? props(c) : undefined;
         return (
-          control?.display === 'select' &&
-          Array.isArray(control.options) &&
-          typeof control.filterId === 'string' &&
-          emptyDefaultIds.has(control.filterId)
+          p?.display === 'select' &&
+          Array.isArray(p.options) &&
+          typeof p.filterId === 'string' &&
+          emptyIds.has(p.filterId)
         );
       });
     },

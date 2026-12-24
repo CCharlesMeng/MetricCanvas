@@ -171,17 +171,6 @@ export function obsoleteChartFilterErrors(document: unknown): TypedError[] {
   return errors;
 }
 
-function isValidFixedGroupDefault(
-  declaration: DimensionFilterDeclaration,
-  values: readonly string[],
-  optional: boolean,
-): boolean {
-  if (optional && (!declaration.default || declaration.default.length === 0)) {
-    return true;
-  }
-  return declaration.default?.length === 1 && values.includes(declaration.default[0]);
-}
-
 function fixedGroupErrors(
   page: Page,
   control: FilterGroupComponent['props'],
@@ -199,7 +188,8 @@ function fixedGroupErrors(
   if (new Set(values).size !== values.length) {
     error(`${location}/options`, '筛选按钮组选项的 value 不得重复');
   }
-  if (!isValidFixedGroupDefault(declaration, values, optionalIds.has(declaration.id))) {
+  const emptyAllowed = optionalIds.has(declaration.id) && !declaration.default?.length;
+  if (!emptyAllowed && (declaration.default?.length !== 1 || !values.includes(declaration.default[0]))) {
     error(`${location}/filterId`, '筛选按钮组 default 必须是候选项中的一个值');
   }
   if (
