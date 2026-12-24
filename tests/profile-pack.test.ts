@@ -265,6 +265,17 @@ function checkSchemaSlices(tmp: string, reportOut: string, dashOut: string): voi
     }
     expect([...seenDefs].sort()).toEqual([...expectedDefs].sort());
 
+    const tableGuide = readFileSync(join(outDir, 'mc-content/components/table.md'), 'utf8');
+    expect(tableGuide).toContain('schemas/components/table');
+    expect(tableGuide).toContain('### 最小片段');
+    const catalog = JSON.parse(readFileSync(join(outDir, 'mc-content/protocols/error-catalog.json'), 'utf8'));
+    const rules = JSON.parse(readFileSync(join(outDir, 'mc-content', catalog.invariantSource), 'utf8'));
+    const ruleIds = rules.invariants.map((rule: { id: string }) => rule.id);
+    for (const item of Object.values<{ invariantIds?: string[] }>(catalog.errors)) {
+      expect(ruleIds).toEqual(expect.arrayContaining(item.invariantIds ?? []));
+    }
+    expect(catalog.errors.QUERY_MAPPING_ERROR.guidance[0]).toContain('保留字段');
+
     const specRead = invokeContentRead(outDir, tmp, { topic: 'schemas', key: 'spec' });
     expect(specRead.status).toBe('ok');
     expect(specRead.data.truncated).toBe(false);

@@ -5,7 +5,6 @@ import { canonicalizeJson } from '../../packages/page/src/canonical-json';
 
 interface Rule {
   id: string;
-  rule: string;
   errorCodes?: string[];
 }
 
@@ -51,8 +50,6 @@ function errorCatalog(dir: string, profile: AuthoringProfile, operations: Record
       const item = entry(code);
       item.invariantIds ??= [];
       item.invariantIds.push(rule.id);
-      item.guidance ??= [];
-      item.guidance.push(rule.rule);
     }
   }
   for (const [code, guide] of Object.entries(SCHEMA_GUIDANCE)) {
@@ -63,8 +60,8 @@ function errorCatalog(dir: string, profile: AuthoringProfile, operations: Record
     entry(code).operations.push('page.lint');
   }
   entry('QUERY_MAPPING_ERROR').guidance = ['普通查询检查 fields.<id>.queryField。分支映射值已确认时，按原名补齐该 case 的 DQE 输出。输出固定时按真实输出名或公式别名修正映射值。保留字段，不用字段 ID 替换指标名。'];
-  entry('QUERY_MODES_FIELD_MAPPING_MISMATCH').guidance?.push('根字段只移除 queryField 属性，保留字段及类型。按分支补齐 fieldMappings，核对 output_dims、output_metrics 和公式别名。');
-  return canonicalizeJson({ format: 'metriccanvas-error-catalog/1', profile, errors });
+  entry('QUERY_MODES_FIELD_MAPPING_MISMATCH').guidance = ['根字段只移除 queryField 属性，保留字段及类型。按分支补齐 fieldMappings，核对 output_dims、output_metrics 和公式别名。'];
+  return canonicalizeJson({ format: 'metriccanvas-error-catalog/1', profile, invariantSource: 'protocols/invariants.json', errors });
 }
 
 interface RequiredFields {
