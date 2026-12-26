@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const read = (name) => JSON.parse(readFileSync(name, 'utf8'));
-const { diagnosticControls } = read('tools/authoring-e2e/ab_cases.json');
+const { diagnosticControls } = read('tools/authoring-governance/relay-eval/ab-cases.json');
 const checks = [];
 const source = {
   fields: {

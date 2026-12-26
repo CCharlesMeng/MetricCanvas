@@ -71,10 +71,8 @@ jobs:
             ${{ runner.temp }}/metriccanvas-local-authoring.tar.gz
             ${{ runner.temp }}/metriccanvas-local-authoring.tar.gz.release.json
 
-      - name: 运行创作治理与离线端到端回放测试（authoring-governance & authoring-e2e）
-        run: |
-          node --test tools/authoring-governance/check-governance.test.mjs tools/authoring-governance/check-pilot.test.mjs
-          python -B -m unittest discover -s tools/authoring-e2e -p 'test_*.py'
+      - name: 运行创作治理测试（authoring-governance）
+        run: node --test tools/authoring-governance/check-governance.test.mjs tools/authoring-governance/check-pilot.test.mjs
 
   mc-distribution:
     needs: authoring-distribution

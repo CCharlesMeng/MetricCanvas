@@ -49,6 +49,14 @@ function runReportValidate(input: Record<string, unknown>): OperationResult {
   };
 }
 
+const GOVERNANCE_OPS = new Set([
+  'page.lint',
+  'page.normalize',
+  'page.bind',
+  'chart.patch',
+  'turn.policy',
+]);
+
 function dispatchReport(
   contentRoot: string,
   operation: string,
@@ -63,7 +71,7 @@ function dispatchReport(
   if (operation === 'page.compose.v2' || operation === 'page.edit.v2') {
     return runMultislotOperation(operation, input);
   }
-  if (operation === 'page.lint' || operation === 'page.normalize' || operation === 'page.bind') {
+  if (GOVERNANCE_OPS.has(operation)) {
     return runCoreGovernanceOperation(operation, input) as OperationResult;
   }
   if (operation === 'page.presentation') {

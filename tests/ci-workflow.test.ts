@@ -696,9 +696,6 @@ function isTestFileCovered(
     );
   }
   if (filePath.endsWith('.py')) {
-    if (filePath.startsWith('tools/authoring-e2e/')) {
-      return ciCommands.includes('tools/authoring-e2e');
-    }
     return false;
   }
   return isBrowserFileCovered(filePath, ciCommands);
@@ -765,7 +762,6 @@ describe('zero-blackhole layered CI & zero orphan test suites', (): void => {
     const authoringRuns = full.jobs['authoring-distribution'].steps
       .map((s: { run?: string }): string => s.run ?? '')
       .join('\n');
-    expect(authoringRuns).toContain('tools/authoring-e2e');
     expect(authoringRuns).toContain('pnpm verify mutation -- --core');
   });
 

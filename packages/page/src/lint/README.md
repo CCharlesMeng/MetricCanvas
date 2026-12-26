@@ -1,6 +1,6 @@
 # 页面诊断（`packages/page/src/lint/`）
 
-面向页面元数据的静态跨节点语义诊断，区分可修 JSON 配置风险（`warnings`，阻断 `ok: false`）、非阻断排布建议（`advisories`，仅非空时输出且不阻断 `ok`，用于允许明确例外的页头后半段筛选顺序建议）与需部署侧/上游核验的外部前置条件（`runtimePreconditions`，不阻断 `ok`）。结构校验（Schema 与字段契约错误）由 `../validate/` 负责，不在此层重复实现。
+面向页面元数据的静态跨节点语义诊断，区分可修 JSON 配置风险（`warnings`，阻断 `ok: false`）、非阻断建议（`advisories`，仅非空时输出且不阻断 `ok`，用于允许明确业务例外的页头后半段筛选顺序建议及局部 `filterGroup` 带 `visibleWhen` 却无绑定 `when` 提示）与需部署侧/上游核验的外部前置条件（`runtimePreconditions`，不阻断 `ok`）。结构校验（Schema 与字段契约错误）由 `../validate/` 负责，不在此层重复实现。
 
 页签内图表的静态诊断从 [组件规则](component-diagnostics/chart-rules.ts) 读取字段索引。结构校验使用 `validate/`，跨节点语义诊断与兼容入口共用下列索引和遍历顺序。
 
@@ -16,8 +16,8 @@
 |---|---|
 | `page-lint-index.ts` | 公共类型、基础 JSON/字段辅助与单遍跨节点索引 `createPageLintIndex`（数据源、筛选器映射、分区/组件路径、查询与全局消费筛选集合、IOC 区域页头标记） |
 | `data-source-rules.ts` | 数据源级诊断：查询初始行标量类型校验、`rowFilter` 命名集合拼写/自定义/IOC 桥接检查、层级筛选 `levelQueryFields` 完整性 |
-| `component-diagnostics/chart-rules.ts` | 图表与可视化诊断：`plain` 分区裸图、双轴柱/线图冲突与缺单位、无 `seriesField` 重复横轴、饼图表格图例字段、`categoryBreakdown` 色块配对、`mapChart` 地名映射/层级筛选/中国地图 `region-dept` 行过滤冲突与空 `output_metrics` 查询 |
-| `component-diagnostics/filter-rules.ts` | 筛选与页头诊断：组件 `visibleWhen` 筛选引用、`filterGroup` 声明与查询消费、`iocHeader` 位置/主行/下拉标签/排序/声明/消费与候选项 |
+| `component-diagnostics/chart-rules.ts` | 图表与可视化诊断：`plain` 分区裸图、双轴柱/线图冲突与缺单位、单系列双轴、`lineChart` 误写 `series[].axis`、`echartsOption.legend` 缺 `grid` 留白、同轴系列量级悬殊（≥ 10 倍）、无 `seriesField` 重复横轴、饼图表格图例字段、`categoryBreakdown` 色块配对、`mapChart` 地名映射/层级筛选/中国地图 `region-dept` 行过滤冲突与空 `output_metrics` 查询 |
+| `component-diagnostics/filter-rules.ts` | 筛选与页头诊断：组件 `visibleWhen` 筛选引用、`filterGroup` 声明/查询消费/带 `visibleWhen` 却缺少绑定 `when`、自然期间筛选下非趋势查询硬编码 `fixed/month` 期间策略、`iocHeader` 位置/主行/下拉标签/排序/声明/消费与候选项 |
 | `component-diagnostics/table-rules.ts` | 表格能力前置检查（远程分页与 `defaultSort`、排序列与 `canSelectPage`、多字段 OR 搜索与 `queryField`、`pagedJoin` 对称筛选与 `records` 行键前置条件）及表格跨节点规则（`rowExpansion`、条件列、报告表格克制、`defaultSort` 命名集合拼写、本地分页窄高度） |
 | `component-diagnostics/component-rules.ts` | 其余组件与分区排版诊断：分区/组合卡单组件双标题、`card` 分区套 `tabContainer`、`dashboard` `card` 分区混排指标卡与高组件、`dashboard` 误用 `rankingCard`/`rankingDetailCard`、`tabContainer` 默认页签、`aiSummary` 关联数据源/分区、`metricCard` 的 `scrollTo` 歧义、变化项条件筛选与裸变化卡 |
 

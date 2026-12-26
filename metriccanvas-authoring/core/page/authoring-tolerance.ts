@@ -105,6 +105,243 @@ function defaultTopLevelLayouts(doc: Record<string, unknown>, adjustments: PageA
   }
 }
 
+const CHART_OPTION_PROTECTED_SERIES_KEYS = ['id', 'name', 'type'] as const;
+const CHART_OPTION_NOISE_KEYS = new Set(['toolbox', 'silent']);
+const PIE_CARTESIAN_OPTION_KEYS = ['grid', 'xAxis', 'yAxis'] as const;
+
+type ChartComponentType = 'barChart' | 'lineChart' | 'pieChart';
+
+function isChartComponentType(type: unknown): type is ChartComponentType {
+  return type === 'barChart' || type === 'lineChart' || type === 'pieChart';
+}
+
+function normalizeChartAxisField(
+  type: ChartComponentType,
+  props: Record<string, unknown>,
+  path: string,
+  adjustments: PageAdjustment[],
+): void {
+  if (type === 'barChart' && props.categoryField === undefined && props.xField !== undefined) {
+    props.categoryField = props.xField;
+    delete props.xField;
+    adjustments.push({
+      code: 'CHART_AXIS_FIELD_NORMALIZED',
+      path: `${path}/props/categoryField`,
+      detail: '已将 barChart.props.xField 自动纠偏为 categoryField',
+    });
+    return;
+  }
+  if (type === 'lineChart' && props.xField === undefined && props.categoryField !== undefined) {
+    props.xField = props.categoryField;
+    delete props.categoryField;
+    adjustments.push({
+      code: 'CHART_AXIS_FIELD_NORMALIZED',
+      path: `${path}/props/xField`,
+      detail: '已将 lineChart.props.categoryField 自动纠偏为 xField',
+    });
+  }
+}
+
+function normalizeChartOptionTitle(
+  props: Record<string, unknown>,
+  option: Record<string, unknown>,
+  optPath: string,
+  adjustments: PageAdjustment[],
+): void {
+  if (!('title' in option)) {
+    return;
+  }
+  const rawTitle = option.title;
+  const text =
+    isRecord(rawTitle) && typeof rawTitle.text === 'string' ? rawTitle.text.trim() : '';
+  delete option.title;
+  if (props.title === undefined && text.length > 0) {
+    props.title = text;
+    adjustments.push({
+      code: 'CHART_OPTION_TITLE_LIFTED',
+      path: `${optPath}/title`,
+      detail: '已将 echartsOption.title.text 提升为 props.title 并移除 echartsOption.title',
+    });
+    return;
+  }
+  adjustments.push({
+    code: 'CHART_OPTION_TITLE_STRIPPED',
+    path: `${optPath}/title`,
+    detail: '已剥离非受控的 echartsOption.title（标题由 props.title 统一管理）',
+  });
+}
+
+function stripPieCartesianKeys(
+  option: Record<string, unknown>,
+  optPath: string,
+  adjustments: PageAdjustment[],
+): void {
+  for (const key of PIE_CARTESIAN_OPTION_KEYS) {
+    if (!(key in option)) {
+      continue;
+    }
+    delete option[key];
+    adjustments.push({
+      code: 'PIE_OPTION_CARTESIAN_KEY_STRIPPED',
+      path: `${optPath}/${key}`,
+      detail: `已剥离 pieChart 上非法的直角坐标系配置 echartsOption.${key}`,
+    });
+  }
+}
+
+function stripChartOptionNoiseKeys(
+  node: unknown,
+  curPath: string,
+  adjustments: PageAdjustment[],
+): void {
+  if (Array.isArray(node)) {
+    for (let index = 0; index < node.length; index++) {
+      stripChartOptionNoiseKeys(node[index], `${curPath}/${index}`, adjustments);
+    }
+    return;
+  }
+  if (!isRecord(node)) {
+    return;
+  }
+  for (const [key, value] of Object.entries(node)) {
+    const childPath = `${curPath}/${encodePointerSegment(key)}`;
+    if (CHART_OPTION_NOISE_KEYS.has(key)) {
+      delete node[key];
+      adjustments.push({
+        code: 'CHART_OPTION_NOISE_STRIPPED',
+        path: childPath,
+        detail: `已剥离无害禁用噪声键 "${key}"`,
+      });
+      continue;
+    }
+    stripChartOptionNoiseKeys(value, childPath, adjustments);
+  }
+}
+
+function normalizeChartOptionSeriesItem(
+  type: ChartComponentType,
+  props: Record<string, unknown>,
+  item: Record<string, unknown>,
+  itemPath: string,
+  adjustments: PageAdjustment[],
+): void {
+  for (const key of CHART_OPTION_PROTECTED_SERIES_KEYS) {
+    if (!(key in item)) {
+      continue;
+    }
+    delete item[key];
+    adjustments.push({
+      code: 'CHART_OPTION_PROTECTED_KEY_STRIPPED',
+      path: `${itemPath}/${key}`,
+      detail: `已剥离引擎受保护系列键 "${key}"`,
+    });
+  }
+  if ((type === 'barChart' || type === 'lineChart') && Boolean(item.stack)) {
+    if (props.stacked === undefined) {
+      props.stacked = true;
+    }
+    if (props.stacked === true) {
+      delete item.stack;
+      adjustments.push({
+        code: 'CHART_OPTION_STACK_LIFTED',
+        path: `${itemPath}/stack`,
+        detail: '已将 echartsOption.series[].stack 提升为 props.stacked: true 并剥离 stack',
+      });
+    }
+  }
+}
+
+function normalizeChartOptionSeries(
+  type: ChartComponentType,
+  props: Record<string, unknown>,
+  option: Record<string, unknown>,
+  optPath: string,
+  adjustments: PageAdjustment[],
+): void {
+  const canWrapSingle =
+    type === 'pieChart' || (Array.isArray(props.series) && props.series.length === 1);
+  if (isRecord(option.series) && canWrapSingle) {
+    option.series = [option.series];
+    adjustments.push({
+      code: 'CHART_OPTION_SERIES_WRAPPED',
+      path: `${optPath}/series`,
+      detail: '已将单对象 echartsOption.series 包装为单元素数组',
+    });
+  }
+  if (!Array.isArray(option.series)) {
+    return;
+  }
+  for (let index = 0; index < option.series.length; index++) {
+    const item: unknown = option.series[index];
+    if (isRecord(item)) {
+      normalizeChartOptionSeriesItem(type, props, item, `${optPath}/series/${index}`, adjustments);
+    }
+  }
+}
+
+function ensureChartLegendGridMargin(
+  option: Record<string, unknown>,
+  optPath: string,
+  adjustments: PageAdjustment[],
+): void {
+  if (!isRecord(option.legend) || option.legend.show === false) {
+    return;
+  }
+  const hasBottom = option.legend.bottom !== undefined;
+  const hasTop = option.legend.top !== undefined;
+  if ((!hasBottom && !hasTop) || (option.grid !== undefined && !isRecord(option.grid))) {
+    return;
+  }
+  const grid: Record<string, unknown> = isRecord(option.grid) ? option.grid : {};
+  let changed = false;
+  if (hasBottom && grid.bottom === undefined) {
+    grid.bottom = 44;
+    changed = true;
+  }
+  if (hasTop && grid.top === undefined) {
+    grid.top = 44;
+    changed = true;
+  }
+  if (!changed) {
+    return;
+  }
+  if (grid.containLabel === undefined) {
+    grid.containLabel = true;
+  }
+  option.grid = grid;
+  adjustments.push({
+    code: 'CHART_LEGEND_GRID_MARGIN_DEFAULTED',
+    path: `${optPath}/grid`,
+    detail: '已为图例方向自动补全 echartsOption.grid 安全留白与 containLabel: true',
+  });
+}
+
+function normalizeChartComponent(
+  type: ChartComponentType,
+  props: Record<string, unknown>,
+  path: string,
+  adjustments: PageAdjustment[],
+): void {
+  normalizeChartAxisField(type, props, path, adjustments);
+  if (!isRecord(props.echartsOption)) {
+    return;
+  }
+  const option = props.echartsOption;
+  const optPath = `${path}/props/echartsOption`;
+  normalizeChartOptionTitle(props, option, optPath, adjustments);
+  if (type === 'pieChart') {
+    stripPieCartesianKeys(option, optPath, adjustments);
+  }
+  stripChartOptionNoiseKeys(option, optPath, adjustments);
+  normalizeChartOptionSeries(type, props, option, optPath, adjustments);
+  if (type === 'barChart' || type === 'lineChart') {
+    ensureChartLegendGridMargin(option, optPath, adjustments);
+  }
+  if (Object.keys(option).length === 0) {
+    delete props.echartsOption;
+  }
+}
+
 function normalizeSingleComponent(
   component: Record<string, unknown>,
   path: string,
@@ -128,6 +365,9 @@ function normalizeSingleComponent(
       path: `${path}/props/back`,
       detail: '已将 iocHeader.props.back 的 "none" 归一为 false',
     });
+  }
+  if (isChartComponentType(component.type)) {
+    normalizeChartComponent(component.type, component.props, path, adjustments);
   }
 }
 

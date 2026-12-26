@@ -6,4 +6,4 @@
 
 `rest-services-page-assets.yaml` 只保留退场中的旧客户端协议对照。它不代表 #105 提供方的新接口已确认或接通。Java 工程不再是当前导出的依赖或接收方；新接口资料仍由 #105 对账。
 
-浏览器和 Python 的十类局部组件构造共同规则见 `metriccanvas-authoring/test-harness/fixtures/component-building.json`；用例显式给出期望，两侧实现都无权自动改写。
+十类局部组件构造共同规则见 `apps/platform/tests/fixtures/component-building.json`；用例显式给出期望，消费实现无权自动改写。

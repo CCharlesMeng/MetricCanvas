@@ -40,7 +40,7 @@
 
 ### 2.2 `content.read` 极简直读模式与新 Topic 映射
 
-旧版 `content.read` 依赖 `mc-content/scripts/mc_resources.py` 分块检索 14 个 topic；新版 `--profile report` 内置极简直读分支，直接按 `mc-content/index.json` 精准返回整份精简卡片（每张 ≤ 4 KB，无截断、`truncated: false`），并保留原输入/输出信封与路径穿越防护。
+旧版 `content.read` 依赖已退场的 Python 分块脚本检索 14 个 topic；新版 `--profile report` 内置极简直读分支，直接按 `mc-content/index.json` 精准返回整份精简卡片（每张 ≤ 4 KB，无截断、`truncated: false`），并保留原输入/输出信封与路径穿越防护。
 
 **旧 Topic → 新 Topic 迁移对照表**：
 
@@ -156,4 +156,4 @@ node install.mjs --dest /opt/mc-packs/3.0.0
    - [ ] 在 `page.validate` 之后（或同步）接入 `page.lint`，将 `warnings` 中的 `relatedPaths` 与 `fixOptions` 透传给修复循环。
    - [ ] 升级 `relay-report` Skill 的系统提示词入口：首读 `mc-content.md` → `workflows/new-report.md` 或 `workflows/edit-report.md` → 按需直读 `components/index.md` / `components/<type>.md` 与 `examples/*.json`，删除对旧 `knowledge`/`reference`/`runtime:operation.*` topic 的硬编码引用。
 4. **本地无 Relay 预回归**：
-   - 使用仓内 [tools/authoring-e2e/layer1_replay.py](../../tools/authoring-e2e/layer1_replay.py) 可在 2 秒内完成 `report` 全链离线回放；使用 [tools/authoring-e2e/layer2_mini_relay.py](../../tools/authoring-e2e/layer2_mini_relay.py) 可接入目标模型 API 实测旧包 vs 新包 A/B 效果。
+   - 使用仓内 `pnpm relay:handoff` 自动完成纯 JS 双包 `check-release` 与 `self-test`，并可执行 [tools/authoring-governance/relay-eval/report-edit.mjs](../../tools/authoring-governance/relay-eval/report-edit.mjs) 验证 Report 换型/工具栏/批处理，以及通过 `pnpm relay:eval` 实测双包回归与模型 A/B 效果。

@@ -1,13 +1,37 @@
 /**
- * Shared profile-agnostic governance operations (`page.lint`, `page.normalize`, `page.bind`)
- * kept separate from Dashboard-only `table.scaffold` and `dataSource.build` so Report profile
- * bundles never pull Dashboard-only generators.
+ * Shared profile-agnostic governance operations (`page.lint`, `page.normalize`, `page.bind`,
+ * `chart.patch`, `turn.policy`) kept separate from Dashboard-only `table.scaffold` and
+ * `dataSource.build` so Report profile bundles never pull Dashboard-only generators.
  */
 import { lintPageTables } from '../../../packages/page/src/lint/table-linter';
 import { versionPolicy } from '../../../packages/page/src/index';
 import { formatLintDiagnostics, normalizeAuthoringPage } from './authoring-tolerance';
+import { applyChartPatch } from './chart-patch';
 import { lintPageIntent, type PageIntentCheck } from './intent-lint';
 import { bindPageSources } from './source-bind';
+import { evaluateTurnPolicy } from './turn-policy';
+
+export {
+  applyChartPatch,
+  type ChartGridPatch,
+  type ChartLegendPatch,
+  type ChartPatchInput,
+  type ChartPatchIntent,
+  type ChartPatchReceipt,
+  type ChartPiePatch,
+  type ChartReferenceLinePatch,
+  type ChartSeriesStylePatch,
+  type ChartXAxisPatch,
+  type ChartYAxisPatch,
+} from './chart-patch';
+export {
+  evaluateTurnPolicy,
+  type TurnPolicyAction,
+  type TurnPolicyInput,
+  type TurnPolicyIntentKind,
+  type TurnPolicyProfile,
+  type TurnPolicyReceipt,
+} from './turn-policy';
 
 export interface OperationReceipt {
   status: 'ok' | 'partial' | 'error';
@@ -147,6 +171,12 @@ export function runCoreGovernanceOperation(
   if (operation === 'page.bind') {
     return runPageBind(input ?? {});
   }
+  if (operation === 'chart.patch') {
+    return applyChartPatch(input ?? {});
+  }
+  if (operation === 'turn.policy') {
+    return evaluateTurnPolicy(input ?? {});
+  }
   return {
     status: 'error',
     data: {},
@@ -251,6 +281,42 @@ const bindSelfTestSources = {
   },
 };
 
+const chartPatchSelfTestPage = {
+  schemaVersion: versionPolicy.current,
+  id: 'chart-patch-self-test',
+  layout: 'dashboard',
+  dataSources: {
+    trend: {
+      fields: {
+        month: { type: 'string', role: 'dimension', label: '月份' },
+        amount: { type: 'number', role: 'measure', label: '金额', unit: '万元' },
+      },
+      source: {
+        type: 'inline',
+        rows: [{ month: '2026-08', amount: 120 }],
+      },
+    },
+  },
+  sections: [
+    {
+      id: 's1',
+      components: [
+        {
+          id: 'bar1',
+          type: 'barChart',
+          layout: { span: 12 },
+          data: { main: 'trend' },
+          props: {
+            title: '月度金额',
+            categoryField: 'month',
+            series: [{ field: 'amount', label: '金额' }],
+          },
+        },
+      ],
+    },
+  ],
+};
+
 export const CORE_GOVERNANCE_SELF_TESTS = [
   { operation: 'page.lint', input: { document: cleanLintPage }, expectedStatus: 'ok' },
   { operation: 'page.lint', input: { document: null }, expectedStatus: 'error' },
@@ -264,6 +330,30 @@ export const CORE_GOVERNANCE_SELF_TESTS = [
   {
     operation: 'page.bind',
     input: { document: bindSelfTestPage, sources: null },
+    expectedStatus: 'error',
+  },
+  {
+    operation: 'chart.patch',
+    input: {
+      document: chartPatchSelfTestPage,
+      componentId: 'bar1',
+      patch: { legend: { show: true, position: 'bottom' }, palette: ['#2563eb'] },
+    },
+    expectedStatus: 'ok',
+  },
+  {
+    operation: 'chart.patch',
+    input: { document: chartPatchSelfTestPage, componentId: 'missing-id', patch: {} },
+    expectedStatus: 'error',
+  },
+  {
+    operation: 'turn.policy',
+    input: { profile: 'dashboard', intentKind: 'style_edit', errorCount: 0, warningCount: 0 },
+    expectedStatus: 'ok',
+  },
+  {
+    operation: 'turn.policy',
+    input: { profile: 'invalid', intentKind: 'style_edit' },
     expectedStatus: 'error',
   },
 ];

@@ -5,9 +5,9 @@
  * output pages against a unified reference validator.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import { extractTarGz } from '../relay-tar';
 import type { RelayEvalCase } from './cases';
 import { requireValue } from './require-value';
@@ -35,6 +35,8 @@ export interface LiveEvalOptions {
   concurrency: number;
   timeoutSec: number;
   archiveConversations: boolean;
+  repeats?: number;
+  ablateDocs?: readonly string[];
 }
 
 interface ConversationApiConfig {
@@ -337,15 +339,56 @@ async function waitForConversationIdle(
   return (Date.now() - started) / 1000;
 }
 
+function resolveAblationTarget(packRoot: string, relPath: string): string | null {
+  const normalized = relPath.trim().replace(/^\/+/, '');
+  if (!normalized) {
+    return null;
+  }
+  const candidates = [resolve(packRoot, normalized), resolve(packRoot, 'mc-content', normalized)];
+  for (const candidate of candidates) {
+    const rel = relative(packRoot, candidate);
+    if (rel.startsWith('..') || rel === '' || rel.split(sep).includes('..')) {
+      throw new Error(`Invalid --ablate-doc path outside pack root: ${relPath}`);
+    }
+    if (existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
+export function applyDocAblation(packDir: string, ablateDocs?: readonly string[]): string[] {
+  if (!ablateDocs || ablateDocs.length === 0) {
+    return [];
+  }
+  const packRoot = resolve(packDir);
+  const removed: string[] = [];
+  for (const relPath of ablateDocs) {
+    const target = resolveAblationTarget(packRoot, relPath);
+    if (!target) {
+      continue;
+    }
+    rmSync(target, { recursive: true, force: true });
+    removed.push(relative(packRoot, target));
+  }
+  return removed;
+}
+
+function readOptionalFile(filePath: string): string {
+  return existsSync(filePath) ? readFileSync(filePath, 'utf8') : '';
+}
+
 function prepareLiveCaseWorkspace(params: {
   caseDir: string;
   packDir: string;
   packPath: string;
   caseDef: RelayEvalCase;
+  ablateDocs?: readonly string[];
 }): { mcCliPath: string; tracePath: string; outputPath: string; promptText: string } {
-  const { caseDir, packDir, packPath, caseDef } = params;
+  const { caseDir, packDir, packPath, caseDef, ablateDocs } = params;
   mkdirSync(packDir, { recursive: true });
   extractTarGz(readFileSync(packPath), packDir);
+  applyDocAblation(packDir, ablateDocs);
 
   const mcCliPath = join(caseDir, 'mc-cli.mjs');
   const tracePath = join(caseDir, 'trace.jsonl');
@@ -368,8 +411,8 @@ function prepareLiveCaseWorkspace(params: {
     caseDef,
     caseDir,
     mcCliPath,
-    mcContentMd: readFileSync(join(packDir, 'mc-content.md'), 'utf8'),
-    mcToolsMd: readFileSync(join(packDir, 'mc-tools.md'), 'utf8'),
+    mcContentMd: readOptionalFile(join(packDir, 'mc-content.md')),
+    mcToolsMd: readOptionalFile(join(packDir, 'mc-tools.md')),
   });
   return { mcCliPath, tracePath, outputPath, promptText };
 }
@@ -380,21 +423,26 @@ async function runSingleLiveCase(params: {
   pack: PackTarget;
   caseDef: RelayEvalCase;
   refCliPath: string;
+  trial: number;
+  totalRepeats: number;
 }): Promise<CaseEvalResult> {
-  const { cfg, opts, pack, caseDef, refCliPath } = params;
-  const caseDir = resolve(join(opts.outputDir, pack.label, caseDef.id));
+  const { cfg, opts, pack, caseDef, refCliPath, trial, totalRepeats } = params;
+  const trialDirName = totalRepeats > 1 ? `${caseDef.id}__trial-${trial}` : caseDef.id;
+  const caseDir = resolve(join(opts.outputDir, pack.label, trialDirName));
   const packDir = join(caseDir, 'pack');
   const { tracePath, outputPath, promptText } = prepareLiveCaseWorkspace({
     caseDir,
     packDir,
     packPath: pack.path,
     caseDef,
+    ablateDocs: opts.ablateDocs,
   });
 
+  const trialSuffix = totalRepeats > 1 ? ` [trial ${trial}/${totalRepeats}]` : '';
   const createBody: Record<string, unknown> = {
-    title: `[relay-eval:${pack.label}] ${caseDef.id}`,
+    title: `[relay-eval:${pack.label}] ${caseDef.id}${trialSuffix}`,
     model: opts.model,
-    tags: ['relay-eval', opts.runId, pack.label, caseDef.id],
+    tags: ['relay-eval', opts.runId, pack.label, caseDef.id, `trial-${trial}`],
     prompt: [{ text: promptText }],
   };
   if (cfg.projectId) {
@@ -411,7 +459,7 @@ async function runSingleLiveCase(params: {
   }
 
   process.stderr.write(
-    `[live] started ${pack.label}/${caseDef.id} -> conversation ${conversationId}\n`,
+    `[live] started ${pack.label}/${trialDirName} -> conversation ${conversationId}\n`,
   );
   const wallClockSec = await waitForConversationIdle(
     cfg,
@@ -433,14 +481,17 @@ async function runSingleLiveCase(params: {
   const boundaryViolations = auditBoundaryViolations(conversationId, caseDir);
   const efficiency = computeEfficiencyMetrics(traceEvents, wallClockSec, boundaryViolations);
   const validation = validateWithReferenceCli(refCliPath, pageDoc);
-  const result = scoreCaseOutput({
-    caseDef,
-    packLabel: pack.label,
-    pageDoc,
-    validation,
-    efficiency,
-    conversationId,
-  });
+  const result: CaseEvalResult = {
+    ...scoreCaseOutput({
+      caseDef,
+      packLabel: pack.label,
+      pageDoc,
+      validation,
+      efficiency,
+      conversationId,
+    }),
+    trial,
+  };
 
   if (opts.archiveConversations) {
     await callConversationApi(cfg, 'UpdateConversation', {
@@ -451,7 +502,7 @@ async function runSingleLiveCase(params: {
 
   process.stderr.write(
     [
-      `[live] finished ${pack.label}/${caseDef.id}:`,
+      `[live] finished ${pack.label}/${trialDirName}:`,
       ` score=${result.quality.qualityScore},`,
       ` valid=${result.quality.schemaValid},`,
       ` calls=${efficiency.totalToolCalls},`,
@@ -489,12 +540,15 @@ export async function runLiveEval(opts: LiveEvalOptions): Promise<PackEvalSummar
   extractTarGz(readFileSync(refPack.path), refDir);
   const refCliPath = join(refDir, 'mc-tools/cli.mjs');
 
-  const tasks = opts.packs.flatMap(
-    (pack): Array<{ pack: PackTarget; caseDef: RelayEvalCase }> =>
-      opts.cases.map(
-        (caseDef): { pack: PackTarget; caseDef: RelayEvalCase } => ({ pack, caseDef }),
-      ),
-  );
+  const totalRepeats = Math.max(1, opts.repeats ?? 1);
+  const tasks: Array<{ pack: PackTarget; caseDef: RelayEvalCase; trial: number }> = [];
+  for (const pack of opts.packs) {
+    for (const caseDef of opts.cases) {
+      for (let trial = 1; trial <= totalRepeats; trial++) {
+        tasks.push({ pack, caseDef, trial });
+      }
+    }
+  }
   const allResults = await runPool(tasks, Math.max(1, opts.concurrency), (task): Promise<CaseEvalResult> =>
     runSingleLiveCase({
       cfg,
@@ -502,11 +556,20 @@ export async function runLiveEval(opts: LiveEvalOptions): Promise<PackEvalSummar
       pack: task.pack,
       caseDef: task.caseDef,
       refCliPath,
+      trial: task.trial,
+      totalRepeats,
     }),
   );
 
+  const plannedCaseIds = opts.cases.map((c): string => c.id);
   return opts.packs.map((pack): PackEvalSummary => {
     const packCases = allResults.filter((r): boolean => r.packLabel === pack.label);
-    return summarizePackResults(pack.label, pack.path, packCases);
+    return summarizePackResults(pack.label, pack.path, packCases, undefined, {
+      batchId: `${opts.runId}/${pack.label}`,
+      source: 'relay',
+      model: opts.model,
+      caseIds: plannedCaseIds,
+      repeats: totalRepeats,
+    });
   });
 }
