@@ -7,6 +7,7 @@ import type {
   TableColumn,
 } from '../page-types';
 import type { TypedError } from '../errors';
+import { semanticSchemaError } from '../semantic-schema-error';
 import { flattenPageComponents, walkPageComponents } from './component-walk';
 import { fieldBindingLeaves, fieldName, fieldSlot } from '../fields/field';
 import { tableColumnLeaves } from '../table/columns';
@@ -72,9 +73,11 @@ function metricCardRowDefinitionErrors(page: Page): TypedError[] {
           errors.push(schemaError(`${rowPath}/definition`, staticIssue));
         }
         const dynIssue =
-          row.showDefinition === true ? metricRowDefinitionIssue(page, component, row) : undefined;
+          row.showDefinition === true
+            ? metricRowDefinitionIssue(page, component, row, `${rowPath}/showDefinition`)
+            : undefined;
         if (dynIssue) {
-          errors.push(schemaError(`${rowPath}/showDefinition`, dynIssue));
+          errors.push(dynIssue);
         }
       });
     }
@@ -106,18 +109,26 @@ function metricRowDefinitionIssue(
   page: Page,
   component: Extract<Component, { type: 'metricCard' }>,
   row: MetricCardRow,
-): string | undefined {
+  path: string,
+): TypedError | undefined {
   if (component.props.tipCode !== undefined) {
-    return '同一指标卡的 tipCode 与 showDefinition: true 互斥';
+    return semanticSchemaError(
+      path,
+      '同一指标卡的 tipCode 与 showDefinition: true 互斥',
+      'METRIC_CARD_TIP_CONFLICT',
+    );
   }
   if (component.props.definition !== undefined) {
-    return '同一指标卡的 definition 与 showDefinition: true 互斥';
+    return semanticSchemaError(path, '同一指标卡的 definition 与 showDefinition: true 互斥');
   }
   for (const binding of fieldBindingLeaves(row.valueField)) {
     const sourceId = component.data[fieldSlot(binding) as keyof typeof component.data];
     const field = sourceId ? page.dataSources[sourceId]?.fields?.[fieldName(binding)] : undefined;
     if (field?.role !== 'measure' || !field.metricCode) {
-      return 'showDefinition: true 要求 valueField 的每个结果字段声明 metricCode';
+      return semanticSchemaError(
+        path,
+        'showDefinition: true 要求 valueField 的每个结果字段声明 metricCode',
+      );
     }
   }
   return undefined;

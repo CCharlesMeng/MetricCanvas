@@ -42,6 +42,7 @@ BooleanFilterDeclaration
 BuiltinIocNamedSetId
 ButtonComponent
 CHINESE_SCALE_PREFIX_EN
+CONVERTIBLE_DATA_COMPONENTS
 CURRENCY_TOKEN_SYMBOLS
 CagrOperator
 CalendarTimeRangeIssue
@@ -59,6 +60,10 @@ Component
 ComponentAction
 ComponentCapabilities
 ComponentCatalogEntry
+ComponentConversionErrorCode
+ComponentConversionField
+ComponentConversionInput
+ComponentConversionResult
 ComponentData
 ComponentDataMode
 ComponentFieldManifest
@@ -76,6 +81,7 @@ ConditionInput
 ConditionResult
 ConditionScalar
 ConditionValue
+ConvertibleDataComponentType
 CurrencyTokenCode
 CurrencyTokenOptionInput
 DEFAULT_LOCALE
@@ -440,6 +446,7 @@ conditionDepth
 conditionLeaves
 conditionSourceIds
 conditionTestTypeError
+convertDataComponentProps
 copyFieldFallback
 copyRowFallbacks
 currentTimeValue
@@ -535,6 +542,7 @@ isChartOptionError
 isChineseLocale
 isCombinedDataSource
 isConditionValue
+isConvertibleDataComponentType
 isCurrencyTokenOptionSet
 isDataComponent
 isDictionaryValueFormat

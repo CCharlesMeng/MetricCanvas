@@ -24,6 +24,11 @@ import {
 } from '../metriccanvas-authoring/core/page/dqe-filter-guards';
 import { dryRunSelfTests, runPageDryRun } from '../metriccanvas-authoring/core/page/dry-run';
 import { runAuthoringPageOperation } from '../metriccanvas-authoring/core/page/product';
+import {
+  enrichSemanticDiagnostic,
+  SEMANTIC_DIAGNOSTIC_CODES,
+} from '../packages/page/src/validate/semantic-diagnostic-enrichment';
+import catalog from '../tools/authoring-governance/invariants.json';
 import { versionPolicy } from '../packages/page/src/version';
 
 function cloneHarnessInput(index: number): Record<string, unknown> {
@@ -1053,6 +1058,17 @@ function dryRunValidate(
 }
 
 describe('L2/L3 容错归一与 page.dry-run 写入前预检算子', (): void => {
+  it('每个语义诊断码均可脱离文案解析到所属布局的唯一发布规则', (): void => {
+    for (const code of SEMANTIC_DIAGNOSTIC_CODES) {
+      const diagnostic = enrichSemanticDiagnostic({ type: 'SCHEMA_ERROR', code, path: '/', message: '' });
+      const profiles = code.startsWith('IOC_HEADER_') ? ['dashboard'] : ['dashboard', 'report'];
+      const matches = catalog.invariants.filter((item): boolean => item.errorCodes.includes(code));
+      expect(matches, code).toHaveLength(1);
+      expect(matches[0]?.id, code).toEqual(diagnostic.invariantId);
+      expect(matches[0]?.profiles, code).toEqual(profiles);
+    }
+  });
+
   it('dataSource.build 自动消除 mtime 固定时间冲突', (): void => {
     const built = runGovernanceOperation('dataSource.build', {
       dataSourceId: 'mtime-kpi',

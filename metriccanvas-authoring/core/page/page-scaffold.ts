@@ -10,8 +10,7 @@
  */
 import { walkDocumentComponents } from '../../../packages/page/src/components/component-walk';
 import { lintPageTables } from '../../../packages/page/src/lint/table-linter';
-import { parsePage } from '../../../packages/page/src/validate';
-import { versionPolicy } from '../../../packages/page/src/version';
+import { parsePage, versionPolicy } from '../../../packages/page/src/index';
 import type { PageIntentCheck } from './intent-lint';
 import {
   ALLOWED_BODY_COMPONENT_TYPES,

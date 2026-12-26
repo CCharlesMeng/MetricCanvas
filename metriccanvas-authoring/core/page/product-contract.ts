@@ -1,5 +1,5 @@
 import { ERROR_TYPES } from '../../../packages/page/src/errors';
-import { versionPolicy } from '../../../packages/page/src/version';
+import { versionPolicy } from '../../../packages/page/src/index';
 
 export const EVALUATION_SCHEMA = {
   type: 'object',

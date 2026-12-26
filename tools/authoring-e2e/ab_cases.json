@@ -1,4 +1,18 @@
 {
+  "diagnosticControls": {
+    "METRIC_CARD_TIP_CONFLICT": "metric-card-tip-exclusivity",
+    "TABLE_MULTI_SLOT_MISSING_ROW_KEY": "table-multi-slot-row-key",
+    "QUERY_TIME_MULTIPLE_BINDINGS": "mtime-binding-vs-dsl-time",
+    "NUMBER_RANGE_METRIC_BINDING_CONFLICT": "number-range-metric-binding"
+  },
+  "reportEditControls": {
+    "operation": "page.edit.v2",
+    "directions": ["barChart", "lineChart"],
+    "axes": ["region", "product"],
+    "grouped": [true, false],
+    "toolbar": ["search", "export"],
+    "batch": ["partial", "no-change-with-error", "all-failed", "last-write", "revert"]
+  },
   "relay1079": {
     "driver": "offline",
     "operation": "page.validate",
@@ -384,6 +398,7 @@
     },
     {
       "id": "ab-09",
+      "evaluation": { "instant": "2026-12-24T00:00:00Z", "timeZone": "Asia/Shanghai" },
       "profile": "dashboard",
       "utterance": "做一个带英文多语言词典的图表看板，包含布尔筛选、合同金额区间筛选、双轴柱线图、带表格图例的饼图，以及按布尔筛选控制显隐的说明文本",
       "expectedLayout": "dashboard",

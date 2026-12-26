@@ -7,9 +7,9 @@
       "scope": "cross-node",
       "profiles": ["dashboard", "report"],
       "paths": ["/dataSources/*/source/query/filterBindings/*", "/dataSources/*/source/query/body/dsl_list/*/filter/time"],
-      "rule": "绑 display=\"period\"(如 mtime)时,DSL filter.time 禁留 period/start/end/window/param,仅留 is_aggregate",
+      "rule": "每个查询时间目标只能绑定一个筛选器。绑 display=\"period\"(如 mtime)时,DSL filter.time 禁留 period/start/end/window/param,仅留 is_aggregate",
       "fixExample": { "filter": { "time": { "is_aggregate": 0 } } },
-      "errorCodes": ["PERIOD_POLICY_TIME_CONFLICT", "PERIOD_POLICY_TIME_REQUIRED", "PERIOD_TIME_FIXED_CONFLICT", "PERIOD_TIME_PRECISION_MISMATCH"],
+      "errorCodes": ["PERIOD_POLICY_TIME_CONFLICT", "PERIOD_POLICY_TIME_REQUIRED", "PERIOD_TIME_FIXED_CONFLICT", "PERIOD_TIME_PRECISION_MISMATCH", "QUERY_TIME_MULTIPLE_BINDINGS"],
       "autoFixableBy": ["dataSource.build", "page.normalize"]
     },
     {
@@ -114,6 +114,36 @@
       "errorCodes": ["MAP_NAME_MAP_UNKNOWN_TARGET", "MAP_REGION_UNRESOLVED", "MAP_HIERARCHY_FILTER_MISMATCH"]
     },
     {
+      "id": "metric-card-tip-exclusivity",
+      "kind": "exclusive",
+      "scope": "single-node",
+      "profiles": ["dashboard", "report"],
+      "paths": ["/sections/*/components/*/props/tipCode", "/sections/*/components/*/props/rows/*/showDefinition", "/sections/*/components/*/props/secondaryRows/*/showDefinition"],
+      "rule": "同一指标卡的 tipCode 与行级 showDefinition: true 互斥。保留卡片提示时关闭行级定义。",
+      "fixExample": { "showDefinition": false },
+      "errorCodes": ["METRIC_CARD_TIP_CONFLICT"]
+    },
+    {
+      "id": "table-multi-slot-row-key",
+      "kind": "dependency",
+      "scope": "single-node",
+      "profiles": ["dashboard", "report"],
+      "paths": ["/sections/*/components/*/props/rowKey"],
+      "rule": "多数据槽表格需在 rowKey 声明各槽共有的唯一业务键。",
+      "fixExample": { "rowKey": "officeId" },
+      "errorCodes": ["TABLE_MULTI_SLOT_MISSING_ROW_KEY"]
+    },
+    {
+      "id": "number-range-metric-binding",
+      "kind": "exclusive",
+      "scope": "single-node",
+      "profiles": ["dashboard", "report"],
+      "paths": ["/dataSources/*/source/query/filterBindings/*"],
+      "rule": "数值范围绑定必须在 metric 和 metricByFilter 中选择一项。多币种金额使用 metricByFilter。",
+      "fixExample": { "target": "numberRange", "metric": "sales" },
+      "errorCodes": ["NUMBER_RANGE_METRIC_BINDING_CONFLICT"]
+    },
+    {
       "id": "metric-card-variant-rows",
       "kind": "shape",
       "scope": "single-node",
@@ -121,7 +151,7 @@
       "paths": ["/sections/*/components/*/props/variant", "/sections/*/components/*/props/rows"],
       "rule": "primaryDetail 仅允许 rows.length===1,附属指标放 secondaryRows;多主指标用 compactStrip/compactStack;同环比放 changes[]",
       "fixExample": { "variant": "primaryDetail", "rows": [{ "label": "签约额", "valueField": "amt", "changes": [{ "label": "同比", "field": "yoy" }] }] },
-      "errorCodes": ["METRIC_CARD_PRIMARY_DETAIL_ROWS_COUNT", "METRIC_SECONDARY_ROW_CHANGE_FIELD", "METRIC_BARE_CHANGE_CARD", "METRIC_CARD_TIP_CONFLICT"]
+      "errorCodes": ["METRIC_CARD_PRIMARY_DETAIL_ROWS_COUNT", "METRIC_SECONDARY_ROW_CHANGE_FIELD", "METRIC_BARE_CHANGE_CARD"]
     },
     {
       "id": "table-remote-pagination-no-default-sort",
@@ -138,10 +168,10 @@
       "kind": "dependency",
       "scope": "single-node",
       "profiles": ["dashboard", "report"],
-      "paths": ["/sections/*/components/*/props/columns/*", "/sections/*/components/*/props/rowKey"],
-      "rule": "列配 navigate/openDetail 须同时 link:true 且与 selection 互斥;多槽/展开/下钻表需唯一 rowKey",
+      "paths": ["/sections/*/components/*/props/columns/*"],
+      "rule": "列配 navigate/openDetail 须同时 link:true 且与 selection 互斥",
       "fixExample": { "field": "office", "title": "代表处", "link": true, "navigate": { "href": "/pages/detail", "query": { "rep": { "source": "row", "field": "office" } } } },
-      "errorCodes": ["TABLE_COLUMN_ACTION_CONFLICT", "TABLE_MULTI_SLOT_MISSING_ROW_KEY"]
+      "errorCodes": ["TABLE_COLUMN_ACTION_CONFLICT"]
     },
     {
       "id": "dqe-filter-dims-metrics-keys",

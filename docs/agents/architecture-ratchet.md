@@ -1,6 +1,8 @@
 # 源码依赖门禁
 
-`pnpm verify architecture` 对基准提交和候选源码使用同一套规则，**当前已锁定在 0 存量**：只要候选源码存在任何循环依赖、跨层违规或跨层深路径绕过入口导入（`current.size > 0`），检查即退出 1 并打印从导入者到被导入者的文件路径。CI 的 `architecture` 任务参与总门禁。PR 比较目标分支 SHA 与候选合并结果，推送 main 比较推送前的 SHA 与推送结果。本地默认比较 HEAD 与工作树，包括维护目录里的未跟踪源码。复验已提交的分支时可指定基准：
+设计与审查同时遵守[领域规则、状态写入与跨入口验收](architecture-ownership.md)。
+
+`pnpm verify architecture` 对基准提交和候选源码使用同一套规则，**原有产品层保持零存量，创作核心单列存量私有路径**：只要候选源码存在任何循环依赖、跨层违规或违反下述入口约束的深路径导入（`current.size > 0`），检查即退出 1 并打印从导入者到被导入者的文件路径。CI 的 `architecture` 任务参与总门禁。PR 比较目标分支 SHA 与候选合并结果，推送 main 比较推送前的 SHA 与推送结果。本地默认比较 HEAD 与工作树，包括维护目录里的未跟踪源码。复验已提交的分支时可指定基准：
 
 ```sh
 METRICCANVAS_ARCHITECTURE_BASE=origin/main pnpm verify architecture
@@ -9,13 +11,13 @@ node tools/architecture/check.mjs --list
 
 ## 检查范围
 
-当前全仓已清零存量违规并锁定为 0 容忍：任何循环依赖、跨层违规、跨层深路径绕过或公开入口泄漏内部类型都会直接使检查失败，单写延期理由不会放行。
+原有产品层已清零存量违规并锁定为 0 容忍：任何循环依赖、跨层违规、跨层深路径绕过或公开入口泄漏内部类型都会直接使检查失败，单写延期理由不会放行。
 
 扫描范围覆盖全部核心源码层与应用入口：`page`、`data-execution`、`ui`、`embed`、`metric-canvas`、`application-runtime`、引擎四层（`runtime`、`data-gateway`、`runtime-ui`、`widgets`），以及第一方应用 `apps/platform/src` 与 `apps/playground/src`。页面校验 CLI 和 `prototype(s)` 目录在产品图之外。模块身份按实际源码文件归一化，包括相对路径、工作区包的源码 exports、TypeScript paths、SvelteKit `$lib`、重导出、字面量动态 import 和脚本中的字面量 require。Svelte 包含模块脚本、实例脚本和模板中的动态 import。无法解析的受检源码路径或动态表达式使扫描失败。
 
 循环按**有向边**比较。显式 `import type`、`export type` 和类型位置的 `import()` 单独统计。仓库启用了 `verbatimModuleSyntax`，`import { type X } from './x'` 会保留空的运行时导入，因此仍作为依赖边。
 
-跨层检查从下列各层的每个源码文件出发，沿值依赖逐层检查：
+跨层检查从下列各层的每个源码文件出发，沿值依赖和类型引用逐层检查：
 
 - `page` 只可进入自身；`data-execution` 还可进入 `page`。
 - `runtime` 可进入 `data-execution` 与 `page`；`data-gateway` 与 `application-runtime` 还可进入 `runtime`。
@@ -41,7 +43,15 @@ node tools/architecture/check.mjs --list
 - `data-gateway`：`index.ts`
 - `runtime-ui`：`index.ts`、`types.ts`、`composition.ts`、`inspector.ts`、`browser-drill-return.ts`、`ai-summary/adapters/yunbao-assistant.ts`
 
-同层内部导入（如 `runtime-ui/src/a.ts -> runtime-ui/src/sub/b.ts`）不受此限制；跨层绕过入口记录为 `deep import: <from> -> <to>`，同样锁定在 0 存量。
+同层内部导入（如 `runtime-ui/src/a.ts -> runtime-ui/src/sub/b.ts`）不受此限制；跨层绕过入口记录为 `deep import: <from> -> <to>`，原有层同样锁定在 0 存量。
+
+## 创作核心的迁移期约束
+
+`metriccanvas-authoring/core/` 单列为 `authoring` 层，工作树和基准提交均须检出源码。仅可依赖本层与页面包声明入口，其他产品层不得反向引用。工具可使用 Node 内置模块，浏览器复用的页面包不得依赖这些模块。创作核心的相对 JSON 引用需能在同一快照的核心目录、创作契约目录或数据上下文契约中解析，契约内容继续由专门的契约检查验证。
+
+创作核心可从页面包的仓内入口 `internal-edit.ts` 使用纯编辑操作，避免离线 CLI 启动时加载设计期 Schema 派生。其他层继续沿用原有入口。
+
+仅对创作核心直连页面包私有文件的已有导入按基准提交逐对比较。初次盘点 92 对，以来源文件和解析后目标文件为键。禁止新增、同数换边、把纯类型引用改为运行时导入，已从目标分支移除的边不能重加。其他违规始终阻断，旧层不享有此迁移规则。私有路径清零后可删除独立差集检查。
 
 ## 首次盘点与清零收口
 

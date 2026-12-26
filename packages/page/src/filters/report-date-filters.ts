@@ -12,6 +12,7 @@ import type { Component, Page } from '../page';
 import type { FilterDeclaration } from './filter';
 import type { DqeQueryDefinition } from '../query';
 import type { TypedError } from '../errors';
+import { semanticSchemaError } from '../semantic-schema-error';
 import { walkPageComponents } from '../components/component-walk';
 import { timeWindowCompatible } from '../period/time-param';
 
@@ -22,13 +23,13 @@ type TimeBinding = Extract<
   NonNullable<DqeQueryDefinition['filterBindings']>[string],
   { target: 'time' }
 >;
-type ErrorReporter = (path: string, message: string) => void;
+type ErrorReporter = (path: string, message: string, code?: string) => void;
 
 /** Header references own placement only; all query ownership stays in filterBindings. */
 export function reportDateFilterErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
-  const error: ErrorReporter = (path, message): number =>
-    errors.push({ type: 'SCHEMA_ERROR', path, message });
+  const error: ErrorReporter = (path, message, code): number =>
+    errors.push(semanticSchemaError(path, message, code));
   const filters = new Map((page.filters ?? []).map((f): [string, FilterDeclaration] => [f.id, f]));
   const placed = new Set<string>();
   walkPageComponents(page, (component, path): void => {
@@ -229,7 +230,7 @@ function queryDateFilterErrors(
     ([, b]): boolean => b.target === 'time',
   );
   if (times.length > 1) {
-    error(path, '查询时间目标只能由一个筛选器控制');
+    error(path, '查询时间目标只能由一个筛选器控制', 'QUERY_TIME_MULTIPLE_BINDINGS');
   }
   for (const [filterId, binding] of times) {
     if (binding.target !== 'time') {
@@ -285,10 +286,10 @@ function boundDateFilterErrors(input: BoundDateFilterInput): void {
   }
   if (declaration?.type === 'timeRange' && declaration.display === 'period') {
     if (!config || config.period !== (declaration.precision === 'month' ? 'month' : 'day')) {
-      error(path, '期间筛选需要精度匹配的查询时间配置');
+      error(path, '期间筛选需要精度匹配的查询时间配置', 'PERIOD_TIME_PRECISION_MISMATCH');
     }
     if (config && hasFixedTime(config)) {
-      error(path, '期间筛选不能另有固定时间来源');
+      error(path, '期间筛选不能另有固定时间来源', 'PERIOD_TIME_FIXED_CONFLICT');
     }
   }
   if (binding.window && declaration?.type === 'timePoint') {
@@ -300,7 +301,7 @@ function boundDateFilterErrors(input: BoundDateFilterInput): void {
     declaration.precision === 'month' &&
     config?.period !== 'month'
   ) {
-    error(path, '月份范围需要查询 period=month');
+    error(path, '月份范围需要查询 period=month', 'PERIOD_TIME_PRECISION_MISMATCH');
   }
 }
 
@@ -313,10 +314,14 @@ function periodPolicyErrors(input: BoundDateFilterInput): void {
     error(path, '期间策略不能与时间窗口或对象时间字段混用');
   }
   if (!config) {
-    error(path, '期间策略需要保留显式 filter.time 配置');
+    error(path, '期间策略需要保留显式 filter.time 配置', 'PERIOD_POLICY_TIME_REQUIRED');
   }
   if (hasConflictingPeriodConfig(config)) {
-    error(path, '期间策略独占 period/start/end，查询体不能重复声明时间来源');
+    error(
+      path,
+      '期间策略独占 period/start/end，查询体不能重复声明时间来源',
+      'PERIOD_POLICY_TIME_CONFLICT',
+    );
   }
 }
 

@@ -5,7 +5,7 @@
  * `dataSources`, `filters`, `ordering`, `pagination`, `toolbar.search`,
  * and `sections` (with componentized `iocHeader` and zero deprecated keys).
  */
-import { versionPolicy } from '../../../packages/page/src/version';
+import { versionPolicy } from '../../../packages/page/src/index';
 
 export type TableScaffoldKind =
   | 'multi-metric-paged-join'

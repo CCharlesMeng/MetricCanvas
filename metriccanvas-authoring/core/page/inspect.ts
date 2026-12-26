@@ -1,5 +1,9 @@
 import type { TemporalEvaluation } from '../../../packages/page/src/period/temporal-evaluation';
-import { normalizePageDocument } from '../../../packages/page/src/validate';
+import {
+  normalizePageDocument,
+  pageSchema,
+  type PageDocument,
+} from '../../../packages/page/src/index';
 import { upgradePageDocument } from '../../../packages/page/src/upgrade/upgrade-document';
 import {
   versionPolicy,
@@ -12,10 +16,8 @@ import {
   resultSourceIds,
 } from '../../../packages/page/src/query/data-source-references';
 import { walkDocumentComponents } from '../../../packages/page/src/components/component-walk';
-import { pageSchema } from '../../../packages/page/src/schema';
 import { scanPageData, type DataUse } from './data-scan';
 import type { DataSource } from '../../../packages/page/src/query/data-source';
-import type { PageDocument } from '../../../packages/page/src/page-document';
 
 type InspectionFieldUse = {
   [Key in 'componentId' | 'source' | 'field' | 'path' | 'slot' | 'kind']: DataUse[Key];

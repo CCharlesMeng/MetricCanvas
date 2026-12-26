@@ -600,6 +600,7 @@ export function checkInvariantsCatalog(repoRoot, governanceRoot) {
   const catalog = readJson(filePath);
   const items = Array.isArray(catalog.invariants) ? catalog.invariants : [];
   const knownCodes = collectKnownDiagnosticCodes(repoRoot);
+  const owners = new Map();
   const seenIds = new Set();
   for (const item of items) {
     if (!item?.id || typeof item.id !== 'string') {
@@ -615,6 +616,13 @@ export function checkInvariantsCatalog(repoRoot, governanceRoot) {
       continue;
     }
     for (const code of item.errorCodes) {
+      for (const profile of item.profiles ?? ['dashboard', 'report']) {
+        const key = `${profile}/${code}`;
+        if (owners.has(key)) {
+          violations.push(`INVARIANTS_DUPLICATE_CODE(${key}): ${owners.get(key)}, ${item.id}`);
+        }
+        owners.set(key, item.id);
+      }
       if (!knownCodes.has(code)) {
         violations.push(`INVARIANTS_UNKNOWN_ERROR_CODE(${item.id}): ${code}`);
       }

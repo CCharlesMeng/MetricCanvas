@@ -3,6 +3,7 @@ import { ownEntry } from '../../own-entry';
 import { isFoldingOperator } from '../../compute';
 import { resolveDataSourceFields } from '../../query/data-source';
 import type { TypedError } from '../../errors';
+import { semanticSchemaError } from '../../semantic-schema-error';
 import { fieldName as fieldNameOf, type FieldDefinition } from '../../fields/field';
 import type { FilterDeclaration } from '../../filters/filter';
 import type { Component, Page, TableColumnNode } from '../../page';
@@ -172,7 +173,13 @@ function tableDataErrors(
   }
   const rowKey = component.props.rowKey;
   if (!rowKey) {
-    return [schemaError(`${componentPath}/props/rowKey`, '多数据槽表格必须声明 rowKey')];
+    return [
+      semanticSchemaError(
+        `${componentPath}/props/rowKey`,
+        '多数据槽表格必须声明 rowKey',
+        'TABLE_MULTI_SLOT_MISSING_ROW_KEY',
+      ),
+    ];
   }
 
   const errors: TypedError[] = tablePinnedErrors(page, component, componentPath);

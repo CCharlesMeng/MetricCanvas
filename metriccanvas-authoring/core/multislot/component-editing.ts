@@ -1,15 +1,13 @@
 import type { Component, DraftPage, Section, TableColumn } from './model';
 import type { ChildRecipe, Edit, NewComponent, SummaryEdit } from './edit-types';
 import {
+  applyPresentationOperation,
   type ComponentConversionField,
   convertDataComponentProps,
   isConvertibleDataComponentType,
-} from '../../../packages/page/src/edit/component-conversion';
-import {
-  applyPresentationOperation,
   type PresentationOperation,
-} from '../../../packages/page/src/edit/presentation-operation';
-import { versionPolicy } from '../../../packages/page/src/version';
+} from '../../../packages/page/src/internal-edit';
+import { versionPolicy } from '../../../packages/page/src/index';
 import { buildDataComponent } from './component-building';
 import { DATA_COMPONENTS, layoutTransitionImpacts } from './component-selection';
 import { MAP_REGIONS } from './contracts';

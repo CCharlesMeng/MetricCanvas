@@ -1,10 +1,12 @@
 import type { Component, DataSource, DraftPage, InitialRows, JsonRecord } from './model';
 import { createHash } from 'node:crypto';
 import { Ajv, type ErrorObject, type ValidateFunction } from 'ajv';
-import { canonicalizeJson } from '../../../packages/page/src/canonical-json';
-import type { TypedError } from '../../../packages/page/src/errors';
-import { parsePage } from '../../../packages/page/src/validate';
-import { versionPolicy } from '../../../packages/page/src/version';
+import {
+  canonicalizeJson,
+  type TypedError,
+  parsePage,
+  versionPolicy,
+} from '../../../packages/page/src/index';
 import { evaluationContextIssue, type TemporalEvaluation } from '../page/evaluation-context';
 
 export type { JsonRecord } from './model';

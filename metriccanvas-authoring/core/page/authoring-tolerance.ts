@@ -4,19 +4,22 @@
  * `@metriccanvas/page` 的 `normalizePageDocument`、`parsePage` 与 `lintPageTables`。
  */
 import { isRecord } from './analysis-types';
-import { canonicalizeJson } from '../../../packages/page/src/canonical-json';
+import {
+  canonicalizeJson,
+  type TypedError,
+  normalizePageDocument,
+  parsePage,
+  versionPolicy,
+} from '../../../packages/page/src/index';
 import { walkDocumentComponents } from '../../../packages/page/src/components/component-walk';
-import type { TypedError } from '../../../packages/page/src/errors';
 import {
   lintPageTables,
   type TableLintFinding,
 } from '../../../packages/page/src/lint/table-linter';
-import { normalizePageDocument, parsePage } from '../../../packages/page/src/validate';
 import {
   enrichSemanticDiagnostics,
   type EnrichedTypedError,
 } from '../../../packages/page/src/validate/semantic-diagnostic-enrichment';
-import { versionPolicy } from '../../../packages/page/src/version';
 
 export interface PageAdjustment {
   code: string;

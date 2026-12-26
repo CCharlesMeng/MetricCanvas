@@ -8,6 +8,7 @@ import {
   checkCapabilityMatrix,
   checkComponentCardBijection,
   checkComponentL1Coverage,
+  checkInvariantsCatalog,
   checkPagesInventory,
   checkProtectedAssets,
   checkReportProfile,
@@ -204,5 +205,27 @@ describe('full authoring governance checks (Batch 1)', () => {
         ),
       );
     });
+  });
+});
+
+it('requires a unique invariant per diagnostic code within each profile', () => {
+  withTempGovernance((dir) => {
+    const path = join(dir, 'invariants.json');
+    const entry = {
+      id: 'first',
+      profiles: ['dashboard'],
+      errorCodes: ['METRIC_CARD_TIP_CONFLICT'],
+    };
+    const check = (profiles) => {
+      writeFileSync(
+        path,
+        JSON.stringify({ invariants: [entry, { ...entry, id: 'second', profiles }] }),
+      );
+      return checkInvariantsCatalog(repoRoot, dir).violations;
+    };
+    assert.deepEqual(check(['report']), []);
+    assert.deepEqual(check(['report', 'dashboard']), [
+      'INVARIANTS_DUPLICATE_CODE(dashboard/METRIC_CARD_TIP_CONFLICT): first, second',
+    ]);
   });
 });

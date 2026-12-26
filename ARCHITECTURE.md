@@ -31,6 +31,8 @@ flowchart TB
 
   appRt["@metriccanvas/application-runtime<br/>私有运行配置读取器（仅 apps）"]
 
+  authoring["metriccanvas-authoring/core<br/>创作核心"]
+  authoring --> page
   platform --> ui
   platform --> page
   platform --> runtime

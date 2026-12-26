@@ -1,4 +1,4 @@
-import { canonicalizeJson } from '../../../packages/page/src/canonical-json';
+import { canonicalizeJson } from '../../../packages/page/src/index';
 import { scanPageData, useFieldContract, projectDataSources } from './data-scan';
 import { scopePageData } from './data-scope';
 import { identifyDataUses } from './use-identity';

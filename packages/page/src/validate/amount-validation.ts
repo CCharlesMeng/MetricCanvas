@@ -1,12 +1,14 @@
 import type { Page } from '../page';
 import type { TypedError } from '../errors';
+import { semanticSchemaError } from '../semantic-schema-error';
 import { exhaustiveCases, numberRangeIssue, rangeInBaseUnits } from '../filters/amount-filter';
 import {
   hasQueryFieldMapping,
   isDictionaryValueFormat,
   moneyFormatMatchesCurrency,
 } from '../fields/field';
-type FailFn = (path: string, message: string) => void;
+
+type FailFn = (path: string, message: string, code?: string) => void;
 type PageFilterList = NonNullable<Page['filters']>;
 type NumberRangeFilter = Extract<PageFilterList[number], { type: 'numberRange' }>;
 interface PresetGroup {
@@ -105,7 +107,7 @@ function validateNumberRangeBinding(
   const path = `/dataSources/${sourceId}/source/query/filterBindings/${filterId}`;
   const filter = filters.find((f): boolean => f.id === filterId);
   if (!!binding.metric === !!binding.metricByFilter) {
-    fail(path, '范围绑定需要互斥metric或metricByFilter');
+    fail(path, '范围绑定需要互斥metric或metricByFilter', 'NUMBER_RANGE_METRIC_BINDING_CONFLICT');
     return;
   }
   if (!binding.metricByFilter) {
@@ -135,8 +137,8 @@ function validateNumberRangeBinding(
 export function amountErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
   const filters = page.filters ?? [];
-  const fail: FailFn = (path: string, message: string): number =>
-    errors.push({ type: 'SCHEMA_ERROR', path, message });
+  const fail: FailFn = (path, message, code): number =>
+    errors.push(semanticSchemaError(path, message, code));
   for (const [i, filter] of filters.entries()) {
     if (filter.type === 'numberRange') {
       validateNumberRangeFilter(filter, i, filters, fail);

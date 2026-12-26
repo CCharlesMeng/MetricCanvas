@@ -2,7 +2,7 @@ import {
   CHINA_MAP_REGIONS,
   WORLD_MAP_REGIONS,
 } from '../../../packages/page/src/lint/map-region-names';
-import { pageSchema } from '../../../packages/page/src/schema';
+import { pageSchema } from '../../../packages/page/src/index';
 import editSchemaJson from '../../contracts/authored/page-edit-request.schema.json';
 import planSchemaJson from '../../contracts/authored/page-structure-plan.schema.json';
 import patternsJson from '../../contracts/authored/section-patterns.json';

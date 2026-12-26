@@ -1,5 +1,5 @@
 import { Ajv, type ValidateFunction } from 'ajv';
-import { parsePage } from '../../../packages/page/src/validate';
+import { parsePage, pageSchema, versionPolicy } from '../../../packages/page/src/index';
 import { enrichSemanticDiagnostics } from '../../../packages/page/src/validate/semantic-diagnostic-enrichment';
 import { fileNameErrors } from '../../../packages/page/src/validate/file-name';
 import { upgradePageDocument } from '../../../packages/page/src/upgrade/upgrade-document';
@@ -7,8 +7,6 @@ import {
   runPageParameterProgram,
   type ParameterProgramRequest,
 } from '../../../packages/page/src/params/parameter-program';
-import { pageSchema } from '../../../packages/page/src/schema';
-import { versionPolicy } from '../../../packages/page/src/version';
 import { scanPageData } from './data-scan';
 import { scopePageData } from './data-scope';
 import { inspectPageSchema } from './inspect';
