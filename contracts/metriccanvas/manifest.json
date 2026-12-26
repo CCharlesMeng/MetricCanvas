@@ -261,15 +261,15 @@
     },
     {
       "file": "page/conformance/invalid/chart-option-css-fragment.json",
-      "sha256": "a289023f6f4b119e1a466dce18a3a14faf8d411ce4de9f770d5fddf27610ca4b"
+      "sha256": "78f71ea00e78c724b916596f0549be292b114675b5bde9698e0b0101c92c068d"
     },
     {
       "file": "page/conformance/invalid/chart-option-data-protected.json",
-      "sha256": "26e48503559e128aae95e73d92972b14875a9fcdc3622d34cff41ad8d08237d4"
+      "sha256": "9a2455bca2391c073ae69332e43381465a41a68824358c49dbadf313ae8b2c7c"
     },
     {
       "file": "page/conformance/invalid/chart-option-html-template.json",
-      "sha256": "3f9d4e94747497bc3d05a156b60617a09a37ee4bb430b82768dc60715bb1c2a1"
+      "sha256": "5ea4e3080109a50b70115b59fc7952fb883a2da74f4d0b88bb947cd54127c34a"
     },
     {
       "file": "page/conformance/invalid/chart-option-legacy-version.json",
@@ -281,11 +281,11 @@
     },
     {
       "file": "page/conformance/invalid/chart-option-series-overflow.json",
-      "sha256": "e083f94c2b0c07f27c0c1e3b06451d934bd9210edfa3ea319e01e033771fd074"
+      "sha256": "61b1acab3bca340ada7c1406496eaf291c737db404d8db54964be78e22d5367c"
     },
     {
       "file": "page/conformance/invalid/chart-option-wrapper-forbidden.json",
-      "sha256": "ea4a88d646f229674400c60bb566b2a4091ac5b6bf9892036fa67c5f2e88e300"
+      "sha256": "5856d264fed221c556784da4d288cbaab2fbed740d6037f8e03ecd68c828ca5f"
     },
     {
       "file": "page/conformance/invalid/chart-series-row-context.json",
