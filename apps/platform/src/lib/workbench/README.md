@@ -15,6 +15,12 @@
 | `publishing/` | 发布审查视图与状态机：`authoring-publication.ts`（拆出 `publication-protocol.ts`）、`inline-parameter-publication.ts`、`parameter-instance.ts`、`PublicationReview.svelte`、`InlineParameterReview.svelte`、`InlineParameterFixture.svelte`、`preview-parameter-page.ts` |
 | `ai-bridge/` | AI 代理、语言创作与页面应用桥接（全量迁入、0 复杂度债）：`authoring-language.ts`（拆出 `language-protocol.ts`）、`authoring-language-recovery.ts`（拆出 `language-recovery-protocol.ts`）、`working-copy-agent.ts`、`apply-page.ts`、`apply-page-fixture.ts`、`analysis-page-state.ts` |
 
+## 保存与发布反馈
+
+[保存反馈](workbench-save-feedback.svelte.ts)管理保存错误、自动保存提示和直接发布占用。工作台只读展示这些状态。自动保存只允许当前尝试填写成功时间，失败、工作范围变化、接收其他页面、手动保存和确认发布都会清除旧提示。停止定时任务仅取消在途反馈，已经发出的保存请求仍由会话处理。
+
+快捷键保存和直接发布失败时，工作范围与错误状态都要与发起时一致，防止晚到异常覆盖新的页面通知或已关闭的错误。保存许可仍由操作入口和会话协调器判定，自动保存的定时与退避仍由 `workbench-autosave.ts` 管理。
+
 ## 离开与发布确认
 
 [离开保护](workbench-guards.ts)先提交当前输入。无待处理工作时同步放行，站内导航先尝试本地保护，保护失败或集成应用直接询问能否离开时等待用户选择。浏览器卸载仍执行同步脏状态检查。集成应用必须等待 `canLeave()` 或注册守卫的布尔结果。
@@ -28,6 +34,12 @@
 `publishing/promote.ts` 和 `publishing/promote-flow.ts` 保留临时页面态的沉淀规则、留痕和保存命令转换。当前工作台没有接入临时页面态面板。这两份规则的单测只验证命令和文档。旧版修订比较、编辑历史与输入框模型仅供 `tests/support/legacy-*` 的历史用例，现有工作台的编辑、历史和对话分别由 `document-edit.test.ts`、`authoring-history.test.ts` 和 `dialogue.test.ts` 验证。
 
 检查器、IOC 页头与表格列面板通过 `readCanvasComponentProps` 读取当前草稿。属性和 Schema 编辑在副本上调用同一个 `findComponent`，先按内容分区定位，再在该分区内查找组件。操作状态文案由 `workbench-notices.ts` 统一处理。
+
+## 预览与修订读取
+
+[预览状态](workbench-preview.svelte.ts)由工作台通过只读属性展示。未打开面板时可以预选已保存来源并读取修订信息。切换来源、打开恢复预览或退出时立即清除旧标题和修订信息。每次读取只接受最新请求，修订视图卸载时仍取消在途请求。
+
+成功接收草稿、直接应用页面元数据或确认刷新当前页面后，普通工作台退出预览并清空预选。失效、拒绝、读取失败和非活动实例保留原预览。云端分支继续由工作副本代理处理。
 
 ## 数据配置的异步结果
 

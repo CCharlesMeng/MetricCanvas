@@ -180,7 +180,7 @@ export function startWorkbenchAutoSave(options: WorkbenchAutoSaveOptions): () =>
     now = (): Date => new Date(),
   } = options;
   const backoff = createAutoSaveBackoff();
-  let inFlight = false;
+  let inFlight: ((label?: string) => void) | null = null;
 
   const tick = async (): Promise<void> => {
     if (isDisposed() || inFlight) {
@@ -190,11 +190,12 @@ export function startWorkbenchAutoSave(options: WorkbenchAutoSaveOptions): () =>
     if (!candidate || backoff.shouldSkip(candidate.attemptKey)) {
       return;
     }
-    inFlight = true;
-    store.silentAutoSave = true;
-    let confirmedSaved = false;
+    inFlight = store.saveFeedback.beginAutoSave();
+    let label: string | undefined;
     try {
-      const outcome = await store.coordinator.save();
+      const pending = store.coordinator.save();
+      const scope = store.coordinator.scope();
+      const outcome = await pending;
       if (isDisposed()) {
         return;
       }
@@ -211,9 +212,10 @@ export function startWorkbenchAutoSave(options: WorkbenchAutoSaveOptions): () =>
         return;
       }
       if (saved) {
-        confirmedSaved = true;
         backoff.reset();
-        store.autoSavedLabel = `已自动保存 ${formatAutoSaveTime(now())}`;
+        if (scope === store.coordinator.scope()) {
+          label = `已自动保存 ${formatAutoSaveTime(now())}`;
+        }
       } else {
         backoff.recordFailure(candidate.attemptKey);
       }
@@ -222,10 +224,10 @@ export function startWorkbenchAutoSave(options: WorkbenchAutoSaveOptions): () =>
         backoff.recordFailure(candidate.attemptKey);
       }
     } finally {
-      inFlight = false;
-      if (!confirmedSaved && !isDisposed()) {
-        store.silentAutoSave = false;
+      if (!isDisposed()) {
+        inFlight(label);
       }
+      inFlight = null;
     }
   };
 
@@ -240,7 +242,12 @@ export function startWorkbenchAutoSave(options: WorkbenchAutoSaveOptions): () =>
   };
 
   const syncTimer = (snapshot: AuthoringSnapshot): void => {
-    if (stopped || isDisposed() || !needsAutoSaveTimer(snapshot)) {
+    if (stopped || isDisposed()) {
+      stopTimer();
+      return;
+    }
+    store.saveFeedback.reconcileScope();
+    if (!needsAutoSaveTimer(snapshot)) {
       stopTimer();
       return;
     }
@@ -255,6 +262,9 @@ export function startWorkbenchAutoSave(options: WorkbenchAutoSaveOptions): () =>
 
   return (): void => {
     stopped = true;
+    if (!isDisposed()) {
+      inFlight?.();
+    }
     unsubscribe();
     stopTimer();
   };

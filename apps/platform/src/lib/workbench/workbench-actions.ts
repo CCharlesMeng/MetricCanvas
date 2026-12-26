@@ -3,7 +3,6 @@ import type { DialogueAdapter, ReadSavedDraft } from '../dialogue/port';
 import type { PlatformServices } from '../integration/services';
 import type { PageRevision } from '../page-assets/contract';
 import type { createAssetManagement } from '../page-assets/management';
-import { pageListEntry, parseRuntimePage } from '../page-bridge';
 import type { AuthoringPort } from './session/authoring-coordinator';
 import type { createAuthoringLanguage, LanguagePort } from './ai-bridge/authoring-language';
 import type {
@@ -182,12 +181,13 @@ function isPublishStateBlocked(store: WorkbenchStore): boolean {
 }
 
 export async function directPublishWorkbench(store: WorkbenchStore): Promise<void> {
-  if (store.directPublishing || store.confirmationsClosed) {
+  const release = store.saveFeedback.acquirePublication();
+  if (!release) {
     return;
   }
   const scope = store.coordinator.scope();
   const revision = store.baseRevisionId;
-  store.directPublishing = true;
+  let fail = store.saveFeedback.captureFailure();
   try {
     const accepted = await store.confirmations.request(
       store,
@@ -197,51 +197,23 @@ export async function directPublishWorkbench(store: WorkbenchStore): Promise<voi
     if (!accepted || isPublishTargetStale(store, scope, revision) || isPublishStateBlocked(store)) {
       return;
     }
-    store.silentAutoSave = false;
-    store.autoSavedLabel = '';
-    store.saveError = '';
+    store.saveFeedback.beginExplicitAction('publish');
+    fail = store.saveFeedback.captureFailure();
     await store.coordinator.publish();
   } catch (error) {
-    if (!store.confirmationsClosed && scope === store.coordinator.scope()) {
-      store.saveError = errorText(error);
-    }
+    fail(errorText(error));
   } finally {
-    store.directPublishing = false;
+    release();
   }
 }
 
-function formatSavedPreviewStatus(
-  isDraft?: boolean | null,
-): '草稿' | '已发布' | '状态待核实' {
-  if (isDraft === false) {
-    return '已发布';
-  }
-  if (isDraft === true) {
-    return '草稿';
-  }
-  return '状态待核实';
-}
-
-export async function readWorkbenchSavedPreview(
+export function readWorkbenchSavedPreview(
   store: WorkbenchStore,
   pageId: string,
   revisionId: string,
   signal?: AbortSignal,
 ): Promise<PageRevision> {
-  const ref = store.previewRef;
-  if (!ref || ref.pageId !== pageId || ref.revisionId !== revisionId) {
-    throw Error('预览目标已变化。');
-  }
-  const revision = await store.coordinator.preview(ref, signal);
-  if (!signal?.aborted && store.previewRef === ref) {
-    const parsed = parseRuntimePage(revision.document);
-    store.setSavedPreview({
-      title: parsed.ok ? pageListEntry(parsed.page).title : pageId,
-      revisionNumber: revision.revisionNumber,
-      status: formatSavedPreviewStatus(revision.isDraft),
-    });
-  }
-  return revision;
+  return store.readSavedPreview(pageId, revisionId, signal);
 }
 
 export function commitWorkbenchPageTitle(store: WorkbenchStore, value: string): void {
@@ -310,13 +282,12 @@ export async function executeWorkbenchSaveRevision(
   if (options?.requireDirty && !hasPendingWorkbenchSaveWork(store)) {
     return;
   }
-  store.silentAutoSave = false;
-  store.autoSavedLabel = '';
   if (store.cloudAgent) {
+    store.saveFeedback.beginExplicitAction('cloud-save');
     await store.cloudAgent.start('确认保存当前页面元数据。', 'confirm-save');
     return;
   }
-  store.saveError = '';
+  store.saveFeedback.beginExplicitAction('save');
   await store.coordinator.save();
 }
 
@@ -335,7 +306,7 @@ export async function reloadWorkbenchPage(
     window.location.reload();
     return;
   }
-  store.saveError = '';
+  store.saveFeedback.dismissError();
   store.editError = '';
   await store.coordinator.load(pageId, { resourceId });
 }
@@ -367,7 +338,7 @@ export async function handleWorkbenchNoticeAction(
       store.editError = '';
       break;
     case 'dismiss-save':
-      store.saveError = '';
+      store.saveFeedback.dismissError();
       break;
     default:
       break;

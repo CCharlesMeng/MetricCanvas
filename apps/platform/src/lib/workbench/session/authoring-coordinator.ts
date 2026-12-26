@@ -31,6 +31,7 @@ import {
 } from './coordinator-helpers';
 import {
   type CoordinatorIoHost,
+  type CoordinatorLoadOptions,
   type DirectSaveStart,
   type ResolvedSyncRecord,
   runCoordinatorAttachSync,
@@ -456,9 +457,14 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     revision: PageRevision,
     expectedPageId: string,
     resolved: ResolvedSyncRecord,
+    onRefreshApplied?: (scope: string) => void,
   ): Promise<void> {
     this.adoptLoadedRevision(revision, expectedPageId);
+    const appliedScope = this.scope();
     await this.attachSync(resolved, true);
+    if (onRefreshApplied && this.currentScopeMatches(appliedScope) && !this.state.error) {
+      onRefreshApplied(appliedScope);
+    }
     this.emit();
   }
 
@@ -804,7 +810,7 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
 
   load(
     pageId: string,
-    optionsForLoad?: { refreshCurrent?: boolean; resourceId?: string; localOnly?: boolean },
+    optionsForLoad?: CoordinatorLoadOptions,
   ): Promise<void> {
     return runCoordinatorLoad(this, pageId, optionsForLoad);
   }
@@ -924,8 +930,17 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
   }
 
   /** Current-match preview remains available; false exactRead explicitly forbids claiming historical availability. */
-  preview(ref: DraftRef, signal?: AbortSignal): Promise<PageRevision> {
-    return runCoordinatorPreview(this, ref, signal);
+  async preview(ref: DraftRef, signal?: AbortSignal): Promise<PageRevision> {
+    const scope = this.scope();
+    const identity = this.identityKey();
+    if (this.disposed || (this.owner !== null && identity !== this.owner)) {
+      throw Error('预览身份或工作范围已变化。');
+    }
+    const revision = await runCoordinatorPreview(this, ref, signal);
+    if (!this.currentScopeMatches(scope) || identity !== this.identityKey()) {
+      throw Error('预览身份或工作范围已变化。');
+    }
+    return revision;
   }
 
   save(preparationPermit?: symbol): Promise<SaveOutcome | null> {
@@ -966,7 +981,7 @@ export function createAuthoringCoordinator(options: AuthoringCoordinatorOptions)
     applyPreview: (previewJson: unknown): boolean => controller.applyPreview(previewJson),
     load: (
       pageId: string,
-      optionsForLoad?: { refreshCurrent?: boolean; resourceId?: string; localOnly?: boolean },
+      optionsForLoad?: CoordinatorLoadOptions,
     ): Promise<void> => controller.load(pageId, optionsForLoad),
     readSavedDraft: controller.readSavedDraft,
     acceptSavedDraft: (draft: SavedDraft, lease?: symbol, newPage = false): boolean =>

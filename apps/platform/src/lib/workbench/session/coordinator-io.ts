@@ -84,6 +84,7 @@ export interface CoordinatorIoHost {
     revision: PageRevision,
     expectedPageId: string,
     resolved: ResolvedSyncRecord,
+    onRefreshApplied?: (scope: string) => void,
   ) => Promise<void>;
   failLoadRead: (signal: AbortSignal, expected: string, cause: unknown) => void;
   finishLoadRead: (signal: AbortSignal) => void;
@@ -318,10 +319,17 @@ async function restoreLocalDraftIfPresent(
   return { status: 'continue', resolved: loaded };
 }
 
+export interface CoordinatorLoadOptions {
+  refreshCurrent?: boolean;
+  resourceId?: string;
+  localOnly?: boolean;
+  onRefreshApplied?: (scope: string) => void;
+}
+
 async function loadByResourceOnly(
   host: CoordinatorIoHost,
   resourceId: string,
-  optionsForLoad: { refreshCurrent?: boolean; localOnly?: boolean },
+  optionsForLoad: CoordinatorLoadOptions,
   signal: AbortSignal,
   expected: string,
 ): Promise<void> {
@@ -345,13 +353,18 @@ async function loadByResourceOnly(
     return;
   }
   const revision = preferConfirmedRevision(local.resolved.stored, remoteRevision);
-  await host.completeLoadedRevision(revision, effectivePageId, local.resolved);
+  await host.completeLoadedRevision(
+    revision,
+    effectivePageId,
+    local.resolved,
+    optionsForLoad.refreshCurrent === true ? optionsForLoad.onRefreshApplied : undefined,
+  );
 }
 
 async function executeLoadBody(
   host: CoordinatorIoHost,
   pageId: string,
-  optionsForLoad: { refreshCurrent?: boolean; resourceId?: string; localOnly?: boolean },
+  optionsForLoad: CoordinatorLoadOptions,
   signal: AbortSignal,
   expected: string,
 ): Promise<void> {
@@ -401,13 +414,18 @@ async function executeLoadBody(
   if (host.isLoadReadOutdated(signal, expected)) {
     return;
   }
-  await host.completeLoadedRevision(revision, pageId, resolved);
+  await host.completeLoadedRevision(
+    revision,
+    pageId,
+    resolved,
+    refreshCurrent ? optionsForLoad.onRefreshApplied : undefined,
+  );
 }
 
 export async function runCoordinatorLoad(
   host: CoordinatorIoHost,
   pageId: string,
-  optionsForLoad: { refreshCurrent?: boolean; resourceId?: string; localOnly?: boolean } = {},
+  optionsForLoad: CoordinatorLoadOptions = {},
 ): Promise<void> {
   const started = host.beginLoadRead(pageId, optionsForLoad.refreshCurrent === true);
   if (!started) {

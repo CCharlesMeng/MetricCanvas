@@ -1,3 +1,6 @@
+import type { PageRevision } from '../page-assets/contract';
+import { WorkbenchPreview } from './workbench-preview.svelte';
+import { WorkbenchSaveFeedback } from './workbench-save-feedback.svelte';
 import { WorkbenchConfirmations } from './workbench-confirmations.svelte';
 import type { PageDocument } from '@metriccanvas/page';
 import type { DialogueMountContext } from '../dialogue/port';
@@ -42,12 +45,6 @@ export interface ParameterInstanceViewState {
   document: PageDocument | null;
   error: string;
   loading: boolean;
-}
-
-export interface SavedPreviewInfo {
-  title: string;
-  revisionNumber: number;
-  status: '草稿' | '已发布' | '状态待核实';
 }
 
 const INITIAL_AUTHORING_SNAPSHOT: AuthoringSnapshot = {
@@ -217,7 +214,7 @@ export function clampChatWidth(width: number, containerWidth?: number): number {
 export class WorkbenchStore {
   readonly confirmations: WorkbenchConfirmations;
   confirmationsClosed = false;
-  directPublishing = false;
+  readonly saveFeedback: WorkbenchSaveFeedback;
   removed = false;
   readonly coordinator: ReturnType<typeof createAuthoringCoordinator>;
 
@@ -246,26 +243,18 @@ export class WorkbenchStore {
   languageRecovery = $state.raw<ReturnType<typeof createAuthoringLanguageRecovery> | null>(null);
   recoveryState = $state.raw<LanguageRecoverySnapshot | null>(null);
 
-  saveError = $state('');
   editError = $state('');
   retainDimensionValues = $state(true);
   replaceBoundTitle = $state(false);
 
   metadataOpen = $state(false);
-  previewOpen = $state(false);
+  readonly #preview = new WorkbenchPreview();
   historyOpen = $state(false);
   #settingsOpen = $state(false);
   chatCollapsed = $state(false);
   chatWidth = $state(CHAT_WIDTH_DEFAULT);
   inspectorCollapsed = $state(true);
   mobilePanel = $state<'chat' | 'inspector' | null>(null);
-  silentAutoSave = $state(false);
-  autoSavedLabel = $state('');
-
-  previewRef = $state.raw<DraftRef | null>(null);
-  savedPreviewTitle = $state('');
-  savedPreviewNumber = $state<number | undefined>(undefined);
-  savedPreviewStatus = $state<'草稿' | '已发布' | '状态待核实' | undefined>(undefined);
 
   selectedComponent = $state.raw<ComponentLocator | null>(null);
   dataStudioSlot = $state.raw<ComponentDataSlotInfo | null>(null);
@@ -330,12 +319,30 @@ export class WorkbenchStore {
     options?: { settingsOpen?: boolean; confirmations?: WorkbenchConfirmations },
   ) {
     this.coordinator = coordinator;
+    this.saveFeedback = new WorkbenchSaveFeedback(coordinator.scope);
     this.confirmations = options?.confirmations ?? new WorkbenchConfirmations();
     this.authoring = coordinator.snapshot();
     this.settingsOpen = options?.settingsOpen ?? false;
   }
 
+  get directPublishing(): boolean {
+    return this.saveFeedback.directPublishing;
+  }
+
+  get silentAutoSave(): boolean {
+    return this.saveFeedback.silentAutoSave;
+  }
+
+  get autoSavedLabel(): string {
+    return this.saveFeedback.autoSavedLabel;
+  }
+
+  get saveError(): string {
+    return this.saveFeedback.saveError;
+  }
+
   closeConfirmations(): void {
+    this.saveFeedback.close();
     this.confirmationsClosed = true;
     this.confirmations.cancel(this);
   }
@@ -349,16 +356,28 @@ export class WorkbenchStore {
     }
   }
 
-  setSavedPreview(info: SavedPreviewInfo): void {
-    this.savedPreviewTitle = info.title;
-    this.savedPreviewNumber = info.revisionNumber;
-    this.savedPreviewStatus = info.status;
+  get previewOpen(): boolean {
+    return this.#preview.open;
   }
 
-  resetSavedPreview(): void {
-    this.savedPreviewTitle = '';
-    this.savedPreviewNumber = undefined;
-    this.savedPreviewStatus = undefined;
+  get previewRef(): Readonly<DraftRef> | null {
+    return this.#preview.ref;
+  }
+
+  get savedPreviewTitle(): string {
+    return this.#preview.info?.title ?? '';
+  }
+
+  get savedPreviewNumber(): number | undefined {
+    return this.#preview.info?.revisionNumber;
+  }
+
+  get savedPreviewStatus(): '草稿' | '已发布' | '状态待核实' | undefined {
+    return this.#preview.info?.status;
+  }
+
+  readSavedPreview(pageId: string, revisionId: string, signal?: AbortSignal): Promise<PageRevision> {
+    return this.#preview.read(this.coordinator, pageId, revisionId, signal);
   }
 
   get settingsOpen(): boolean {
@@ -381,21 +400,17 @@ export class WorkbenchStore {
   }
 
   exitPreview(): void {
-    this.previewOpen = false;
-    this.previewRef = null;
-    this.resetSavedPreview();
+    this.#preview.select(false, null);
   }
 
   togglePreview(): void {
     const nextOpen = !this.previewOpen;
-    this.previewRef = null;
-    this.resetSavedPreview();
     if (nextOpen) {
       this.closeSettings();
       this.closeMobilePanel();
       this.dataStudioSlot = null;
     }
-    this.previewOpen = nextOpen;
+    this.#preview.select(nextOpen, null);
   }
 
   toggleChatPanel(): void {
@@ -431,15 +446,14 @@ export class WorkbenchStore {
   }
 
   setPreviewSource(source: string): void {
-    this.previewRef = source === 'saved' && this.authoring.ref ? { ...this.authoring.ref } : null;
+    this.#preview.select(this.previewOpen, source === 'saved' ? this.authoring.ref : null);
   }
 
   openRecoveryPreview(ref: DraftRef): void {
     this.closeSettings();
     this.closeMobilePanel();
     this.dataStudioSlot = null;
-    this.previewRef = ref;
-    this.previewOpen = true;
+    this.#preview.select(true, ref);
   }
 
   rebindDataStudioSlot(newId: string): void {
