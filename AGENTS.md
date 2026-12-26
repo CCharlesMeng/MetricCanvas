@@ -31,7 +31,7 @@
 - **基线与隔离**：开工与交付走 [`scoped-main-delivery`](.agents/skills/scoped-main-delivery/SKILL.md)（`git fetch origin main` 并确认基线祖先）；派发子代理首行须指向 [`docs/agents/worker-contract.md`](docs/agents/worker-contract.md)。
 - **架构与样式**：严守 0 循环/0 跨层/0 深路径导入（[`docs/agents/architecture-ratchet.md`](docs/agents/architecture-ratchet.md)）；纯渲染子组件声明 `<svelte:options css="injected" />` 严守 Embed Shadow DOM；改动模块入口或核心状态机时就地同步贴身 `README.md`（[`docs/agents/03-docs-and-onboarding.md`](docs/agents/03-docs-and-onboarding.md)）。
 - **逻辑复杂度（单向棘轮）**：`pnpm verify complexity` 自动探测仓库 `.venv` Python，守住新增 `selfCC ≤ 15`、生产/工具嵌套闭包 `subtreeCC ≤ 45`、全仓均值 `< 5`；只拦新增与恶化，降分自动放行并可通过 `pnpm sync` 一键收紧台账（[`docs/agents/code-complexity.md`](docs/agents/code-complexity.md)）。
-- **测试红线**：严守 [`docs/agents/testing-governance.md`](docs/agents/testing-governance.md) T1–T7（正交单点、按域归并、零 `skip`/`only`/`fixme`、禁新增 `waitForTimeout` 与 `*-browser.mjs`）。**未经用户明确确认规格变更，严禁放宽或删除既有断言使 CI 变绿**；确经确认的豁免统一使用 `floor-allow: <原因>`。
+- **测试红线**：严守 [`docs/agents/testing-governance.md`](docs/agents/testing-governance.md) T1–T7（正交单点、按域归并、零 `skip`/`only`/`fixme`、禁新增 `waitForTimeout` 与 `*-browser.mjs`）。**未经用户明确确认规格变更，严禁擅自放宽或删除既有断言使 CI 变绿**；但若既有经验阈值/魔鬼数字卡住演进且硬压会引入脆弱 hack 牺牲稳定性，**禁止硬凑过关，应第一时间摆出实测数据与利弊请用户拍板是否调整阈值**；确经确认的豁免统一使用 `floor-allow: <原因>`。
 - **两级验收与一键同步**：按 [`docs/agents/feature-acceptance.md`](docs/agents/feature-acceptance.md) 分级验收——常规功能与小幅协议演进仅需「代码 + 单测 + 基础协议文档 + `pnpm sync`」；涉及 UI/交互或渲染缺陷时按需运行 [`verify-metriccanvas`](.agents/skills/verify-metriccanvas/SKILL.md)。新增 `pages/` 示例默认显式使用 `layout: "dashboard"`（[`docs/agents/playground-example-maintenance.md`](docs/agents/playground-example-maintenance.md)）。
 
 #### Skill 与 Relay 四件套评测基线前置（必选）
