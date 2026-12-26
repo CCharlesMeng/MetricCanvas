@@ -171,10 +171,6 @@
   );
 
   $effect((): void => {
-    void store.previewRef;
-    store.resetSavedPreview();
-  });
-  $effect((): void => {
     void store.selectedComponent?.componentId;
     if (store.previewOpen) {
       store.dataStudioSlot = null;

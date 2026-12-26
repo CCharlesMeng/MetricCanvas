@@ -37,19 +37,20 @@ async function runHistoryShortcutAction(
 }
 
 async function runSaveShortcutAction(
-  store: WorkbenchStore,
+  { store, getActive }: WorkbenchShortcutBindingContext,
   isDisposed: () => boolean,
 ): Promise<void> {
   if (isDisposed()) {
     return;
   }
+  const pending = executeWorkbenchSaveRevision(store, { requireDirty: true });
+  const fail = store.saveFeedback.captureFailure();
   try {
-    await executeWorkbenchSaveRevision(store, { requireDirty: true });
+    await pending;
   } catch (error) {
-    if (isDisposed()) {
-      return;
+    if (!isDisposed() && getActive()) {
+      fail(error instanceof Error ? error.message : String(error));
     }
-    store.saveError = error instanceof Error ? error.message : String(error);
   }
 }
 
@@ -90,7 +91,7 @@ export function registerWorkbenchShortcuts(
     }
     if (action === 'save') {
       event.preventDefault();
-      void runSaveShortcutAction(ctx.store, isDisposed);
+      void runSaveShortcutAction(ctx, isDisposed);
       return;
     }
     if (action === 'deselect') {

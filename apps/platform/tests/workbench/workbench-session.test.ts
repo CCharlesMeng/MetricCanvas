@@ -670,6 +670,32 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
     expect(dispose).toHaveBeenCalledTimes(1);
   });
 
+  it('快捷键保存失败晚于新页面通知时，不覆盖较新的错误', async (): Promise<void> => {
+    const { windowStub } = createWindowStub();
+    const target = new EventTarget();
+    const fixture = createMountFixture({ eventTarget: target });
+    const cleanup = mountWorkbenchSession(fixture.ctx);
+    try {
+      await loadAndWaitForSync(fixture);
+      makeDirtyDraft(fixture.store);
+      let fail!: () => void;
+      const save = vi.spyOn(fixture.coordinator, 'save').mockImplementationOnce(
+        (): Promise<null> => new Promise((_resolve, reject): void => {
+          fail = (): void => reject(new Error('更早的快捷键保存失败'));
+        }),
+      );
+      dispatchKeydown(windowStub, { key: 's', metaKey: true });
+      expect(save).toHaveBeenCalledOnce();
+      target.dispatchEvent(new CustomEvent(APPLY_PAGE_EVENT, { detail: {} }));
+      expect(fixture.store.saveError).toContain('应用通知无效');
+      fail();
+      await new Promise<void>((resolve): void => { queueMicrotask(resolve); });
+      expect(fixture.store.saveError).toContain('应用通知无效');
+    } finally {
+      cleanup();
+    }
+  });
+
   it('重挂后按 Cmd+S 只保存一次，且卸载后所有监听与异步回调不再写入状态', async (): Promise<void> => {
     const { windowStub } = createWindowStub();
     let resolveLateSave: (() => void) | undefined;
@@ -715,6 +741,53 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
     expect(firstSaveSpy).toHaveBeenCalledTimes(1);
 
     cleanupSecond();
+  });
+
+  it('页面刷新失败、过期或工作台失活时保留预览，仅成功刷新结束预览', async (): Promise<void> => {
+    createWindowStub();
+    const target = new EventTarget();
+    const fixture = createMountFixture({ eventTarget: target });
+    const { store, revision, coordinator, port } = fixture;
+    const cleanup = mountWorkbenchSession(fixture.ctx);
+    try {
+      await loadAndWaitForSync(fixture);
+      const ref = requireFixtureValue(store.authoring.ref, '当前修订');
+      store.openRecoveryPreview(ref);
+      const refresh = async (pageId: string): Promise<void> => {
+        target.dispatchEvent(new CustomEvent(APPLY_PAGE_EVENT, { detail: { pageId } }));
+        await Promise.resolve();
+        await requests.mock.results.at(-1)?.value;
+      };
+      const load = coordinator.load;
+      const requests = vi.spyOn(coordinator, 'load');
+      await refresh('foreign');
+      expect(store.previewOpen).toBe(true);
+      vi.mocked(port.getLatest).mockRejectedValueOnce(new Error('读取失败'));
+      await refresh(ref.pageId);
+      expect(store.previewRef).toEqual(ref);
+      expect(store.authoring.error).toContain('读取失败');
+      vi.mocked(port.getLatest).mockImplementationOnce(async (): Promise<PageRevision> => {
+        fixture.setActive(false);
+        return revision;
+      });
+      await refresh(ref.pageId);
+      expect(store.previewOpen).toBe(true);
+      expect(fixture.ctx.getActive()).toBe(false);
+      fixture.setActive(true);
+      // A second load supersedes a completed refresh before its listener resumes.
+      requests.mockImplementationOnce(async (pageId, options): Promise<void> => {
+        await load(pageId, options);
+        await load(pageId, { refreshCurrent: true });
+      });
+      await refresh(ref.pageId);
+      expect(port.getLatest).toHaveBeenCalledTimes(5);
+      expect(store.previewOpen).toBe(true);
+      await refresh(ref.pageId);
+      expect(store.previewOpen).toBe(false);
+      expect(store.previewRef).toBeNull();
+    } finally {
+      cleanup();
+    }
   });
 
   it('快捷键支持撤销、重做与 Escape 关闭面板/清除选区，且卸载后不响应', async (): Promise<void> => {
@@ -850,6 +923,8 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
       const previewDocA = structuredClone(fixtureA.revision.document);
       previewDocA.meta = { title: '仅实例 A 预览标题' };
 
+      fixtureA.store.openRecoveryPreview(requireFixtureValue(fixtureA.store.authoring.ref, '实例 A'));
+      fixtureB.store.setPreviewSource('saved');
       // 1. Targeted apply-page on instance A updates A only; B working copy, dirty and saves stay untouched.
       targetA.dispatchEvent(
         new CustomEvent(APPLY_PAGE_EVENT, { detail: { previewJson: previewDocA } }),
@@ -861,6 +936,9 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
       });
       expect(fixtureB.store.currentDocument).toEqual(docBOriginal);
       expect(fixtureB.store.authoring.dirty).toBe(false);
+      expect(fixtureA.store.previewOpen).toBe(false);
+      expect(fixtureA.store.previewRef).toBeNull();
+      expect(fixtureB.store.previewRef).toEqual(fixtureB.store.authoring.ref);
       expect(fixtureB.port.saveRevision).not.toHaveBeenCalled();
 
       // 2. Ambiguous window broadcast with 2 active instances is refused with console.warn.
@@ -933,6 +1011,8 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
       await hiddenTask.coordinator.load(hiddenTask.revision.pageId);
       await vi.advanceTimersByTimeAsync(10);
 
+      activeTask.store.openRecoveryPreview(requireFixtureValue(activeTask.store.authoring.ref, '活动页面'));
+      hiddenTask.store.setPreviewSource('saved');
       // Make hidden task dirty; dispatch saved-draft event on window -> only active task reads & accepts it.
       makeDirtyDraft(hiddenTask.store);
       windowStub.dispatchEvent(
@@ -941,6 +1021,9 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
       await vi.advanceTimersByTimeAsync(10);
       expect(readActive).toHaveBeenCalledTimes(1);
       expect(readHidden).not.toHaveBeenCalled();
+      expect(activeTask.store.previewOpen).toBe(false);
+      expect(activeTask.store.previewRef).toBeNull();
+      expect(hiddenTask.store.previewRef).not.toBeNull();
       expect(activeTask.store.displayTitle).toBe('草稿事件新标题');
       expect(hiddenTask.store.saveError).toBe('');
       expect(hiddenTask.store.displayTitle).toBe('已修改标题');

@@ -167,6 +167,17 @@ describe('authoring coordination public boundary', (): void => {
       coordinator.preview({ pageId: 'p', resourceId: 'resource', revisionId: 'old' }),
     ).rejects.toThrow('RESPONSE_MISMATCH');
   });
+  it('切换身份后拒绝在途修订和原身份的后续预览读取', async (): Promise<void> => {
+    const { coordinator, port, identity } = setup();
+    await coordinator.load('p');
+    const ref = requireFixtureValue(coordinator.snapshot().ref, '预览修订');
+    const reading = coordinator.preview(ref);
+    identity();
+    await expect(reading).rejects.toThrow('预览身份');
+    await expect(coordinator.preview(ref)).rejects.toThrow('预览身份');
+    expect(port.getRevision).toHaveBeenCalledTimes(1);
+    coordinator.dispose();
+  });
   it('a late load cannot replace manual changes and invalid pages keep the current document', async (): Promise<void> => {
     const { coordinator, port } = setup();
     await coordinator.load('p');

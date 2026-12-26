@@ -134,15 +134,15 @@ function setupSavedDraftListeners(
       }
       const accepted = coordinator.acceptSavedDraft(draft);
       if (accepted && !isDisposed()) {
-        store.previewOpen = false;
-        store.saveError = '';
+        store.exitPreview();
+        store.saveFeedback.acceptPage();
         store.relocateSelection();
       }
       return accepted;
     },
     onerror: (message: string): void => {
       if (!isDisposed() && ctx.getActive()) {
-        store.saveError = message;
+        store.saveFeedback.reportError(message);
       }
     },
   };
@@ -172,6 +172,30 @@ function setupSavedDraftListeners(
   );
 }
 
+async function refreshWorkbenchPage(
+  ctx: WorkbenchListenerContext,
+  pageId: string,
+  isDisposed: () => boolean,
+  captureIdentity: () => string,
+): Promise<void> {
+  const { store } = ctx;
+  const identity = captureIdentity();
+  let appliedScope: string | undefined;
+  await store.coordinator.load(pageId, {
+    refreshCurrent: true,
+    onRefreshApplied: (scope): void => {
+      appliedScope = scope;
+    },
+  });
+  if (isDisposed() || !ctx.getActive() || captureIdentity() !== identity) {
+    return;
+  }
+  if (appliedScope === store.coordinator.scope()) {
+    store.exitPreview();
+    store.relocateSelection();
+  }
+}
+
 function setupApplyPageListeners(
   ctx: WorkbenchListenerContext,
   cloudAgent: ReturnType<typeof createWorkingCopyAgent> | null,
@@ -190,12 +214,12 @@ function setupApplyPageListeners(
         return cloudAgent.applyPreview(previewJson);
       }
       if (languagePort || store.publicationBusy || languageRecoveryPort) {
-        store.saveError = '当前受控操作尚未完成，暂不能应用页面通知。';
+        store.saveFeedback.reportError('当前受控操作尚未完成，暂不能应用页面通知。');
         return undefined;
       }
       if (coordinator.applyPreview(previewJson) && !isDisposed()) {
-        store.previewOpen = false;
-        store.saveError = '';
+        store.exitPreview();
+        store.saveFeedback.acceptPage();
         store.editError = '';
         store.relocateSelection();
       }
@@ -210,19 +234,15 @@ function setupApplyPageListeners(
         return;
       }
       if (languagePort || store.publicationBusy || languageRecoveryPort) {
-        store.saveError = '当前受控操作尚未完成，暂不能应用页面通知。';
+        store.saveFeedback.reportError('当前受控操作尚未完成，暂不能应用页面通知。');
         return;
       }
-      store.saveError = '';
-      await coordinator.load(pageId, { refreshCurrent: true });
-      if (!isDisposed() && !coordinator.snapshot().error) {
-        store.previewOpen = false;
-        store.relocateSelection();
-      }
+      store.saveFeedback.dismissError();
+      await refreshWorkbenchPage(ctx, pageId, isDisposed, captureIdentity);
     },
     onerror: (message: string): void => {
       if (!isDisposed() && ctx.getActive()) {
-        store.saveError = message;
+        store.saveFeedback.reportError(message);
       }
     },
   };
