@@ -2317,7 +2317,23 @@ describe('structured cross-node validation diagnostics and map nameMap lint', ()
         },
       ],
     };
-    const errors = enrichSemanticDiagnostics(validate(mtimeConflictDoc));
+    const raw = validate(mtimeConflictDoc);
+    const errors = enrichSemanticDiagnostics(raw);
+    const binding = raw.find(
+      (e) => e.path === '/dataSources/ds1/source/query/filterBindings/mtime',
+    );
+    if (!binding) {
+      throw new Error('missing period diagnostic');
+    }
+    expect(JSON.parse(JSON.stringify(binding))).not.toHaveProperty('code');
+    binding.message = '同一时间只能有一个来源';
+    expect(enrichSemanticDiagnostics([binding])[0]).toEqual(
+      expect.objectContaining({
+        code: 'PERIOD_POLICY_TIME_CONFLICT',
+        invariantId: 'mtime-binding-vs-dsl-time',
+        relatedPaths: ['/dataSources/ds1/source/query/body/dsl_list/0/filter/time'],
+      }),
+    );
     expect(errors).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -2333,6 +2349,24 @@ describe('structured cross-node validation diagnostics and map nameMap lint', ()
         }),
       ]),
     );
+  });
+
+  it('selects diagnostic metadata by explicit code even when another rule matches the text', (): void => {
+    const unknown = {
+      type: 'SCHEMA_ERROR' as const,
+      path: '/other',
+      code: 'OTHER_RULE',
+      message: '期间策略独占 period/start/end',
+    };
+    const [other, table, range] = enrichSemanticDiagnostics([
+      unknown,
+      { ...unknown, code: 'TABLE_MULTI_SLOT_MISSING_ROW_KEY' },
+      { ...unknown, code: 'NUMBER_RANGE_METRIC_BINDING_CONFLICT', fixOptions: ['keep'] },
+    ]);
+    expect(other).toEqual(unknown);
+    expect(table?.invariantId).toBe('table-multi-slot-row-key');
+    expect(range?.invariantId).toBe('number-range-metric-binding');
+    expect(range?.fixOptions).toEqual(['keep']);
   });
 
   it('emits structured code and relatedPaths for iocHeader components and filterIds conflict', (): void => {

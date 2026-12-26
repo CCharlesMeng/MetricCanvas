@@ -7,7 +7,7 @@ import type {
   PageEdits,
   SummaryEdit,
 } from './edit-types';
-import { versionPolicy } from '../../../packages/page/src/version';
+import { versionPolicy } from '../../../packages/page/src/index';
 import {
   addAiSummary,
   COMPONENT_EDIT_HANDLERS,

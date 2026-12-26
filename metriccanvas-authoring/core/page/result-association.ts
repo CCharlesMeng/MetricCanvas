@@ -1,4 +1,4 @@
-import { canonicalizeJson } from '../../../packages/page/src/canonical-json';
+import { canonicalizeJson } from '../../../packages/page/src/index';
 import {
   issue,
   type Json,

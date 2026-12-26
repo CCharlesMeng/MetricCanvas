@@ -4,8 +4,7 @@
  * authoring tolerance normalizer, and deterministic source binder.
  */
 import { lintPageTables } from '../../../packages/page/src/lint/table-linter';
-import { validate } from '../../../packages/page/src/validate';
-import { versionPolicy } from '../../../packages/page/src/version';
+import { validate, versionPolicy } from '../../../packages/page/src/index';
 import {
   CORE_GOVERNANCE_SELF_TESTS,
   runCoreGovernanceOperation,

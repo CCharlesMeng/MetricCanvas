@@ -1,6 +1,6 @@
 import { walkPageComponents } from '../../../packages/page/src/components/component-walk';
 import { tableAlignedSlots, tablePinnedSlots } from '../../../packages/page/src/table/table-pinned';
-import type { Page } from '../../../packages/page/src/page';
+import type { Page } from '../../../packages/page/src/index';
 import {
   issue,
   ownValue,

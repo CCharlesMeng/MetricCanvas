@@ -5,7 +5,7 @@ import {
   type ResolvedFieldDefinition,
 } from '../../../packages/page/src/internal';
 import { scanPresentationBindings } from '../page/data-scan';
-import { pageSchema } from '../../../packages/page/src/schema';
+import { pageSchema, canonicalizeJson } from '../../../packages/page/src/index';
 import { rowExpansionPage } from '../../../packages/page/src/table/expansion';
 import {
   walkPageComponents,
@@ -15,7 +15,6 @@ import {
   resolveField,
   type FieldResolutionSlots,
 } from '../../../packages/page/src/fields/field-resolution';
-import { canonicalizeJson } from '../../../packages/page/src/canonical-json';
 import policy from './policy.json';
 
 export interface PresentationFinding {

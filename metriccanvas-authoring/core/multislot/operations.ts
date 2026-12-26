@@ -1,5 +1,5 @@
 import type { CandidateResult, Records } from './model';
-import { versionPolicy } from '../../../packages/page/src/version';
+import { versionPolicy } from '../../../packages/page/src/index';
 import { checkTemporalEvaluation } from '../page/evaluation-context';
 import { runPresentationOperation } from '../presentation/operation';
 import { composeCandidate, editCandidate } from './composition-and-editing';

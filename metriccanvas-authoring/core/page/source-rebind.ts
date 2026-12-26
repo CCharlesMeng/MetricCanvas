@@ -1,5 +1,4 @@
-import { canonicalizeJson } from '../../../packages/page/src/canonical-json';
-import { parsePage } from '../../../packages/page/src/validate';
+import { canonicalizeJson, parsePage, type Page } from '../../../packages/page/src/index';
 import { affectedSourceIds } from '../../../packages/page/src/query/data-source-references';
 import { scanPageData, projectDataSources } from './data-scan';
 import { scopePageData } from './data-scope';
@@ -26,7 +25,6 @@ import {
   type AnalysisReport,
   type AnalysisIssue,
 } from './analysis-types';
-import type { Page } from '../../../packages/page/src/page';
 import type { TemporalEvaluation } from '../../../packages/page/src/period/temporal-evaluation';
 
 export interface RebindInput extends AnalysisInput {

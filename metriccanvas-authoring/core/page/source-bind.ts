@@ -4,13 +4,11 @@
  * 在保留有效查询绑定与排序/分页声明的同时，对失效引用产出精准的 `BIND_ALIGNMENT_REQUIRED` 诊断。
  */
 import { isRecord } from './analysis-types';
-import type { TypedError } from '../../../packages/page/src/errors';
+import { type TypedError, pageSchema, parsePage } from '../../../packages/page/src/index';
 import {
   lintPageTables,
   type TableLintFinding,
 } from '../../../packages/page/src/lint/table-linter';
-import { pageSchema } from '../../../packages/page/src/schema';
-import { parsePage } from '../../../packages/page/src/validate';
 import {
   formatLintDiagnostics,
   formatParseErrorDiagnostics,

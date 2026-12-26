@@ -5,10 +5,8 @@
  * 其 `data.sources` 可直接喂给 `page.bind`。
  */
 import { isList, isRecord } from './analysis-types';
-import type { TypedError } from '../../../packages/page/src/errors';
-import { parsePage } from '../../../packages/page/src/validate';
+import { type TypedError, parsePage, versionPolicy } from '../../../packages/page/src/index';
 import { enrichSemanticDiagnostics } from '../../../packages/page/src/validate/semantic-diagnostic-enrichment';
-import { versionPolicy } from '../../../packages/page/src/version';
 import { formatParseErrorDiagnostics, type PageAdjustment } from './authoring-tolerance';
 import { collectDqeDslFilterErrors } from './dqe-filter-guards';
 

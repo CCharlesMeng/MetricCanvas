@@ -4,7 +4,7 @@
  * bundles never pull Dashboard-only generators.
  */
 import { lintPageTables } from '../../../packages/page/src/lint/table-linter';
-import { versionPolicy } from '../../../packages/page/src/version';
+import { versionPolicy } from '../../../packages/page/src/index';
 import { formatLintDiagnostics, normalizeAuthoringPage } from './authoring-tolerance';
 import { lintPageIntent, type PageIntentCheck } from './intent-lint';
 import { bindPageSources } from './source-bind';

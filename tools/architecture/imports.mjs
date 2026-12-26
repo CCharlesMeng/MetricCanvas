@@ -2,7 +2,7 @@ import { posix as path } from 'node:path';
 import { parse } from 'svelte/compiler';
 import ts from 'typescript';
 import { pathResolver } from './paths.mjs';
-import { isModule, layerOf } from './source-tree.mjs';
+import { isAuthoringResource, isModule, layerOf } from './source-tree.mjs';
 
 function moduleReference(node) {
   if (ts.isImportDeclaration(node)) {
@@ -166,15 +166,36 @@ function resolveAppAlias(name, file, tree) {
   return undefined;
 }
 
+function isResource(spec, file, tree, name, query) {
+  const asset = /\.(?:svg|png|json|css)$/.test(name);
+  if (layerOf(file) !== 'authoring') {
+    return query === 'raw' || query === 'url' || asset;
+  }
+  if (!asset && query === undefined) {
+    return false;
+  }
+  const resource = path.join(path.dirname(file), name);
+  if (
+    query !== undefined ||
+    !name.startsWith('.') ||
+    !isAuthoringResource(resource) ||
+    !tree.has(resource)
+  ) {
+    throw Error(`${file}: unresolved authoring resource ${spec}`);
+  }
+  JSON.parse(tree.get(resource));
+  return true;
+}
+
 function resolveValue(spec, file, tree, aliases, mappedPath) {
   const [name, query] = spec.split('?');
-  if (query === 'raw' || query === 'url' || /\.(?:svg|png|json|css)$/.test(name)) {
+  if (isResource(spec, file, tree, name, query)) {
     return [];
   }
   if (name.startsWith('.')) {
     return [sourceFile(tree, path.join(path.dirname(file), name))];
   }
-  const appAlias = resolveAppAlias(name, file, tree);
+  const appAlias = layerOf(file) === 'authoring' ? undefined : resolveAppAlias(name, file, tree);
   if (appAlias) {
     return appAlias;
   }

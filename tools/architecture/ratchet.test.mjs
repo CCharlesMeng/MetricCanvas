@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { dependencyGraph } from './imports.mjs';
-import { additions, findingsFor } from './ratchet.mjs';
+import { additions, architectureSnapshot, findingsFor, violationsAgainst } from './ratchet.mjs';
 
 import { layerOf, workingTree } from './source-tree.mjs';
 
@@ -500,4 +503,122 @@ test('architecture guide lists every direct layer dependency and distinguishes t
     .map((line) => line.trim())
     .filter((line) => /-->|\.->/.test(line));
   assert.deepEqual(actual.sort(), expected.sort());
+});
+
+const core = 'metriccanvas-authoring/core/';
+const consumer = `${core}page/edit.ts`;
+const snapshot = (files) => architectureSnapshot(dependencyGraph(new Map(files)));
+
+test('authoring accepts page entries, Node tooling and local contracts but rejects missing inputs', () => {
+  const files = [
+    ['packages/page/src/internal-edit.ts', ''],
+    [
+      'packages/page/package.json',
+      manifest('@metriccanvas/page', { '.': './src/index.ts', './internal': './src/internal.ts' }),
+    ],
+    [`${page}index.ts`, ''],
+    [`${page}internal.ts`, ''],
+    [`${core}policy.json`, '{}'],
+    [
+      consumer,
+      "import '@metriccanvas/page'; import '@metriccanvas/page/internal'; import '../../../packages/page/src/internal-edit'; import 'node:fs'; import '../policy.json'",
+    ],
+  ];
+  const current = snapshot(files);
+  assert.equal(current.strict.size + current.privateImports.size, 0);
+  assert.throws(() => snapshot(files.slice(0, -1)), /Missing authoring source/);
+  for (const name of [
+    './missing',
+    '../../../packages/page/src/missing',
+    '$pages/foo',
+    '../missing.json',
+    './foo.ts?raw',
+  ]) {
+    assert.throws(() => snapshot([[consumer, `import '${name}'`]]), /unresolved/);
+  }
+});
+
+test('authoring compares exact private paths and rejects promotions from type-only to runtime', () => {
+  const files = [
+    [
+      `${core}tsconfig.json`,
+      JSON.stringify({ compilerOptions: { paths: { '@page/*': ['../../packages/page/src/*'] } } }),
+    ],
+    [`${page}first.ts`, ''],
+    [`${page}second.ts`, ''],
+  ];
+  const check = (code) => snapshot([...files, [consumer, code]]);
+  const baseline = check("import type { X } from '@page/first'");
+  const empty = check('');
+  assert.equal(baseline.privateImports.size, 1);
+  assert.equal(violationsAgainst(baseline, baseline).size, 0);
+  assert.equal(violationsAgainst(empty, baseline).size, 0);
+  assert.equal(violationsAgainst(baseline, empty).size, 1);
+  for (const code of [
+    "import '../../../packages/page/src/first'",
+    "export type { X } from '@page/second'",
+    "export * from '@page/second'",
+    "import('@page/second')",
+  ]) {
+    assert.equal(violationsAgainst(check(code), baseline).size, 1, code);
+  }
+});
+
+test('existing illegal directions, cycles and non-authoring deep imports always block', () => {
+  for (const files of [
+    [[consumer, "import 'svelte'"]],
+    [[consumer, "import '../../../tools/authoring-governance/build-profile-pack'"]],
+    [
+      [consumer, "import '../../../apps/platform/src/start'"],
+      ['apps/platform/src/start.ts', ''],
+    ],
+    [
+      [consumer, "import '../../../packages/engine/runtime-ui/src/index'"],
+      [`${view}index.ts`, ''],
+    ],
+    [
+      [consumer, ''],
+      [
+        `${page}index.ts`,
+        "export type { X } from '../../../metriccanvas-authoring/core/page/edit'",
+      ],
+    ],
+    [[consumer, "import './edit'"]],
+    [
+      [consumer, ''],
+      [`${page}x.ts`, ''],
+      [`${exec}b.ts`, "import '../../page/src/x'"],
+    ],
+    [
+      [consumer, ''],
+      [`${page}index.ts`, "import 'node:crypto'"],
+    ],
+  ]) {
+    const current = snapshot(files);
+    assert.ok(violationsAgainst(current, current).size > 0, JSON.stringify(files));
+  }
+});
+
+test('both Git snapshots discover authoring modules, including untracked working files', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'architecture-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const git = (...args) => execFileSync('git', args, { cwd: dir });
+  git('init', '-q');
+  mkdirSync(join(dir, core), { recursive: true });
+  writeFileSync(join(dir, core, 'a.ts'), '');
+  git('add', core);
+  git('-c', 'user.name=test', '-c', 'user.email=test@example.org', 'commit', '-qm', 'snapshot');
+  writeFileSync(join(dir, core, 'b.ts'), '');
+  const source = new URL('./source-tree.mjs', import.meta.url);
+  const result = execFileSync(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      `import { committedTree, workingTree } from '${source}';
+     console.log(JSON.stringify([[...committedTree('HEAD').keys()], [...workingTree().keys()].sort()]));`,
+    ],
+    { cwd: dir, encoding: 'utf8' },
+  );
+  assert.deepEqual(JSON.parse(result), [[`${core}a.ts`], [`${core}a.ts`, `${core}b.ts`]]);
 });

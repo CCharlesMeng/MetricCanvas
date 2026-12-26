@@ -5,7 +5,7 @@
  * and returns structured diagnostics with `scope`, `relatedPaths`, `fixOptions`, `invariantId`,
  * and `autoFixable`.
  */
-import { canonicalizeJson } from '../../../packages/page/src/canonical-json';
+import { canonicalizeJson, versionPolicy } from '../../../packages/page/src/index';
 import { walkDocumentComponents } from '../../../packages/page/src/components/component-walk';
 import { BUILTIN_MAP_REGION_SETS } from '../../../packages/page/src/lint/map-region-names';
 import {
@@ -13,7 +13,6 @@ import {
   type TableLintFinding,
 } from '../../../packages/page/src/lint/table-linter';
 import { unescapePointer } from '../../../packages/page/src/json-pointer';
-import { versionPolicy } from '../../../packages/page/src/version';
 import { isRecord } from './analysis-types';
 import { normalizeAuthoringPage, type PageAdjustment } from './authoring-tolerance';
 import { lintPageIntent, type PageIntentCheck } from './intent-lint';

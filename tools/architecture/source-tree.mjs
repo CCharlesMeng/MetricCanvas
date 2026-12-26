@@ -1,7 +1,9 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 
+export const authoringRoot = 'metriccanvas-authoring/core/';
 const directories = new Map([
+  [authoringRoot, 'authoring'],
   ['packages/page/src/', 'page'],
   ['packages/data-execution/src/', 'data-execution'],
   ['packages/ui/src/', 'ui'],
@@ -17,7 +19,10 @@ const directories = new Map([
 ]);
 
 export function layerRelativePath(file) {
-  if (file === 'packages/page/src/validate-cli.ts' || /\/(?:prototype|prototypes)\//.test(file)) {
+  if (
+    file === 'packages/page/src/validate-cli.ts' ||
+    (!file.startsWith(authoringRoot) && /\/(?:prototype|prototypes)\//.test(file))
+  ) {
     return undefined;
   }
   for (const [prefix, layer] of directories) {
@@ -36,11 +41,24 @@ const isManifest = (file) => /^(?:packages|apps)\/[^/]+\/package\.json$/.test(fi
 export function isModule(file) {
   return /\.(?:[cm]?[jt]sx?|svelte)$/.test(file) && !/\.d\.[cm]?ts$/.test(file);
 }
+const contractRoot = 'metriccanvas-authoring/contracts/';
+const dataContext = 'contracts/metriccanvas/data-context/schema.json';
+export const isAuthoringResource = (file) =>
+  file === dataContext ||
+  ((file.startsWith(authoringRoot) || file.startsWith(contractRoot)) && file.endsWith('.json'));
 const included = (file) =>
+  isAuthoringResource(file) ||
   isManifest(file) ||
   /^(?:(?:packages|apps)\/[^/]+\/)?tsconfig(?:\.[^/]+)?\.json$/.test(file) ||
   (layerOf(file) !== 'outside' && isModule(file));
-const inputs = ['packages', 'apps', ':(top,glob)tsconfig*.json'];
+const inputs = [
+  authoringRoot,
+  contractRoot,
+  dataContext,
+  'packages',
+  'apps',
+  ':(top,glob)tsconfig*.json',
+];
 
 function git(args, options = {}) {
   return execFileSync('git', args, { maxBuffer: 64 * 1024 * 1024, ...options });

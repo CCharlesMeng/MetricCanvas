@@ -793,9 +793,6 @@ function createSlimShims(repoRoot: string): { dir: string; zodEntry: string; uri
     ext,
     [
       `export { ZodArray, ZodObject, ZodUnion, array, boolean, discriminatedUnion, enum, int, lazy, literal, never, null, number, object, record, string, tuple, union, unknown } from ${p('v4/classic/schemas.js')};`,
-      `import { config } from ${p('v4/core/core.js')};`,
-      `import en from ${p('v4/locales/en.js')};`,
-      'config(en());',
       `export { config, $brand, NEVER } from ${p('v4/core/core.js')};`,
       `export { globalRegistry, registry } from ${p('v4/core/registries.js')};`,
       `export { toJSONSchema } from ${p('v4/core/json-schema-processors.js')};`,

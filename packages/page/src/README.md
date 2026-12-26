@@ -1,6 +1,6 @@
 # 页面协议源码总览（`packages/page/src`）
 
-`index.ts` 维护对外契约面，`internal.ts` 聚合渲染/取数期（`internal-runtime.ts`）与设计/编辑期（`internal-design.ts`）两域内部原语。`page.ts` 与 `page-types.ts` 定义页面与组件能力推导，`version.ts` 与 `version-bounds.ts` 维护唯一协议版本真源。
+`index.ts` 维护对外契约面，`internal.ts` 聚合渲染/取数期（`internal-runtime.ts`）与设计/编辑期（`internal-design.ts`）两域内部原语。`internal-edit.ts` 收拢无须派生 Schema 的编辑操作，供离线创作使用，并由 `internal-design.ts` 统一重导出。`page.ts` 与 `page-types.ts` 定义页面与组件能力推导，`version.ts` 与 `version-bounds.ts` 维护唯一协议版本真源。
 
 | 修改目标 | 权威入口 | 关键不变量 |
 | --- | --- | --- |

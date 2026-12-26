@@ -169,7 +169,10 @@ def run_case_script_driver(session: MiniRelaySession, case: dict) -> dict:
             doc = ex["data"]["json"]
         else:
             doc = _fallback_inline_page(case)
-    session.invoke_mc_tool("page.validate", {"document": doc, "expectedLayout": case["expectedLayout"]})
+    validation = {"document": doc, "expectedLayout": case["expectedLayout"]}
+    if "evaluation" in case:
+        validation["evaluation"] = case["evaluation"]
+    session.invoke_mc_tool("page.validate", validation)
     if "page.lint" in _describe_ops(session.pack_dir):
         session.invoke_mc_tool("page.lint", {"document": doc})
     return _case_metrics(case, session, started, tokens=None)

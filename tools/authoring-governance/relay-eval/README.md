@@ -62,3 +62,14 @@ kind 采用 missing-key、tool-replay、render-mismatch、workflow-misdirected�
 ## 从原始产物复算
 
 用 `--replay` 读取 format 为 dashboard-outputs/1 的本地 JSON，根部放 plan 与 attempts。每条记录保留 trial、raw（scoreCaseOutput 的原始入参，含冻结题目、页面、协议验证和效率记录）、可选 runtime 与 ratings。它重新计算静态业务断言，沿用原协议验证与交互记录。若更换协议验证器，请重跑实包流程。多次重复须在 raw 中提供不同的 conversationId，禁止按对话轮号补齐。直接读取历史 live-report 时仅能重评原有检查。所有输出都写新文件，保留之前的判定。
+
+### 创作期编辑与诊断专项
+
+在仓库根目录，将同一次交付的两份包分别解压到 `$root/dashboard` 和 `$root/report`。先用改前版本留存基线，再用改后版本执行相同命令。任一断言失败时脚本非零退出，JSON 中列出各项结果。
+
+```sh
+node tools/authoring-governance/relay-eval/report-edit.mjs "$root/report"
+node tools/authoring-governance/relay-eval/diagnostic-links.mjs "$root"
+```
+
+输入取自 `tools/authoring-e2e/ab_cases.json`。这些用例直接调用包内 CLI，覆盖 Report 换型、工具栏、批处理及双布局诊断归属。模型选型和线上接入需另行验证。

@@ -1,7 +1,7 @@
 import { isRecord, recordOf } from './analysis-types';
 import { defineObjectSchema, EVALUATION_SCHEMA } from './product-contract';
 import { ERROR_TYPES } from '../../../packages/page/src/errors';
-import { pageSchema } from '../../../packages/page/src/schema';
+import { pageSchema } from '../../../packages/page/src/index';
 import plan from '../../contracts/authored/page-structure-plan.schema.json';
 
 const text = { type: 'string', minLength: 1 };

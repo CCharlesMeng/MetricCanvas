@@ -157,7 +157,7 @@ const RULE_TUPLES: readonly RuleTuple[] = [
   ],
   [
     'NUMBER_RANGE_METRIC_BINDING_CONFLICT',
-    undefined,
+    'number-range-metric-binding',
     ['范围绑定需要互斥metric或metricByFilter'],
     'none',
     ['单币种仅声明 metric，多币种金额仅声明 metricByFilter，两者互斥'],
@@ -209,11 +209,9 @@ function effectiveCode(error: TypedError, fallback: string): string {
 }
 
 function matchFilterDefaultArray(error: TypedError): EnrichedTypedError | undefined {
-  if (!FILTER_DEFAULT_RE.test(error.path)) {
-    return undefined;
-  }
+  const explicit = error.code === 'FILTER_DEFAULT_MUST_BE_ARRAY';
   const expectsArray = error.expected === 'array' || error.message.includes('array');
-  if (!expectsArray) {
+  if (!explicit && !(FILTER_DEFAULT_RE.test(error.path) && expectsArray)) {
     return undefined;
   }
   return {
@@ -256,19 +254,15 @@ function matchQueryMappingFix(error: TypedError): EnrichedTypedError | undefined
   };
 }
 
-export function enrichSemanticDiagnostic(error: TypedError): EnrichedTypedError {
-  if (error.message.startsWith('fieldMappings缺少页面字段:') && !error.fixOptions) {
-    return {
-      ...error,
-      fixOptions: ['保留根字段，按该 case 的业务口径补齐缺失的 fieldMappings 键值对。保留其他映射，不要用字段 ID 猜测上游指标名。'],
-    };
-  }
-  const defaultArrayHit = matchFilterDefaultArray(error);
-  if (defaultArrayHit) {
-    return defaultArrayHit;
-  }
+function matchRuleTuple(
+  error: TypedError,
+  explicit: string | undefined,
+): EnrichedTypedError | undefined {
   for (const [code, invariantId, needles, relatedMode, fixes] of RULE_TUPLES) {
-    if (!needles.some((needle): boolean => error.message.includes(needle))) {
+    const matched = explicit
+      ? explicit === code
+      : needles.some((needle): boolean => error.message.includes(needle));
+    if (!matched) {
       continue;
     }
     const related = resolveRelatedPaths(relatedMode, error.path);
@@ -281,7 +275,28 @@ export function enrichSemanticDiagnostic(error: TypedError): EnrichedTypedError 
       ...(error.fixOptions ? {} : { fixOptions: fixes.map((f): string => f.replaceAll('$T', target)) }),
     };
   }
-  return matchQueryMappingFix(error) ?? error;
+  return undefined;
+}
+
+export function enrichSemanticDiagnostic(error: TypedError): EnrichedTypedError {
+  if (error.message.startsWith('fieldMappings缺少页面字段:') && !error.fixOptions) {
+    return {
+      ...error,
+      fixOptions: ['保留根字段，按该 case 的业务口径补齐缺失的 fieldMappings 键值对。保留其他映射，不要用字段 ID 猜测上游指标名。'],
+    };
+  }
+  const explicit = error.code !== 'TYPE_MISMATCH' ? error.code : undefined;
+  if (!explicit || explicit === 'FILTER_DEFAULT_MUST_BE_ARRAY') {
+    const defaultArrayHit = matchFilterDefaultArray(error);
+    if (defaultArrayHit) {
+      return defaultArrayHit;
+    }
+  }
+  const tupleHit = matchRuleTuple(error, explicit);
+  if (tupleHit) {
+    return tupleHit;
+  }
+  return explicit ? error : (matchQueryMappingFix(error) ?? error);
 }
 
 export function enrichSemanticDiagnostics(errors: readonly TypedError[]): EnrichedTypedError[] {

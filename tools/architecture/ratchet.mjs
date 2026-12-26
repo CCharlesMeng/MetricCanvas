@@ -1,7 +1,9 @@
+import { isBuiltin } from 'node:module';
 import { layerOf, layerRelativePath } from './source-tree.mjs';
 
 // The UI composes the layers. Rules below constrain the direction from their consumers.
 const allowedLayers = new Map([
+  ['authoring', ['authoring', 'page']],
   ['page', ['page']],
   ['ui', ['ui']],
   ['data-execution', ['data-execution', 'page']],
@@ -52,6 +54,7 @@ const allowedLayers = new Map([
   ],
 ]);
 const pureLogicLayers = new Set([
+  'authoring',
   'page',
   'data-execution',
   'runtime',
@@ -105,7 +108,10 @@ function forbidden(origin, allowed, file) {
     return true;
   }
   if (file.startsWith('npm:')) {
-    return pureLogicLayers.has(origin) && presentationPackages.test(file);
+    return (
+      (origin === 'page' && isBuiltin(file.slice(4))) ||
+      (pureLogicLayers.has(origin) && presentationPackages.test(file))
+    );
   }
   const targetLayer = layerOf(file);
   if (targetLayer === 'outside' && (origin === 'platform' || origin === 'playground')) {
@@ -212,6 +218,9 @@ function deepImportEdges(allImports, findings) {
       if (!target || target.layer === origin) {
         continue;
       }
+      if (origin === 'authoring' && target.layer === 'page' && target.relative === 'internal-edit.ts') {
+        continue;
+      }
       if (declaredEntries.get(target.layer)?.has(target.relative)) {
         continue;
       }
@@ -250,4 +259,33 @@ export function findingsFor(graph, allImports = graph) {
 
 export function additions(current, base) {
   return [...current].filter(([key]) => !base.has(key)).map(([, finding]) => finding);
+}
+
+// Keep the legacy authoring → page pairs separate from every zero-tolerance rule.
+export function architectureSnapshot({ graph, allImports }) {
+  const modules = [...graph.keys()].filter((file) => layerOf(file) === 'authoring').length;
+  if (modules === 0) {
+    throw Error('Missing authoring source modules under metriccanvas-authoring/core/');
+  }
+  const strict = findingsFor(graph, allImports);
+  const privateImports = new Map();
+  for (const [key, finding] of strict) {
+    const [from, to] = finding.path;
+    if (finding.rule === 'deep import' && layerOf(from) === 'authoring' && layerOf(to) === 'page') {
+      privateImports.set(key, { ...finding, runtime: graph.get(from).has(to) });
+      strict.delete(key);
+    }
+  }
+  return { modules, strict, privateImports };
+}
+
+export function violationsAgainst(candidate, base) {
+  const violations = new Map(candidate.strict);
+  for (const [key, finding] of candidate.privateImports) {
+    const previous = base.privateImports.get(key);
+    if (!previous || (finding.runtime && !previous.runtime)) {
+      violations.set(key, finding);
+    }
+  }
+  return violations;
 }
