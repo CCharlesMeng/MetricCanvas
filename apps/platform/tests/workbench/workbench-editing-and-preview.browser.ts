@@ -429,7 +429,15 @@ async function openDataConfiguration(page: Page): Promise<Locator> {
   await expect(page.getByLabel('检查器')).toBeVisible();
   await page.getByRole('tab', { name: '数据', exact: true }).click();
   await page.getByRole('button', { name: '配置数据', exact: true }).click();
-  return page.getByTestId('data-source-studio');
+  const studio = page.getByTestId('data-source-studio');
+  // golden-dashboard-detail-table 中 opp-table 与 detailViews 共用 opportunities，需先显式选择作用域解锁编辑
+  const detachButton = studio.getByRole('button', { name: '拆出独立副本仅改当前组件', exact: true });
+  await expect(detachButton).toBeVisible();
+  await expect(studio.getByRole('button', { name: '+ 添加条件' })).toBeDisabled();
+  await detachButton.click();
+  await expect(detachButton).toHaveCount(0);
+  await expect(studio.getByRole('button', { name: '+ 添加条件' })).toBeEnabled();
+  return studio;
 }
 
 async function addFixedCondition(studio: Locator): Promise<void> {
