@@ -42,7 +42,7 @@ flowchart LR
 
 ## 2. 四项包目录结构与模块功能详解
 
-执行 `pnpm relay:handoff`（或单包 `tsx tools/authoring-governance/build-profile-pack.ts --profile dashboard --output <dir>`）后，生成严格纯 JS 四项封包（`mc-content/` **< 400 KB**，整包解压 **~1.4 MB**，`.tar.gz` 压缩归档 **< 400 KB**，零 Python 文件与 pip 依赖）：
+执行 `pnpm relay:handoff`（或单包 `tsx tools/authoring-governance/build-profile-pack.ts --profile dashboard --output <dir>`）后，生成严格纯 JS 四项封包（`mc-content/` **< 400 KB**，整包解压 **~1.4 MB**，`.tar.gz` 压缩归档 **< 500 KB**，零 Python 文件与 pip 依赖）：
 
 ```text
 <dashboard-pack>/
@@ -243,8 +243,8 @@ pnpm relay:handoff --output ./artifacts/relay-handoff-3.0.0
 ```
 
 该命令自动产出：
-- `mc-relay-dashboard-1.0.0.tar.gz`（压缩后 **< 400 KB**，含 `.release.json` SHA-256 锁）
-- `mc-relay-report-1.0.0.tar.gz`（压缩后 **< 400 KB**，含 `.release.json` SHA-256 锁）
+- `mc-relay-dashboard-1.0.0.tar.gz`（压缩后 **< 500 KB**，含 `.release.json` SHA-256 锁）
+- `mc-relay-report-1.0.0.tar.gz`（压缩后 **< 500 KB**，含 `.release.json` SHA-256 锁）
 - `RELAY-DASHBOARD-INTEGRATION-GUIDE.md`（同步自本文档 [relay-dashboard-skill-integration-guide.md](relay-dashboard-skill-integration-guide.md)，供 Relay 研发团队查阅接入架构、18 项算子与有状态草稿模式）
 - `DASHBOARD-PROMPT-DICTIONARY.md`（同步自 [Dashboard 提示词词典](relay-dashboard-prompt-dictionary.md)，供业务与产品同学查阅自然语言标准词条）
 - `HANDOFF-MANIFEST.json` 与零外部依赖安装器 `install.mjs`（出包时已在临时目录自动跑过完整安装 + `check-release` + `47/47` 与 `42/42` 自检）。

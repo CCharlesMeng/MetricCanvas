@@ -118,7 +118,7 @@ function safeTargetPath(destRoot: string, relPath: string): string {
   return target;
 }
 
-// The two CLI profiles currently ship below 400 KB compressed, 1.7 MB as tar and 100 files.
+// The two CLI profiles currently ship below 500 KB compressed, 1.7 MB as tar and 100 files.
 const MAX_RELAY_ARCHIVE_BYTES = 2_000_000;
 const MAX_RELAY_FILES = 1024;
 
