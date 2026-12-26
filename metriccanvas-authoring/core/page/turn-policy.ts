@@ -28,55 +28,26 @@ const VALID_PROFILES = new Set<string>(['dashboard', 'report']);
 const VALID_INTENTS = new Set<string>(['create', 'data_edit', 'style_edit', 'repair']);
 const DEFAULT_MAX_REPAIR_ROUNDS = 3;
 
+const BASE_STYLE_OPS = [
+  'content.read',
+  'chart.patch',
+  'page.normalize',
+  'page.lint',
+  'page.validate',
+  'page.presentation',
+  'page.dry-run',
+] as const;
+
+const QUERY_OPS = ['query.prepare', 'results.normalize.v2'] as const;
+
 const STYLE_EDIT_OPS: Readonly<Record<TurnPolicyProfile, readonly string[]>> = {
-  dashboard: [
-    'content.read',
-    'chart.patch',
-    'page.normalize',
-    'page.lint',
-    'page.validate',
-    'page.presentation',
-    'page.dry-run',
-  ],
-  report: [
-    'content.read',
-    'chart.patch',
-    'page.normalize',
-    'page.lint',
-    'page.validate',
-    'page.presentation',
-    'page.dry-run',
-    'page.edit.v2',
-  ],
+  dashboard: BASE_STYLE_OPS,
+  report: [...BASE_STYLE_OPS, 'page.edit.v2'],
 };
 
 const REPAIR_OPS: Readonly<Record<TurnPolicyProfile, readonly string[]>> = {
-  dashboard: [
-    'content.read',
-    'chart.patch',
-    'page.normalize',
-    'page.lint',
-    'page.validate',
-    'page.presentation',
-    'page.dry-run',
-    'page.bind',
-    'page.rebind',
-    'page.upgrade',
-    'dataSource.build',
-  ],
-  report: [
-    'content.read',
-    'chart.patch',
-    'page.normalize',
-    'page.lint',
-    'page.validate',
-    'page.presentation',
-    'page.dry-run',
-    'page.edit.v2',
-    'page.bind',
-    'page.rebind',
-    'page.upgrade',
-  ],
+  dashboard: [...BASE_STYLE_OPS, 'page.bind', 'page.rebind', 'page.upgrade', 'dataSource.build'],
+  report: [...BASE_STYLE_OPS, 'page.edit.v2', 'page.bind', 'page.rebind', 'page.upgrade'],
 };
 
 const CREATE_OPS: Readonly<Record<TurnPolicyProfile, readonly string[]>> = {
@@ -85,63 +56,33 @@ const CREATE_OPS: Readonly<Record<TurnPolicyProfile, readonly string[]>> = {
     'page.scaffold',
     'table.scaffold',
     'dataSource.build',
-    'query.prepare',
-    'results.normalize.v2',
+    ...QUERY_OPS,
     'page.bind',
-    'chart.patch',
-    'page.normalize',
-    'page.lint',
-    'page.validate',
-    'page.presentation',
-    'page.dry-run',
+    ...BASE_STYLE_OPS.slice(1),
   ],
-  report: [
-    'content.read',
-    'query.prepare',
-    'results.normalize.v2',
-    'page.compose.v2',
-    'page.bind',
-    'chart.patch',
-    'page.normalize',
-    'page.lint',
-    'page.validate',
-    'page.presentation',
-    'page.dry-run',
-  ],
+  report: ['content.read', ...QUERY_OPS, 'page.compose.v2', 'page.bind', ...BASE_STYLE_OPS.slice(1)],
 };
 
 const DATA_EDIT_OPS: Readonly<Record<TurnPolicyProfile, readonly string[]>> = {
   dashboard: [
     'content.read',
     'dataSource.build',
-    'query.prepare',
-    'results.normalize.v2',
+    ...QUERY_OPS,
     'page.scan',
     'page.analyze',
     'page.bind',
     'page.rebind',
-    'chart.patch',
-    'page.normalize',
-    'page.lint',
-    'page.validate',
-    'page.presentation',
-    'page.dry-run',
+    ...BASE_STYLE_OPS.slice(1),
   ],
   report: [
     'content.read',
-    'query.prepare',
-    'results.normalize.v2',
+    ...QUERY_OPS,
     'page.scan',
     'page.analyze',
     'page.bind',
     'page.rebind',
     'page.edit.v2',
-    'chart.patch',
-    'page.normalize',
-    'page.lint',
-    'page.validate',
-    'page.presentation',
-    'page.dry-run',
+    ...BASE_STYLE_OPS.slice(1),
   ],
 };
 

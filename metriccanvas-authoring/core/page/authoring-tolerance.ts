@@ -12,6 +12,8 @@ import {
   versionPolicy,
 } from '../../../packages/page/src/index';
 import { walkDocumentComponents } from '../../../packages/page/src/components/component-walk';
+
+export { walkDocumentComponents };
 import {
   lintPageTables,
   type TableLintFinding,

@@ -341,6 +341,8 @@ describe('Track B4: page.normalize authoring tolerance operator', (): void => {
       'page.normalize',
       'page.bind',
       'dataSource.build',
+      'chart.patch',
+      'turn.policy',
     ]);
     for (const vector of GOVERNANCE_SELF_TESTS) {
       const before = structuredClone(vector);

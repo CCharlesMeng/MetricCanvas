@@ -6,13 +6,15 @@
 import { isRecord } from './analysis-types';
 import {
   normalizeAuthoringPage,
+  walkDocumentComponents,
   type PageAdjustment,
 } from './authoring-tolerance';
-import {
-  type ExtensibleChartType,
-  isExtensibleChart,
-  walkDocumentComponents,
-} from '../../../packages/page/src/internal';
+
+type ExtensibleChartType = 'barChart' | 'lineChart' | 'pieChart';
+
+function isExtensibleChart(type: unknown): type is ExtensibleChartType {
+  return type === 'barChart' || type === 'lineChart' || type === 'pieChart';
+}
 
 export interface ChartLegendPatch {
   show?: boolean;

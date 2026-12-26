@@ -413,7 +413,6 @@ export const GOVERNANCE_OPERATIONS = {
         componentId: { type: 'string', minLength: 1 },
         patch: {
           type: 'object',
-          description: '结构化高频调图意图（编译为合法 props + 对齐的 echartsOption）',
           properties: {
             title: { type: 'string' },
             stacked: { type: 'boolean' },
@@ -427,44 +426,11 @@ export const GOVERNANCE_OPERATIONS = {
             palette: { type: 'array', items: { type: 'string' } },
             legend: {
               type: 'object',
-              properties: {
-                show: { type: 'boolean' },
-                position: { enum: ['top', 'bottom', 'left', 'right'] },
-              },
+              properties: { show: { type: 'boolean' }, position: { enum: ['top', 'bottom', 'left', 'right'] } },
             },
-            grid: {
-              type: 'object',
-              properties: {
-                top: { type: ['number', 'string'] },
-                bottom: { type: ['number', 'string'] },
-                left: { type: ['number', 'string'] },
-                right: { type: ['number', 'string'] },
-                containLabel: { type: 'boolean' },
-              },
-            },
-            xAxis: {
-              type: 'object',
-              properties: {
-                hide: { type: 'boolean' },
-                min: { type: ['number', 'string'] },
-                max: { type: ['number', 'string'] },
-                splitNumber: { type: 'integer' },
-                labelRotate: { type: 'number' },
-                labelMode: { enum: ['auto', 'rotate', 'stagger'] },
-                name: { type: 'string' },
-              },
-            },
-            yAxis: {
-              type: 'object',
-              properties: {
-                hide: { type: 'boolean' },
-                min: { type: ['number', 'string'] },
-                max: { type: ['number', 'string'] },
-                splitNumber: { type: 'integer' },
-                name: { type: 'string' },
-                index: { enum: [0, 1] },
-              },
-            },
+            grid: { type: 'object' },
+            xAxis: { type: 'object' },
+            yAxis: { type: 'object' },
             seriesStyles: {
               type: 'array',
               items: {
@@ -499,16 +465,7 @@ export const GOVERNANCE_OPERATIONS = {
                 required: ['value'],
               },
             },
-            pie: {
-              type: 'object',
-              properties: {
-                radius: {
-                  anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
-                },
-                center: { type: 'array', items: { type: 'string' } },
-                roseType: { anyOf: [{ type: 'boolean' }, { enum: ['radius', 'area'] }] },
-              },
-            },
+            pie: { type: 'object' },
             rawEchartsOption: { type: 'object' },
           },
         },
