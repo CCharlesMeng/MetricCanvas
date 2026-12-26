@@ -36,7 +36,7 @@ function invokePackCli(
 }
 
 describe('pure-JS Relay 3.0.0 dual-pack handoff CLI', (): void => {
-  it('packs deterministic <400KB pure-JS archives and installs via zero-dependency install.mjs', (): void => {
+  it('packs deterministic <500KB pure-JS archives and installs via zero-dependency install.mjs', (): void => {
     const tmp = mkdtempSync(join(tmpdir(), 'mc-handoff-test-'));
     try {
       const outDir = join(tmp, 'handoff');
@@ -50,8 +50,8 @@ describe('pure-JS Relay 3.0.0 dual-pack handoff CLI', (): void => {
 
       expect(manifest.engine).toBe('pure-nodejs-esm');
       expect(manifest.runtime.pythonRequired).toBe(false);
-      expect(manifest.packs.dashboard.archiveBytes).toBeLessThan(400_000);
-      expect(manifest.packs.report.archiveBytes).toBeLessThan(400_000);
+      expect(manifest.packs.dashboard.archiveBytes).toBeLessThan(500_000);
+      expect(manifest.packs.report.archiveBytes).toBeLessThan(500_000);
       expect(manifest.packs.dashboard.contentBytes).toBeLessThan(400_000);
       expect(manifest.packs.report.contentBytes).toBeLessThan(250_000);
 

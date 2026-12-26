@@ -6,7 +6,6 @@
  *     ├── mc-tools/         (standalone zero-dependency Node 22+ cli.mjs, interface.json, release.json, THIRD-PARTY-LICENSES.md)
  *     └── mc-tools.md       (profile tool guide)
  */
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   cpSync,
@@ -22,6 +21,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildSync } from 'esbuild';
 import { CONTENT_OPERATIONS } from '../../metriccanvas-authoring/core/content/read-operation';
 import { DATA_OPERATIONS } from '../../metriccanvas-authoring/core/data/operations';
 import { MULTISLOT_OPERATIONS } from '../../metriccanvas-authoring/core/multislot/operations';
@@ -812,10 +812,7 @@ function createSlimShims(repoRoot: string): { dir: string; zodEntry: string; uri
       `export { ZodArray, ZodObject, ZodUnion, array, boolean, discriminatedUnion, enum, int, lazy, literal, never, null, number, object, record, string, tuple, union, unknown } from ${p('v4/classic/schemas.js')};`,
       `export { config, $brand, NEVER } from ${p('v4/core/core.js')};`,
       `export { globalRegistry, registry } from ${p('v4/core/registries.js')};`,
-      `import { initializeContext, process, extractDefs, finalize } from ${p('v4/core/to-json-schema.js')};`,
-      `import { stringProcessor, numberProcessor, booleanProcessor, nullProcessor, neverProcessor, anyProcessor, unknownProcessor, enumProcessor, literalProcessor, arrayProcessor, objectProcessor, unionProcessor, tupleProcessor, recordProcessor, nullableProcessor, defaultProcessor, optionalProcessor, lazyProcessor } from ${p('v4/core/json-schema-processors.js')};`,
-      'const slimProcessors = { string: stringProcessor, number: numberProcessor, boolean: booleanProcessor, null: nullProcessor, never: neverProcessor, any: anyProcessor, unknown: unknownProcessor, enum: enumProcessor, literal: literalProcessor, array: arrayProcessor, object: objectProcessor, union: unionProcessor, tuple: tupleProcessor, record: recordProcessor, nullable: nullableProcessor, default: defaultProcessor, optional: optionalProcessor, lazy: lazyProcessor };',
-      'export function toJSONSchema(input, params) { const ctx = initializeContext({ ...params, processors: slimProcessors }); process(input, ctx); extractDefs(ctx, input); return finalize(ctx, input); }',
+      `export { toJSONSchema } from ${p('v4/core/json-schema-processors.js')};`,
     ].join('\n'),
   );
   writeFileSync(
@@ -849,19 +846,26 @@ function createSlimShims(repoRoot: string): { dir: string; zodEntry: string; uri
 
 function bundleProfileCli(repoRoot: string, profile: AuthoringProfile, toolsDir: string): void {
   const entryFile = profile === 'dashboard' ? 'profile-cli-dashboard.ts' : 'profile-cli-report.ts';
-  const entryPath = resolve(repoRoot, 'tools/authoring-governance', entryFile);
-  const bundlerPath = resolve(repoRoot, 'tools/authoring-governance/bundle-profile-cli.mjs');
   const shims = createSlimShims(repoRoot);
   try {
-    execFileSync(process.execPath, [bundlerPath], {
-      cwd: repoRoot,
-      input: JSON.stringify({
-        repoRoot,
-        entryPath,
-        toolsDir,
-        alias: { zod: shims.zodEntry, 'fast-uri': shims.uriEntry },
-      }),
-      stdio: ['pipe', 'inherit', 'inherit'],
+    buildSync({
+      absWorkingDir: repoRoot,
+      entryPoints: { cli: resolve(repoRoot, 'tools/authoring-governance', entryFile) },
+      outdir: toolsDir,
+      outExtension: { '.js': '.mjs' },
+      bundle: true,
+      splitting: true,
+      chunkNames: 'chunks/[name]-[hash]',
+      platform: 'node',
+      format: 'esm',
+      target: 'node22',
+      charset: 'utf8',
+      minify: true,
+      legalComments: 'none',
+      alias: { zod: shims.zodEntry, 'fast-uri': shims.uriEntry },
+      banner: {
+        js: 'import {createRequire as __mcCreateRequire} from "node:module"; const require = __mcCreateRequire(import.meta.url);',
+      },
     });
   } finally {
     rmSync(shims.dir, { recursive: true, force: true });
