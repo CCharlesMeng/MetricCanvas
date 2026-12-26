@@ -14,7 +14,10 @@ function referencedFields(props: unknown, declared: Set<string>): string[] {
     for (const [key, value] of Object.entries(next)) {
       if (typeof value === 'object' && key !== 'components') {
         stack.push(value);
-      } else if (typeof value === 'string' && (key === 'field' || key.endsWith('Field')) && declared.has(value)) {
+        continue;
+      }
+      const isFieldKey = key === 'field' || key.endsWith('Field');
+      if (typeof value === 'string' && isFieldKey && declared.has(value)) {
         found.add(value);
       }
     }
@@ -23,15 +26,17 @@ function referencedFields(props: unknown, declared: Set<string>): string[] {
 }
 
 export function fieldLabels(page: Page): DataInspection['fieldLabels'] {
-  return Object.fromEntries(Object.entries(page.dataSources).map(([id, source]) => {
-    const labels = Object.entries(source.fields ?? {}).map(([fieldId, field]) => {
-      const label = 'label' in field ? field.label : undefined;
-      const name = 'queryField' in field ? field.queryField : undefined;
-      const display = typeof name === 'string' ? name : label;
-      return [fieldId, typeof display === 'string' ? display.slice(0, 96) : fieldId];
-    });
-    return [id, Object.fromEntries(labels)];
-  }));
+  return Object.fromEntries(
+    Object.entries(page.dataSources).map(([id, source]) => {
+      const labels = Object.entries(source.fields ?? {}).map(([fieldId, field]) => {
+        const label = 'label' in field ? field.label : undefined;
+        const name = 'queryField' in field ? field.queryField : undefined;
+        const display = typeof name === 'string' ? name : label;
+        return [fieldId, typeof display === 'string' ? display.slice(0, 96) : fieldId];
+      });
+      return [id, Object.fromEntries(labels)];
+    }),
+  );
 }
 
 export function components(page: Page): DataInspection['components'] {
@@ -49,7 +54,9 @@ export function components(page: Page): DataInspection['components'] {
     const title = typeof label === 'string' ? label : component.id;
     const [, scope, position] = path.split('/');
     const section = scope === 'sections' ? page.sections[Number(position)]?.id : undefined;
-    const declared = new Set(slots.flatMap(([, id]): string[] => Object.keys(page.dataSources[id]?.fields ?? {})));
+    const declared = new Set(
+      slots.flatMap(([, id]): string[] => Object.keys(page.dataSources[id]?.fields ?? {})),
+    );
     const upstream = new Set<string>();
     for (const [, id] of slots) {
       const ids = dependencies.get(id) ?? conditionSourceIds(page, id);
@@ -61,8 +68,12 @@ export function components(page: Page): DataInspection['components'] {
       }
     }
     index.push({
-      id: component.id, title, section, slots: Object.fromEntries(slots),
-      fields: referencedFields(props, declared), upstream: [...upstream],
+      id: component.id,
+      title,
+      section,
+      slots: Object.fromEntries(slots),
+      fields: referencedFields(props, declared),
+      upstream: [...upstream],
     });
   });
   return index;

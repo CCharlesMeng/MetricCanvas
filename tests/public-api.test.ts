@@ -22,7 +22,6 @@ import {
 // 枚举走语法解析而非运行时导入：`ui` 子路径导出 Svelte 组件，根 vitest 没有
 // svelte 插件，且公开面是「暴露了哪些名字」而不是「运行起来是什么值」。
 // 产物入口与源码入口的一致性由发布构建那张票单独接管。
-
 const root = fileURLToPath(new URL('..', import.meta.url));
 const snapshotDir = resolve(root, 'tests/public-api');
 const update = process.env.UPDATE_PUBLIC_API === '1';
@@ -45,24 +44,41 @@ describe('公开入口的递归展开', (): void => {
     const dir = mkdtempSync(resolve(tmpdir(), 'mc-public-entry-'));
     try {
       const entry = resolve(dir, 'index.ts');
-      writeFileSync(entry, [
-        "export * from './child';",
-        "export { type Shape, first as renamed } from './child';",
-        "export type * from './types';",
-        "export * as child from './child';",
-        'export default class View {}',
-      ].join('\n'));
-      writeFileSync(resolve(dir, 'child.ts'), [
-        "export * from './index';",
-        'export interface Shape {}',
-        'export const first = 1, second = 2;',
-      ].join('\n'));
+      writeFileSync(
+        entry,
+        [
+          "export * from './child';",
+          "export { type Shape, first as renamed } from './child';",
+          "export type * from './types';",
+          "export * as child from './child';",
+          'export default class View {}',
+        ].join('\n'),
+      );
+      writeFileSync(
+        resolve(dir, 'child.ts'),
+        [
+          "export * from './index';",
+          'export interface Shape {}',
+          'export const first = 1, second = 2;',
+        ].join('\n'),
+      );
       writeFileSync(resolve(dir, 'types.ts'), 'export type Code = string;');
       expect(exportedNames(entry)).toEqual([
-        'Shape', 'first', 'second', 'Shape', 'renamed', 'Code', 'child', 'default',
+        'Shape',
+        'first',
+        'second',
+        'Shape',
+        'renamed',
+        'Code',
+        'child',
+        'default',
       ]);
       expect(exportedNames(entry, new Set(), true)).toEqual([
-        'first', 'second', 'renamed', 'child', 'default',
+        'first',
+        'second',
+        'renamed',
+        'child',
+        'default',
       ]);
       rmSync(resolve(dir, 'child.ts'));
       expect((): string[] => exportedNames(entry)).toThrow('export * 无法解析：./child');

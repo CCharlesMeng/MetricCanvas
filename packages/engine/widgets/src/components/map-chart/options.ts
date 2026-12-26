@@ -63,8 +63,8 @@ export function projectionRect(safeArea?: MapSafeArea): MapProjectionRect | unde
   }
   const size = Math.min(safeArea.width, safeArea.height);
   return {
-    x: safeArea.x + ((safeArea.width - size) / 2),
-    y: safeArea.y + ((safeArea.height - size) / 2),
+    x: safeArea.x + (safeArea.width - size) / 2,
+    y: safeArea.y + (safeArea.height - size) / 2,
     width: size,
     height: size,
   };
@@ -83,8 +83,8 @@ function geoLayout(
   }
   return {
     layoutCenter: [
-      `${projection.x + (projection.width / 2)}px`,
-      `${projection.y + (projection.height / 2)}px`,
+      `${projection.x + projection.width / 2}px`,
+      `${projection.y + projection.height / 2}px`,
     ],
     layoutSize: projection.width,
   };
@@ -95,6 +95,54 @@ interface MapPointDatum {
   value: Array<number | null>;
   label?: { show: false };
   emphasis?: { label: { show: false } };
+}
+
+interface ScatterDataContext {
+  rows: readonly Row[];
+  locations: ReturnType<typeof mapRows>;
+  centers: ReadonlyMap<string, [number, number]>;
+  nameField: string;
+  value: ResolvedComponentValue;
+  pendingValue: boolean;
+  pinnedMatchField?: string;
+  pinnedMatchValue?: unknown;
+  inlinePin?: string;
+}
+
+/* 散点持「双名」:坐标查询用映射后的底图区域名(centers 的键),
+   而 name 用原始维度值——否则 8 个中文地区部经 nameMap 映射到底图区域后,
+   标签与 tooltip 会显示英文底图名。 */
+function buildMapScatterData(ctx: ScatterDataContext): MapPointDatum[] {
+  return ctx.rows.flatMap((row): MapPointDatum[] => {
+    const placement = ctx.locations.placements.get(row);
+    if (!placement) {
+      throw new TypeError('Missing map placement for a data row');
+    }
+    const point = placement.point;
+    const cp = 'lngLat' in point ? point.lngLat : ctx.centers.get(point.feature);
+    if (!cp) {
+      return [];
+    }
+    const rawName = String(rowFieldRawValue(row, ctx.nameField) ?? '');
+    const pinned =
+      ctx.pinnedMatchField !== undefined &&
+      ownEntry(row, ctx.pinnedMatchField) === ctx.pinnedMatchValue;
+    const datum: MapPointDatum = {
+      name: rawName,
+      value: [...cp, ctx.pendingValue ? null : (finiteNumber(ctx.value.read(row)) ?? 0)],
+    };
+    if (!pinned) {
+      return [datum];
+    }
+    return [
+      {
+        ...datum,
+        label: { show: false },
+        emphasis: { label: { show: false } },
+        ...(ctx.inlinePin ? mapScatterSymbol(true, ctx.inlinePin) : {}),
+      },
+    ];
+  });
 }
 
 /**
@@ -142,38 +190,16 @@ export function mapOption(
   const pinnedMatch = props.pinnedSummary
     ? resolveField(props.pinnedSummary.matchField, data)
     : undefined;
-
-  /* 散点持「双名」:坐标查询用映射后的底图区域名(centers 的键),
-     而 name 用原始维度值——否则 8 个中文地区部经 nameMap 映射到底图区域后,
-     标签与 tooltip 会显示英文底图名。 */
-  const scatterData = rows.flatMap((row): MapPointDatum[] => {
-    const placement = locations.placements.get(row);
-    if (!placement) {
-      throw new TypeError('Missing map placement for a data row');
-    }
-    const point = placement.point;
-    const cp = 'lngLat' in point ? point.lngLat : centers.get(point.feature);
-    if (!cp) {
-      return [];
-    }
-    const rawName = String(rowFieldRawValue(row, name.field) ?? '');
-    const pinned =
-      pinnedMatch !== undefined && ownEntry(row, pinnedMatch.field) === props.pinnedSummary?.matchValue;
-    const datum: MapPointDatum = {
-      name: rawName,
-      value: [...cp, pendingValue ? null : (finiteNumber(value.read(row)) ?? 0)],
-    };
-    if (!pinned) {
-      return [datum];
-    }
-    return [
-      {
-        ...datum,
-        label: { show: false },
-        emphasis: { label: { show: false } },
-        ...(inlinePin ? mapScatterSymbol(true, inlinePin) : {}),
-      },
-    ];
+  const scatterData = buildMapScatterData({
+    rows,
+    locations,
+    centers,
+    nameField: name.field,
+    value,
+    pendingValue,
+    pinnedMatchField: pinnedMatch?.field,
+    pinnedMatchValue: props.pinnedSummary?.matchValue,
+    inlinePin,
   });
 
   /* 档位既是图例的档,也是着色的档:声明了 `legend` 就按档位取色,不再把取值
@@ -450,10 +476,7 @@ function mapTooltip(
 }
 
 /** A resolved viewport is a rendering input, independent of the page and metric rows. */
-export function withMapViewport(
-  option: EChartsOption,
-  viewport?: MapFocus,
-): EChartsOption {
+export function withMapViewport(option: EChartsOption, viewport?: MapFocus): EChartsOption {
   if (!viewport || !option.geo || Array.isArray(option.geo)) {
     return option;
   }

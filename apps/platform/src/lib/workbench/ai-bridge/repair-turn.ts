@@ -60,14 +60,16 @@ export function captureBody(
 ): void {
   bodies.delete(token);
   const content = JSON.stringify(response);
-  if (
-    !content ||
-    request.length + content.length > limit ||
-    new TextEncoder().encode(request + content).byteLength > limit ||
+  if (!content || request.length + content.length > limit) {
+    return;
+  }
+  const combined = request + content;
+  const exceedsByteLimit = new TextEncoder().encode(combined).byteLength > limit;
+  const hasSecretKey =
     /"(?:authorization|cookie|set-cookie|cftk|(?:access[_-]?|refresh[_-]?|auth[_-]?)?token|password|secret|api[_-]?key)"\s*:/i.test(
-      request + content,
-    )
-  ) {
+      combined,
+    );
+  if (exceedsByteLimit || hasSecretKey) {
     return;
   }
   bodies.set(token, { request, response: content, expires: Date.now() + lifetimeMs });
@@ -77,13 +79,10 @@ export function captureBody(
 export function complete(ctx: RepairContext, target: RepairTarget): RepairIssue {
   const { port, sessionId, document } = ctx;
   const captured = bodies.get(target.token);
-  if (
-    !fullEnabled(port) ||
-    !captured ||
-    captured.expires <= Date.now() ||
-    target.fact?.dispatch !== 'responded' ||
-    target.fact.shape?.resultIndex !== 0
-  ) {
+  if (!fullEnabled(port) || !captured || captured.expires <= Date.now()) {
+    throw Error(denied);
+  }
+  if (target.fact?.dispatch !== 'responded' || target.fact.shape?.resultIndex !== 0) {
     throw Error(denied);
   }
   const issue = issueOf(target, 0);
@@ -128,9 +127,10 @@ function resolveTargets(ctx: RepairContext, chosen: Map<string, object>): Repair
   }
   return Array.from(chosen, ([id, token]): RepairTarget => {
     const target = targets.get(id);
+    if (!target || token !== target.token) {
+      throw Error(stale);
+    }
     if (
-      !target ||
-      token !== target.token ||
       !Object.hasOwn(ctx.document.dataSources, id) ||
       ctx.document.dataSources[id].source.type !== 'query'
     ) {
@@ -161,13 +161,10 @@ export function createRepairPlan(
   return {
     current,
     build(request, port): readonly RepairIssue[] {
-      if (
-        !current() ||
-        ctx.port !== port ||
-        ctx.sessionId !== request.sessionId ||
-        request.input.documentJson !== documentJson ||
-        request.input.pageId !== ctx.document.id
-      ) {
+      if (!current() || ctx.port !== port || ctx.sessionId !== request.sessionId) {
+        throw Error(stale);
+      }
+      if (request.input.documentJson !== documentJson || request.input.pageId !== ctx.document.id) {
         throw Error(stale);
       }
       const targets = resolveTargets(ctx, chosen);

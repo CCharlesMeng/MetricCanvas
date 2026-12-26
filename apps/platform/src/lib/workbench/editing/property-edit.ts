@@ -101,7 +101,9 @@ const labels: Record<PropertyName, string> = {
   fit: '表格适配',
 };
 const object = (value: unknown): Record<string, unknown> | null =>
-  value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+  value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
 
 function exportButtons(props: Record<string, unknown>): Record<string, unknown>[] {
   if (Array.isArray(props.exportButtons)) {
@@ -110,9 +112,179 @@ function exportButtons(props: Record<string, unknown>): Record<string, unknown>[
     );
   }
   return [
-    ...(object(props.pdfExport) ? [{ format: 'pdf', label: '下载 PDF', ...object(props.pdfExport) }] : []),
+    ...(object(props.pdfExport)
+      ? [{ format: 'pdf', label: '下载 PDF', ...object(props.pdfExport) }]
+      : []),
     ...(object(props.pngExport) ? [{ format: 'png', ...object(props.pngExport) }] : []),
   ];
+}
+
+function isReportHeader(componentType: string, currentDraft: CanvasAuthoringDraft): boolean {
+  return (
+    componentType === 'reportHeader' &&
+    (currentDraft.canvasDocument.layout ?? currentDraft.canvasDocument.layoutForm ?? 'report') ===
+      'report'
+  );
+}
+
+function seriesLabelControlsOf(props: Record<string, unknown>): PropertyControl[] {
+  const list = Array.isArray(props.series) ? props.series : [];
+  return list.map(
+    (series: unknown, index): PropertyControl => ({
+      id: `series-${index}`,
+      label: `系列 ${index + 1} 标签`,
+      kind: 'text',
+      target: { kind: 'series-label', index },
+      value: object(series)?.label,
+    }),
+  );
+}
+
+function metricRowControlsOf(props: Record<string, unknown>): PropertyControl[] {
+  const controls: PropertyControl[] = [];
+  for (const rows of ['rows', 'secondaryRows'] as const) {
+    const list = Array.isArray(props[rows]) ? props[rows] : [];
+    list.forEach((row: unknown, index): void => {
+      for (const field of ['label', 'context', 'unit'] as const) {
+        controls.push({
+          id: `${rows}-${index}-${field}`,
+          label: `${rows === 'rows' ? '主' : '次'}指标 ${index + 1} ${{ label: '行说明', context: '上下文', unit: '单位' }[field]}`,
+          kind: 'text',
+          target: { kind: 'metric-row', rows, index, field },
+          value: object(row)?.[field],
+        });
+      }
+    });
+  }
+  return controls;
+}
+
+function tableColumnControlsOf(
+  component: Record<string, unknown> | null,
+  props: Record<string, unknown>,
+): PropertyControl[] {
+  const controls: PropertyControl[] = [pinnedTableControl(component)];
+  const visit = (columns: unknown, prefix: number[] = []): void => {
+    if (!Array.isArray(columns)) {
+      return;
+    }
+    columns.forEach((column: unknown, index): void => {
+      const value = object(column);
+      const indices = [...prefix, index];
+      if (value?.kind === 'group') {
+        visit(value.children, indices);
+        return;
+      }
+      if (!value) {
+        return;
+      }
+      for (const field of ['title', 'width', 'fixed', 'align'] as const) {
+        controls.push({
+          id: `column-${indices.join('-')}-${field}`,
+          label: `列 ${indices.map((i): number => i + 1).join('.')} ${{ title: '标题', width: '宽度', fixed: '固定', align: '对齐' }[field]}`,
+          kind: columnKind[field],
+          target: { kind: 'table-column', indices, field },
+          value: value[field],
+          ...(['fixed', 'align'].includes(field) ? { choices: ['left', 'right'] } : {}),
+        });
+      }
+    });
+  };
+  visit(props.columns);
+  return controls;
+}
+
+function reportExportControlsOf(componentProps: Record<string, unknown>): PropertyControl[] {
+  const controls: PropertyControl[] = [];
+  const buttons = exportButtons(componentProps);
+  for (const format of ['pdf', 'png'] as const) {
+    const button = buttons.find((value): boolean => value.format === format);
+    const label = format === 'pdf' ? 'PDF' : 'PNG';
+    const target = { kind: 'report-export' as const, format };
+    controls.push({
+      id: `export-${format}-enabled`,
+      label: `导出 ${label}`,
+      kind: 'boolean',
+      target: { ...target, field: 'enabled' },
+      value: !!button,
+    });
+    if (button) {
+      controls.push(
+        {
+          id: `export-${format}-label`,
+          label: `${label} 按钮名称`,
+          kind: 'text',
+          target: { ...target, field: 'label' },
+          value: button.label,
+        },
+        {
+          id: `export-${format}-scale`,
+          label: `${label} 清晰度（倍）`,
+          kind: 'choice',
+          choices: format === 'pdf' ? ['2', '3', '4'] : ['3', '4'],
+          target: { ...target, field: 'scale' },
+          value: button.scale ?? (format === 'pdf' ? 2 : 3),
+        },
+        {
+          id: `export-${format}-filename`,
+          label: `${label} 文件名`,
+          kind: 'text',
+          target: { ...target, field: 'filename' },
+          value: button.filename,
+        },
+      );
+    }
+  }
+  return controls;
+}
+
+function metricBeforeControlsOf(
+  type: string,
+  component: Record<string, unknown> | null,
+  currentDraft: CanvasAuthoringDraft,
+  currentLocator: ComponentLocator,
+): PropertyControl[] {
+  if (currentLocator.childPath?.length || type !== 'metricCard') {
+    return [];
+  }
+  const layoutMode = currentDraft.canvasDocument.layout ?? currentDraft.canvasDocument.layoutForm;
+  if (layoutMode !== 'dashboard') {
+    return [];
+  }
+  const sections = Array.isArray(currentDraft.canvasDocument.sections)
+    ? currentDraft.canvasDocument.sections
+    : [];
+  const section = sections
+    .map(object)
+    .find((value): boolean => value?.id === currentLocator.sectionId);
+  if (
+    !section ||
+    !['plain', 'card'].includes(String(section.container)) ||
+    section.columnTracks !== undefined
+  ) {
+    return [];
+  }
+  const before = object(object(component?.layout)?.before);
+  const controls: PropertyControl[] = [
+    {
+      id: 'metric-before-text',
+      label: '前置连接文字',
+      kind: 'text',
+      target: { kind: 'metric-before', field: 'text' },
+      value: before?.text,
+    },
+  ];
+  if (before) {
+    controls.push({
+      id: 'metric-before-gap',
+      label: '连接文字两侧间距（px）',
+      kind: 'choice',
+      choices: ['4', '8', '12', '16', '24'],
+      target: { kind: 'metric-before', field: 'gap' },
+      value: before.gap ?? 8,
+    });
+  }
+  return controls;
 }
 
 export function propertyControls(
@@ -140,156 +312,18 @@ export function propertyControls(
     }),
   );
   controls.push(...chartValueControls(type, props));
-  addMetricBeforeControls(draft, locator);
+  controls.push(...metricBeforeControlsOf(type, component, draft, locator));
   if (isReportHeader(type, draft)) {
-    addExportControls(props);
+    controls.push(...reportExportControlsOf(props));
   }
   if (type === 'barChart' || type === 'lineChart') {
-    (Array.isArray(props.series) ? props.series : []).forEach((series: unknown, index): number =>
-      controls.push({
-        id: `series-${index}`,
-        label: `系列 ${index + 1} 标签`,
-        kind: 'text',
-        target: { kind: 'series-label', index },
-        value: object(series)?.label,
-      }),
-    );
+    controls.push(...seriesLabelControlsOf(props));
   }
   if (type === 'metricCard') {
-    for (const rows of ['rows', 'secondaryRows'] as const) {
-      (Array.isArray(props[rows]) ? props[rows] : []).forEach((row: unknown, index): void => {
-        for (const field of ['label', 'context', 'unit'] as const) {
-          controls.push({
-            id: `${rows}-${index}-${field}`,
-            label: `${rows === 'rows' ? '主' : '次'}指标 ${index + 1} ${{ label: '行说明', context: '上下文', unit: '单位' }[field]}`,
-            kind: 'text',
-            target: { kind: 'metric-row', rows, index, field },
-            value: object(row)?.[field],
-          });
-        }
-      });
-    }
+    controls.push(...metricRowControlsOf(props));
   }
   if (type === 'table') {
-    controls.push(pinnedTableControl(component));
-    const visit = (columns: unknown, prefix: number[] = []): void => {
-      if (!Array.isArray(columns)) {
-        return;
-      }
-      columns.forEach((column: unknown, index): void => {
-        const value = object(column);
-        const indices = [...prefix, index];
-        if (value?.kind === 'group') {
-          visit(value.children, indices);
-          return;
-        }
-        if (!value) {
-          return;
-        }
-        for (const field of ['title', 'width', 'fixed', 'align'] as const) {
-          controls.push({
-            id: `column-${indices.join('-')}-${field}`,
-            label: `列 ${indices.map((i): number => i + 1).join('.')} ${{ title: '标题', width: '宽度', fixed: '固定', align: '对齐' }[field]}`,
-            kind: columnKind[field],
-            target: { kind: 'table-column', indices, field },
-            value: value[field],
-            ...(['fixed', 'align'].includes(field) ? { choices: ['left', 'right'] } : {}),
-          });
-        }
-      });
-    };
-    visit(props.columns);
-  }
-  function isReportHeader(componentType: string, currentDraft: CanvasAuthoringDraft): boolean {
-    return (
-      componentType === 'reportHeader' &&
-      (currentDraft.canvasDocument.layout ?? currentDraft.canvasDocument.layoutForm ?? 'report') ===
-        'report'
-    );
-  }
-  function addExportControls(componentProps: Record<string, unknown>): void {
-    const buttons = exportButtons(componentProps);
-    for (const format of ['pdf', 'png'] as const) {
-      const button = buttons.find((value): boolean => value.format === format);
-      const label = format === 'pdf' ? 'PDF' : 'PNG';
-      const target = { kind: 'report-export' as const, format };
-      controls.push({
-        id: `export-${format}-enabled`,
-        label: `导出 ${label}`,
-        kind: 'boolean',
-        target: { ...target, field: 'enabled' },
-        value: !!button,
-      });
-      if (button) {
-        controls.push(
-          {
-            id: `export-${format}-label`,
-            label: `${label} 按钮名称`,
-            kind: 'text',
-            target: { ...target, field: 'label' },
-            value: button.label,
-          },
-          {
-            id: `export-${format}-scale`,
-            label: `${label} 清晰度（倍）`,
-            kind: 'choice',
-            choices: format === 'pdf' ? ['2', '3', '4'] : ['3', '4'],
-            target: { ...target, field: 'scale' },
-            value: button.scale ?? (format === 'pdf' ? 2 : 3),
-          },
-          {
-            id: `export-${format}-filename`,
-            label: `${label} 文件名`,
-            kind: 'text',
-            target: { ...target, field: 'filename' },
-            value: button.filename,
-          },
-        );
-      }
-    }
-  }
-  function addMetricBeforeControls(
-    currentDraft: CanvasAuthoringDraft,
-    currentLocator: ComponentLocator,
-  ): void {
-    if (currentLocator.childPath?.length) {
-      return;
-    }
-    if (
-      type === 'metricCard' &&
-      (currentDraft.canvasDocument.layout ?? currentDraft.canvasDocument.layoutForm) === 'dashboard'
-    ) {
-      const sections = Array.isArray(currentDraft.canvasDocument.sections)
-        ? currentDraft.canvasDocument.sections
-        : [];
-      const section = sections
-        .map(object)
-        .find((value): boolean => value?.id === currentLocator.sectionId);
-      if (
-        section &&
-        ['plain', 'card'].includes(String(section.container)) &&
-        section.columnTracks === undefined
-      ) {
-        const before = object(object(component?.layout)?.before);
-        controls.push({
-          id: 'metric-before-text',
-          label: '前置连接文字',
-          kind: 'text',
-          target: { kind: 'metric-before', field: 'text' },
-          value: before?.text,
-        });
-        if (before) {
-          controls.push({
-            id: 'metric-before-gap',
-            label: '连接文字两侧间距（px）',
-            kind: 'choice',
-            choices: ['4', '8', '12', '16', '24'],
-            target: { kind: 'metric-before', field: 'gap' },
-            value: before.gap ?? 8,
-          });
-        }
-      }
-    }
+    controls.push(...tableColumnControlsOf(component, props));
   }
   const targetId = activeTargetComponentId(locator);
   return [
@@ -324,7 +358,9 @@ export function editProperty(
 }
 
 function isChartValueEdit(edit: PropertyEdit): edit is ChartValueTarget & { value: unknown } {
-  return edit.kind === 'chart-value' || edit.kind === 'chart-empty' || edit.kind === 'chart-series-add';
+  return (
+    edit.kind === 'chart-value' || edit.kind === 'chart-empty' || edit.kind === 'chart-series-add'
+  );
 }
 
 function editChartProperty(
@@ -407,7 +443,11 @@ function propertyTarget(
     case 'property':
       return names[type].includes(edit.name) ? { target: props, key: edit.name } : null;
     case 'series-label': {
-      if (!['barChart', 'lineChart'].includes(type) || !Number.isInteger(edit.index) || edit.index < 0) {
+      if (
+        !['barChart', 'lineChart'].includes(type) ||
+        !Number.isInteger(edit.index) ||
+        edit.index < 0
+      ) {
         return null;
       }
       const target = object(Array.isArray(props.series) ? props.series[edit.index] : null);
@@ -538,19 +578,21 @@ export function presentationControls(draft: CanvasAuthoringDraft | null): Proper
   if (!draft) {
     return [];
   }
-  return presentationTargets(draft.canvasDocument).flatMap(({ target, enabled }): PropertyControl[] => {
-    const node = presentationTarget(draft.canvasDocument, target);
-    const label = presentationLabel(draft.canvasDocument, target);
-    return (enabled ? (['visibleWhen', 'enabledWhen'] as const) : (['visibleWhen'] as const)).map(
-      (field): PropertyControl => ({
-        id: `condition-${JSON.stringify(target)}-${field}`,
-        label: `${label} · ${field === 'visibleWhen' ? '显示条件' : '执行条件'}`,
-        kind: 'json' as const,
-        target: { kind: 'presentation' as const, target, field },
-        value: node?.[target.kind === 'row' ? 'rowVisibleWhen' : field],
-      }),
-    );
-  });
+  return presentationTargets(draft.canvasDocument).flatMap(
+    ({ target, enabled }): PropertyControl[] => {
+      const node = presentationTarget(draft.canvasDocument, target);
+      const label = presentationLabel(draft.canvasDocument, target);
+      return (enabled ? (['visibleWhen', 'enabledWhen'] as const) : (['visibleWhen'] as const)).map(
+        (field): PropertyControl => ({
+          id: `condition-${JSON.stringify(target)}-${field}`,
+          label: `${label} · ${field === 'visibleWhen' ? '显示条件' : '执行条件'}`,
+          kind: 'json' as const,
+          target: { kind: 'presentation' as const, target, field },
+          value: node?.[target.kind === 'row' ? 'rowVisibleWhen' : field],
+        }),
+      );
+    },
+  );
 }
 function editMetricBefore(
   next: Record<string, unknown>,

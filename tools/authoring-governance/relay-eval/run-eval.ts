@@ -56,6 +56,17 @@ function parsePackArg(raw: string): PackTarget {
   return { label: packLabel, path: packPath };
 }
 
+const VALID_SUITES = new Set<string>(['core', 'full', 'ioc-real', 'checkpoint']);
+const VALID_TIERS = new Set<string>(['regression', 'capability', 'holdout', 'all']);
+
+function isEvalSuiteName(value: string): value is EvalSuiteName {
+  return VALID_SUITES.has(value);
+}
+
+function isEvalTierFilter(value: string): value is EvalTierFilter {
+  return VALID_TIERS.has(value);
+}
+
 const VALUE_FLAG_HANDLERS: Record<string, (state: CliArgs, value: string) => void> = {
   '--mode': (state, value): void => {
     if (value !== 'scripted' && value !== 'live' && value !== 'both') {
@@ -64,25 +75,13 @@ const VALUE_FLAG_HANDLERS: Record<string, (state: CliArgs, value: string) => voi
     state.mode = value;
   },
   '--suite': (state, value): void => {
-    if (
-      value !== 'core' &&
-      value !== 'full' &&
-      value !== 'ioc-real' &&
-      value !== 'checkpoint'
-    ) {
-      throw new Error(
-        `Invalid --suite "${value}"; expected core | full | ioc-real | checkpoint`,
-      );
+    if (!isEvalSuiteName(value)) {
+      throw new Error(`Invalid --suite "${value}"; expected core | full | ioc-real | checkpoint`);
     }
     state.suite = value;
   },
   '--tier': (state, value): void => {
-    if (
-      value !== 'regression' &&
-      value !== 'capability' &&
-      value !== 'holdout' &&
-      value !== 'all'
-    ) {
+    if (!isEvalTierFilter(value)) {
       throw new Error(
         `Invalid --tier "${value}"; expected regression | capability | holdout | all`,
       );
@@ -281,7 +280,10 @@ async function main(): Promise<void> {
       repeats: args.repeats,
       ablateDocs: args.ablateDocs,
     });
-    if (gate && (probeFailure || liveSummaries.some((p): boolean => p.evaluation?.exitCode === 1))) {
+    if (
+      gate &&
+      (probeFailure || liveSummaries.some((p): boolean => p.evaluation?.exitCode === 1))
+    ) {
       process.exitCode = 1;
     }
     const reportMd = renderComparisonReport({ runId, model: args.model, packs: liveSummaries });

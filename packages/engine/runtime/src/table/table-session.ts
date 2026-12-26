@@ -26,6 +26,167 @@ export interface TableSession {
   dispose: () => void;
 }
 
+class TableSessionController implements TableSession {
+  private view: TableQueryView;
+  private currentGeneration = 0;
+  private userSorted: boolean;
+  private baseline: TableQueryView;
+  private defaultSort: TableQueryView['sort'];
+  private controller = new AbortController();
+
+  constructor(
+    initial: TableQueryView,
+    private readonly changed: (view: TableQueryView, previous: TableQueryView) => void,
+    private readonly prepare: (
+      view: TableQueryView,
+      field?: string,
+      previous?: TableQueryView,
+    ) => TableQueryView,
+    declaredDefault: TableQueryView,
+  ) {
+    this.view = structuredClone(initial);
+    this.userSorted = JSON.stringify(initial.sort) !== JSON.stringify(declaredDefault.sort);
+    this.baseline = structuredClone(declaredDefault);
+    this.defaultSort = structuredClone(declaredDefault.sort);
+  }
+
+  private commit(next: TableQueryView, notify = true, advance = true): boolean {
+    if (
+      !tableSessionQueryViewZ.safeParse(next).success ||
+      JSON.stringify(next) === JSON.stringify(this.view)
+    ) {
+      return false;
+    }
+    const previous = this.view;
+    this.view = structuredClone(next);
+    if (advance) {
+      this.invalidate();
+    }
+    if (notify) {
+      this.changed(this.snapshot(), previous);
+    }
+    return true;
+  }
+
+  snapshot(): TableQueryView {
+    return structuredClone(this.view);
+  }
+
+  invalidate(): number {
+    this.currentGeneration++;
+    this.controller.abort();
+    this.controller = new AbortController();
+    return this.currentGeneration;
+  }
+
+  get generation(): number {
+    return this.currentGeneration;
+  }
+
+  get signal(): AbortSignal {
+    return this.controller.signal;
+  }
+
+  setPage(pageIndex: number): boolean {
+    return this.commit({ ...this.view, pageIndex });
+  }
+
+  setPageSize(pageSize: number): boolean {
+    return this.commit({ ...this.view, pageSize, pageIndex: 0 });
+  }
+
+  setSort(sort: TableQueryView['sort']): boolean {
+    const next = this.prepare(
+      { ...this.view, sort, pageIndex: 0 },
+      changedRuleField(this.view.sort, sort),
+    );
+    this.userSorted = JSON.stringify(sort) !== JSON.stringify(this.defaultSort);
+    return this.commit(next);
+  }
+
+  setHeaders(filters: TableHeaderFilters, field?: string): boolean {
+    if (
+      Object.values(filters).some(
+        (value): boolean =>
+          value.mode === 'numberRange' &&
+          value.from !== undefined &&
+          value.to !== undefined &&
+          value.from > value.to,
+      )
+    ) {
+      return false;
+    }
+    return this.commit(
+      this.prepare(
+        { ...this.view, predicates: tablePredicates(filters), pageIndex: 0 },
+        field ?? changedRuleField(this.view.predicates, tablePredicates(filters)),
+      ),
+    );
+  }
+
+  setSearch(search: NonNullable<TableQueryView['search']>): boolean {
+    return this.commit(
+      this.prepare(
+        {
+          ...this.view,
+          search: { ...search, fields: [...search.fields], query: search.query.trim() },
+          pageIndex: 0,
+        },
+        undefined,
+        this.view,
+      ),
+    );
+  }
+
+  reconcileColumns(columns: TableColumnPresentation, notify = true): boolean {
+    const reconciled = reconcileColumnView(this.view, columns, this.defaultSort, this.userSorted);
+    const next = this.prepare(reconciled, reconciled.predicates[0]?.field);
+    const affects = columnViewBehaviorChanged(this.view, next);
+    const committed = this.commit(next, notify && affects, affects);
+    return committed && affects;
+  }
+
+  initializeDefaults(next: TableQueryView, defaults: TableQueryView = next): boolean {
+    this.baseline = structuredClone(defaults);
+    this.defaultSort = structuredClone(defaults.sort);
+    this.userSorted = JSON.stringify(next.sort) !== JSON.stringify(defaults.sort);
+    return this.commit(next, false);
+  }
+
+  resetDefault(next: TableQueryView = this.baseline): boolean {
+    this.userSorted = false;
+    this.baseline = structuredClone(next);
+    return this.commit(next, false);
+  }
+
+  resetPresentation(): boolean {
+    this.userSorted = false;
+    return this.commit(
+      {
+        ...this.view,
+        pageIndex: 0,
+        sort: [],
+        predicates: [],
+        search: undefined,
+      },
+      false,
+    );
+  }
+
+  resetPage(): boolean {
+    return this.commit({ ...this.view, pageIndex: 0 }, false);
+  }
+
+  correct(next: TableQueryView, expectedGeneration: number): boolean {
+    return expectedGeneration === this.currentGeneration && this.commit(next, false, false);
+  }
+
+  dispose(): void {
+    this.controller.abort();
+    this.currentGeneration++;
+  }
+}
+
 /** Sole writer of committed table state. Draft strings never enter this module. */
 export function createTableSession(
   initial: TableQueryView,
@@ -35,131 +196,28 @@ export function createTableSession(
   ): TableQueryView => view,
   declaredDefault: TableQueryView = initial,
 ): TableSession {
-  let view = structuredClone(initial);
-  let generation = 0;
-  let userSorted = JSON.stringify(initial.sort) !== JSON.stringify(declaredDefault.sort);
-  let baseline = structuredClone(declaredDefault);
-  let defaultSort = structuredClone(declaredDefault.sort);
-  let controller = new AbortController();
-  function commit(next: TableQueryView, notify = true, advance = true): boolean {
-    if (
-      !tableSessionQueryViewZ.safeParse(next).success ||
-      JSON.stringify(next) === JSON.stringify(view)
-    ) {
-      return false;
-    }
-    const previous = view;
-    view = structuredClone(next);
-    if (advance) {
-      invalidate();
-    }
-    if (notify) {
-      changed(snapshot(), previous);
-    }
-    return true;
-  }
-  function snapshot(): TableQueryView {
-    return structuredClone(view);
-  }
-  function invalidate(): number {
-    generation++;
-    controller.abort();
-    controller = new AbortController();
-    return generation;
-  }
+  const session = new TableSessionController(initial, changed, prepare, declaredDefault);
   return {
-    snapshot,
-    invalidate,
+    snapshot: (): TableQueryView => session.snapshot(),
+    invalidate: (): number => session.invalidate(),
     get generation(): number {
-      return generation;
+      return session.generation;
     },
     get signal(): AbortSignal {
-      return controller.signal;
+      return session.signal;
     },
-    setPage(pageIndex: number): boolean {
-      return commit({ ...view, pageIndex });
-    },
-    setPageSize(pageSize: number): boolean {
-      return commit({ ...view, pageSize, pageIndex: 0 });
-    },
-    setSort(sort: TableQueryView['sort']): boolean {
-      const next = prepare({ ...view, sort, pageIndex: 0 }, changedRuleField(view.sort, sort));
-      userSorted = JSON.stringify(sort) !== JSON.stringify(defaultSort);
-      return commit(next);
-    },
-    setHeaders(filters: TableHeaderFilters, field?: string): boolean {
-      if (
-        Object.values(filters).some(
-          (value): boolean =>
-            value.mode === 'numberRange' &&
-            value.from !== undefined &&
-            value.to !== undefined &&
-            value.from > value.to,
-        )
-      ) {
-        return false;
-      }
-      return commit(
-        prepare(
-          { ...view, predicates: tablePredicates(filters), pageIndex: 0 },
-          field ?? changedRuleField(view.predicates, tablePredicates(filters)),
-        ),
-      );
-    },
-    setSearch(search: NonNullable<TableQueryView['search']>): boolean {
-      return commit(
-        prepare(
-          {
-            ...view,
-            search: { ...search, fields: [...search.fields], query: search.query.trim() },
-            pageIndex: 0,
-          },
-          undefined,
-          view,
-        ),
-      );
-    },
-    reconcileColumns(columns: TableColumnPresentation, notify = true): boolean {
-      const reconciled = reconcileColumnView(view, columns, defaultSort, userSorted);
-      const next = prepare(reconciled, reconciled.predicates[0]?.field);
-      const affects = columnViewBehaviorChanged(view, next);
-      const committed = commit(next, notify && affects, affects);
-      return committed && affects;
-    },
-    initializeDefaults(next: TableQueryView, defaults: TableQueryView = next): boolean {
-      baseline = structuredClone(defaults);
-      defaultSort = structuredClone(defaults.sort);
-      userSorted = JSON.stringify(next.sort) !== JSON.stringify(defaults.sort);
-      return commit(next, false);
-    },
-    resetDefault(next: TableQueryView = baseline): boolean {
-      userSorted = false;
-      baseline = structuredClone(next);
-      return commit(next, false);
-    },
-    resetPresentation(): boolean {
-      userSorted = false;
-      return commit(
-        {
-          ...view,
-          pageIndex: 0,
-          sort: [],
-          predicates: [],
-          search: undefined,
-        },
-        false,
-      );
-    },
-    resetPage(): boolean {
-      return commit({ ...view, pageIndex: 0 }, false);
-    },
-    correct(next: TableQueryView, expectedGeneration: number): boolean {
-      return expectedGeneration === generation && commit(next, false, false);
-    },
-    dispose(): void {
-      controller.abort();
-      generation++;
-    },
+    setPage: (pageIndex): boolean => session.setPage(pageIndex),
+    setPageSize: (pageSize): boolean => session.setPageSize(pageSize),
+    setSort: (sort): boolean => session.setSort(sort),
+    setHeaders: (filters, field): boolean => session.setHeaders(filters, field),
+    setSearch: (search): boolean => session.setSearch(search),
+    reconcileColumns: (columns, notify): boolean => session.reconcileColumns(columns, notify),
+    initializeDefaults: (next, defaults): boolean => session.initializeDefaults(next, defaults),
+    resetDefault: (next): boolean => session.resetDefault(next),
+    resetPresentation: (): boolean => session.resetPresentation(),
+    resetPage: (): boolean => session.resetPage(),
+    correct: (next, expectedGeneration): boolean => session.correct(next, expectedGeneration),
+    dispose: (): void => session.dispose(),
   };
 }
 function changedRuleField(

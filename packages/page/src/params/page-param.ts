@@ -211,6 +211,66 @@ export function collectTextValueReferences(document: unknown): TextValueReferenc
   }
 }
 
+function collectQueryParamConsumers(value: unknown, consumed: Set<string>): void {
+  if (!value || typeof value !== 'object') {
+    return;
+  }
+  if (Array.isArray(value)) {
+    value.forEach((item): void => collectQueryParamConsumers(item, consumed));
+    return;
+  }
+  const node = value as Record<string, unknown>;
+  if (typeof node.param === 'string') {
+    consumed.add(node.param);
+  }
+  Object.values(node).forEach((child): void => collectQueryParamConsumers(child, consumed));
+}
+
+function collectNavigationParamConsumers(value: unknown, consumed: Set<string>): void {
+  if (!value || typeof value !== 'object') {
+    return;
+  }
+  if (Array.isArray(value)) {
+    value.forEach((item): void => collectNavigationParamConsumers(item, consumed));
+    return;
+  }
+  const node = value as Record<string, unknown>;
+  if (node.source === 'param' && typeof node.id === 'string') {
+    consumed.add(node.id);
+  }
+  Object.values(node).forEach((child): void => collectNavigationParamConsumers(child, consumed));
+}
+
+function collectDocumentParamConsumers(document: unknown): Set<string> {
+  const consumed = new Set(
+    tableHeaderParamReferences(document).map((reference): string => reference.id),
+  );
+  const raw = document as {
+    sectionGroupParam?: string;
+    dataSources?: Record<
+      string,
+      { source?: { query?: { body?: unknown; paramBindings?: Record<string, unknown> } } }
+    >;
+    filters?: Array<{ initialParam?: string }>;
+  };
+  if (raw.sectionGroupParam) {
+    consumed.add(raw.sectionGroupParam);
+  }
+  for (const source of Object.values(raw.dataSources ?? {})) {
+    collectQueryParamConsumers(source.source?.query?.body, consumed);
+    for (const id of Object.keys(source.source?.query?.paramBindings ?? {})) {
+      consumed.add(id);
+    }
+  }
+  for (const filter of raw.filters ?? []) {
+    if (filter.initialParam) {
+      consumed.add(filter.initialParam);
+    }
+  }
+  collectNavigationParamConsumers(textValueScope(document), consumed);
+  return consumed;
+}
+
 /**
  * 页面参数的不变式判定。跑在结构校验之后、文本取值替换之前——
  * 替换会把引用消解掉,之后就没有引用可判了。
@@ -251,60 +311,7 @@ export function pageParamErrors(
   });
 
   errors.push(...tableHeaderParamDeclarationErrors(document, byId));
-  const consumed = new Set(
-    tableHeaderParamReferences(document).map((reference): string => reference.id),
-  );
-  function queryConsumers(value: unknown): void {
-    if (!value || typeof value !== 'object') {
-      return;
-    }
-    if (Array.isArray(value)) {
-      value.forEach(queryConsumers);
-      return;
-    }
-    const node = value as Record<string, unknown>;
-    if (typeof node.param === 'string') {
-      consumed.add(node.param);
-    }
-    Object.values(node).forEach(queryConsumers);
-  }
-  const raw = document as {
-    sectionGroupParam?: string;
-    dataSources?: Record<
-      string,
-      { source?: { query?: { body?: unknown; paramBindings?: Record<string, unknown> } } }
-    >;
-    filters?: Array<{ initialParam?: string }>;
-  };
-  if (raw.sectionGroupParam) {
-    consumed.add(raw.sectionGroupParam);
-  }
-  for (const source of Object.values(raw.dataSources ?? {})) {
-    queryConsumers(source.source?.query?.body);
-    for (const id of Object.keys(source.source?.query?.paramBindings ?? {})) {
-      consumed.add(id);
-    }
-  }
-  for (const filter of raw.filters ?? []) {
-    if (filter.initialParam) {
-      consumed.add(filter.initialParam);
-    }
-  }
-  function navigationConsumers(value: unknown): void {
-    if (!value || typeof value !== 'object') {
-      return;
-    }
-    if (Array.isArray(value)) {
-      value.forEach(navigationConsumers);
-      return;
-    }
-    const node = value as Record<string, unknown>;
-    if (node.source === 'param' && typeof node.id === 'string') {
-      consumed.add(node.id);
-    }
-    Object.values(node).forEach(navigationConsumers);
-  }
-  navigationConsumers(textValueScope(document));
+  const consumed = collectDocumentParamConsumers(document);
   for (const { path, reference } of collectTextValueReferences(document)) {
     const declaration = byId.get(reference.param);
     if (!declaration) {

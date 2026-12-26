@@ -29,14 +29,15 @@ function collectReachableIds(
 ): Set<string> {
   const visited = new Set<string>([startId]);
   const queue: string[] = [startId];
-  while (queue.length > 0) {
-    const current = queue.shift()!;
+  let current = queue.shift();
+  while (current !== undefined) {
     for (const nextId of adjacency.get(current) ?? []) {
       if (!visited.has(nextId)) {
         visited.add(nextId);
         queue.push(nextId);
       }
     }
+    current = queue.shift();
   }
   return visited;
 }
@@ -44,14 +45,15 @@ function collectReachableIds(
 function collectDownstreamIds(graph: DataSourceDependencyGraph, startId: string): Set<string> {
   const visited = new Set<string>([startId]);
   const queue: string[] = [startId];
-  while (queue.length > 0) {
-    const current = queue.shift()!;
+  let current = queue.shift();
+  while (current !== undefined) {
     for (const edge of graph.downstreamBySource.get(current) ?? []) {
       if (!visited.has(edge.downstreamId)) {
         visited.add(edge.downstreamId);
         queue.push(edge.downstreamId);
       }
     }
+    current = queue.shift();
   }
   return visited;
 }
@@ -70,7 +72,10 @@ function isCurrentSlotViaRoot(
   );
 }
 
-function isDerivedSourceInPath(item: DataSourceUsageItem, pathSources: ReadonlySet<string>): boolean {
+function isDerivedSourceInPath(
+  item: DataSourceUsageItem,
+  pathSources: ReadonlySet<string>,
+): boolean {
   if (item.kind !== 'derived-data-source' || !item.componentId.startsWith('dataSource:')) {
     return false;
   }
@@ -121,7 +126,11 @@ export function sourceEditScope(
   }
   const doc = draft.pageDocument as Record<string, unknown>;
   const sources = asObject(doc.dataSources);
-  if (!sources || !Object.hasOwn(sources, rootSourceId) || !Object.hasOwn(sources, activeSourceId)) {
+  if (
+    !sources ||
+    !Object.hasOwn(sources, rootSourceId) ||
+    !Object.hasOwn(sources, activeSourceId)
+  ) {
     return null;
   }
   const graph = buildDataSourceDependencyGraph(doc);
@@ -136,7 +145,13 @@ export function sourceEditScope(
     }
     sharedWith = usage.sharedWith;
   } else {
-    const drilled = resolveDrilldownSharedWith(graph, rootSourceId, activeSourceId, target.id, slot);
+    const drilled = resolveDrilldownSharedWith(
+      graph,
+      rootSourceId,
+      activeSourceId,
+      target.id,
+      slot,
+    );
     if (!drilled) {
       return null;
     }
@@ -202,7 +217,9 @@ function remapComputeSteps(rawCompute: unknown, copies: ReadonlyMap<string, stri
     }
     if (step.op === 'joinAggregate' && typeof step.source === 'string') {
       step.source = copies.get(step.source) ?? step.source;
-    } else if (step.op === 'unionKeys' && Array.isArray(step.sources)) {
+      continue;
+    }
+    if (step.op === 'unionKeys' && Array.isArray(step.sources)) {
       step.sources = step.sources.map((id: unknown): unknown =>
         typeof id === 'string' ? (copies.get(id) ?? id) : id,
       );
@@ -301,7 +318,10 @@ export function detachDataSourceForComponent(
   const stale = {
     result: { ok: false, message: '数据槽或来源已变化，请重新打开数据配置。' },
   } as const;
-  if (!target || !data || !root || !dataSources || !Object.hasOwn(dataSources, root)) {
+  if (!target || !data || !root) {
+    return stale;
+  }
+  if (!dataSources || !Object.hasOwn(dataSources, root)) {
     return stale;
   }
   if (expectedRoot !== undefined && root !== expectedRoot) {

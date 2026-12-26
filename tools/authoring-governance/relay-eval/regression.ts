@@ -250,9 +250,13 @@ function diffRecords(
 
     if (!inBefore) {
       out.push(makeDiffEntry(childPath, 'add', null, aVal, forceKind));
-    } else if (!inAfter) {
+      continue;
+    }
+    if (!inAfter) {
       out.push(makeDiffEntry(childPath, 'remove', bVal, null, forceKind));
-    } else if (!isDeepStrictEqual(bVal, aVal)) {
+      continue;
+    }
+    if (!isDeepStrictEqual(bVal, aVal)) {
       if (forceKind !== null) {
         out.push(makeDiffEntry(childPath, 'replace', bVal, aVal, forceKind));
       } else {
@@ -262,12 +266,7 @@ function diffRecords(
   }
 }
 
-function diffArrays(
-  before: unknown[],
-  after: unknown[],
-  basePath: string,
-  out: DiffEntry[],
-): void {
+function diffArrays(before: unknown[], after: unknown[], basePath: string, out: DiffEntry[]): void {
   const shared = Math.min(before.length, after.length);
   for (let idx = 0; idx < shared; idx += 1) {
     if (!isDeepStrictEqual(before[idx], after[idx])) {

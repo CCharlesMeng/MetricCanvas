@@ -58,6 +58,88 @@ export type QueryRowsNormalizationResult =
     }
   | { ok: false; issues: QueryRowNormalizationIssue[] };
 
+interface QueryRowNormalizeContext {
+  fieldMappings: Record<string, QueryDataSourceFieldDefinition>;
+  contracts: Record<string, QueryDataSourceFieldDefinition>;
+  warnings: Map<string, QueryRowNormalizationWarning>;
+  issues: QueryRowNormalizationIssue[];
+  rows: Row[];
+  onExplicitNull?: (fieldId: string) => void;
+  numericValue: (cell: unknown, field: QueryFieldDefinition, context: WarningContext) => unknown;
+}
+
+function normalizeQueryRow(rawRow: unknown, rowIndex: number, ctx: QueryRowNormalizeContext): void {
+  if (!isRecord(rawRow)) {
+    ctx.issues.push({ code: 'ROW_NOT_OBJECT', rowIndex });
+    return;
+  }
+
+  const row: Row = {};
+  const fallbacks: RowCellFallbacks = {};
+  for (const [fieldId, mapping] of Object.entries(ctx.fieldMappings)) {
+    // 计算阶段产出字段不来自外部响应,归一化阶段跳过;它们由算子写入。
+    if (!hasQueryFieldMapping(mapping)) {
+      continue;
+    }
+    if (!Object.hasOwn(rawRow, mapping.queryField)) {
+      if (isNumericMeasure(mapping)) {
+        setOwnEntry(row, fieldId, null);
+        addWarning(ctx.warnings, 'MISSING_NUMERIC_QUERY_FIELD', {
+          fieldId,
+          queryField: mapping.queryField,
+          expectedType: mapping.type,
+        });
+        continue;
+      }
+      ctx.issues.push({
+        code: 'MISSING_QUERY_FIELD',
+        rowIndex,
+        fieldId,
+        queryField: mapping.queryField,
+        actualFields: Object.keys(rawRow),
+      });
+      continue;
+    }
+
+    const raw = rawRow[mapping.queryField];
+    if (raw === null) {
+      ctx.onExplicitNull?.(fieldId);
+    }
+    const mapped =
+      mapping.type === 'recordList'
+        ? mapDetailItems(raw, mapping, rowIndex, fieldId, ctx.numericValue)
+        : {
+            value: normalizeScalar(
+              raw,
+              mapping,
+              { fieldId, queryField: mapping.queryField },
+              ctx.warnings,
+              fallbacks,
+            ),
+            issues: [],
+            misses: NO_MISSES,
+          };
+    ctx.issues.push(...mapped.issues);
+
+    const violations = fieldContractViolations(mapped.value, ctx.contracts[fieldId]).filter(
+      (violation): boolean =>
+        violation.code !== 'DETAIL_MISSING_FIELD' ||
+        !mapped.misses.has(`${violation.itemIndex}:${violation.itemFieldId}`),
+    );
+    if (violations.length === 0 && mapped.issues.length === 0) {
+      setOwnEntry(row, fieldId, mapped.value as FieldValue);
+    }
+    ctx.issues.push(
+      ...violations.map(
+        (violation): QueryRowNormalizationIssue =>
+          withQueryFields({ ...violation, rowIndex, fieldId }, mapping),
+      ),
+    );
+  }
+  setRowCellFallbacks(row, fallbacks);
+  ctx.rows.push(row);
+}
+
 /**
  * 使用查询字段映射把 DQE 原始结果归一化为稳定页面字段。
  * PageDocument 的内嵌初始行与数据网关的动态响应共用此纯计算接缝;
@@ -76,84 +158,23 @@ export function normalizeQueryRows(
   const issues: QueryRowNormalizationIssue[] = [];
   const rows: Row[] = [];
   const contracts = Object.fromEntries(
-    Object.entries(fieldMappings).map(([id, field]): [string, QueryDataSourceFieldDefinition] => [id, queryResultFieldContract(field)]),
+    Object.entries(fieldMappings).map(([id, field]): [string, QueryDataSourceFieldDefinition] => [
+      id,
+      queryResultFieldContract(field),
+    ]),
   );
   const warnings = new Map<string, QueryRowNormalizationWarning>();
-  const numericValue = (
-    cell: unknown,
-    field: QueryFieldDefinition,
-    context: WarningContext,
-  ): unknown => normalizeNumeric(cell, field, context, warnings);
-  value.forEach((rawRow: unknown, rowIndex): void => {
-    if (!isRecord(rawRow)) {
-      issues.push({ code: 'ROW_NOT_OBJECT', rowIndex });
-      return;
-    }
-
-    const row: Row = {};
-    const fallbacks: RowCellFallbacks = {};
-    for (const [fieldId, mapping] of Object.entries(fieldMappings)) {
-      // 计算阶段产出字段不来自外部响应,归一化阶段跳过;它们由算子写入。
-      if (!hasQueryFieldMapping(mapping)) {
-        continue;
-      }
-      if (!Object.hasOwn(rawRow, mapping.queryField)) {
-        if (isNumericMeasure(mapping)) {
-          setOwnEntry(row, fieldId, null);
-          addWarning(warnings, 'MISSING_NUMERIC_QUERY_FIELD', {
-            fieldId,
-            queryField: mapping.queryField,
-            expectedType: mapping.type,
-          });
-          continue;
-        }
-        issues.push({
-          code: 'MISSING_QUERY_FIELD',
-          rowIndex,
-          fieldId,
-          queryField: mapping.queryField,
-          actualFields: Object.keys(rawRow),
-        });
-        continue;
-      }
-
-      const raw = rawRow[mapping.queryField];
-      if (raw === null) {
-        onExplicitNull?.(fieldId);
-      }
-      const mapped =
-        mapping.type === 'recordList'
-          ? mapDetailItems(raw, mapping, rowIndex, fieldId, numericValue)
-          : {
-              value: normalizeScalar(
-                raw,
-                mapping,
-                { fieldId, queryField: mapping.queryField },
-                warnings,
-                fallbacks,
-              ),
-              issues: [],
-              misses: NO_MISSES,
-            };
-      issues.push(...mapped.issues);
-
-      const violations = fieldContractViolations(mapped.value, contracts[fieldId]).filter(
-        (violation): boolean =>
-          violation.code !== 'DETAIL_MISSING_FIELD' ||
-          !mapped.misses.has(`${violation.itemIndex}:${violation.itemFieldId}`),
-      );
-      if (violations.length === 0 && mapped.issues.length === 0) {
-        setOwnEntry(row, fieldId, mapped.value as FieldValue);
-      }
-      issues.push(
-        ...violations.map((violation): QueryRowNormalizationIssue =>
-          withQueryFields({ ...violation, rowIndex, fieldId }, mapping),
-        ),
-      );
-    }
-    setRowCellFallbacks(row, fallbacks);
-    rows.push(row);
-  });
+  const ctx: QueryRowNormalizeContext = {
+    fieldMappings,
+    contracts,
+    warnings,
+    issues,
+    rows,
+    onExplicitNull,
+    numericValue: (cell: unknown, field: QueryFieldDefinition, context: WarningContext): unknown =>
+      normalizeNumeric(cell, field, context, warnings),
+  };
+  value.forEach((rawRow: unknown, rowIndex): void => normalizeQueryRow(rawRow, rowIndex, ctx));
 
   if (issues.length !== 0) {
     return { ok: false, issues };

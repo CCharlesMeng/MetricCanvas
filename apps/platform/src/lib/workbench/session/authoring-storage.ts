@@ -47,110 +47,134 @@ function isTaskScopedDraftKey(rawKey: unknown, prefix: readonly string[]): boole
     return false;
   }
 }
-export function createIndexedAuthoringStorage<T>(factory?: IDBFactory): AuthoringStorage<T> {
-  function open(): Promise<IDBDatabase> {
-    return new Promise<IDBDatabase>((resolve, reject): void => {
-      const source = factory ?? globalThis.indexedDB;
-      if (!source) {
-        throw new Error('浏览器未提供创作存储能力。');
+function openAuthoringDatabase(factory?: IDBFactory): Promise<IDBDatabase> {
+  return new Promise<IDBDatabase>((resolve, reject): void => {
+    const source = factory ?? globalThis.indexedDB;
+    if (!source) {
+      throw new Error('浏览器未提供创作存储能力。');
+    }
+    const request = source.open('metriccanvas-authoring', 1);
+    request.onupgradeneeded = (): IDBObjectStore => request.result.createObjectStore('work');
+    request.onsuccess = (): void => {
+      const db = request.result;
+      db.onversionchange = (): void => {
+        db.close();
+      };
+      resolve(db);
+    };
+    request.onerror = (): void => {
+      reject(request.error);
+    };
+    request.onblocked = (): void => {
+      reject(new Error('浏览器创作存储升级被其他窗口阻塞。'));
+    };
+  });
+}
+
+function readStoredRecord<T>(
+  db: IDBDatabase,
+  scope: StorageScope,
+): Promise<StoredRecord<T> | null> {
+  return new Promise((resolve, reject): void => {
+    const tx = db.transaction('work', 'readonly');
+    const request = tx.objectStore('work').get(keyOf(scope));
+    tx.oncomplete = (): void => {
+      db.close();
+      resolve(request.result ?? null);
+    };
+    tx.onabort = (): void => {
+      db.close();
+      reject(tx.error ?? new Error('浏览器读取失败。'));
+    };
+    tx.onerror = (): void => {
+      db.close();
+      reject(tx.error ?? request.error);
+    };
+  });
+}
+
+function writeStoredRecord<T>(
+  db: IDBDatabase,
+  scope: StorageScope,
+  expectedVersion: number,
+  value: T,
+): Promise<number> {
+  return new Promise((resolve, reject): void => {
+    const tx = db.transaction('work', 'readwrite');
+    const store = tx.objectStore('work');
+    const request = store.get(keyOf(scope));
+    let conflict = false;
+    request.onsuccess = (): void => {
+      const record = request.result as StoredRecord<T> | undefined;
+      if ((record?.version ?? 0) !== expectedVersion) {
+        conflict = true;
+        tx.abort();
+        return;
       }
-      const request = source.open('metriccanvas-authoring', 1);
-      request.onupgradeneeded = (): IDBObjectStore => request.result.createObjectStore('work');
-      request.onsuccess = (): void => {
-        const db = request.result;
-        db.onversionchange = (): void => {
-          db.close();
-        };
-        resolve(db);
+      store.put({ version: expectedVersion + 1, value }, keyOf(scope));
+    };
+    tx.oncomplete = (): void => {
+      db.close();
+      resolve(expectedVersion + 1);
+    };
+    tx.onabort = (): void => {
+      db.close();
+      reject(
+        conflict ? new AuthoringStorageConflict() : (tx.error ?? new Error('浏览器保护失败。')),
+      );
+    };
+    tx.onerror = (): void => {
+      db.close();
+      reject(tx.error ?? request.error);
+    };
+  });
+}
+
+function removeStoredRecord(db: IDBDatabase, scope: StorageScope): Promise<void> {
+  return new Promise((resolve, reject): void => {
+    const tx = db.transaction('work', 'readwrite');
+    const store = tx.objectStore('work');
+    store.delete(keyOf(scope));
+    const shouldPruneTaskDrafts = !scope.taskId && !scope.channel && Boolean(scope.resourceId);
+    if (shouldPruneTaskDrafts && typeof store.getAllKeys === 'function') {
+      const prefix = keyPartsOf(scope);
+      const keysRequest = store.getAllKeys();
+      keysRequest.onsuccess = (): void => {
+        for (const key of keysRequest.result) {
+          if (isTaskScopedDraftKey(key, prefix)) {
+            store.delete(key);
+          }
+        }
       };
-      request.onerror = (): void => {
-        reject(request.error);
-      };
-      request.onblocked = (): void => {
-        reject(new Error('浏览器创作存储升级被其他窗口阻塞。'));
-      };
-    });
-  }
+    }
+    tx.oncomplete = (): void => {
+      db.close();
+      resolve();
+    };
+    tx.onabort = (): void => {
+      db.close();
+      reject(tx.error ?? new Error('浏览器清理失败。'));
+    };
+    tx.onerror = (): void => {
+      db.close();
+      reject(tx.error ?? new Error('浏览器清理失败。'));
+    };
+  });
+}
+
+export function createIndexedAuthoringStorage<T>(factory?: IDBFactory): AuthoringStorage<T> {
   return {
     async read(scope): Promise<StoredRecord<T> | null> {
-      const db = await open();
-      return new Promise((resolve, reject): void => {
-        const tx = db.transaction('work', 'readonly');
-        const request = tx.objectStore('work').get(keyOf(scope));
-        tx.oncomplete = (): void => {
-          db.close();
-          resolve(request.result ?? null);
-        };
-        tx.onabort = (): void => {
-          db.close();
-          reject(tx.error ?? new Error('浏览器读取失败。'));
-        };
-        tx.onerror = (): void => {
-          db.close();
-          reject(tx.error ?? request.error);
-        };
-      });
+      const db = await openAuthoringDatabase(factory);
+      return readStoredRecord<T>(db, scope);
     },
     async write(scope, expectedVersion, value): Promise<number> {
-      const db = await open();
-      return new Promise((resolve, reject): void => {
-        const tx = db.transaction('work', 'readwrite');
-        const store = tx.objectStore('work');
-        const request = store.get(keyOf(scope));
-        let conflict = false;
-        request.onsuccess = (): void => {
-          const record = request.result as StoredRecord<T> | undefined;
-          if ((record?.version ?? 0) !== expectedVersion) {
-            conflict = true;
-            tx.abort();
-            return;
-          }
-          store.put({ version: expectedVersion + 1, value }, keyOf(scope));
-        };
-        tx.oncomplete = (): void => {
-          db.close();
-          resolve(expectedVersion + 1);
-        };
-        tx.onabort = (): void => {
-          db.close();
-          reject(conflict ? new AuthoringStorageConflict() : (tx.error ?? new Error('浏览器保护失败。')));
-        };
-        tx.onerror = (): void => {
-          db.close();
-          reject(tx.error ?? request.error);
-        };
-      });
+      const db = await openAuthoringDatabase(factory);
+      return writeStoredRecord(db, scope, expectedVersion, value);
     },
     async remove(scope): Promise<void> {
-      const db = await open();
-      return new Promise((resolve, reject): void => {
-        const tx = db.transaction('work', 'readwrite');
-        const store = tx.objectStore('work');
-        store.delete(keyOf(scope));
-        if (!scope.taskId && !scope.channel && scope.resourceId && typeof store.getAllKeys === 'function') {
-          const prefix = keyPartsOf(scope);
-          const keysRequest = store.getAllKeys();
-          keysRequest.onsuccess = (): void => {
-            for (const key of keysRequest.result) {
-              if (isTaskScopedDraftKey(key, prefix)) {
-                store.delete(key);
-              }
-            }
-          };
-        }
-        tx.oncomplete = (): void => {
-          db.close();
-          resolve();
-        };
-        tx.onabort = (): void => {
-          db.close();
-          reject(tx.error ?? new Error('浏览器清理失败。'));
-        };
-        tx.onerror = (): void => {
-          db.close();
-          reject(tx.error ?? new Error('浏览器清理失败。'));
-        };
-      });
+      const db = await openAuthoringDatabase(factory);
+      return removeStoredRecord(db, scope);
     },
   };
 }

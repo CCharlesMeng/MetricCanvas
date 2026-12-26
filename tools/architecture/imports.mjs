@@ -175,12 +175,9 @@ function isResource(spec, file, tree, name, query) {
     return false;
   }
   const resource = path.join(path.dirname(file), name);
-  if (
-    query !== undefined ||
-    !name.startsWith('.') ||
-    !isAuthoringResource(resource) ||
-    !tree.has(resource)
-  ) {
+  const hasInvalidSpec = query !== undefined || !name.startsWith('.');
+  const isMissingResource = !isAuthoringResource(resource) || !tree.has(resource);
+  if (hasInvalidSpec || isMissingResource) {
     throw Error(`${file}: unresolved authoring resource ${spec}`);
   }
   JSON.parse(tree.get(resource));

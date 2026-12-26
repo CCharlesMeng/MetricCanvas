@@ -70,7 +70,8 @@ function createRoute(url: URL, original: URL): RouteResult {
   if (query.has('new') && query.get('new') !== '1') {
     return invalid(original, CREATE_PATH);
   }
-  if (query.get('new') === '1' && !taskId && (rawPageId || resourceId)) {
+  const hasExistingTarget = Boolean(rawPageId || resourceId);
+  if (query.get('new') === '1' && !taskId && hasExistingTarget) {
     return invalid(original, CREATE_PATH);
   }
   if (resourceId) {

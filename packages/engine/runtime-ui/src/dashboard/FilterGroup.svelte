@@ -38,7 +38,7 @@
     required?: boolean;
     exportMode?: boolean;
     disabled?: boolean;
-    onchange: (value: string | undefined) => void;
+    onchange: (value?: string) => void;
   } = $props();
   const readUi = useUiMessages();
   const ui = $derived(readUi());

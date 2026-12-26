@@ -36,8 +36,7 @@ function resolveDialogueServices(
   dialogueSessions: ReturnType<typeof createDialogueSessions> | null;
 } {
   const dialogueAdapter =
-    dialogueAdapterOption ??
-    createDefaultDialogueAdapter({ readPanguDeployment, requestLogin });
+    dialogueAdapterOption ?? createDefaultDialogueAdapter({ readPanguDeployment, requestLogin });
   const dialogueSessions = dialogueAdapter.agent
     ? createDialogueSessions(dialogueAdapter.agent)
     : null;
@@ -45,31 +44,27 @@ function resolveDialogueServices(
   return { dialogueAdapter, dialogueSessions };
 }
 
-export function createPlatformServices(
+interface PlatformServicesOptions {
+  embedded: boolean;
+  container?: HTMLElement;
+  eventTarget?: EventTarget;
+  requestLogin?: () => void;
+  displayInputs?: unknown;
+  filterCandidates?: unknown;
+  runtime?: PlatformRuntimeBindings;
+  dialogueAdapter?: DialogueAdapter;
+  readPanguDeployment?: ReadPanguDeployment;
+  authoring?: AuthoringIntegration;
+  pageInfo?: PageInfoPort;
+  dataContext?: DataContextPort;
+  aiSummary?: AiSummaryConfig;
+  inspectorTelemetry?: InspectorTelemetryPort;
+}
+
+function createPlatformWorkSession(
   session: ReturnType<typeof createPlatformSession>,
   navigation: PlatformNavigation,
-  options: {
-    embedded: boolean;
-    container?: HTMLElement;
-    eventTarget?: EventTarget;
-    requestLogin?: () => void;
-    displayInputs?: unknown;
-    filterCandidates?: unknown;
-    runtime?: PlatformRuntimeBindings;
-    dialogueAdapter?: DialogueAdapter;
-    readPanguDeployment?: ReadPanguDeployment;
-    authoring?: AuthoringIntegration;
-    pageInfo?: PageInfoPort;
-    dataContext?: DataContextPort;
-    aiSummary?: AiSummaryConfig;
-    inspectorTelemetry?: InspectorTelemetryPort;
-  },
-): PlatformServices {
-  if (options.displayInputs !== undefined && !isDisplayInputs(options.displayInputs)) {
-    throw Error('displayInputs必须实现getSnapshot/subscribe');
-  }
-  const legacyDisplayInputs = isDisplayInputs(options.displayInputs) ? options.displayInputs : undefined;
-  const candidates = platformFilterCandidates(options.filterCandidates, session);
+): ReturnType<typeof createWorkSession> {
   const config = session.readConfig();
   const workSession = createWorkSession({
     scope: {
@@ -82,17 +77,20 @@ export function createPlatformServices(
     origin: location.origin,
   });
   session.onInvalidate((): void => workSession.dispose());
-  const assets = createPageAssetServices({
-    readConfig: session.readConfig,
-    fetchImpl: session.fetchImpl,
-    requestLogin: options.requestLogin,
-  });
-  const { dialogueAdapter, dialogueSessions } = resolveDialogueServices(
-    session,
-    options.dialogueAdapter,
-    options.readPanguDeployment,
-    options.requestLogin,
-  );
+  return workSession;
+}
+
+function createDefaultRuntimeStore(
+  session: ReturnType<typeof createPlatformSession>,
+  options: PlatformServicesOptions,
+): RuntimeStore {
+  if (options.displayInputs !== undefined && !isDisplayInputs(options.displayInputs)) {
+    throw Error('displayInputs必须实现getSnapshot/subscribe');
+  }
+  const legacyDisplayInputs = isDisplayInputs(options.displayInputs)
+    ? options.displayInputs
+    : undefined;
+  const candidates = platformFilterCandidates(options.filterCandidates, session);
   const defaultWorkbenchGateway = withWorkbenchQueryCache(
     {
       ...createWorkbenchDqeGateway(session.fetchImpl, session.readConfig, {
@@ -114,7 +112,7 @@ export function createPlatformServices(
     }),
     ...candidates,
   };
-  const runtime = createRuntimeBindingsStore(
+  return createRuntimeBindingsStore(
     {
       dataGateway: defaultDataGateway,
       workbenchGateway: defaultWorkbenchGateway,
@@ -123,6 +121,26 @@ export function createPlatformServices(
       aiSummary: options.aiSummary ?? defaultAiSummary,
     },
     options.runtime,
+  );
+}
+
+export function createPlatformServices(
+  session: ReturnType<typeof createPlatformSession>,
+  navigation: PlatformNavigation,
+  options: PlatformServicesOptions,
+): PlatformServices {
+  const runtime = createDefaultRuntimeStore(session, options);
+  const workSession = createPlatformWorkSession(session, navigation);
+  const assets = createPageAssetServices({
+    readConfig: session.readConfig,
+    fetchImpl: session.fetchImpl,
+    requestLogin: options.requestLogin,
+  });
+  const { dialogueAdapter, dialogueSessions } = resolveDialogueServices(
+    session,
+    options.dialogueAdapter,
+    options.readPanguDeployment,
+    options.requestLogin,
   );
   const eventTarget = options.eventTarget ?? options.container ?? new EventTarget();
   const toast = createPlatformToast();

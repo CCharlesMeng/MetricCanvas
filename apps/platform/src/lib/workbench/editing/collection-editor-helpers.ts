@@ -74,7 +74,7 @@ export function clampSelectionAfterMove(
 
 export function findCollectionItemIndex(
   items: readonly CollectionItemSummary[],
-  activeKey: string | null | undefined,
+  activeKey?: string | null,
 ): number {
   if (!activeKey) {
     return -1;

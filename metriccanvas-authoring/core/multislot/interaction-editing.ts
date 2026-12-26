@@ -313,7 +313,10 @@ function collectExistingFilterBindings(
   return found;
 }
 
-function verifyDimensionBindingShape(binding: JsonRecord, hierarchyLevels: readonly string[]): void {
+function verifyDimensionBindingShape(
+  binding: JsonRecord,
+  hierarchyLevels: readonly string[],
+): void {
   if (binding.target !== 'dimension') {
     throw new EditFailure('FILTER_BINDING_ERROR', '/bindings');
   }
@@ -328,7 +331,10 @@ function verifyDimensionBindingShape(binding: JsonRecord, hierarchyLevels: reado
   }
   const actualIds = Object.keys(binding.levelQueryFields);
   const expectedSet = new Set(hierarchyLevels);
-  if (actualIds.length !== expectedSet.size || actualIds.some((id): boolean => !expectedSet.has(id))) {
+  if (
+    actualIds.length !== expectedSet.size ||
+    actualIds.some((id): boolean => !expectedSet.has(id))
+  ) {
     throw new EditFailure('FILTER_BINDING_ERROR', '/changes/hierarchy');
   }
 }
@@ -355,8 +361,7 @@ function updateDimensionFilter(page: DraftPage, op: Edit<'update_dimension_filte
     throw new EditFailure('OPERATION_INVALID');
   }
   if (op.changes !== undefined) {
-    const keepsHierarchy =
-      Boolean(declaration.hierarchy) && op.changes.hierarchy !== null;
+    const keepsHierarchy = Boolean(declaration.hierarchy) && op.changes.hierarchy !== null;
     if ('dimension' in op.changes && keepsHierarchy) {
       throw new EditFailure('HIERARCHICAL_DIMENSION_CHANGE_UNSUPPORTED', '/changes/dimension');
     }
@@ -727,10 +732,7 @@ function assertValidDateUpdatePayload(op: Edit<'update_date_filter'>): void {
   }
 }
 
-function applyDateDeclarationOrChanges(
-  existing: JsonRecord,
-  op: Edit<'update_date_filter'>,
-): void {
+function applyDateDeclarationOrChanges(existing: JsonRecord, op: Edit<'update_date_filter'>): void {
   if (op.declaration !== undefined) {
     for (const key of Object.keys(existing)) {
       delete existing[key];
@@ -749,11 +751,7 @@ function applyDateDeclarationOrChanges(
   applyFilterChanges(existing, op.changes, allowed, nonNullable);
 }
 
-function attachFilterToReportHeader(
-  page: DraftPage,
-  headerId: string | undefined,
-  filterId: string,
-): void {
+function attachFilterToReportHeader(page: DraftPage, filterId: string, headerId?: string): void {
   if (headerId === undefined || headerId.length === 0) {
     return;
   }
@@ -779,7 +777,7 @@ function updateDateFilter(page: DraftPage, op: Edit<'update_date_filter'>): unkn
   }
   pruneDateParam(page, oldParam);
   page.schemaVersion = versionPolicy.current;
-  attachFilterToReportHeader(page, op.headerId, op.filterId);
+  attachFilterToReportHeader(page, op.filterId, op.headerId);
   return [];
 }
 
@@ -935,6 +933,22 @@ function verifyExistingNumberRangeBindings(page: DraftPage, filterId: string): v
   }
 }
 
+function applyNumberRangeDeclarationOrChanges(
+  declaration: JsonRecord,
+  op: Edit<'update_number_range_filter'>,
+): void {
+  if (op.declaration !== undefined) {
+    for (const key of Object.keys(declaration)) {
+      delete declaration[key];
+    }
+    Object.assign(declaration, { id: op.filterId, ...clone(op.declaration) });
+    return;
+  }
+  if (op.changes !== undefined) {
+    applyFilterChanges(declaration, op.changes, NUMBER_RANGE_CHANGE_KEYS, new Set(['id', 'type']));
+  }
+}
+
 function updateNumberRangeFilter(
   page: DraftPage,
   op: Edit<'update_number_range_filter'>,
@@ -945,25 +959,13 @@ function updateNumberRangeFilter(
   if (!declaration || declaration.type !== 'numberRange') {
     throw new EditFailure('NUMBER_RANGE_FILTER_REQUIRED', '/filterId');
   }
-  if (
-    (op.declaration !== undefined && op.changes !== undefined) ||
-    (op.declaration === undefined && op.changes === undefined && op.bindings === undefined)
-  ) {
+  const hasBothUpdates = op.declaration !== undefined && op.changes !== undefined;
+  const hasAnyUpdate =
+    op.declaration !== undefined || op.changes !== undefined || op.bindings !== undefined;
+  if (hasBothUpdates || !hasAnyUpdate) {
     throw new EditFailure('OPERATION_INVALID');
   }
-  if (op.declaration !== undefined) {
-    for (const key of Object.keys(declaration)) {
-      delete declaration[key];
-    }
-    Object.assign(declaration, { id: op.filterId, ...clone(op.declaration) });
-  } else if (op.changes !== undefined) {
-    applyFilterChanges(
-      declaration,
-      op.changes,
-      NUMBER_RANGE_CHANGE_KEYS,
-      new Set(['id', 'type']),
-    );
-  }
+  applyNumberRangeDeclarationOrChanges(declaration, op);
   if (op.bindings !== undefined) {
     applyNumberRangeBindings(page, op.filterId, op.bindings);
   } else {

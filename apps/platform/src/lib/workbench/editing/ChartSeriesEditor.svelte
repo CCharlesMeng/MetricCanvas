@@ -77,12 +77,16 @@
       typeof labelCtrl?.value === 'string' && labelCtrl.value
         ? labelCtrl.value
         : `系列 ${index + 1}`;
-    let subtitle = source === 'constant' ? '固定数值' : '数据列';
-    if (source === 'constant' && typeof bindingCtrl?.value === 'number') {
-      subtitle = String(bindingCtrl.value);
-    } else if (source === 'field' && typeof bindingCtrl?.value === 'string' && bindingCtrl.value) {
-      subtitle = bindingCtrl.value;
-    }
+    const resolveSubtitle = (): string => {
+      if (source === 'constant' && typeof bindingCtrl?.value === 'number') {
+        return String(bindingCtrl.value);
+      }
+      if (source === 'field' && typeof bindingCtrl?.value === 'string' && bindingCtrl.value) {
+        return bindingCtrl.value;
+      }
+      return source === 'constant' ? '固定数值' : '数据列';
+    };
+    const subtitle = resolveSubtitle();
     return { index, label: rawLabel, source, subtitle };
   }
 
@@ -91,7 +95,9 @@
     for (const c of controls) {
       if (c.target.kind === 'series-label') {
         indices.add(c.target.index);
-      } else if (c.target.kind === 'chart-value' && c.target.scope === 'series') {
+        continue;
+      }
+      if (c.target.kind === 'chart-value' && c.target.scope === 'series') {
         indices.add(c.target.index);
       }
     }

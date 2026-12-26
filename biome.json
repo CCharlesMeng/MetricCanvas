@@ -21,7 +21,10 @@
       "!!**/.svelte-kit",
       "!!**/node_modules",
       "!!contracts",
-      "!!metriccanvas-authoring",
+      "!!metriccanvas-authoring/contracts/exported",
+      "!!metriccanvas-authoring/contracts/manifest.json",
+      "!!metriccanvas-authoring/skill",
+      "!!metriccanvas-authoring/*.json",
       "!!docs/archive",
       "!!pages",
       "!!tools/fixtures",
@@ -39,6 +42,8 @@
   },
   "javascript": {
     "formatter": {
+      "operatorLinebreak": "after",
+      "quoteProperties": "asNeeded",
       "quoteStyle": "single",
       "semicolons": "always"
     }
@@ -47,6 +52,21 @@
     "enabled": true,
     "rules": {
       "preset": "none",
+      "complexity": {
+        "noExcessiveLinesPerFunction": {
+          "level": "error",
+          "options": {
+            "maxLines": 100,
+            "skipBlankLines": false
+          }
+        },
+        "noExcessiveNestedCallbacks": {
+          "level": "error",
+          "options": {
+            "max": 4
+          }
+        }
+      },
       "correctness": {
         "preset": "recommended",
         "noEmptyCharacterClassInRegex": "off",
@@ -59,10 +79,24 @@
       },
       "style": {
         "noNestedTernary": "error",
+        "noNonNullAssertion": "error",
         "useBlockStatements": "error",
+        "useConsistentMethodSignatures": {
+          "level": "error",
+          "options": {
+            "style": "property"
+          }
+        },
+        "useConsistentTypeDefinitions": {
+          "level": "error",
+          "options": {
+            "style": "interface"
+          }
+        },
         "useEnumInitializers": "error",
         "useNamedCaptureGroup": "error",
-        "useSingleVarDeclarator": "error"
+        "useSingleVarDeclarator": "error",
+        "useTemplate": "error"
       },
       "suspicious": {
         "preset": "recommended",
@@ -73,6 +107,7 @@
         "noShadowRestrictedNames": "off",
         "noSparseArray": "off",
         "noTemplateCurlyInString": "off",
+        "noThenProperty": "off",
         "noVar": "error",
         "noWith": "error",
         "useGetterReturn": "off",
@@ -99,5 +134,23 @@
   "graphql": {
     "linter": { "enabled": false },
     "formatter": { "enabled": false }
-  }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "**/*.test.*",
+        "**/*.spec.*",
+        "**/*.browser.*",
+        "**/tests/**",
+        "**/__tests__/**"
+      ],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveLinesPerFunction": "off"
+          }
+        }
+      }
+    }
+  ]
 }

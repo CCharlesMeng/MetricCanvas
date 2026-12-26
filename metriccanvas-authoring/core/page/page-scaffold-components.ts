@@ -24,20 +24,22 @@ export type ScaffoldBodyComponentType =
   | 'text'
   | 'fieldText';
 
-export const ALLOWED_BODY_COMPONENT_TYPES: ReadonlySet<string> = new Set<ScaffoldBodyComponentType>([
-  'metricCard',
-  'barChart',
-  'lineChart',
-  'pieChart',
-  'mapChart',
-  'table',
-  'tabContainer',
-  'compositeCard',
-  'filterGroup',
-  'button',
-  'text',
-  'fieldText',
-]);
+export const ALLOWED_BODY_COMPONENT_TYPES: ReadonlySet<string> = new Set<ScaffoldBodyComponentType>(
+  [
+    'metricCard',
+    'barChart',
+    'lineChart',
+    'pieChart',
+    'mapChart',
+    'table',
+    'tabContainer',
+    'compositeCard',
+    'filterGroup',
+    'button',
+    'text',
+    'fieldText',
+  ],
+);
 
 export const FORBIDDEN_DASHBOARD_COMPONENT_TYPES: ReadonlySet<string> = new Set([
   'rankingCard',
@@ -194,7 +196,11 @@ function reserveUniqueSourceId(ctx: ScaffoldBuildContext, base: string): string 
   return candidate;
 }
 
-export function nextUniqueId(ctx: ScaffoldBuildContext, prefix: string, preferred?: string): string {
+export function nextUniqueId(
+  ctx: ScaffoldBuildContext,
+  prefix: string,
+  preferred?: string,
+): string {
   const base =
     (preferred?.trim() || `${prefix}-${++ctx.seq}`)
       .toLowerCase()
@@ -275,10 +281,15 @@ function buildQueryObject(
   if (ctx.filterIds.has('time-modes')) {
     const agg = aggregateTime ? 1 : 0;
     const makeCase = (period: 'day' | 'week' | 'month'): Record<string, unknown> => ({
-      ...(Object.keys(filterBindings).length > 0 ? { filterBindings: structuredClone(filterBindings) } : {}),
+      ...(Object.keys(filterBindings).length > 0
+        ? { filterBindings: structuredClone(filterBindings) }
+        : {}),
       body: {
         dsl_list: [
-          { ...structuredClone(dsl), filter: { dims: [], metrics: [], time: { is_aggregate: agg, period } } },
+          {
+            ...structuredClone(dsl),
+            filter: { dims: [], metrics: [], time: { is_aggregate: agg, period } },
+          },
         ],
       },
     });
@@ -298,10 +309,7 @@ function buildQueryObject(
   };
 }
 
-function registerCompiledDataSource(
-  ctx: ScaffoldBuildContext,
-  cfg: CompiledSourceConfig,
-): string {
+function registerCompiledDataSource(ctx: ScaffoldBuildContext, cfg: CompiledSourceConfig): string {
   const hasPending =
     cfg.dims.some((d): boolean => !d.queryField) ||
     cfg.measures.some((m): boolean => !m.queryField);
@@ -339,8 +347,20 @@ function registerCompiledDataSource(
       const usdQf = `${m0}USD`;
       appendUniqueString(outputMetrics, cnyQf);
       appendUniqueString(outputMetrics, usdQf);
-      fields['amt-cny'] = { type: 'money', role: 'measure', currency: 'CNY', label: `${m0}(RMB)`, queryField: cnyQf };
-      fields['amt-usd'] = { type: 'money', role: 'measure', currency: 'USD', label: `${m0}(USD)`, queryField: usdQf };
+      fields['amt-cny'] = {
+        type: 'money',
+        role: 'measure',
+        currency: 'CNY',
+        label: `${m0}(RMB)`,
+        queryField: cnyQf,
+      };
+      fields['amt-usd'] = {
+        type: 'money',
+        role: 'measure',
+        currency: 'USD',
+        label: `${m0}(USD)`,
+        queryField: usdQf,
+      };
       filterBindings['amount-range'] = {
         target: 'numberRange',
         metricByFilter: { filterId: 'currency', cases: { CNY: cnyQf, USD: usdQf } },
@@ -371,7 +391,9 @@ interface MetricCardPlan {
   props: Record<string, unknown>;
 }
 
-function resolveMetricCardVariant(spec: ComponentSlotSpec): 'primaryDetail' | 'compactStrip' | 'compactStack' {
+function resolveMetricCardVariant(
+  spec: ComponentSlotSpec,
+): 'primaryDetail' | 'compactStrip' | 'compactStack' {
   if (spec.variant === 'compactStrip' || spec.variant === 'compactStack') {
     return spec.variant;
   }
@@ -448,13 +470,19 @@ function collectMetricChanges(
   if (Array.isArray(spec.changes)) {
     for (const ch of spec.changes) {
       const m = cleanStr(ch?.metric);
-      if (m) changeDefs.push({ label: cleanStr(ch.label) ?? m, metric: m });
+      if (m) {
+        changeDefs.push({ label: cleanStr(ch.label) ?? m, metric: m });
+      }
     }
   }
   const yoy = cleanStr(spec.yoyMetric);
-  if (yoy) changeDefs.push({ label: '同比', metric: yoy });
+  if (yoy) {
+    changeDefs.push({ label: '同比', metric: yoy });
+  }
   const mom = cleanStr(spec.momMetric);
-  if (mom) changeDefs.push({ label: '环比', metric: mom });
+  if (mom) {
+    changeDefs.push({ label: '环比', metric: mom });
+  }
   return changeDefs.map((ch, idx): Record<string, unknown> => {
     const cid = registerMeasure(measures, fieldByQf, {
       id: fieldId(`chg-${idx + 1}`),
@@ -472,9 +500,7 @@ function collectMetricChanges(
   });
 }
 
-function buildMetricSelectTabAction(
-  spec: ComponentSlotSpec,
-): Record<string, unknown> | undefined {
+function buildMetricSelectTabAction(spec: ComponentSlotSpec): Record<string, unknown> | undefined {
   if (!isObjectRecord(spec.selectTab)) {
     return undefined;
   }
@@ -522,10 +548,12 @@ function planMetricCard(
     queryField: mainQf,
     format: inferMeasureFormat(mainQf ?? title, cleanStr(spec.format)),
     unit: cleanStr(spec.unit),
-    ...(spec.definitionTip ? { metricCode: mainIdCode(prefix, title) } : {}),
+    ...(spec.definitionTip ? { metricCode: mainIdCode(title, prefix) } : {}),
   });
   const changes = collectMetricChanges(spec, fieldId, measures, fieldByQf);
-  const rows: Array<Record<string, unknown>> = [buildPrimaryMetricRow(spec, title, mainId, changes)];
+  const rows: Array<Record<string, unknown>> = [
+    buildPrimaryMetricRow(spec, title, mainId, changes),
+  ];
   const { extraRows, secondaryRows } = buildMetricCardExtras(
     spec,
     variant,
@@ -558,9 +586,14 @@ function planMetricCard(
   };
 }
 
-function mainIdCode(prefix: string | undefined, title: string): string {
+function nonEmpty(value?: string): string | undefined {
+  return value !== undefined && value.length > 0 ? value : undefined;
+}
+
+function mainIdCode(title: string, prefix?: string): string {
   const slug = title.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
-  return `MC_${(prefix || slug || 'KPI').toUpperCase()}`;
+  const code = nonEmpty(prefix) ?? nonEmpty(slug) ?? 'KPI';
+  return `MC_${code.toUpperCase()}`;
 }
 
 function buildMetricCard(
@@ -626,25 +659,35 @@ export function buildKpiStripComponents(
   return built;
 }
 
+function parseChartMetricEntry(raw: unknown): ChartMetricSpec | undefined {
+  if (typeof raw === 'string') {
+    const m = cleanStr(raw);
+    return m ? { metric: m } : undefined;
+  }
+  if (!isObjectRecord(raw)) {
+    return undefined;
+  }
+  const m = cleanStr(raw.metric);
+  if (!m) {
+    return undefined;
+  }
+  return {
+    metric: m,
+    label: cleanStr(raw.label),
+    kind: raw.kind === 'bar' || raw.kind === 'line' ? raw.kind : undefined,
+    axis: raw.axis === 'primary' || raw.axis === 'secondary' ? raw.axis : undefined,
+    unit: cleanStr(raw.unit),
+    format: cleanStr(raw.format),
+  };
+}
+
 function normalizeChartMetrics(spec: ComponentSlotSpec): ChartMetricSpec[] | null {
   if (Array.isArray(spec.metrics) && spec.metrics.length > 0) {
     const items: ChartMetricSpec[] = [];
     for (const raw of spec.metrics) {
-      if (typeof raw === 'string') {
-        const m = cleanStr(raw);
-        if (m) items.push({ metric: m });
-      } else if (isObjectRecord(raw)) {
-        const m = cleanStr(raw.metric);
-        if (m) {
-          items.push({
-            metric: m,
-            label: cleanStr(raw.label),
-            kind: raw.kind === 'bar' || raw.kind === 'line' ? raw.kind : undefined,
-            axis: raw.axis === 'primary' || raw.axis === 'secondary' ? raw.axis : undefined,
-            unit: cleanStr(raw.unit),
-            format: cleanStr(raw.format),
-          });
-        }
+      const entry = parseChartMetricEntry(raw);
+      if (entry) {
+        items.push(entry);
       }
     }
     if (items.length > 0) {
@@ -680,7 +723,9 @@ function resolveBarAxes(
 ): Array<'primary' | 'secondary'> {
   const hasExplicitAxis = items.some((m): boolean => m.axis !== undefined);
   const axes = items.map((m, idx): 'primary' | 'secondary' => {
-    if (m.axis) return m.axis;
+    if (m.axis) {
+      return m.axis;
+    }
     return !hasExplicitAxis && dualAxis && idx > 0 ? 'secondary' : 'primary';
   });
   if (!axes.includes('primary') && axes.length > 0) {
@@ -738,10 +783,12 @@ function buildChartSeriesPlan(
     const label = item.label ?? item.metric;
     const format = inferMeasureFormat(item.metric, item.format);
     let unit = item.unit;
-    if (explicitBarMixed && axisUnits && !unit) {
-      unit = axes[idx] === 'secondary' ? axisUnits.secondaryUnit : axisUnits.primaryUnit;
-    } else if (dualAxis && !unit) {
-      unit = inferFallbackUnit(item.metric);
+    if (!unit) {
+      if (explicitBarMixed && axisUnits) {
+        unit = axes[idx] === 'secondary' ? axisUnits.secondaryUnit : axisUnits.primaryUnit;
+      } else {
+        unit = dualAxis ? inferFallbackUnit(item.metric) : undefined;
+      }
     }
     const fieldId = registerMeasure(measures, fieldByQf, {
       id: items.length === 1 ? 'value' : `m${idx + 1}`,
@@ -822,7 +869,9 @@ function buildLineChart(
   const sourceId = registerCompiledDataSource(ctx, {
     componentId: id,
     componentType: 'lineChart',
-    dims: [{ id: 'period', label: dimQf ?? '时间', type: dimQf ? 'string' : 'date', queryField: dimQf }],
+    dims: [
+      { id: 'period', label: dimQf ?? '时间', type: dimQf ? 'string' : 'date', queryField: dimQf },
+    ],
     measures: plan.measures,
     resultScope: 'complete',
   });
@@ -934,11 +983,15 @@ function collectTableDims(spec: ComponentSlotSpec): string[] {
   if (Array.isArray(spec.dims)) {
     for (const item of spec.dims) {
       const s = cleanStr(item);
-      if (s) appendUniqueString(out, s);
+      if (s) {
+        appendUniqueString(out, s);
+      }
     }
   }
   const single = cleanStr(spec.dim);
-  if (single) appendUniqueString(out, single);
+  if (single) {
+    appendUniqueString(out, single);
+  }
   return out;
 }
 
@@ -964,13 +1017,15 @@ function buildTable(
     ? rawDims.map((d, i): CompiledDimField => ({ id: `d${i + 1}`, label: d, queryField: d }))
     : [{ id: 'name', label: '名称' }];
   const measures: CompiledMeasureField[] = hasReal
-    ? rawMetrics.map((m, i): CompiledMeasureField => ({
-        id: `m${i + 1}`,
-        label: m.label ?? m.metric,
-        queryField: m.metric,
-        format: inferMeasureFormat(m.metric, m.format),
-        unit: m.unit,
-      }))
+    ? rawMetrics.map(
+        (m, i): CompiledMeasureField => ({
+          id: `m${i + 1}`,
+          label: m.label ?? m.metric,
+          queryField: m.metric,
+          format: inferMeasureFormat(m.metric, m.format),
+          unit: m.unit,
+        }),
+      )
     : [{ id: 'value', label: '数值' }];
   const sourceId = registerCompiledDataSource(ctx, {
     componentId: id,
@@ -982,23 +1037,27 @@ function buildTable(
   const useCurrencyTitle = Boolean(spec.dynamicCurrencyTitle && ctx.filterIds.has('currency'));
   const drillHref = cleanStr(spec.drillHref);
   const columns = [
-    ...dims.map((d, idx): Record<string, unknown> => ({
-      field: d.id,
-      title: d.label,
-      ...(idx === 0 && drillHref
-        ? {
-            link: true,
-            navigate: { href: drillHref, query: { [d.id]: { source: 'row', field: d.id } } },
-          }
-        : {}),
-    })),
-    ...measures.map((m): Record<string, unknown> => ({
-      field: m.id,
-      title: useCurrencyTitle
-        ? { parts: [`${m.label}（`, { filter: 'currency' }, '）'] }
-        : m.label,
-      sortable: !queryPaged,
-    })),
+    ...dims.map(
+      (d, idx): Record<string, unknown> => ({
+        field: d.id,
+        title: d.label,
+        ...(idx === 0 && drillHref
+          ? {
+              link: true,
+              navigate: { href: drillHref, query: { [d.id]: { source: 'row', field: d.id } } },
+            }
+          : {}),
+      }),
+    ),
+    ...measures.map(
+      (m): Record<string, unknown> => ({
+        field: m.id,
+        title: useCurrencyTitle
+          ? { parts: [`${m.label}（`, { filter: 'currency' }, '）'] }
+          : m.label,
+        sortable: !queryPaged,
+      }),
+    ),
   ];
   const toolbar: Record<string, unknown> = {};
   if (spec.search && dims.length > 0) {
@@ -1069,7 +1128,9 @@ function buildFieldText(
   const sourceId = registerCompiledDataSource(ctx, {
     componentId: id,
     componentType: 'fieldText',
-    dims: [{ id: 'content', label: cleanStr(spec.title) ?? dimQf ?? '说明文本', queryField: dimQf }],
+    dims: [
+      { id: 'content', label: cleanStr(spec.title) ?? dimQf ?? '说明文本', queryField: dimQf },
+    ],
     measures: [],
     resultScope: 'complete',
   });
@@ -1106,8 +1167,8 @@ function buildTabContainer(
     return {
       id: tabId,
       label: tab.label,
-      components: children.map((child): Record<string, unknown> =>
-        buildBodyComponent(ctx, child, child.span ?? perSpan),
+      components: children.map(
+        (child): Record<string, unknown> => buildBodyComponent(ctx, child, child.span ?? perSpan),
       ),
     };
   });
@@ -1151,17 +1212,32 @@ function buildCompositeCard(
 }
 
 export function computeDefaultSpan(count: number): number {
-  if (count <= 1) return 12;
-  if (count === 2) return 6;
-  if (count === 3) return 4;
-  if (count === 4) return 3;
-  if (count === 6) return 2;
+  if (count <= 1) {
+    return 12;
+  }
+  if (count === 2) {
+    return 6;
+  }
+  if (count === 3) {
+    return 4;
+  }
+  if (count === 4) {
+    return 3;
+  }
+  if (count === 6) {
+    return 2;
+  }
   return 4;
 }
 
 const SIMPLE_BUILDERS: Record<
   Exclude<ScaffoldBodyComponentType, 'button' | 'text'>,
-  (ctx: ScaffoldBuildContext, spec: ComponentSlotSpec, id: string, span: number) => Record<string, unknown>
+  (
+    ctx: ScaffoldBuildContext,
+    spec: ComponentSlotSpec,
+    id: string,
+    span: number,
+  ) => Record<string, unknown>
 > = {
   metricCard: buildMetricCard,
   barChart: buildBarChart,

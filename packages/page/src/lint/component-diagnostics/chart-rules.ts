@@ -180,10 +180,7 @@ export function lintPlainSectionBareCharts(
 const LEGEND_EDGES = ['bottom', 'top', 'left', 'right'] as const;
 type LegendEdge = (typeof LEGEND_EDGES)[number];
 
-function lintLineSeriesAxisIgnored(
-  entry: IndexedComponent,
-  warnings: TableLintFinding[],
-): void {
+function lintLineSeriesAxisIgnored(entry: IndexedComponent, warnings: TableLintFinding[]): void {
   if (entry.type !== 'lineChart' || !Array.isArray(entry.props.series)) {
     return;
   }
@@ -206,10 +203,7 @@ function lintLineSeriesAxisIgnored(
   }
 }
 
-function lintDualAxisSingleSeries(
-  entry: IndexedComponent,
-  warnings: TableLintFinding[],
-): void {
+function lintDualAxisSingleSeries(entry: IndexedComponent, warnings: TableLintFinding[]): void {
   if (entry.props.dualAxis !== true || !Array.isArray(entry.props.series)) {
     return;
   }
@@ -249,10 +243,7 @@ function isExplicitLegendEdge(side: LegendEdge, value: unknown): boolean {
   return true;
 }
 
-function lintEchartsLegendGridOverlap(
-  entry: IndexedComponent,
-  warnings: TableLintFinding[],
-): void {
+function lintEchartsLegendGridOverlap(entry: IndexedComponent, warnings: TableLintFinding[]): void {
   const option = isRecord(entry.props.echartsOption) ? entry.props.echartsOption : undefined;
   const legend = option && isRecord(option.legend) ? option.legend : undefined;
   if (!option || !legend || legend.show === false) {
@@ -510,9 +501,7 @@ function lintChinaMapRegionDeptRowFilter(
       path: `${entry.path}/data/main`,
       relatedPaths: [`/dataSources/${sourceId}/rowFilter/${i}/in`, `${entry.path}/props/map`],
       message: `中国地图 "${asString(entry.component.id) ?? entry.path}" 绑定的主数据源 "${sourceId}" 声明了 rowFilter.in: "region-dept"；中国地图按省份聚合，地区部级行过滤会导致省份数据被误滤为空。`,
-      fixOptions: [
-        `移除 /dataSources/${sourceId}/rowFilter/${i}，改由查询筛选绑定承接地域范围`,
-      ],
+      fixOptions: [`移除 /dataSources/${sourceId}/rowFilter/${i}，改由查询筛选绑定承接地域范围`],
     });
   }
 }
@@ -582,7 +571,10 @@ function lintMapQueryOutputMetrics(
   const sourceId = asString(entry.data.main);
   const valueField = bindingFieldName(entry.props.valueField);
   const ds = sourceId && isRecord(dataSources[sourceId]) ? dataSources[sourceId] : undefined;
-  if (!sourceId || !valueField || !ds || isComputeProducedField(ds, valueField)) {
+  if (!sourceId || !valueField || !ds) {
+    return;
+  }
+  if (isComputeProducedField(ds, valueField)) {
     return;
   }
   const query = getQueryObjectForMap(ds);

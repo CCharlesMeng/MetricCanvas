@@ -240,7 +240,9 @@ function collectNestedContainerSlotSources(comp: Record<string, unknown>, out: S
       const tab = asObject(rawTab);
       if (Array.isArray(tab?.components)) {
         collectSlotSourcesInComponentTree(tab.components, out);
-      } else if (tab?.component) {
+        continue;
+      }
+      if (tab?.component) {
         collectSlotSourcesInComponentTree([tab.component], out);
       }
     }
@@ -284,7 +286,8 @@ function collectSectionSlotSources(
   const found = new Set<string>();
   for (const rawSection of sections) {
     const sec = asObject(rawSection);
-    if (sec && typeof sec.id === 'string' && wanted.has(sec.id) && Array.isArray(sec.components)) {
+    const isWantedSection = sec !== null && typeof sec.id === 'string' && wanted.has(sec.id);
+    if (isWantedSection && Array.isArray(sec.components)) {
       collectSlotSourcesInComponentTree(sec.components, found);
     }
   }
@@ -328,10 +331,7 @@ function collectAiSummarySourceIds(
   return sectionIds.length > 0 ? collectSectionSlotSources(doc, sectionIds) : [];
 }
 
-function pushBinding(
-  map: Map<string, RawDirectBinding[]>,
-  binding: RawDirectBinding,
-): void {
+function pushBinding(map: Map<string, RawDirectBinding[]>, binding: RawDirectBinding): void {
   const list = map.get(binding.dataSourceId);
   if (list) {
     list.push(binding);
@@ -436,7 +436,8 @@ function collectTopLevelDetailViewBindings(
     if (!directDs) {
       return;
     }
-    const viewId = typeof view.id === 'string' && view.id.trim() ? view.id.trim() : String(index + 1);
+    const viewId =
+      typeof view.id === 'string' && view.id.trim() ? view.id.trim() : String(index + 1);
     const title = extractPlainTextValue(view.title) || `浮层 ${index + 1}`;
     pushBinding(out, {
       dataSourceId: directDs,
@@ -541,7 +542,9 @@ function collectComputeUpstreamIds(rawCompute: unknown): string[] {
       if (id) {
         ids.push(id);
       }
-    } else if (step.op === 'unionKeys') {
+      continue;
+    }
+    if (step.op === 'unionKeys') {
       ids.push(...nonEmptyStrings(step.sources));
     }
   }
@@ -562,7 +565,8 @@ function extractUpstreamRelations(
   const source = asObject(ds.source);
   if (source?.type === 'pagedJoin') {
     add(collectMemberUpstreamIds(source), '组合查询源');
-  } else if (source?.type === 'pagedUnion') {
+  }
+  if (source?.type === 'pagedUnion') {
     add(collectMemberUpstreamIds(source), '分页合并源');
   }
   add(collectQueryResultBindingIds(asObject(source?.query)), '查询结果绑定数据源');
@@ -610,12 +614,33 @@ export function buildDataSourceDependencyGraph(
   return { directBindingsBySource, downstreamBySource, upstreamBySource };
 }
 
-function countBindingsPerComponent(bindings: readonly RawDirectBinding[]): ReadonlyMap<string, number> {
+function countBindingsPerComponent(
+  bindings: readonly RawDirectBinding[],
+): ReadonlyMap<string, number> {
   const counts = new Map<string, number>();
   for (const b of bindings) {
     counts.set(b.componentId, (counts.get(b.componentId) ?? 0) + 1);
   }
   return counts;
+}
+
+function resolveDetailViewRoleQualifier(
+  raw: RawDirectBinding,
+  showSlot: boolean,
+): string | undefined {
+  if (raw.subRole === 'row-expansion') {
+    return '行内子表格';
+  }
+  if (raw.subRole === 'row-expansion-lookup') {
+    return '行内子表格父级定位';
+  }
+  if (raw.subRole === 'ai-summary') {
+    return '关联数据';
+  }
+  if (showSlot && raw.slotLabel) {
+    return raw.slotLabel;
+  }
+  return undefined;
 }
 
 function formatDetailViewTitle(
@@ -624,14 +649,9 @@ function formatDetailViewTitle(
   viaDataSourceId?: string,
 ): string {
   const qualifiers: string[] = [];
-  if (raw.subRole === 'row-expansion') {
-    qualifiers.push('行内子表格');
-  } else if (raw.subRole === 'row-expansion-lookup') {
-    qualifiers.push('行内子表格父级定位');
-  } else if (raw.subRole === 'ai-summary') {
-    qualifiers.push('关联数据');
-  } else if (showSlot && raw.slotLabel) {
-    qualifiers.push(raw.slotLabel);
+  const roleQualifier = resolveDetailViewRoleQualifier(raw, showSlot);
+  if (roleQualifier) {
+    qualifiers.push(roleQualifier);
   }
   if (viaDataSourceId) {
     qualifiers.push(`经由「${viaDataSourceId}」`);
@@ -673,7 +693,12 @@ function formatBindingTitle(
   excludeSlot?: DataSourceSlotTarget,
   viaDataSourceId?: string,
 ): string {
-  const showSlot = shouldShowSlotQualifier(raw, componentBindingCount, excludeSlot, viaDataSourceId);
+  const showSlot = shouldShowSlotQualifier(
+    raw,
+    componentBindingCount,
+    excludeSlot,
+    viaDataSourceId,
+  );
   if (raw.kind === 'detail-view') {
     return formatDetailViewTitle(raw, showSlot, viaDataSourceId);
   }
@@ -738,9 +763,9 @@ function disambiguateDuplicateTitles(items: readonly DataSourceUsageItem[]): Dat
 function appendIndirectSourceBindings(
   graph: DataSourceDependencyGraph,
   currentId: string,
-  excludeSlot: DataSourceSlotTarget | undefined,
   seenKeys: Set<string>,
   out: DataSourceUsageItem[],
+  excludeSlot?: DataSourceSlotTarget,
 ): void {
   const bindings = graph.directBindingsBySource.get(currentId) ?? [];
   const counts = countBindingsPerComponent(bindings);
@@ -769,8 +794,8 @@ function buildDerivedSourceUsageItem(
 function collectTransitiveConsumers(
   graph: DataSourceDependencyGraph,
   rootSourceId: string,
-  excludeSlot: DataSourceSlotTarget | undefined,
   seenKeys: Set<string>,
+  excludeSlot?: DataSourceSlotTarget,
 ): { directDerived: DataSourceUsageItem[]; indirectConsumers: DataSourceUsageItem[] } {
   const visitedSources = new Set<string>([rootSourceId]);
   const directDerived: DataSourceUsageItem[] = [];
@@ -787,9 +812,9 @@ function collectTransitiveConsumers(
     }
   }
 
-  while (queue.length > 0) {
-    const currentId = queue.shift()!;
-    appendIndirectSourceBindings(graph, currentId, excludeSlot, seenKeys, indirectConsumers);
+  let currentId = queue.shift();
+  while (currentId !== undefined) {
+    appendIndirectSourceBindings(graph, currentId, seenKeys, indirectConsumers, excludeSlot);
     for (const nextEdge of graph.downstreamBySource.get(currentId) ?? []) {
       if (!visitedSources.has(nextEdge.downstreamId)) {
         visitedSources.add(nextEdge.downstreamId);
@@ -799,6 +824,7 @@ function collectTransitiveConsumers(
         queue.push(nextEdge.downstreamId);
       }
     }
+    currentId = queue.shift();
   }
 
   return { directDerived, indirectConsumers };
@@ -841,8 +867,8 @@ export function analyzeDataSourceUsageWithGraph(
   const { directDerived, indirectConsumers: rawIndirect } = collectTransitiveConsumers(
     graph,
     dataSourceId,
-    excludeSlot,
     seenKeys,
+    excludeSlot,
   );
   const rawDirectAll = [...directNonSource, ...directDerived];
   const disambiguatedShared = disambiguateDuplicateTitles([...rawDirectAll, ...rawIndirect]);

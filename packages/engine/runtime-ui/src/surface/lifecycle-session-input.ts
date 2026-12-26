@@ -83,7 +83,12 @@ function isSameSessionTransport(
 ): boolean {
   return (
     !ctx.authInvalidated &&
-    isSameDocument(prev.document, next.document, ctx.getDocumentSignature, ctx.setDocumentSignature) &&
+    isSameDocument(
+      prev.document,
+      next.document,
+      ctx.getDocumentSignature,
+      ctx.setDocumentSignature,
+    ) &&
     next.dataGateway === prev.dataGateway &&
     next.pageRevisionId === prev.pageRevisionId &&
     next.execution === prev.execution &&
@@ -183,7 +188,7 @@ export function executeDocumentHotPatch(
   if (tabsChanged) {
     session.stream?.setActiveTabs(patch.tabSelections);
   }
-  updateInspector(next.dataInspector, patch.loaded);
+  updateInspector(patch.loaded, next.dataInspector);
   ports.syncPresentation(presentationPage);
 }
 

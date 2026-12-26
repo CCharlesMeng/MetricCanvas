@@ -18,15 +18,15 @@ export interface InspectorTelemetryEvent {
 }
 
 export interface InspectorTelemetryPort {
-  record(event: InspectorTelemetryEvent): void;
+  record: (event: InspectorTelemetryEvent) => void;
 }
 
 export interface InspectorTelemetryTracker {
-  recordPanelOpen(componentType: string): void;
-  recordFieldEdit(componentType: string, fieldKey: string): void;
-  recordEscape(channel: 'json' | 'ai'): void;
-  recordUndo(): void;
-  recordPanelClose(): void;
+  recordPanelOpen: (componentType: string) => void;
+  recordFieldEdit: (componentType: string, fieldKey: string) => void;
+  recordEscape: (channel: 'json' | 'ai') => void;
+  recordUndo: () => void;
+  recordPanelClose: () => void;
 }
 
 export const IMMEDIATE_UNDO_WINDOW_MS = 5000;

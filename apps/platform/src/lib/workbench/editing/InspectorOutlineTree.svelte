@@ -55,7 +55,8 @@
 
   function startListDrag(event: PointerEvent, componentId: string): void {
     suppressClick = false;
-    if (busy || !onMoveComponent || !dateDraft || event.button !== 0) {
+    const canDrag = !busy && Boolean(onMoveComponent) && Boolean(dateDraft);
+    if (!canDrag || event.button !== 0) {
       return;
     }
     dragSession = { componentId, pointerId: event.pointerId, x: event.clientX, y: event.clientY };

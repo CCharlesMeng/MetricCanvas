@@ -63,7 +63,13 @@ export interface PageScaffoldResult {
 }
 
 const VALID_ARCHETYPES = new Set<string>(['overview', 'topic', 'detail', 'profile', 'custom']);
-const PLAIN_PREFERRED_TYPES = new Set(['metricCard', 'tabContainer', 'mapChart', 'text', 'fieldText']);
+const PLAIN_PREFERRED_TYPES = new Set([
+  'metricCard',
+  'tabContainer',
+  'mapChart',
+  'text',
+  'fieldText',
+]);
 const DEFAULT_SCAFFOLD_EVALUATION = { instant: '2026-10-19T00:00:00Z', timeZone: 'Asia/Shanghai' };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -106,18 +112,22 @@ function validateComponentSpecTree(
   }
 }
 
-export function validatePageScaffoldSpec(
-  input: unknown,
-): Array<{ path: string; message: string }> {
+export function validatePageScaffoldSpec(input: unknown): Array<{ path: string; message: string }> {
   const errors: Array<{ path: string; message: string }> = [];
   if (!isRecord(input)) {
     return [{ path: '/', message: '输入必须为 JSON 对象' }];
   }
   if (typeof input.archetype !== 'string' || !VALID_ARCHETYPES.has(input.archetype)) {
-    errors.push({ path: '/archetype', message: 'archetype 必须为 overview | topic | detail | profile | custom' });
+    errors.push({
+      path: '/archetype',
+      message: 'archetype 必须为 overview | topic | detail | profile | custom',
+    });
   }
   if (typeof input.pageId !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(input.pageId)) {
-    errors.push({ path: '/pageId', message: 'pageId 必须为小写字母/数字/连字符（如 partner-overview）' });
+    errors.push({
+      path: '/pageId',
+      message: 'pageId 必须为小写字母/数字/连字符（如 partner-overview）',
+    });
   }
   if (typeof input.title !== 'string' || !input.title.trim()) {
     errors.push({ path: '/title', message: 'title 必须为非空字符串' });
@@ -142,7 +152,9 @@ function validateSpecSlotArrays(
 ): void {
   if (isRecord(input.slots)) {
     const s = input.slots;
-    if (Array.isArray(s.kpiStrip)) validateComponentSpecTree(s.kpiStrip, '/slots/kpiStrip', errors);
+    if (Array.isArray(s.kpiStrip)) {
+      validateComponentSpecTree(s.kpiStrip, '/slots/kpiStrip', errors);
+    }
     if (isRecord(s.primarySplit)) {
       validateComponentSpecTree(
         [s.primarySplit.left as ComponentSlotSpec, s.primarySplit.right as ComponentSlotSpec],
@@ -150,16 +162,30 @@ function validateSpecSlotArrays(
         errors,
       );
     }
-    if (Array.isArray(s.charts)) validateComponentSpecTree(s.charts, '/slots/charts', errors);
-    if (Array.isArray(s.tables)) validateComponentSpecTree(s.tables, '/slots/tables', errors);
-    if (Array.isArray(s.narratives)) validateComponentSpecTree(s.narratives, '/slots/narratives', errors);
+    if (Array.isArray(s.charts)) {
+      validateComponentSpecTree(s.charts, '/slots/charts', errors);
+    }
+    if (Array.isArray(s.tables)) {
+      validateComponentSpecTree(s.tables, '/slots/tables', errors);
+    }
+    if (Array.isArray(s.narratives)) {
+      validateComponentSpecTree(s.narratives, '/slots/narratives', errors);
+    }
     if (isRecord(s.detailArea)) {
-      validateComponentSpecTree([s.detailArea as unknown as ComponentSlotSpec], '/slots/detailArea', errors);
+      validateComponentSpecTree(
+        [s.detailArea as unknown as ComponentSlotSpec],
+        '/slots/detailArea',
+        errors,
+      );
     }
     if (Array.isArray(s.tabs)) {
       s.tabs.forEach((tab, idx): void => {
         if (isRecord(tab) && Array.isArray(tab.components)) {
-          validateComponentSpecTree(tab.components as ComponentSlotSpec[], `/slots/tabs/${idx}/components`, errors);
+          validateComponentSpecTree(
+            tab.components as ComponentSlotSpec[],
+            `/slots/tabs/${idx}/components`,
+            errors,
+          );
         }
       });
     }
@@ -167,7 +193,11 @@ function validateSpecSlotArrays(
   if (Array.isArray(input.sections)) {
     input.sections.forEach((sec, idx): void => {
       if (isRecord(sec) && Array.isArray(sec.components)) {
-        validateComponentSpecTree(sec.components as ComponentSlotSpec[], `/sections/${idx}/components`, errors);
+        validateComponentSpecTree(
+          sec.components as ComponentSlotSpec[],
+          `/sections/${idx}/components`,
+          errors,
+        );
       }
     });
   }
@@ -199,7 +229,9 @@ function chooseSectionContainer(specs: readonly ComponentSlotSpec[]): 'plain' | 
     (s): boolean => s.type === 'barChart' || s.type === 'lineChart' || s.type === 'pieChart',
   );
   if (hasBareChart) {
-    return specs.every((s): boolean => s.type === 'barChart' || s.type === 'lineChart' || s.type === 'pieChart')
+    return specs.every(
+      (s): boolean => s.type === 'barChart' || s.type === 'lineChart' || s.type === 'pieChart',
+    )
       ? 'card'
       : undefined;
   }
@@ -215,7 +247,9 @@ function buildArchetypeSections(
     sections.push({
       id: 'scope-notice-section',
       container: 'plain',
-      components: [buildBodyComponent(ctx, { type: 'text', body: spec.notice, variant: 'plain' }, 12)],
+      components: [
+        buildBodyComponent(ctx, { type: 'text', body: spec.notice, variant: 'plain' }, 12),
+      ],
     });
   }
   if (spec.archetype === 'custom' && Array.isArray(spec.sections)) {
@@ -367,14 +401,19 @@ export function scaffoldDashboardPage(spec: PageScaffoldSpec): PageScaffoldResul
     filters: [],
     filterIds: new Set<string>(),
     defaultFilterBindings: {},
-    defaultParamBindings: hasParam ? { 'entity-id': { target: 'dimension', queryField: paramDim } } : {},
+    defaultParamBindings: hasParam
+      ? { 'entity-id': { target: 'dimension', queryField: paramDim } }
+      : {},
     pendingSlots: [],
     usedComponentIds: new Set<string>(),
     seq: 0,
   };
   const sections = buildArchetypeSections(ctx, spec);
   const params = buildScaffoldParams(spec, paramDim, ctx.filterIds.has('time-modes'));
-  const groups = Array.isArray(spec.sectionGroups) && spec.sectionGroups.length > 0 ? spec.sectionGroups : undefined;
+  const groups =
+    Array.isArray(spec.sectionGroups) && spec.sectionGroups.length > 0
+      ? spec.sectionGroups
+      : undefined;
   const document: Record<string, unknown> = {
     schemaVersion: versionPolicy.current,
     id: spec.pageId,
@@ -386,7 +425,12 @@ export function scaffoldDashboardPage(spec: PageScaffoldSpec): PageScaffoldResul
     sections,
     ...(groups ? { sectionGroups: groups, defaultSectionGroup: groups[0].id } : {}),
     ...(spec.i18n
-      ? { i18n: { defaultLocale: 'zh-CN', locales: { 'en-US': { messages: { [spec.title]: spec.title } } } } }
+      ? {
+          i18n: {
+            defaultLocale: 'zh-CN',
+            locales: { 'en-US': { messages: { [spec.title]: spec.title } } },
+          },
+        }
       : {}),
   };
   const intentSummary = summarizeIntent(document, ctx.pendingSlots);

@@ -48,6 +48,8 @@ function collectSchemaPropKeys(
     branches = node.anyOf;
   } else if (Array.isArray(node.oneOf)) {
     branches = node.oneOf;
+  } else {
+    branches = [];
   }
   for (const branch of branches) {
     for (const key of collectSchemaPropKeys(asRecord(branch), defs)) {
@@ -76,7 +78,7 @@ function extractPageSchemaComponentProps(): Record<string, string[]> {
   return result;
 }
 
-describe('field-semantics & ComponentFieldManifest', (): void => {
+describe('field-semantics & ComponentFieldManifest: schema parity', (): void => {
   it('covers all 20 component types and matches pageSchema props 1:1', (): void => {
     // Compile-time parity check between ComponentType and Component['type'].
     const _parityA: ComponentType extends Component['type'] ? true : never = true;
@@ -123,7 +125,9 @@ describe('field-semantics & ComponentFieldManifest', (): void => {
     expect(serialized).not.toContain('dataSlot');
     expect(serialized).not.toContain('acceptsDynamicText');
   });
+});
 
+describe('field-semantics & ComponentFieldManifest: contextual references', (): void => {
   it('resolves contextual references (pageFilter, tab, dataField roles)', (): void => {
     expect(componentFieldManifest.filterGroup.filterId).toMatchObject({
       semanticKind: 'ref.pageFilter',
@@ -186,8 +190,10 @@ describe('field-semantics & ComponentFieldManifest', (): void => {
       optional: false,
     });
   });
+});
 
-  it('classifies optional literals, short/long enums, multiline text, presets, collections, conditions, and actions', (): void => {
+describe('field-semantics & ComponentFieldManifest: literals, enums, text & presets', (): void => {
+  it('classifies optional literals, short/long enums, multiline text, and presets', (): void => {
     expect(componentFieldManifest.barChart.variant).toMatchObject({
       semanticKind: 'toggle.optionalLiteral',
       literalValue: 'reportForecast',
@@ -249,7 +255,11 @@ describe('field-semantics & ComponentFieldManifest', (): void => {
       domainGroup: 'appearance',
       optional: true,
     });
+  });
+});
 
+describe('field-semantics & ComponentFieldManifest: collections, conditions & actions', (): void => {
+  it('classifies ordered collections, visibility conditions, and interaction actions', (): void => {
     const orderedWithMin1: Array<[ComponentType, string]> = [
       ['table', 'columns'],
       ['categoryBreakdown', 'columns'],
@@ -301,7 +311,9 @@ describe('field-semantics & ComponentFieldManifest', (): void => {
       optional: true,
     });
   });
+});
 
+describe('field-semantics & ComponentFieldManifest: bounds, formats & deprecations', (): void => {
   it('extracts numeric bounds, value format presets, dynamic text flags, and deprecated flags', (): void => {
     expect(componentFieldManifest.table.height).toMatchObject({
       semanticKind: 'number.bounded',

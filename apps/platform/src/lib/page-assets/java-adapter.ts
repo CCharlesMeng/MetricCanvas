@@ -97,7 +97,9 @@ interface PageDetails {
 }
 
 interface PageAssetsClient extends PageAssets {
-  listPages: (signal?: AbortSignal) => Promise<{ pages: PageListItem[]; nextPageId: string | null }>;
+  listPages: (
+    signal?: AbortSignal,
+  ) => Promise<{ pages: PageListItem[]; nextPageId: string | null }>;
   getLatest: (pageId: string, signal?: AbortSignal) => Promise<PageRevision>;
   getRevision: (pageId: string, revisionId: string, signal?: AbortSignal) => Promise<PageRevision>;
   getDetails: (pageId: string) => Promise<PageDetails>;
@@ -173,7 +175,8 @@ function assetSummaryOf(item: Record<string, unknown>): AssetSummary {
 }
 
 function historyEntryOf(item: Record<string, unknown>, asset: AssetRef): DraftHistoryEntry {
-  const hasResourceId = typeof item.page_metadata_id === 'string' && item.page_metadata_id.length > 0;
+  const hasResourceId =
+    typeof item.page_metadata_id === 'string' && item.page_metadata_id.length > 0;
   if (hasResourceId && item.page_metadata_id !== asset.resourceId) {
     throw new PageAssetsError('PAGE_ASSETS_RESPONSE_ERROR', '草稿历史资源不匹配。', 200);
   }
@@ -223,10 +226,7 @@ function optionalWirePageUrl(pageUrl?: string | null): { page_url?: string | nul
   return pageUrl === undefined ? {} : { page_url: pageUrl };
 }
 
-function resolvePageUrl(
-  raw: unknown,
-  fallback?: SaveReceiptFallback,
-): { pageUrl?: string | null } {
+function resolvePageUrl(raw: unknown, fallback?: SaveReceiptFallback): { pageUrl?: string | null } {
   if (typeof raw === 'string' || raw === null) {
     return { pageUrl: raw };
   }
@@ -264,11 +264,13 @@ function hydrateWireLayout(
     return document;
   }
   const fallbackLayout = fallback?.document.layout;
-  let resolved: AssetLayout | undefined = defaultLayout;
+  let resolved: AssetLayout | undefined;
   if (isAssetLayout(wireLayout)) {
     resolved = wireLayout;
   } else if (isAssetLayout(fallbackLayout)) {
     resolved = fallbackLayout;
+  } else {
+    resolved = defaultLayout;
   }
   return resolved ? { ...document, layout: resolved } : document;
 }
@@ -294,28 +296,36 @@ function resourceUrl(config: InjectedRuntimeConfig, asset: AssetRef): string {
   return `${collectionUrl(config)}/${encodeURIComponent(asset.resourceId)}`;
 }
 
-/**
- * 静态平台的页面资产客户端。每次请求现读集成门户注入的基址与可选 cftk，
- * 直接消费 CDINL2DataBuilderService 已确认的页面元数据接口。
- */
-export function createPageAssetsClient({
-  fetchImpl = fetch,
-  readConfig = readPageAssetsRuntimeConfig,
-  requestLogin,
-}: {
+interface PageAssetsClientOptions {
   fetchImpl?: typeof fetch;
   readConfig?: () => InjectedRuntimeConfig | null;
   requestLogin?: () => void;
-} = {}): PageAssetsClient {
-  function requireConfig(): InjectedRuntimeConfig {
-    const config = readConfig();
+}
+
+class JavaPageAssetsClient {
+  private readonly fetchImpl: typeof fetch;
+  private readonly readConfig: () => InjectedRuntimeConfig | null;
+  private readonly requestLogin?: () => void;
+
+  constructor({
+    fetchImpl = fetch,
+    readConfig = readPageAssetsRuntimeConfig,
+    requestLogin,
+  }: PageAssetsClientOptions = {}) {
+    this.fetchImpl = fetchImpl;
+    this.readConfig = readConfig;
+    this.requestLogin = requestLogin;
+  }
+
+  private requireConfig(): InjectedRuntimeConfig {
+    const config = this.readConfig();
     if (!config) {
       throw new DqeGatewayError('DQE_CONFIG_ERROR', MISSING_RUNTIME_CONFIG_MESSAGE);
     }
     return config;
   }
 
-  async function request(
+  private async request(
     method: 'GET' | 'POST' | 'PUT' | 'DELETE',
     url: string,
     config: InjectedRuntimeConfig,
@@ -330,7 +340,7 @@ export function createPageAssetsClient({
     if (body !== undefined) {
       headers.set('content-type', 'application/json');
     }
-    const response = await fetchImpl(url, {
+    const response = await this.fetchImpl(url, {
       method,
       redirect: 'error',
       headers,
@@ -345,10 +355,10 @@ export function createPageAssetsClient({
       string,
       unknown
     > | null;
-    return checkedPayload(response, payload, requestLogin);
+    return checkedPayload(response, payload, this.requestLogin);
   }
 
-  async function listRecords(
+  private async listRecords(
     config: InjectedRuntimeConfig,
     signal?: AbortSignal,
   ): Promise<ProviderPageMetadata[]> {
@@ -362,7 +372,7 @@ export function createPageAssetsClient({
         needDefinition: 'false',
         layout: 'dashboard',
       });
-      const payload = (await request('GET', `${collectionUrl(config)}?${query}`, config, {
+      const payload = (await this.request('GET', `${collectionUrl(config)}?${query}`, config, {
         signal,
       })) as ProviderListResponse;
       const list = payload.page_metadata_list ?? [];
@@ -381,12 +391,12 @@ export function createPageAssetsClient({
     return records;
   }
 
-  async function findRecord(
+  private async findRecord(
     pageId: string,
     config: InjectedRuntimeConfig,
     signal?: AbortSignal,
   ): Promise<{ record: ProviderPageMetadata; metadataId: string }> {
-    const matches = (await listRecords(config, signal)).filter(
+    const matches = (await this.listRecords(config, signal)).filter(
       (item): boolean => item.page_id === pageId,
     );
     if (matches.length > 1) {
@@ -403,10 +413,10 @@ export function createPageAssetsClient({
     return { record, metadataId: requiredString(record.page_metadata_id, 'page_metadata_id') };
   }
 
-  async function readCurrent(pageId: string, signal?: AbortSignal): Promise<PageRevision> {
-    const config = requireConfig();
-    const { metadataId } = await findRecord(pageId, config, signal);
-    const payload = await request(
+  private async readCurrent(pageId: string, signal?: AbortSignal): Promise<PageRevision> {
+    const config = this.requireConfig();
+    const { metadataId } = await this.findRecord(pageId, config, signal);
+    const payload = await this.request(
       'GET',
       `${collectionUrl(config)}/${encodeURIComponent(metadataId)}`,
       config,
@@ -415,201 +425,234 @@ export function createPageAssetsClient({
     return revisionOf(payload, pageId, metadataId);
   }
 
-  const legacy = {
-    async listPages(
-      signal?: AbortSignal,
-    ): Promise<{ pages: PageListItem[]; nextPageId: string | null }> {
-      const config = requireConfig();
-      const records = await listRecords(config, signal);
-      const latestByPage = new Map<string, ProviderPageMetadata>();
-      for (const record of records) {
-        const pageId = requiredString(record.page_id, 'page_id');
-        const existing = latestByPage.get(pageId);
-        if (!existing || providerRevisionNumber(record) > providerRevisionNumber(existing)) {
-          latestByPage.set(pageId, record);
-        }
-      }
-      return {
-        pages: [...latestByPage.entries()].map(
-          ([pageId, record]): PageListItem => ({
-            pageId,
-            latestRevision:
-              typeof record.revision_id === 'string' ? { revisionId: record.revision_id } : null,
-            publishedRevision:
-              record.is_draft === false && typeof record.revision_id === 'string'
-                ? { revisionId: record.revision_id }
-                : null,
-            visibility: 'visible',
-          }),
-        ),
-        nextPageId: null,
-      };
-    },
-
-    getLatest(pageId: string, signal?: AbortSignal): Promise<PageRevision> {
-      return readCurrent(pageId, signal);
-    },
-
-    async getRevision(
-      pageId: string,
-      revisionId: string,
-      signal?: AbortSignal,
-    ): Promise<PageRevision> {
-      const revision = await readCurrent(pageId, signal);
-      if (revision.revisionId !== revisionId) {
-        throw new PageAssetsError(
-          'REVISION_NOT_FOUND',
-          `当前页面资产接口无法读取历史修订:${revisionId}`,
-          404,
-        );
-      }
-      return revision;
-    },
-
-    async getDetails(pageId: string): Promise<PageDetails> {
-      const revision = await readCurrent(pageId);
-      return { revision, revisions: [revision], historyUnavailable: HISTORY_UNAVAILABLE };
-    },
-
-    async saveRevision(pageId: string, command: SavePageRevision): Promise<PageRevision> {
-      const config = requireConfig();
-      const collection = collectionUrl(config);
-      const fallback = buildSaveFallback(command);
-      const definition = stripLayoutFromDefinition(command.document);
-      if (command.baseRevisionId === null) {
-        const createdPayload = await request('POST', collection, config, {
-          body: {
-            page_id: pageId,
-            layout: 'dashboard',
-            page_metadata_definition: definition,
-            is_draft: fallback.isDraft,
-            ...optionalWirePageUrl(command.pageUrl),
-          },
-        });
-        return revisionOf(createdPayload, pageId, undefined, fallback);
-      }
-      const metadataId = command.resourceId ?? (await findRecord(pageId, config)).metadataId;
-      const payload = await request(
-        'PUT',
-        `${collection}/${encodeURIComponent(metadataId)}`,
-        config,
-        {
-          body: {
-            layout: 'dashboard',
-            page_metadata_definition: definition,
-            base_revision_id: command.baseRevisionId,
-            is_draft: fallback.isDraft,
-            ...optionalWirePageUrl(command.pageUrl),
-            ...(command.comment === undefined ? {} : { comment: command.comment }),
-          },
-        },
-      );
-      return revisionOf(payload, pageId, metadataId, fallback);
-    },
-  };
-  async function mutate<T>(action: () => Promise<T>): Promise<MutationOutcome<T>> {
+  private async mutate<T>(action: () => Promise<T>): Promise<MutationOutcome<T>> {
     try {
       return { status: 'confirmed', value: await action() };
     } catch (error) {
       return classifyAssetMutationError(error);
     }
   }
-  const assets: PageAssets = {
-    async list(input, signal): Promise<{ items: AssetSummary[]; total: number }> {
-      const config = requireConfig();
-      const query = new URLSearchParams({
-        pageNo: String(input.page),
-        pageSize: String(input.pageSize),
-        needDefinition: 'false',
-      });
-      if (input.state) {
-        query.set('isDraft', String(input.state === 'draft'));
+
+  listPages = async (
+    signal?: AbortSignal,
+  ): Promise<{ pages: PageListItem[]; nextPageId: string | null }> => {
+    const config = this.requireConfig();
+    const records = await this.listRecords(config, signal);
+    const latestByPage = new Map<string, ProviderPageMetadata>();
+    for (const record of records) {
+      const pageId = requiredString(record.page_id, 'page_id');
+      const existing = latestByPage.get(pageId);
+      if (!existing || providerRevisionNumber(record) > providerRevisionNumber(existing)) {
+        latestByPage.set(pageId, record);
       }
-      query.set('layout', input.layout ?? 'dashboard');
-      const value = await request('GET', `${collectionUrl(config)}?${query}`, config, { signal });
-      const rawList = value.page_metadata_list ?? [];
-      if (!Array.isArray(rawList)) {
-        throw new PageAssetsError('PAGE_ASSETS_RESPONSE_ERROR', '目录响应无效。', 200);
-      }
-      const items = rawList.map(assetSummaryOf);
-      const total =
-        typeof value.total === 'number' && Number.isInteger(value.total) && value.total >= 0
-          ? value.total
-          : items.length;
-      return { total, items };
-    },
-    async resolve(pageId, signal): Promise<AssetRef> {
-      const { metadataId } = await findRecord(pageId, requireConfig(), signal);
-      return { pageId, resourceId: metadataId };
-    },
-    async read(asset, signal): Promise<PageRevision> {
-      if (!asset.resourceId) {
-        throw new PageAssetsError('INVALID_INPUT', '页面资源标识缺失。', 400);
-      }
-      const config = requireConfig();
-      const revision = revisionOf(
-        await request('GET', editLookupUrl(config, asset.resourceId), config, { signal }),
-        asset.pageId ?? null,
-        asset.resourceId,
-        undefined,
-        'dashboard',
+    }
+    return {
+      pages: [...latestByPage.entries()].map(
+        ([pageId, record]): PageListItem => ({
+          pageId,
+          latestRevision:
+            typeof record.revision_id === 'string' ? { revisionId: record.revision_id } : null,
+          publishedRevision:
+            record.is_draft === false && typeof record.revision_id === 'string'
+              ? { revisionId: record.revision_id }
+              : null,
+          visibility: 'visible',
+        }),
+      ),
+      nextPageId: null,
+    };
+  };
+
+  getLatest = (pageId: string, signal?: AbortSignal): Promise<PageRevision> => {
+    return this.readCurrent(pageId, signal);
+  };
+
+  getRevision = async (
+    pageId: string,
+    revisionId: string,
+    signal?: AbortSignal,
+  ): Promise<PageRevision> => {
+    const revision = await this.readCurrent(pageId, signal);
+    if (revision.revisionId !== revisionId) {
+      throw new PageAssetsError(
+        'REVISION_NOT_FOUND',
+        `当前页面资产接口无法读取历史修订:${revisionId}`,
+        404,
       );
+    }
+    return revision;
+  };
+
+  getDetails = async (pageId: string): Promise<PageDetails> => {
+    const revision = await this.readCurrent(pageId);
+    return { revision, revisions: [revision], historyUnavailable: HISTORY_UNAVAILABLE };
+  };
+
+  saveRevision = async (pageId: string, command: SavePageRevision): Promise<PageRevision> => {
+    const config = this.requireConfig();
+    const collection = collectionUrl(config);
+    const fallback = buildSaveFallback(command);
+    const definition = stripLayoutFromDefinition(command.document);
+    if (command.baseRevisionId === null) {
+      const createdPayload = await this.request('POST', collection, config, {
+        body: {
+          page_id: pageId,
+          layout: 'dashboard',
+          page_metadata_definition: definition,
+          is_draft: fallback.isDraft,
+          ...optionalWirePageUrl(command.pageUrl),
+        },
+      });
+      return revisionOf(createdPayload, pageId, undefined, fallback);
+    }
+    const metadataId = command.resourceId ?? (await this.findRecord(pageId, config)).metadataId;
+    const payload = await this.request(
+      'PUT',
+      `${collection}/${encodeURIComponent(metadataId)}`,
+      config,
+      {
+        body: {
+          layout: 'dashboard',
+          page_metadata_definition: definition,
+          base_revision_id: command.baseRevisionId,
+          is_draft: fallback.isDraft,
+          ...optionalWirePageUrl(command.pageUrl),
+          ...(command.comment === undefined ? {} : { comment: command.comment }),
+        },
+      },
+    );
+    return revisionOf(payload, pageId, metadataId, fallback);
+  };
+
+  list: PageAssets['list'] = async (
+    input,
+    signal,
+  ): Promise<{ items: AssetSummary[]; total: number }> => {
+    const config = this.requireConfig();
+    const query = new URLSearchParams({
+      pageNo: String(input.page),
+      pageSize: String(input.pageSize),
+      needDefinition: 'false',
+    });
+    if (input.state) {
+      query.set('isDraft', String(input.state === 'draft'));
+    }
+    query.set('layout', input.layout ?? 'dashboard');
+    const value = await this.request('GET', `${collectionUrl(config)}?${query}`, config, {
+      signal,
+    });
+    const rawList = value.page_metadata_list ?? [];
+    if (!Array.isArray(rawList)) {
+      throw new PageAssetsError('PAGE_ASSETS_RESPONSE_ERROR', '目录响应无效。', 200);
+    }
+    const items = rawList.map(assetSummaryOf);
+    const total =
+      typeof value.total === 'number' && Number.isInteger(value.total) && value.total >= 0
+        ? value.total
+        : items.length;
+    return { total, items };
+  };
+
+  resolve: PageAssets['resolve'] = async (pageId, signal): Promise<AssetRef> => {
+    const { metadataId } = await this.findRecord(pageId, this.requireConfig(), signal);
+    return { pageId, resourceId: metadataId };
+  };
+
+  read: PageAssets['read'] = async (asset, signal): Promise<PageRevision> => {
+    if (!asset.resourceId) {
+      throw new PageAssetsError('INVALID_INPUT', '页面资源标识缺失。', 400);
+    }
+    const config = this.requireConfig();
+    const revision = revisionOf(
+      await this.request('GET', editLookupUrl(config, asset.resourceId), config, { signal }),
+      asset.pageId ?? null,
+      asset.resourceId,
+      undefined,
+      'dashboard',
+    );
+    assertDocument(revision.document);
+    return revision;
+  };
+
+  save: PageAssets['save'] = (command): Promise<MutationOutcome<PageRevision>> => {
+    return this.mutate(async (): Promise<PageRevision> => {
+      const pageId = validatedSavePageId(command);
+      return this.saveRevision(pageId, {
+        document: command.document,
+        baseRevisionId: command.target.kind === 'new' ? null : command.target.revisionId,
+        resourceId:
+          command.target.kind === 'existing' ? command.target.asset.resourceId : undefined,
+        isDraft: command.intent === 'saveDraft',
+        comment: command.comment,
+        ...optionalPageUrl(command.pageUrl),
+        idempotencyKey: '',
+      });
+    });
+  };
+
+  history: PageAssets['history'] = async (asset, signal): Promise<DraftHistoryEntry[]> => {
+    const config = this.requireConfig();
+    const value = await this.request('GET', `${resourceUrl(config, asset)}/history`, config, {
+      signal,
+    });
+    const rawList = value.history_list ?? [];
+    if (!Array.isArray(rawList)) {
+      throw new PageAssetsError('PAGE_ASSETS_RESPONSE_ERROR', '草稿历史响应无效。', 200);
+    }
+    return rawList.map(
+      (item: Record<string, unknown>): DraftHistoryEntry => historyEntryOf(item, asset),
+    );
+  };
+
+  restore: PageAssets['restore'] = ({
+    asset,
+    draftVersion,
+  }): Promise<MutationOutcome<PageRevision>> => {
+    return this.mutate(async (): Promise<PageRevision> => {
+      if (!Number.isInteger(draftVersion) || draftVersion < 1) {
+        throw new PageAssetsError('INVALID_INPUT', '必须选择草稿版本。', 400);
+      }
+      const config = this.requireConfig();
+      const payload = await this.request('POST', `${resourceUrl(config, asset)}/rollback`, config, {
+        body: { target_draft_version: draftVersion },
+      });
+      if (isBlankDefinition(payload.page_metadata_definition)) {
+        return this.read(asset);
+      }
+      const revision = revisionOf(payload, asset.pageId, asset.resourceId, undefined, 'dashboard');
       assertDocument(revision.document);
       return revision;
-    },
-    save(command): Promise<MutationOutcome<PageRevision>> {
-      return mutate(async (): Promise<PageRevision> => {
-        const pageId = validatedSavePageId(command);
-        return legacy.saveRevision(pageId, {
-          document: command.document,
-          baseRevisionId: command.target.kind === 'new' ? null : command.target.revisionId,
-          resourceId:
-            command.target.kind === 'existing' ? command.target.asset.resourceId : undefined,
-          isDraft: command.intent === 'saveDraft',
-          comment: command.comment,
-          ...optionalPageUrl(command.pageUrl),
-          idempotencyKey: '',
-        });
-      });
-    },
-    async history(asset, signal): Promise<DraftHistoryEntry[]> {
-      const config = requireConfig();
-      const value = await request('GET', `${resourceUrl(config, asset)}/history`, config, {
-        signal,
-      });
-      const rawList = value.history_list ?? [];
-      if (!Array.isArray(rawList)) {
-        throw new PageAssetsError('PAGE_ASSETS_RESPONSE_ERROR', '草稿历史响应无效。', 200);
-      }
-      return rawList.map(
-        (item: Record<string, unknown>): DraftHistoryEntry => historyEntryOf(item, asset),
-      );
-    },
-    restore({ asset, draftVersion }): Promise<MutationOutcome<PageRevision>> {
-      return mutate(async (): Promise<PageRevision> => {
-        if (!Number.isInteger(draftVersion) || draftVersion < 1) {
-          throw new PageAssetsError('INVALID_INPUT', '必须选择草稿版本。', 400);
-        }
-        const config = requireConfig();
-        const payload = await request('POST', `${resourceUrl(config, asset)}/rollback`, config, {
-          body: { target_draft_version: draftVersion },
-        });
-        if (isBlankDefinition(payload.page_metadata_definition)) {
-          return assets.read(asset);
-        }
-        const revision = revisionOf(payload, asset.pageId, asset.resourceId, undefined, 'dashboard');
-        assertDocument(revision.document);
-        return revision;
-      });
-    },
-    remove(asset): Promise<MutationOutcome<void>> {
-      return mutate(async (): Promise<void> => {
-        const config = requireConfig();
-        await request('DELETE', resourceUrl(config, asset), config);
-      });
-    },
+    });
   };
-  return { ...legacy, ...assets };
+
+  remove: PageAssets['remove'] = (asset): Promise<MutationOutcome<void>> => {
+    return this.mutate(async (): Promise<void> => {
+      const config = this.requireConfig();
+      await this.request('DELETE', resourceUrl(config, asset), config);
+    });
+  };
+}
+
+/**
+ * 静态平台的页面资产客户端。每次请求现读集成门户注入的基址与可选 cftk，
+ * 直接消费 CDINL2DataBuilderService 已确认的页面元数据接口。
+ */
+export function createPageAssetsClient(options: PageAssetsClientOptions = {}): PageAssetsClient {
+  const client = new JavaPageAssetsClient(options);
+  return {
+    listPages: client.listPages,
+    getLatest: client.getLatest,
+    getRevision: client.getRevision,
+    getDetails: client.getDetails,
+    saveRevision: client.saveRevision,
+    list: client.list,
+    resolve: client.resolve,
+    read: client.read,
+    save: client.save,
+    history: client.history,
+    restore: client.restore,
+    remove: client.remove,
+  };
 }
 
 function assertDocument(document: PageDocument, status = 200): void {
@@ -623,7 +666,9 @@ function assertDocument(document: PageDocument, status = 200): void {
 }
 
 function isBlankDefinition(value: unknown): boolean {
-  return value === null || value === undefined || (typeof value === 'string' && value.trim() === '');
+  return (
+    value === null || value === undefined || (typeof value === 'string' && value.trim() === '')
+  );
 }
 
 function resolveRevisionId(

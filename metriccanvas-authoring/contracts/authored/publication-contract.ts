@@ -71,10 +71,10 @@ function object<
       }
       return [
         ...required
-          .filter((key): boolean => !Object.prototype.hasOwnProperty.call(value, key))
+          .filter((key): boolean => !Object.hasOwn(value, key))
           .flatMap((key): ContractIssue[] => issue(`${path}/${pointer(key)}`)),
         ...Object.keys(value).flatMap((key): ContractIssue[] =>
-          Object.prototype.hasOwnProperty.call(fields, key)
+          Object.hasOwn(fields, key)
             ? fields[key].check(value[key], `${path}/${pointer(key)}`, context)
             : issue(`${path}/${pointer(key)}`),
         ),
@@ -438,8 +438,7 @@ function canonical(value: unknown): string {
   return JSON.stringify(value) ?? '<undefined>';
 }
 const same = (a: unknown, b: unknown): boolean => canonical(a) === canonical(b);
-const own = (value: object, key: string): boolean =>
-  Object.prototype.hasOwnProperty.call(value, key);
+const own = (value: object, key: string): boolean => Object.hasOwn(value, key);
 // Only the members consulted after page validation. This module is distributed standalone.
 interface ParameterDeclaration {
   id: string;
@@ -647,11 +646,7 @@ function validateDefaultValue(
     }
     return;
   }
-  if (
-    entry.valueState !== 'missing' ||
-    own(entry, 'defaultValue') ||
-    own(declaration, 'default')
-  ) {
+  if (entry.valueState !== 'missing' || own(entry, 'defaultValue') || own(declaration, 'default')) {
     fail(`${path}/valueState`);
   }
 }
@@ -709,6 +704,75 @@ function isCandidateSourceMismatch(
   return !validatePage(source.document);
 }
 
+function hasInlineParameters(
+  document: PublicationDocument,
+  params: Map<string, ParameterDeclaration>,
+): boolean {
+  return (
+    [...params.values()].some((p): boolean => p.type === 'timeRange' || own(p, 'value')) ||
+    Object.values(document.dataSources ?? {}).some((ds): boolean | undefined => {
+      const filter = ds.source?.query?.body?.dsl_list?.[0]?.filter;
+      return (
+        filter?.time?.param !== undefined ||
+        filter?.dims?.some((d): boolean => d.dim_value_list?.param !== undefined)
+      );
+    })
+  );
+}
+
+function validateCandidateResultReferences(
+  document: PublicationDocument,
+  value: Candidate,
+  summaries: Map<string, ParameterSummary>,
+  fail: (path: string, code?: string) => number,
+): void {
+  if (new Set(value.affectedDataSources).size !== value.affectedDataSources.length) {
+    fail('/affectedDataSources');
+  }
+  for (const [index, id] of value.affectedDataSources.entries()) {
+    if (document.dataSources[id]?.source?.type !== 'query') {
+      fail(`/affectedDataSources/${index}`);
+    }
+  }
+  if (
+    value.validation.valid !==
+    !value.validation.issues.some((entry): boolean => entry.severity === 'blocking')
+  ) {
+    fail('/validation/valid');
+  }
+  for (const [index, entry] of value.validation.issues.entries()) {
+    if (entry.parameterId && !summaries.has(entry.parameterId)) {
+      fail(`/validation/issues/${index}/parameterId`);
+    }
+  }
+  for (const [index, entry] of value.diff.entries()) {
+    if (entry.parameterId && !summaries.has(entry.parameterId)) {
+      fail(`/diff/${index}/parameterId`);
+    }
+  }
+}
+
+function validatePreservedCandidateParameters(
+  params: Map<string, ParameterDeclaration>,
+  sourceParams: Map<string, ParameterDeclaration>,
+  inline: boolean,
+  fail: (path: string, code?: string) => number,
+): void {
+  const preserved = (param: ParameterDeclaration): boolean =>
+    inline ? !['dimension', 'time', 'timeRange'].includes(param.type) : param.type !== 'dimension';
+  const existing = [...sourceParams].filter(([, param]): boolean => preserved(param));
+  const retained = [...params].filter(([, param]): boolean => preserved(param));
+  const byId = ([left]: [string, unknown], [right]: [string, unknown]): number => {
+    if (left < right) {
+      return -1;
+    }
+    return left > right ? 1 : 0;
+  };
+  if (!same(existing.sort(byId), retained.sort(byId))) {
+    fail('/document/params', 'NON_DIMENSION_PARAMETER_CHANGED');
+  }
+}
+
 /** Structural/relational checks only. This cannot authenticate a source, review or extraction. */
 export function validateCandidateRelations(
   value: Candidate,
@@ -726,7 +790,7 @@ export function validateCandidateRelations(
   const params = new Map<string, ParameterDeclaration>(
     declarations(document).map((param): [string, ParameterDeclaration] => [param.id, param]),
   );
-  const inline = hasInlineParameters();
+  const inline = hasInlineParameters(document, params);
   const dimensions = new Map(
     [...params].filter(
       ([, param]): boolean =>
@@ -744,7 +808,9 @@ export function validateCandidateRelations(
   }
   const summaries = new Map<string, ParameterSummary>();
   const source = context.source;
-  validateSource();
+  if (isCandidateSourceMismatch(source ?? null, value.ref.source, context.validatePage)) {
+    fail('/ref/source', 'SOURCE_MISMATCH');
+  }
   const sourceParams = new Map<string, ParameterDeclaration>(
     declarations(source?.document ?? {}).map((param): [string, ParameterDeclaration] => [
       param.id,
@@ -770,76 +836,11 @@ export function validateCandidateRelations(
       fail('/parameterSummary');
     }
   }
-  validateResultReferences();
-  validatePreservedParameters();
+  validateCandidateResultReferences(document, value, summaries, fail);
+  if (source) {
+    validatePreservedCandidateParameters(params, sourceParams, inline, fail);
+  }
   return errors;
-
-  function hasInlineParameters(): boolean {
-    return (
-      [...params.values()].some((p): boolean => p.type === 'timeRange' || own(p, 'value')) ||
-      Object.values(document.dataSources ?? {}).some((ds): boolean | undefined => {
-        const filter = ds.source?.query?.body?.dsl_list?.[0]?.filter;
-        return (
-          filter?.time?.param !== undefined ||
-          filter?.dims?.some((d): boolean => d.dim_value_list?.param !== undefined)
-        );
-      })
-    );
-  }
-
-  function validateSource(): void {
-    if (isCandidateSourceMismatch(source ?? null, value.ref.source, context.validatePage)) {
-      fail('/ref/source', 'SOURCE_MISMATCH');
-    }
-  }
-
-  function validateResultReferences(): void {
-    if (new Set(value.affectedDataSources).size !== value.affectedDataSources.length) {
-      fail('/affectedDataSources');
-    }
-    for (const [index, id] of value.affectedDataSources.entries()) {
-      if (document.dataSources[id]?.source?.type !== 'query') {
-        fail(`/affectedDataSources/${index}`);
-      }
-    }
-    if (
-      value.validation.valid !==
-      !value.validation.issues.some((entry): boolean => entry.severity === 'blocking')
-    ) {
-      fail('/validation/valid');
-    }
-    for (const [index, entry] of value.validation.issues.entries()) {
-      if (entry.parameterId && !summaries.has(entry.parameterId)) {
-        fail(`/validation/issues/${index}/parameterId`);
-      }
-    }
-    for (const [index, entry] of value.diff.entries()) {
-      if (entry.parameterId && !summaries.has(entry.parameterId)) {
-        fail(`/diff/${index}/parameterId`);
-      }
-    }
-  }
-
-  function validatePreservedParameters(): void {
-    if (!source) {
-      return;
-    }
-    const preserved = (param: ParameterDeclaration): boolean =>
-      inline
-        ? !['dimension', 'time', 'timeRange'].includes(param.type)
-        : param.type !== 'dimension';
-    const existing = [...sourceParams].filter(([, param]): boolean => preserved(param));
-    const retained = [...params].filter(([, param]): boolean => preserved(param));
-    const byId = ([left]: [string, unknown], [right]: [string, unknown]): number => {
-      if (left < right) {
-        return -1;
-      }
-      return left > right ? 1 : 0;
-    };
-    if (!same(existing.sort(byId), retained.sort(byId))) {
-      fail('/document/params', 'NON_DIMENSION_PARAMETER_CHANGED');
-    }
-  }
 }
 
 /** No current time check: proof authenticity/expiry and publication authorization belong to trusted ports. */
@@ -853,7 +854,10 @@ export function validateConfirmationRelations(
   if (value.actorId !== identity.actorId || value.workspaceId !== identity.workspaceId) {
     fail('/actorId');
   }
-  if (!same(value.candidate, reviewCandidate.ref) || !same(value.source, reviewCandidate.ref.source)) {
+  if (
+    !same(value.candidate, reviewCandidate.ref) ||
+    !same(value.source, reviewCandidate.ref.source)
+  ) {
     fail('/candidate');
   }
   for (const key of [

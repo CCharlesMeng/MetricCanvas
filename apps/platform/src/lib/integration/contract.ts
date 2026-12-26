@@ -53,7 +53,7 @@ type BodyEvidence =
   | { state: 'redacted' | 'partial'; reason: string; body: PlatformJsonValue }
   | { state: 'unavailable'; reason: string };
 
-export type RepairEvidence = {
+export interface RepairEvidence {
   stage: 'config' | 'binding' | 'encode' | 'transport' | 'response' | 'mapping' | 'unknown';
   dispatch: 'not_sent' | 'attempted' | 'responded' | 'unknown';
   itemIndex?: number;
@@ -77,7 +77,7 @@ export type RepairEvidence = {
       omittedRows?: number;
     };
   };
-};
+}
 
 type RepairDetail = { path: string; upstreamCode?: never } | { upstreamCode: string; path?: never };
 
@@ -191,41 +191,43 @@ export type PlatformRoutingMode = 'browser' | 'memory';
 /** Public read-only inspection subset. Portal consumers need no engine dependency. */
 export type PlatformDataIssue = Omit<RepairIssue, 'evidence'>;
 export interface PlatformDataInspector {
-  read(): {
-    pageId: string;
-    revisionId?: string;
-    fieldLabels: Record<string, Record<string, string>>;
-    components: readonly {
-      id: string;
-      title: string;
-      section?: string;
-      slots: Record<string, string>;
-      fields: readonly string[];
-      upstream: readonly string[];
-    }[];
-    sources: readonly {
-      id: string;
-      status: string;
-      origin: string;
-      rows?: number;
-      totalCount?: number;
-      error?: PlatformDataIssue;
-      warnings: readonly string[];
-      dependencies: readonly string[];
-      blockedBy?: readonly string[];
-    }[];
-    history: readonly {
-      sourceIds: readonly string[];
-      purpose: string;
-      startedAt: number;
-      disposition?: string;
-      errorCode?: string;
-    }[];
-    dropped: number;
-  } | undefined;
-  currentIssues(): readonly PlatformDataIssue[] | undefined;
-  issueToken?(sourceId: string): object | undefined;
-  subscribe(listener: () => void): () => void;
+  read: () =>
+    | {
+        pageId: string;
+        revisionId?: string;
+        fieldLabels: Record<string, Record<string, string>>;
+        components: readonly {
+          id: string;
+          title: string;
+          section?: string;
+          slots: Record<string, string>;
+          fields: readonly string[];
+          upstream: readonly string[];
+        }[];
+        sources: readonly {
+          id: string;
+          status: string;
+          origin: string;
+          rows?: number;
+          totalCount?: number;
+          error?: PlatformDataIssue;
+          warnings: readonly string[];
+          dependencies: readonly string[];
+          blockedBy?: readonly string[];
+        }[];
+        history: readonly {
+          sourceIds: readonly string[];
+          purpose: string;
+          startedAt: number;
+          disposition?: string;
+          errorCode?: string;
+        }[];
+        dropped: number;
+      }
+    | undefined;
+  currentIssues: () => readonly PlatformDataIssue[] | undefined;
+  issueToken?: (sourceId: string) => object | undefined;
+  subscribe: (listener: () => void) => () => void;
 }
 
 /**

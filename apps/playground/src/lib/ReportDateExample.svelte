@@ -13,6 +13,24 @@
 
   let mode = $state('monthRange');
   let phase = $state<'draft' | 'candidate' | 'applied'>('applied');
+  function buildTimeFilter(selectedMode: string): {
+    period: 'month' | 'day';
+    is_aggregate: boolean;
+    start: string;
+    end: string;
+  } {
+    const granularity = selectedMode.startsWith('month') ? 'month' : 'date';
+    const range = selectedMode.endsWith('Range');
+    const start = granularity === 'month' ? '2026-01' : '2026-01-01';
+    let end: string;
+    if (range) {
+      end = granularity === 'month' ? '2026-06' : '2026-06-30';
+    } else {
+      end = start;
+    }
+    return { period: granularity === 'month' ? 'month' : 'day', is_aggregate: false, start, end };
+  }
+
   function sourceFor(selectedMode: string): unknown {
     const { params: _params, filters: _filters, ...p } = structuredClone(fixture);
     const [headerSection, detailSection] = p.sections;
@@ -22,36 +40,10 @@
       throw new Error('报告日期示例需要页头和明细表');
     }
     const { filterIds: _ids, ...headerProps } = header.props;
-    const sections: unknown[] = [
-      {
-        ...headerSection,
-        components: [{ ...header, props: { ...headerProps, pdfExport: { label: '导出 PDF' } } }],
-      },
-      detailSection,
-    ];
-    const granularity = selectedMode.startsWith('month') ? 'month' : 'date';
-    const range = selectedMode.endsWith('Range');
-    const start = granularity === 'month' ? '2026-01' : '2026-01-01';
-    let end: string;
-    if (range) {
-      if (granularity === 'month') {
-        end = '2026-06';
-      } else {
-        end = '2026-06-30';
-      }
-    } else {
-      end = start;
-    }
     const { sales } = p.dataSources;
     const { filterBindings: _bindings, ...query } = sales.source.query;
     const [dsl] = query.body.dsl_list;
-    const time = {
-      period: granularity === 'month' ? 'month' : 'day',
-      is_aggregate: false,
-      start,
-      end,
-    };
-    const item = { ...dsl, filter: { ...dsl.filter, time } };
+    const item = { ...dsl, filter: { ...dsl.filter, time: buildTimeFilter(selectedMode) } };
     const { order: _order, ...chartItem } = item;
     function series(entry: typeof item | typeof chartItem): DateSeries<typeof entry> {
       const body = { ...query.body, dsl_list: [entry] };
@@ -76,50 +68,54 @@
         props: { ...copy.props, title },
       };
     }
-    const a = detail('tab-a', '区域明细');
-    const b = detail('tab-b', '项目明细');
-    sections.push({
-      id: 'extra',
-      container: 'plain',
-      title: '补充分析',
-      components: [
-        {
-          id: 'detail-tabs',
-          type: 'tabContainer',
-          layout: { span: 12 },
-          props: {
-            tabs: [
-              { id: 'a', label: '区域', component: a },
-              { id: 'b', label: '项目', component: b },
-            ],
+    const sections: unknown[] = [
+      {
+        ...headerSection,
+        components: [{ ...header, props: { ...headerProps, pdfExport: { label: '导出 PDF' } } }],
+      },
+      detailSection,
+      {
+        id: 'extra',
+        container: 'plain',
+        title: '补充分析',
+        components: [
+          {
+            id: 'detail-tabs',
+            type: 'tabContainer',
+            layout: { span: 12 },
+            props: {
+              tabs: [
+                { id: 'a', label: '区域', component: detail('tab-a', '区域明细') },
+                { id: 'b', label: '项目', component: detail('tab-b', '项目明细') },
+              ],
+            },
           },
-        },
-      ],
-    });
-    sections.push({
-      id: 'trend',
-      container: 'plain',
-      title: '趋势',
-      components: [
-        {
-          id: 'sales-chart',
-          type: 'barChart',
-          layout: { span: 12 },
-          data: { main: 'chart' },
-          props: { categoryField: 'entry', series: [{ field: 'amount', label: '金额' }] },
-        },
-      ],
-    });
-    const sectionGroups = [
-      { id: 'main', label: '主要明细', sectionIds: ['detail', 'trend'] },
-      { id: 'more', label: '补充明细', sectionIds: ['extra'] },
+        ],
+      },
+      {
+        id: 'trend',
+        container: 'plain',
+        title: '趋势',
+        components: [
+          {
+            id: 'sales-chart',
+            type: 'barChart',
+            layout: { span: 12 },
+            data: { main: 'chart' },
+            props: { categoryField: 'entry', series: [{ field: 'amount', label: '金额' }] },
+          },
+        ],
+      },
     ];
     return {
       ...p,
       schemaVersion: '6.28',
       dataSources,
       sections,
-      sectionGroups,
+      sectionGroups: [
+        { id: 'main', label: '主要明细', sectionIds: ['detail', 'trend'] },
+        { id: 'more', label: '补充明细', sectionIds: ['extra'] },
+      ],
       defaultSectionGroup: 'main',
     };
   }

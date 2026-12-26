@@ -12,7 +12,11 @@ import {
   selectQuerySource,
   type TableQueryView,
 } from '@metriccanvas/page/internal';
-import { observedRunner, observeLocalIntersection, observePreflightFailure } from '../../query/inspection';
+import {
+  observedRunner,
+  observeLocalIntersection,
+  observePreflightFailure,
+} from '../../query/inspection';
 import { linkAbortSignals } from '../../abort-signals';
 import { createCandidateValidator } from '../../candidates/candidate-validation';
 import { computedSnapshots } from '../../compute/snapshots';
@@ -261,7 +265,11 @@ function contradictorySource(ctx: ReadContext, source: DataSource): boolean {
   return !intersectQueryFilters(query);
 }
 
-function sourcePreflightSnapshot(ctx: ReadContext, source: DataSource, id: string): DataSnapshot | undefined {
+function sourcePreflightSnapshot(
+  ctx: ReadContext,
+  source: DataSource,
+  id: string,
+): DataSnapshot | undefined {
   try {
     if (contradictorySource(ctx, source)) {
       return { status: 'empty', totalCount: 0 };
@@ -479,6 +487,18 @@ function candidateMarker(ctx: ReadContext, id: string): { candidateRejected?: tr
   return ctx.candidateRejected.has(id) ? { candidateRejected: true } : {};
 }
 
+function activeComputedSnapshots(
+  ctx: ReadContext,
+  context: ReturnType<typeof computeContext>,
+  allowZeroTotal: boolean,
+): Map<string, DataSnapshot> {
+  // Sources outside this read cannot create spurious missing-compute errors.
+  const active = new Map(
+    [...ctx.sources].filter(([id]): boolean => ctx.ids.has(id) || ctx.raw.has(id)),
+  );
+  return computedSnapshots(active, ctx.raw, context, { allowZeroTotal });
+}
+
 export async function* readSourceProgram(
   state: ProgramState,
   input: SourceRead,
@@ -495,7 +515,10 @@ export async function* readSourceProgram(
     now,
   });
   const frozen = freezeReadRequest(input, now);
-  const execution = observedRunner(candidateQueryRunner(state.runner, frozen.background), input.onQuery);
+  const execution = observedRunner(
+    candidateQueryRunner(state.runner, frozen.background),
+    input.onQuery,
+  );
   const currentUnion = candidateUnionReader(state.union, execution, frozen.background);
   const candidates = createCandidateValidator(state.page, candidateScope.gateway, {
     displayInputs: (): DisplayInputsSnapshot | undefined => frozenInputs,
@@ -519,8 +542,14 @@ export async function* readSourceProgram(
       frozenRevision,
     });
     const context = computeContext(request);
+    const allowZeroTotal = request.purpose !== 'complete';
     // Dependency graph execution is shared by all consumers. Stream complete source terminals.
-    const pending = new Map([...ctx.ids].map((id): [string, Promise<string>] => [id, runSourceTask(ctx, id).then((): string => id)]));
+    const pending = new Map(
+      [...ctx.ids].map((id): [string, Promise<string>] => [
+        id,
+        runSourceTask(ctx, id).then((): string => id),
+      ]),
+    );
     void Promise.allSettled(pending.values());
     while (pending.size > 0) {
       // On resume, check cancellation before waiting for another task.
@@ -528,16 +557,7 @@ export async function* readSourceProgram(
       const id = await Promise.race(pending.values());
       pending.delete(id);
       request.signal.throwIfAborted();
-      const all = new Map(ctx.sources);
-      // Sources outside this read cannot create spurious missing-compute errors.
-      for (const key of all.keys()) {
-        if (!ctx.ids.has(key) && !ctx.raw.has(key)) {
-          all.delete(key);
-        }
-      }
-      const snapshots = computedSnapshots(all, ctx.raw, context, {
-        allowZeroTotal: request.purpose !== 'complete',
-      });
+      const snapshots = activeComputedSnapshots(ctx, context, allowZeroTotal);
       publishOrdinaryProgress(ctx, snapshots);
       reportSourceState(ctx, id, snapshots);
       request.signal.throwIfAborted();
@@ -553,12 +573,7 @@ export async function* readSourceProgram(
     }
     request.signal.throwIfAborted();
     // Raw success can precede compute dependencies. Publish final projections after all settle.
-    const finalSources = new Map(
-      [...ctx.sources].filter(([id]): boolean => ctx.ids.has(id) || ctx.raw.has(id)),
-    );
-    const finalSnapshots = computedSnapshots(finalSources, ctx.raw, context, {
-      allowZeroTotal: request.purpose !== 'complete',
-    });
+    const finalSnapshots = activeComputedSnapshots(ctx, context, allowZeroTotal);
     for (const id of ctx.ids) {
       if ((state.compiled.sources.get(id)?.compute?.length ?? 0) > 0) {
         request.signal.throwIfAborted();

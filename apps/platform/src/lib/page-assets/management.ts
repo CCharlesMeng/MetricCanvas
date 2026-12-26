@@ -54,24 +54,40 @@ type ActionPreparation =
   | Extract<MutationOutcome<never>, { status: 'rejected' }>;
 
 function missingConfigOutcome(): Extract<MutationOutcome<never>, { status: 'rejected' }> {
-  return { status: 'rejected', code: 'CONFIG_UNAVAILABLE', message: MISSING_RUNTIME_CONFIG_MESSAGE };
+  return {
+    status: 'rejected',
+    code: 'CONFIG_UNAVAILABLE',
+    message: MISSING_RUNTIME_CONFIG_MESSAGE,
+  };
 }
 
-/** Persist before restore writes; removal executes directly and clears local records on confirmation. */
-export function createAssetManagement(
-  assets: PageAssets,
-  records: AuthoringStorage<ActionRecord> = createIndexedAuthoringStorage(),
-  drafts: AuthoringStorage<DurableAuthoringState> = createIndexedAuthoringStorage(),
-  readConfig = readPageAssetsRuntimeConfig,
-  checkWork?: (asset: AssetRef) => boolean,
-): AssetManagement {
-  let busy = false;
+class AssetManagementController {
+  private busy = false;
+  private readonly assets: PageAssets;
+  private readonly records: AuthoringStorage<ActionRecord>;
+  private readonly drafts: AuthoringStorage<DurableAuthoringState>;
+  private readonly readConfig: typeof readPageAssetsRuntimeConfig;
+  private readonly checkWork?: (asset: AssetRef) => boolean;
 
-  function resolveScopes(asset: AssetRef): ActionPreparation {
-    if (busy) {
+  constructor(
+    assets: PageAssets,
+    records: AuthoringStorage<ActionRecord>,
+    drafts: AuthoringStorage<DurableAuthoringState>,
+    readConfig: typeof readPageAssetsRuntimeConfig,
+    checkWork?: (asset: AssetRef) => boolean,
+  ) {
+    this.assets = assets;
+    this.records = records;
+    this.drafts = drafts;
+    this.readConfig = readConfig;
+    this.checkWork = checkWork;
+  }
+
+  private resolveScopes(asset: AssetRef): ActionPreparation {
+    if (this.busy) {
       return { status: 'rejected', code: 'BUSY', message: '当前操作尚未结束。' };
     }
-    const config = readConfig();
+    const config = this.readConfig();
     if (!config) {
       return missingConfigOutcome();
     }
@@ -84,28 +100,57 @@ export function createAssetManagement(
     return { scope, actionScope: { ...scope, channel: 'management' as const } };
   }
 
-  async function cleanupRemovedAsset(scope: StorageScope, actionScope: StorageScope): Promise<void> {
+  private async cleanupRemovedAsset(scope: StorageScope, actionScope: StorageScope): Promise<void> {
     try {
-      await drafts.remove?.(scope);
+      await this.drafts.remove?.(scope);
     } catch {
       // 删除已获服务端确认，本地草稿清理失败不阻断结果返回。
     }
     try {
-      await records.remove?.(actionScope);
+      await this.records.remove?.(actionScope);
     } catch {
       // 删除已获服务端确认，管理记录清理失败不阻断结果返回。
     }
   }
 
-  async function runRestore(
+  private async verifyRestorePreconditions(
+    scope: StorageScope,
+  ): Promise<
+    | { draft: StoredRecord<DurableAuthoringState> | null }
+    | Extract<MutationOutcome<never>, { status: 'rejected' }>
+  > {
+    const legacy = await this.drafts.read({
+      actorId: scope.actorId,
+      workspaceId: scope.workspaceId,
+      pageId: scope.pageId,
+    });
+    if (legacy?.value.queue.length) {
+      return {
+        status: 'rejected',
+        code: 'UNSYNCHRONIZED',
+        message: '存在旧版未决工作，请先人工核实。',
+      };
+    }
+    const draft = await this.drafts.read(scope);
+    if (hasPendingWork(draft)) {
+      return {
+        status: 'rejected',
+        code: 'UNSYNCHRONIZED',
+        message: '此页面仍有未同步工作，请先在工作台处理。',
+      };
+    }
+    return { draft };
+  }
+
+  restore = async (
     asset: AssetRef,
     draftVersion: number,
-  ): Promise<MutationOutcome<PageRevision>> {
-    const preparation = resolveScopes(asset);
+  ): Promise<MutationOutcome<PageRevision>> => {
+    const preparation = this.resolveScopes(asset);
     if ('status' in preparation) {
       return preparation;
     }
-    if (checkWork && !checkWork(asset)) {
+    if (this.checkWork && !this.checkWork(asset)) {
       return {
         status: 'rejected',
         code: 'UNSYNCHRONIZED',
@@ -113,48 +158,32 @@ export function createAssetManagement(
       };
     }
     const { scope, actionScope } = preparation;
-    busy = true;
+    this.busy = true;
     try {
-      const legacy = await drafts.read({
-        actorId: scope.actorId,
-        workspaceId: scope.workspaceId,
-        pageId: scope.pageId,
-      });
-      if (legacy?.value.queue.length) {
-        return {
-          status: 'rejected',
-          code: 'UNSYNCHRONIZED',
-          message: '存在旧版未决工作，请先人工核实。',
-        };
+      const check = await this.verifyRestorePreconditions(scope);
+      if ('status' in check) {
+        return check;
       }
-      const draft = await drafts.read(scope);
-      if (hasPendingWork(draft)) {
-        return {
-          status: 'rejected',
-          code: 'UNSYNCHRONIZED',
-          message: '此页面仍有未同步工作，请先在工作台处理。',
-        };
-      }
-      const previous = await records.read(actionScope);
+      const previous = await this.records.read(actionScope);
       if (hasUnconfirmedAction(previous)) {
         return { status: 'unknown', message: '上次管理操作结果未确认，已停止再次写入。' };
       }
-      const next = await records.write(actionScope, previous?.version ?? 0, {
+      const next = await this.records.write(actionScope, previous?.version ?? 0, {
         status: 'sending',
         action: 'restore',
         version: draftVersion,
       });
       let outcome: MutationOutcome<PageRevision>;
       try {
-        outcome = await assets.restore({ asset, draftVersion });
+        outcome = await this.assets.restore({ asset, draftVersion });
       } catch {
         outcome = { status: 'unknown', message: '操作结果未确认，未重发。' };
       }
       if (outcome.status === 'confirmed') {
         const restored = restoredDraftState(scope, asset, outcome.value);
-        await drafts.write(scope, draft?.version ?? 0, restored);
+        await this.drafts.write(scope, check.draft?.version ?? 0, restored);
       }
-      await records.write(actionScope, next, {
+      await this.records.write(actionScope, next, {
         status: outcome.status,
         action: 'restore',
         version: draftVersion,
@@ -163,36 +192,45 @@ export function createAssetManagement(
     } catch {
       return { status: 'unknown', message: '操作记录未能确认，已停止再次写入，请保留工作并核实。' };
     } finally {
-      busy = false;
+      this.busy = false;
     }
-  }
+  };
 
-  async function runRemove(asset: AssetRef): Promise<MutationOutcome<void>> {
-    const preparation = resolveScopes(asset);
+  remove = async (asset: AssetRef): Promise<MutationOutcome<void>> => {
+    const preparation = this.resolveScopes(asset);
     if ('status' in preparation) {
       return preparation;
     }
     const { scope, actionScope } = preparation;
-    busy = true;
+    this.busy = true;
     try {
       let outcome: MutationOutcome<void>;
       try {
-        outcome = await assets.remove(asset);
+        outcome = await this.assets.remove(asset);
       } catch {
         outcome = { status: 'unknown', message: '删除结果未确认，请刷新页面目录核实后可重试。' };
       }
       if (outcome.status === 'confirmed') {
-        await cleanupRemovedAsset(scope, actionScope);
+        await this.cleanupRemovedAsset(scope, actionScope);
       }
       return outcome;
     } finally {
-      busy = false;
+      this.busy = false;
     }
-  }
+  };
+}
 
+/** Persist before restore writes; removal executes directly and clears local records on confirmation. */
+export function createAssetManagement(
+  assets: PageAssets,
+  records: AuthoringStorage<ActionRecord> = createIndexedAuthoringStorage(),
+  drafts: AuthoringStorage<DurableAuthoringState> = createIndexedAuthoringStorage(),
+  readConfig = readPageAssetsRuntimeConfig,
+  checkWork?: (asset: AssetRef) => boolean,
+): AssetManagement {
+  const controller = new AssetManagementController(assets, records, drafts, readConfig, checkWork);
   return {
-    restore: (asset: AssetRef, draftVersion: number): Promise<MutationOutcome<PageRevision>> =>
-      runRestore(asset, draftVersion),
-    remove: (asset: AssetRef): Promise<MutationOutcome<void>> => runRemove(asset),
+    restore: controller.restore,
+    remove: controller.remove,
   };
 }

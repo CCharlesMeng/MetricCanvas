@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { parse } from 'svelte/compiler';
 import ts from 'typescript';
 
-export const RULESET_VERSION = 'r10-v34';
+export const RULESET_VERSION = 'r10-v35';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const S = ts.SyntaxKind;
 
@@ -120,9 +120,174 @@ function enumLiteral(node) {
   return { at: value };
 }
 
+function controlBraces(node) {
+  if (ts.isIfStatement(node)) {
+    const hits = [];
+    if (!ts.isBlock(node.thenStatement)) {
+      hits.push({ at: node.thenStatement, scope: node });
+    }
+    const other = node.elseStatement;
+    if (other && !ts.isIfStatement(other) && !ts.isBlock(other)) {
+      hits.push({ at: other, scope: node });
+    }
+    return hits.length ? hits : undefined;
+  }
+  if (ts.isIterationStatement(node, false) && !ts.isBlock(node.statement)) {
+    return { at: node.statement, scope: node };
+  }
+  return undefined;
+}
+
+function countConditionExpressions(expr) {
+  const inner = ts.skipParentheses(expr);
+  if (
+    ts.isBinaryExpression(inner) &&
+    (inner.operatorToken.kind === S.AmpersandAmpersandToken ||
+      inner.operatorToken.kind === S.BarBarToken)
+  ) {
+    return countConditionExpressions(inner.left) + countConditionExpressions(inner.right);
+  }
+  return 1;
+}
+
+function ifConditionExpressions(node) {
+  if (!ts.isIfStatement(node)) {
+    return undefined;
+  }
+  const count = countConditionExpressions(node.expression);
+  return count > 3 ? { at: node, scope: node.expression, detail: String(count) } : undefined;
+}
+
+function elseIfRequireElse(node) {
+  const isElseIf =
+    ts.isIfStatement(node) && ts.isIfStatement(node.parent) && node.parent.elseStatement === node;
+  if (isElseIf && !node.elseStatement) {
+    return { at: node };
+  }
+  return undefined;
+}
+
+function hasDirectUndefinedUnion(typeNode) {
+  return (
+    ts.isUnionTypeNode(typeNode) &&
+    typeNode.types.some((member) => member.kind === S.UndefinedKeyword)
+  );
+}
+
+function undefinedOptional(node) {
+  const isMember =
+    ts.isParameter(node) || ts.isPropertySignature(node) || ts.isPropertyDeclaration(node);
+  if (!isMember || !node.type || !hasDirectUndefinedUnion(node.type)) {
+    return undefined;
+  }
+  return { at: node.type, scope: node };
+}
+
+const CANONICAL_UINT = /^(?:0|[1-9]\d*)$/;
+
+function isUnnecessaryPropertyQuoteText(text) {
+  return CANONICAL_UINT.test(text);
+}
+
+function unnecessaryPropertyQuote(node) {
+  if (!ts.isPropertyAssignment(node) || ts.isAssignmentTarget(node.parent)) {
+    return undefined;
+  }
+  const key = node.name;
+  if (ts.isStringLiteral(key) && isUnnecessaryPropertyQuoteText(key.text)) {
+    return { at: key, scope: node };
+  }
+  return undefined;
+}
+
+const MAX_FUNCTION_LINES = 100;
+
+function functionIdentity(node, ast) {
+  if (node.name && ts.isIdentifier(node.name)) {
+    return `fn:${node.name.text}`;
+  }
+  const parent = node.parent;
+  if (ts.isVariableDeclaration(parent) && ts.isIdentifier(parent.name)) {
+    return `var:${parent.name.text}`;
+  }
+  if (
+    ts.isPropertyAssignment(parent) &&
+    (ts.isIdentifier(parent.name) || ts.isStringLiteral(parent.name))
+  ) {
+    return `prop:${parent.name.text}`;
+  }
+  if (ts.isCallExpression(parent)) {
+    const callee = parent.expression.getText(ast).replace(/\s+/g, '');
+    const firstArg = parent.arguments[0];
+    if (firstArg && ts.isStringLiteralLike(firstArg)) {
+      return `call:${callee}:${firstArg.text}`;
+    }
+    return `call:${callee}`;
+  }
+  const header = ast.text
+    .slice(node.getStart(ast), node.body.getStart(ast))
+    .replace(/\s+/g, ' ')
+    .trim();
+  return `anon:${createHash('sha256').update(header).digest('hex').slice(0, 16)}`;
+}
+
+function maxFunctionLines(node, ctx) {
+  if (!ts.isFunctionLike(node) || !node.body) {
+    return undefined;
+  }
+  const startLine = ctx.ast.getLineAndCharacterOfPosition(node.getStart(ctx.ast)).line;
+  const endLine = ctx.ast.getLineAndCharacterOfPosition(node.end - 1).line;
+  const lines = endLine - startLine + 1;
+  if (lines > MAX_FUNCTION_LINES) {
+    return { at: node, stableId: functionIdentity(node, ctx.ast), detail: String(lines) };
+  }
+  return undefined;
+}
+
+const DIRECTIVE_COMMENT =
+  /^\/\/\s*(?:@ts-|@test-governance-|floor-allow:|biome-ignore|eslint-|istanbul|c8|v8|vitest|SPDX-|region\b|endregion\b|---+|===+)/i;
+
+function isDetachedCommentText(text, commentEnd, nextStart) {
+  const gap = text.slice(commentEnd, nextStart);
+  const newlines = gap.match(/\r\n|[\r\n]/g);
+  return Boolean(newlines && newlines.length >= 2);
+}
+
+function detachedComments(ast, offset, emit) {
+  const text = ast.text;
+  const statements = ast.statements;
+  if (!statements || statements.length === 0) {
+    return;
+  }
+  const firstStart = statements[0].getStart(ast);
+  const seen = new Set();
+  const visit = (node) => {
+    const start = node.getStart(ast);
+    if (start > firstStart && !seen.has(start)) {
+      seen.add(start);
+      const ranges = ts.getLeadingCommentRanges(text, node.pos);
+      if (ranges && ranges.length > 0) {
+        const last = ranges[ranges.length - 1];
+        const raw = text.slice(last.pos, last.end);
+        const isLine = last.kind === S.SingleLineCommentTrivia;
+        if (
+          isLine &&
+          !DIRECTIVE_COMMENT.test(raw) &&
+          isDetachedCommentText(text, last.end, start)
+        ) {
+          const id = createHash('sha256').update(raw.trim()).digest('hex').slice(0, 24);
+          emit('detached-comment', offset + last.pos, id);
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(ast);
+}
+
 /**
- * 13 条硬规则表。
- * owner = 'biome'：Biome 已覆盖的文件（.ts/.mts/.js/.mjs/.cjs）交给 Biome，本检查只补 Svelte 等覆盖缺口。
+ * 18 条硬规则表。
+ * owner = 'biome'：Biome 已覆盖的文件（.ts/.mts/.js/.mjs/.cjs）交给 Biome，本检查只补 Svelte / JSX / TSX 缺口。
  * owner = 'shared'：普通写法交给 Biome，本检查补 TS 类型断言包装与 Svelte 等覆盖缺口。
  * 无 owner：全范围由本检查负责（Biome 尚无对应规则）。
  */
@@ -156,9 +321,7 @@ export const RULES = [
       ) {
         return undefined;
       }
-      const exported = Boolean(
-        ts.getModifiers(n.parent)?.some((m) => m.kind === S.ExportKeyword),
-      );
+      const exported = Boolean(ts.getModifiers(n.parent)?.some((m) => m.kind === S.ExportKeyword));
       return ctx.covered && !exported ? undefined : { at: n };
     },
   },
@@ -274,6 +437,65 @@ export const RULES = [
     good: "enum Step { FIRST = 'first' }",
     match: enumLiteral,
   },
+  {
+    id: 'control-braces',
+    level: 'hard',
+    owner: 'biome',
+    message: 'G.FMT.09 条件与循环语句体必须使用大括号 {}',
+    bad: 'if (ok) run();',
+    good: 'if (ok) {\n  run();\n}',
+    match: controlBraces,
+  },
+  {
+    id: 'if-condition-expressions',
+    level: 'hard',
+    message: 'G.EXP.07 if 条件由 && / || 连接的子表达式不得超过 3 个，请提取具名布尔变量或拆分支',
+    bad: 'if (a && b && c && d) {\n  run();\n}',
+    good: 'const ready = a && b;\nif (ready && c && d) {\n  run();\n}',
+    match: ifConditionExpressions,
+  },
+  {
+    id: 'else-if-require-else',
+    level: 'hard',
+    message: 'G.CTL else-if 分支链末尾须包含 else 分支，或改用提前返回消除分支链',
+    bad: 'if (a) {\n  f1();\n} else if (b) {\n  f2();\n}',
+    good: 'if (a) {\n  f1();\n} else if (b) {\n  f2();\n} else {\n  f3();\n}',
+    match: elseIfRequireElse,
+  },
+  {
+    id: 'no-undefined-optional',
+    level: 'hard',
+    typedOnly: true,
+    message: 'G.TYP.06-TS 可选参数或成员请使用 ? 或选项对象，不要直接写 T | undefined',
+    bad: 'function run(value: string | undefined): void {\n  void value;\n}',
+    good: 'function run(value?: string): void {\n  void value;\n}',
+    match: undefinedOptional,
+  },
+  {
+    id: 'unnecessary-property-quote',
+    level: 'hard',
+    message: "G.OBJ.02 对象数字属性键无需加引号（如 1 替代 '1'）",
+    bad: "const labels = { '1': '一列' };",
+    good: "const labels = { 1: '一列' };",
+    match: unnecessaryPropertyQuote,
+  },
+  {
+    id: 'detached-comment',
+    level: 'hard',
+    message: 'G.CMT.01 注释与紧随代码之间不应留空行',
+    bad: 'const a = 1;\n// 说明\n\nconst b = 2;',
+    good: 'const a = 1;\n// 说明\nconst b = 2;',
+    match: () => undefined,
+  },
+  {
+    id: 'max-function-lines',
+    level: 'hard',
+    incrementalOnly: true,
+    message: 'G.MET.01 函数/测试块超过 100 行，请拆分独立用例或提取辅助函数',
+    bad: `function big() {\n${'  void 0;\n'.repeat(100)}}`,
+    good: 'function small() {\n  return 1;\n}',
+    match: maxFunctionLines,
+  },
 ];
 
 const RULE_BY_ID = new Map(RULES.map((r) => [r.id, r]));
@@ -344,7 +566,12 @@ function templateBlocks(root, typed) {
       if (!node.loc && (node.type === 'Identifier' || node.type === 'Literal')) {
         return;
       }
-      blocks.set(`${node.start}:${node.end}`, { start: node.start, end: node.end, typed, expression });
+      blocks.set(`${node.start}:${node.end}`, {
+        start: node.start,
+        end: node.end,
+        typed,
+        expression,
+      });
       return;
     }
     for (const [key, child] of Object.entries(node)) {
@@ -440,10 +667,14 @@ function visitBlock(root, rules, ctx, emit) {
         continue;
       }
       for (const hit of Array.isArray(hits) ? hits : [hits]) {
-        const id =
-          rule.id === 'decimal-zero'
-            ? hit.at.getText(ctx.ast)
-            : fingerprint(hit.scope ?? hit.at, ctx.ast);
+        let id;
+        if (hit.stableId !== undefined) {
+          id = hit.stableId;
+        } else if (rule.id === 'decimal-zero') {
+          id = hit.at.getText(ctx.ast);
+        } else {
+          id = fingerprint(hit.scope ?? hit.at, ctx.ast);
+        }
         emit(rule.id, ctx.offset + hit.at.getStart(ctx.ast), id, hit.detail);
       }
     }
@@ -460,11 +691,14 @@ export function analyze(file, text) {
     const { line, character } = ts.computeLineAndCharacterOfPosition(lineStarts, offset);
     rows.push({ file, line: line + 1, col: character + 1, rule, level: 'hard', detail, id });
   };
-  const covered = BIOME_COVERED.test(file) && !AUTHORING_SOURCE.test(file);
+  const covered = BIOME_COVERED.test(file);
   for (const block of sourceBlocks(file, text)) {
     const { ast, root, offset } = parseBlock(file, text, block);
     const rules = applicableRules(file, block.typed, covered);
     visitBlock(root, rules, { ast, file, covered, offset, lineStarts }, emit);
+    if (!block.expression) {
+      detachedComments(ast, offset, emit);
+    }
   }
   return rows;
 }
@@ -484,7 +718,9 @@ export function scan(tree, cache = new Map()) {
 
 // ---- 增量比较 -------------------------------------------------------------
 
-const keyOf = (x) => [x.rule, x.id, x.detail].join('\0');
+const STABLE_ID_RULES = new Set(['max-function-lines']);
+const keyOf = (x) =>
+  STABLE_ID_RULES.has(x.rule) ? [x.rule, x.id].join('\0') : [x.rule, x.id, x.detail].join('\0');
 
 function consume(pool, row) {
   const k = keyOf(row);
@@ -518,7 +754,7 @@ function verifiedMoves({ base, head, basePaths = base, headPaths = head }) {
   return moves;
 }
 
-/** 按文件、规则、指纹、细节逐次消耗。没有原始树的调用方只能抵扣同路径。 */
+/** 按文件、规则、指纹、细节逐次消耗；max-function-lines 按稳定身份抵扣存量，拦截一切新增超长函数。 */
 export function newFindings(before, after, trees) {
   const moves = trees ? verifiedMoves(trees) : new Map();
   const pools = new Map();
@@ -653,7 +889,8 @@ function countBy(rows) {
   return Object.fromEntries(Object.entries(out).sort());
 }
 
-const describe = (r) => `${r.file}:${r.line}:${r.col} [${r.rule}] ${RULE_BY_ID.get(r.rule)?.message ?? r.rule}`;
+const describe = (r) =>
+  `${r.file}:${r.line}:${r.col} [${r.rule}] ${RULE_BY_ID.get(r.rule)?.message ?? r.rule}`;
 
 function writeLine(stream, message) {
   stream.write(`${message}\n`);
@@ -669,7 +906,10 @@ function printGate(result, opts) {
     writeLine(process.stdout, describe(r));
   }
   if (fresh.length) {
-    writeLine(process.stdout, `\n规则说明与正反例：docs/agents/coding-standard-r10.md\n复跑：${RERUN}`);
+    writeLine(
+      process.stdout,
+      `\n规则说明与正反例：docs/agents/coding-standard-r10.md\n复跑：${RERUN}`,
+    );
   }
   writeLine(
     process.stdout,
@@ -677,18 +917,21 @@ function printGate(result, opts) {
   );
 }
 
+const INCREMENTAL_ONLY_RULES = new Set(RULES.filter((r) => r.incrementalOnly).map((r) => r.id));
+
 function reportTree(files, rows, opts) {
+  const active = opts.full ? rows.filter((r) => !INCREMENTAL_ONLY_RULES.has(r.rule)) : rows;
   writeLine(
     process.stdout,
-    JSON.stringify({ ruleset: RULESET_VERSION, files, hard: countBy(rows), hints: {} }),
+    JSON.stringify({ ruleset: RULESET_VERSION, files, hard: countBy(active), hints: {} }),
   );
   if (opts.list) {
-    for (const r of rows) {
+    for (const r of active) {
       writeLine(process.stdout, describe(r));
     }
   }
-  if (opts.full && rows.length) {
-    for (const row of rows) {
+  if (opts.full && active.length) {
+    for (const row of active) {
       writeLine(process.stderr, describe(row));
     }
     return 1;
@@ -699,7 +942,9 @@ function reportTree(files, rows, opts) {
 export function run(argv) {
   const opts = parseArgs(argv);
   const headPaths = new Set();
-  const head = opts.head ? committedTree(resolveCommit(opts.head), headPaths) : workingTree(headPaths);
+  const head = opts.head
+    ? committedTree(resolveCommit(opts.head), headPaths)
+    : workingTree(headPaths);
   if (!head.size) {
     throw new Error('空扫描范围');
   }

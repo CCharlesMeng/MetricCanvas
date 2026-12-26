@@ -44,7 +44,8 @@ function requestDetails(input: Input): Advice['details'] {
   if (!request) {
     return result;
   }
-  const fields = (ids: string[]): string => ids.map((id): string => fieldName(input, id)).join(', ');
+  const fields = (ids: string[]): string =>
+    ids.map((id): string => fieldName(input, id)).join(', ');
   if (request.metrics.length) {
     result.push([ui.metrics, fields(request.metrics)]);
   }
@@ -62,7 +63,7 @@ function requestDetails(input: Input): Advice['details'] {
     result.push([ui.omittedKeys, String(request.omitted)]);
   }
   if (fact.rowCount !== undefined && fact.upstreamCode === 'SUCCESS') {
-    result.push([ui.readRows, fact.rowCount + ' ' + ui.rows]);
+    result.push([ui.readRows, `${fact.rowCount} ${ui.rows}`]);
   }
   if (fact.firstRowFields?.length) {
     result.push([ui.sample, fields(fact.firstRowFields)]);
@@ -75,7 +76,7 @@ function details(input: Input): Advice['details'] {
   const result: Advice['details'] = [];
   const code = source?.error?.code ?? fact?.errorCode;
   if (fact?.fieldId) {
-    result.push([ui.expected, fieldName(input, fact.fieldId) + ' (' + fact.fieldId + ')']);
+    result.push([ui.expected, `${fieldName(input, fact.fieldId)} (${fact.fieldId})`]);
   }
   if (fact?.path) {
     result.push([ui.fieldPath, fact.path]);
@@ -102,7 +103,9 @@ type Decision = [Tone, string, string?, string?];
 
 function missingField(input: Input): Decision {
   const { fact, ui } = input;
-  const finding = fact?.fieldId ? ui.missingField.replace('{field}', fieldName(input, fact.fieldId)) : ui.DQE_FIELD_MAPPING_ERROR;
+  const finding = fact?.fieldId
+    ? ui.missingField.replace('{field}', fieldName(input, fact.fieldId))
+    : ui.DQE_FIELD_MAPPING_ERROR;
   return ['fail', finding, input.editing ? ui.review : ui.mappingIssue, ui.contact];
 }
 
@@ -110,7 +113,12 @@ function errorDecision(input: Input, code: string): Decision {
   const { ui, fact, editing } = input;
   const check = editing ? ui.review : ui.askOwner;
   if (input.source?.blockedBy?.length) {
-    return ['fail', ui.upstream + ' · ' + input.source.blockedBy.join(', '), ui.blocked, ui.contact];
+    return [
+      'fail',
+      `${ui.upstream} · ${input.source.blockedBy.join(', ')}`,
+      ui.blocked,
+      ui.contact,
+    ];
   }
   if (fact?.dispatch === 'not_sent' || fact?.stage === 'encode') {
     return ['fail', ui.notLaunched, check, ui.contact];
@@ -144,13 +152,18 @@ function fieldDecision(input: Input): Decision | undefined {
   }
   const total = fact?.rowCount ?? source?.rows;
   const name = fieldName(input, problem.fieldId);
-  const text = (template: string): string => template.replace('{total}', String(total ?? problem.count))
-    .replace('{count}', String(problem.count)).replace('{field}', name);
+  const text = (template: string): string =>
+    template
+      .replace('{total}', String(total ?? problem.count))
+      .replace('{count}', String(problem.count))
+      .replace('{field}', name);
   if (problem.code === 'NULL_VALUE') {
     return ['pass', text(ui.blank), ui.nullOk];
   }
-  const summary = problem.code === 'MISSING_NUMERIC_QUERY_FIELD' ? text(ui.missingNumber)
-    : name + ' · ' + ui[problem.code] + ' · ' + problem.count + ' ' + ui.rows;
+  const summary =
+    problem.code === 'MISSING_NUMERIC_QUERY_FIELD'
+      ? text(ui.missingNumber)
+      : `${name} · ${ui[problem.code]} · ${problem.count} ${ui.rows}`;
   return ['fail', summary, input.editing ? ui.review : ui.mappingIssue, ui.contact];
 }
 
@@ -170,12 +183,12 @@ function outcome(input: Input): Decision {
   }
   if (rows === 0) {
     const empty = origin === 'gateway' ? ui.gatewayEmpty : ui.sourceEmpty;
-    return ['pass', ui.noRows + ' · ' + (origin === 'dqe' ? ui.validEmpty : empty), ui.firstCheck];
+    return ['pass', `${ui.noRows} · ${origin === 'dqe' ? ui.validEmpty : empty}`, ui.firstCheck];
   }
   if (rows === undefined) {
     return ['pendingCheck', ui.cannotTell];
   }
-  return ['pass', ui.readCount + ' ' + rows + ' ' + ui.rows, ui.noChange];
+  return ['pass', `${ui.readCount} ${rows} ${ui.rows}`, ui.noChange];
 }
 
 function waiting(input: Input): Decision | undefined {
@@ -188,7 +201,11 @@ function waiting(input: Input): Decision | undefined {
     return ['pendingCheck', ui.cancelled];
   }
   if (source?.status === 'inactive' || source?.status === 'waiting') {
-    return ['pendingCheck', ui[source.status], source.status === 'waiting' ? ui.waitFilter : ui.waitTab];
+    return [
+      'pendingCheck',
+      ui[source.status],
+      source.status === 'waiting' ? ui.waitFilter : ui.waitTab,
+    ];
   }
   if (source?.status === 'loading' || fact?.unavailable) {
     return ['pendingCheck', fact?.unavailable ? ui.candidateMissing : ui.loading];
@@ -207,7 +224,12 @@ function decide(input: Input): Decision {
     return errorDecision(input, code);
   }
   if (source?.recoveredFrom || source?.warnings.length) {
-    return ['attention', source.warnings.includes('COMPUTE_MISSING_KEY_ROWS') ? ui.missingKeys : ui.recovered, ui.fixed, ui.contact];
+    return [
+      'attention',
+      source.warnings.includes('COMPUTE_MISSING_KEY_ROWS') ? ui.missingKeys : ui.recovered,
+      ui.fixed,
+      ui.contact,
+    ];
   }
   if (fact?.upstreamCode && fact.upstreamCode !== 'SUCCESS') {
     return ['attention', ui.compatibility, ui.fixed, ui.contact];
@@ -219,7 +241,13 @@ export function advice(input: Input): Advice {
   const [tone, finding, action, copyLabel] = decide(input);
   const shape = input.fact?.shape ?? input.source?.snapshotShape;
   return {
-    shape, columnNames: shape?.columns.map((column): string => fieldName(input, column.id)) ?? [],
-    tone, finding, action, copyLabel: copyLabel ?? input.ui.copy, query: requestDetails(input), details: details(input),
+    shape,
+    columnNames: shape?.columns.map((column): string => fieldName(input, column.id)) ?? [],
+    tone,
+    finding,
+    action,
+    copyLabel: copyLabel ?? input.ui.copy,
+    query: requestDetails(input),
+    details: details(input),
   };
 }

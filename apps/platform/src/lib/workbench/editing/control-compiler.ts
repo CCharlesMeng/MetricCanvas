@@ -170,14 +170,14 @@ function resolveTabOptions(
   };
 }
 
-function matchesFieldRole(role: unknown, constraint: FieldRoleConstraint | undefined): boolean {
+function matchesFieldRole(role: unknown, constraint?: FieldRoleConstraint): boolean {
   if (!constraint || constraint === 'any') {
     return true;
   }
   return role === constraint;
 }
 
-function emptyDataFieldHint(role: FieldRoleConstraint | undefined): string {
+function emptyDataFieldHint(role?: FieldRoleConstraint): string {
   if (role === 'measure') {
     return '当前数据源暂无可用度量字段';
   }
@@ -196,7 +196,9 @@ function resolveDataFieldOptions(
   const slot = entry.dataSlot ?? 'main';
   const dataSourceId = asObject(component.data)?.[slot];
   const dataSource =
-    typeof dataSourceId === 'string' ? asObject(asObject(document.dataSources)?.[dataSourceId]) : null;
+    typeof dataSourceId === 'string'
+      ? asObject(asObject(document.dataSources)?.[dataSourceId])
+      : null;
   const fields = asObject(dataSource?.fields) ?? {};
   const options: CompiledChoiceOption[] = [];
   for (const [fieldId, rawDef] of Object.entries(fields)) {

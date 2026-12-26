@@ -32,7 +32,13 @@ import {
   unpackBatchResult,
   unpackDimensionValuesResult,
 } from '../response';
-import { captureFailure, markIntersection, observationOf, recordRequest, recordResponse } from '../../query/inspection';
+import {
+  captureFailure,
+  markIntersection,
+  observationOf,
+  recordRequest,
+  recordResponse,
+} from '../../query/inspection';
 import { EmptyTableQuery } from '../table-filters';
 
 export const DEFAULT_DQE_ENDPOINT = '/rest/cdi/cdinl2databuilderservice/v1/dsl/execute';
@@ -126,8 +132,8 @@ export function dqeFinalizationIdentity(
   headers: Record<string, string>,
 ): readonly string[] | undefined {
   const normalized = new Headers(headers);
-  const identity = ['x-operator-id', 'x-workspace-id', 'x-auth-token'].map((name): string | undefined =>
-    normalized.get(name)?.trim(),
+  const identity = ['x-operator-id', 'x-workspace-id', 'x-auth-token'].map(
+    (name): string | undefined => normalized.get(name)?.trim(),
   );
   if (!identity.every((value): value is string => !!value)) {
     return undefined;
@@ -250,10 +256,7 @@ function settleFailure(
   call.reject(cause);
 }
 
-function resolveLocaleHeaders(
-  config: DqeGatewayConfig,
-  locale?: string,
-): Record<string, string> {
+function resolveLocaleHeaders(config: DqeGatewayConfig, locale?: string): Record<string, string> {
   if (!locale || !config.localeHeader) {
     return {};
   }
@@ -307,11 +310,20 @@ function settleBatchResults(
   results.forEach((rawResult, index): void => {
     const call = calls[index];
     try {
-      recordResponse(call.context, rawResult, call.query, index);
-      settleSuccess(ctx, call, unpackBatchResult(rawResult, call.query, observationOf(call.context)), batchId, requestId);
+      recordResponse(rawResult, call.query, index, call.context);
+      settleSuccess(
+        ctx,
+        call,
+        unpackBatchResult(rawResult, call.query, observationOf(call.context)),
+        batchId,
+        requestId,
+      );
     } catch (cause) {
       if (calls.length === 1 && canCaptureFailure(cause, call)) {
-        captureFailure(observationOf(call.context), wire.request, wire.response);
+        const observation = observationOf(call.context);
+        if (observation) {
+          captureFailure(observation, wire.request, wire.response);
+        }
       }
       settleFailure(ctx, call, cause, batchId, requestId);
     }
@@ -491,7 +503,11 @@ export function enqueueFetchData(
   } catch (cause) {
     if (observation && cause instanceof DqeGatewayError) {
       const path = (cause.detail as { path?: unknown } | undefined)?.path;
-      if (path === 'filter.time.start' || path === 'filter.time.end' || path === 'filter.time.period') {
+      if (
+        path === 'filter.time.start' ||
+        path === 'filter.time.end' ||
+        path === 'filter.time.period'
+      ) {
         observation.path = path;
       }
     }

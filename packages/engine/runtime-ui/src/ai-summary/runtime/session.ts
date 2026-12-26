@@ -17,28 +17,34 @@ export interface AiSummaryTaskSession {
   dispose: () => void;
 }
 
-/** 应用持有；组件取消订阅只释放观察者，不取消生成或删除结果。 */
-export function createAiSummaryTaskSession(config: AiSummaryConfig): AiSummaryTaskSession {
-  const entries = new Map<string, Entry>();
-  const queued = new Map<string, Entry>();
-  const lastStarted = new Map<string, number>();
-  const throttle = bounded(1000, 0, config.throttleMs);
-  const concurrency = bounded(2, 1, config.concurrency);
-  const maxEntries = bounded(100, 1, config.maxEntries);
-  const ttl = bounded(30 * 60_000, 1, config.ttlMs);
-  const running = new Set<Entry>();
-  let disposed = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
+class AiSummarySessionController {
+  private readonly entries = new Map<string, Entry>();
+  private readonly queued = new Map<string, Entry>();
+  private readonly lastStarted = new Map<string, number>();
+  private readonly running = new Set<Entry>();
+  private readonly throttle: number;
+  private readonly concurrency: number;
+  private readonly maxEntries: number;
+  private readonly ttl: number;
+  private disposed = false;
+  private timer?: ReturnType<typeof setTimeout>;
 
-  function publish(entry: Entry, snapshot: AiSummarySnapshot): void {
+  constructor(private readonly config: AiSummaryConfig) {
+    this.throttle = bounded(1000, 0, config.throttleMs);
+    this.concurrency = bounded(2, 1, config.concurrency);
+    this.maxEntries = bounded(100, 1, config.maxEntries);
+    this.ttl = bounded(30 * 60_000, 1, config.ttlMs);
+  }
+
+  private publish(entry: Entry, snapshot: AiSummarySnapshot): void {
     entry.snapshot = snapshot;
     for (const listener of entry.listeners) {
       notifySummarySubscriber(listener, snapshot);
     }
   }
 
-  function prune(): void {
-    const completed = [...entries.values()]
+  private prune(): void {
+    const completed = [...this.entries.values()]
       .filter((entry): boolean => entry.state === 'complete')
       .sort((a, b): number => a.touched - b.touched);
     const now = Date.now();
@@ -46,32 +52,32 @@ export function createAiSummaryTaskSession(config: AiSummaryConfig): AiSummaryTa
       if (entry.listeners.size) {
         continue;
       }
-      if (now - entry.touched > ttl || completed.length - index > maxEntries) {
-        entries.delete(entry.input.key);
+      if (now - entry.touched > this.ttl || completed.length - index > this.maxEntries) {
+        this.entries.delete(entry.input.key);
       }
     }
-    const owners = new Set([...entries.values()].map((entry): string => entry.input.owner));
-    for (const owner of lastStarted.keys()) {
+    const owners = new Set([...this.entries.values()].map((entry): string => entry.input.owner));
+    for (const owner of this.lastStarted.keys()) {
       if (!owners.has(owner)) {
-        lastStarted.delete(owner);
+        this.lastStarted.delete(owner);
       }
     }
   }
 
-  function complete(entry: Entry, snapshot: AiSummarySnapshot): void {
-    if (disposed || entries.get(entry.input.key) !== entry) {
+  private complete(entry: Entry, snapshot: AiSummarySnapshot): void {
+    if (this.disposed || this.entries.get(entry.input.key) !== entry) {
       return;
     }
     entry.state = 'complete';
     entry.touched = Date.now();
-    publish(entry, snapshot);
-    prune();
+    this.publish(entry, snapshot);
+    this.prune();
   }
 
-  async function generate(entry: Entry): Promise<void> {
+  private async generate(entry: Entry): Promise<void> {
     let snapshot: AiSummarySnapshot;
     try {
-      const text = await config.generate(
+      const text = await this.config.generate(
         entry.input.question,
         structuredClone(entry.input.contextInfo),
       );
@@ -81,72 +87,73 @@ export function createAiSummaryTaskSession(config: AiSummaryConfig): AiSummaryTa
       snapshot = { status: 'error', error: { message } };
     }
     try {
-      complete(entry, snapshot);
+      this.complete(entry, snapshot);
     } finally {
-      running.delete(entry);
-      schedule();
+      this.running.delete(entry);
+      this.schedule();
     }
   }
 
-  function start(entry: Entry): void {
-    queued.delete(entry.input.owner);
+  private start(entry: Entry): void {
+    this.queued.delete(entry.input.owner);
     entry.state = 'running';
-    lastStarted.set(entry.input.owner, Date.now());
-    running.add(entry);
-    void generate(entry);
+    this.lastStarted.set(entry.input.owner, Date.now());
+    this.running.add(entry);
+    void this.generate(entry);
   }
 
-  function pump(): void {
-    timer = undefined;
-    if (disposed || running.size >= concurrency) {
+  private pump(): void {
+    this.timer = undefined;
+    if (this.disposed || this.running.size >= this.concurrency) {
       return;
     }
     let delay = Infinity;
-    for (const entry of queued.values()) {
-      const remaining = (lastStarted.get(entry.input.owner) ?? -Infinity) + throttle - Date.now();
+    for (const entry of this.queued.values()) {
+      const remaining =
+        (this.lastStarted.get(entry.input.owner) ?? -Infinity) + this.throttle - Date.now();
       if (remaining > 0) {
         delay = Math.min(delay, remaining);
         continue;
       }
-      start(entry);
-      if (running.size >= concurrency) {
+      this.start(entry);
+      if (this.running.size >= this.concurrency) {
         return;
       }
     }
     if (Number.isFinite(delay)) {
-      timer = setTimeout(pump, delay);
+      this.timer = setTimeout((): void => this.pump(), delay);
     }
   }
 
-  function schedule(): void {
-    if (disposed) {
+  private schedule(): void {
+    if (this.disposed) {
       return;
     }
-    if (timer !== undefined) {
-      clearTimeout(timer);
+    if (this.timer !== undefined) {
+      clearTimeout(this.timer);
     }
-    timer = setTimeout(pump, 0);
+    this.timer = setTimeout((): void => this.pump(), 0);
   }
 
-  function supersedeQueued(owner: string, key: string): void {
-    const previous = queued.get(owner);
+  private supersedeQueued(owner: string, key: string): void {
+    const previous = this.queued.get(owner);
     if (!previous || previous.input.key === key) {
       return;
     }
-    queued.delete(owner);
-    entries.delete(previous.input.key);
-    publish(previous, { status: 'empty' });
+    this.queued.delete(owner);
+    this.entries.delete(previous.input.key);
+    this.publish(previous, { status: 'empty' });
   }
 
-  function enqueue(entry: Entry): void {
-    supersedeQueued(entry.input.owner, entry.input.key);
-    queued.set(entry.input.owner, entry);
-    schedule();
+  private enqueue(entry: Entry): void {
+    this.supersedeQueued(entry.input.owner, entry.input.key);
+    this.queued.set(entry.input.owner, entry);
+    this.schedule();
   }
 
-  function find(input: AiSummaryGenerationInput, retry: boolean): Entry {
-    prune();
-    const cached = entries.get(input.key);
+  private find(input: AiSummaryGenerationInput, retry: boolean): Entry {
+    this.prune();
+    const cached = this.entries.get(input.key);
     if (cached != null && (!retry || cached.state !== 'complete')) {
       return cached;
     }
@@ -158,60 +165,72 @@ export function createAiSummaryTaskSession(config: AiSummaryConfig): AiSummaryTa
       touched: Date.now(),
       listeners: new Set(),
     };
-    entries.set(input.key, entry);
+    this.entries.set(input.key, entry);
     if (entry.state === 'queued') {
-      enqueue(entry);
+      this.enqueue(entry);
     }
     return entry;
   }
 
-  function forgetPage(pageId: string): void {
-    for (const [key, entry] of entries) {
+  forgetPage(pageId: string): void {
+    for (const [key, entry] of this.entries) {
       if (entry.input.contextInfo.pageId !== pageId) {
         continue;
       }
-      entries.delete(key);
-      running.delete(entry);
-      if (queued.get(entry.input.owner) === entry) {
-        queued.delete(entry.input.owner);
+      this.entries.delete(key);
+      this.running.delete(entry);
+      if (this.queued.get(entry.input.owner) === entry) {
+        this.queued.delete(entry.input.owner);
       }
-      lastStarted.delete(entry.input.owner);
+      this.lastStarted.delete(entry.input.owner);
       entry.listeners.clear();
     }
-    schedule();
+    this.schedule();
   }
 
+  watch(input: AiSummaryGenerationInput, listener: Subscriber, retry = false): () => void {
+    if (this.disposed) {
+      notifySummarySubscriber(listener, {
+        status: 'error',
+        error: { message: 'AI 总结会话已关闭' },
+      });
+      return (): void => {};
+    }
+    this.supersedeQueued(input.owner, input.key);
+    const entry = this.find(input, retry);
+    entry.touched = Date.now();
+    entry.listeners.add(listener);
+    notifySummarySubscriber(listener, entry.snapshot);
+    return (): void => {
+      entry.listeners.delete(listener);
+      this.prune();
+    };
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    if (this.timer !== undefined) {
+      clearTimeout(this.timer);
+    }
+    for (const entry of this.entries.values()) {
+      entry.listeners.clear();
+    }
+    this.entries.clear();
+    this.queued.clear();
+    this.lastStarted.clear();
+    this.running.clear();
+  }
+}
+
+/** 应用持有；组件取消订阅只释放观察者，不取消生成或删除结果。 */
+export function createAiSummaryTaskSession(config: AiSummaryConfig): AiSummaryTaskSession {
+  const controller = new AiSummarySessionController(config);
   const session: AiSummaryTaskSession = {
-    watch(input, listener, retry = false): () => void {
-      if (disposed) {
-        notifySummarySubscriber(listener, { status: 'error', error: { message: 'AI 总结会话已关闭' } });
-        return (): void => {};
-      }
-      supersedeQueued(input.owner, input.key);
-      const entry = find(input, retry);
-      entry.touched = Date.now();
-      entry.listeners.add(listener);
-      notifySummarySubscriber(listener, entry.snapshot);
-      return (): void => {
-        entry.listeners.delete(listener);
-        prune();
-      };
-    },
-    dispose(): void {
-      disposed = true;
-      if (timer !== undefined) {
-        clearTimeout(timer);
-      }
-      for (const entry of entries.values()) {
-        entry.listeners.clear();
-      }
-      entries.clear();
-      queued.clear();
-      lastStarted.clear();
-      running.clear();
-    },
+    watch: (input, listener, retry = false): (() => void) =>
+      controller.watch(input, listener, retry),
+    dispose: (): void => controller.dispose(),
   };
-  pageInvalidators.set(session, forgetPage);
+  pageInvalidators.set(session, (pageId): void => controller.forgetPage(pageId));
   return session;
 }
 

@@ -18,14 +18,13 @@ const messages = {
 };
 
 function eligible(issue: DataIssue, source: SourceInspection): boolean {
-  if (
-    source.status !== 'error' ||
-    source.recoveredFrom ||
-    source.blockedBy?.length ||
-    source.failedMembers?.length ||
-    source.error?.code !== issue.code ||
-    !Object.hasOwn(messages, issue.code)
-  ) {
+  const isCleanErrorSource =
+    source.status === 'error' && !source.recoveredFrom && !source.blockedBy?.length;
+  const matchesSupportedIssue =
+    !source.failedMembers?.length &&
+    source.error?.code === issue.code &&
+    Object.hasOwn(messages, issue.code);
+  if (!isCleanErrorSource || !matchesSupportedIssue) {
     return false;
   }
   const code = source.fact?.upstreamCode;
@@ -76,7 +75,7 @@ function responseSummary(shape: Shape, fact: Fact, count: number): RepairEvidenc
   }
   if (shape.rows !== undefined) {
     item.data = samples.map(({ types }) =>
-      Object.fromEntries(Object.entries(types).map(([id, kind]) => [id, '<' + kind + '>'])),
+      Object.fromEntries(Object.entries(types).map(([id, kind]) => [id, `<${kind}>`])),
     );
   }
   return {

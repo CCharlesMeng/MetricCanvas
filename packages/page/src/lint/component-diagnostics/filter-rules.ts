@@ -2,10 +2,7 @@
  * Filter, visibility condition, and IOC header cross-node lint rules.
  */
 import { escapePointer } from '../../json-pointer';
-import {
-  evaluateIocHeaderFilterOrder,
-  isCurrencyOptionList,
-} from '../../ioc/ioc-header-order';
+import { evaluateIocHeaderFilterOrder, isCurrencyOptionList } from '../../ioc/ioc-header-order';
 import {
   IOC_CURRENCY_FILTER_ID,
   IOC_KEY_OFFICE_CANONICAL_ID,
@@ -138,6 +135,23 @@ function collectFilterRowIds(rows: unknown[]): Set<string> {
   return moved;
 }
 
+function headerControlFilterId(ctrl: JsonObject): string | undefined {
+  switch (ctrl.type) {
+    case 'regionFilter':
+      return 'region';
+    case 'periodFilter':
+      return IOC_PERIOD_FILTER_ID;
+    case 'keyOfficeFilter':
+      return IOC_KEY_OFFICE_CANONICAL_ID;
+    case 'currencyFilter':
+      return IOC_CURRENCY_FILTER_ID;
+    case 'filterControl':
+      return isRecord(ctrl.props) ? asString(ctrl.props.filterId) : undefined;
+    default:
+      return undefined;
+  }
+}
+
 function collectDeclaredHeaderIds(props: JsonObject): {
   readonly ids: string[];
   readonly key: 'components' | 'filterIds';
@@ -148,19 +162,9 @@ function collectDeclaredHeaderIds(props: JsonObject): {
       if (!isRecord(ctrl)) {
         continue;
       }
-      if (ctrl.type === 'regionFilter') {
-        ids.push('region');
-      } else if (ctrl.type === 'periodFilter') {
-        ids.push(IOC_PERIOD_FILTER_ID);
-      } else if (ctrl.type === 'keyOfficeFilter') {
-        ids.push(IOC_KEY_OFFICE_CANONICAL_ID);
-      } else if (ctrl.type === 'currencyFilter') {
-        ids.push(IOC_CURRENCY_FILTER_ID);
-      } else if (ctrl.type === 'filterControl' && isRecord(ctrl.props)) {
-        const fid = asString(ctrl.props.filterId);
-        if (fid) {
-          ids.push(fid);
-        }
+      const id = headerControlFilterId(ctrl);
+      if (id) {
+        ids.push(id);
       }
     }
     return { ids, key: 'components' };
@@ -303,7 +307,12 @@ function collectBindingsMissingWhen(dataSources: JsonObject, filterId: string): 
     }
     const query = ds.source.query;
     const dsPrefix = `/dataSources/${escapePointer(dsId)}/source/query`;
-    appendMissingWhenBindingPaths(query.filterBindings, `${dsPrefix}/filterBindings`, filterId, missing);
+    appendMissingWhenBindingPaths(
+      query.filterBindings,
+      `${dsPrefix}/filterBindings`,
+      filterId,
+      missing,
+    );
     for (const modeKey of ['queryModes', 'timeModes'] as const) {
       const modeObj = query[modeKey];
       if (!isRecord(modeObj) || !isRecord(modeObj.cases)) {

@@ -41,7 +41,8 @@ export class WorkbenchPreview {
     signal?: AbortSignal,
   ): Promise<PageRevision> {
     const ref = this.#ref;
-    if (!ref || ref.pageId !== pageId || ref.revisionId !== revisionId || signal?.aborted) {
+    const matchesTarget = ref !== null && ref.pageId === pageId && ref.revisionId === revisionId;
+    if (!matchesTarget || signal?.aborted) {
       throw Error('预览目标已变化。');
     }
     const request = ++this.#request;
@@ -59,9 +60,7 @@ export class WorkbenchPreview {
   }
 }
 
-function formatSavedPreviewStatus(
-  isDraft?: boolean | null,
-): '草稿' | '已发布' | '状态待核实' {
+function formatSavedPreviewStatus(isDraft?: boolean | null): '草稿' | '已发布' | '状态待核实' {
   if (isDraft === false) {
     return '已发布';
   }

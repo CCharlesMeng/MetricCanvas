@@ -161,7 +161,13 @@ describe('page.scaffold 4-archetype compiler and page.lint(intentCheck)', (): vo
               dim: '地区部',
               metrics: [
                 { label: '签约额', metric: '签约额', kind: 'bar', axis: 'primary', unit: '万元' },
-                { label: '达成率', metric: '签约达成率', kind: 'line', axis: 'secondary', unit: '%' },
+                {
+                  label: '达成率',
+                  metric: '签约达成率',
+                  kind: 'line',
+                  axis: 'secondary',
+                  unit: '%',
+                },
               ],
             },
             {
@@ -209,7 +215,12 @@ describe('page.scaffold 4-archetype compiler and page.lint(intentCheck)', (): vo
                 {
                   label: '区域明细',
                   components: [
-                    { type: 'table', title: '明细表', dims: ['地区部'], metrics: ['签约额', '回款率'] },
+                    {
+                      type: 'table',
+                      title: '明细表',
+                      dims: ['地区部'],
+                      metrics: ['签约额', '回款率'],
+                    },
                   ],
                 },
               ],
@@ -221,7 +232,12 @@ describe('page.scaffold 4-archetype compiler and page.lint(intentCheck)', (): vo
           container: 'plain',
           components: [
             { type: 'text', body: '业务备注说明', variant: 'plain' },
-            { type: 'fieldText', title: '进展摘要', dim: '项目进展说明', variant: 'narrativeShort' },
+            {
+              type: 'fieldText',
+              title: '进展摘要',
+              dim: '项目进展说明',
+              variant: 'narrativeShort',
+            },
           ],
         },
       ],
@@ -248,8 +264,8 @@ describe('page.scaffold 4-archetype compiler and page.lint(intentCheck)', (): vo
     expect([...collectTypes(data.document)].sort()).toEqual(active13);
   });
 
-  it('merges multi-card kpiStrip into ds-kpi-strip and deduplicates repeated metrics', (): void => {
-    const data = assertCleanScaffold({
+  function buildOverviewBenchmarkSpec(): Record<string, unknown> {
+    return {
       archetype: 'overview',
       pageId: 'ioc-overview-benchmark',
       title: '经营总览标杆页',
@@ -278,17 +294,34 @@ describe('page.scaffold 4-archetype compiler and page.lint(intentCheck)', (): vo
           },
         ],
         primarySplit: {
-          left: { type: 'mapChart', title: '中国区域热力', map: 'china', dim: '省份', metric: '签约额' },
-          right: { type: 'table', title: '地区部排名', dims: ['地区部'], metrics: ['签约额', '签约达成率'] },
+          left: {
+            type: 'mapChart',
+            title: '中国区域热力',
+            map: 'china',
+            dim: '省份',
+            metric: '签约额',
+          },
+          right: {
+            type: 'table',
+            title: '地区部排名',
+            dims: ['地区部'],
+            metrics: ['签约额', '签约达成率'],
+          },
         },
         tabs: [
           {
             label: '区域明细',
-            components: [{ type: 'table', dims: ['地区部', '代表处'], metrics: ['签约额', '回款额'] }],
+            components: [
+              { type: 'table', dims: ['地区部', '代表处'], metrics: ['签约额', '回款额'] },
+            ],
           },
         ],
       },
-    });
+    };
+  }
+
+  it('merges multi-card kpiStrip into ds-kpi-strip and deduplicates repeated metrics', (): void => {
+    const data = assertCleanScaffold(buildOverviewBenchmarkSpec());
 
     expect(data.pendingSlots).toEqual([]);
     const sections = data.document.sections as Array<{
@@ -363,12 +396,26 @@ describe('page.scaffold 4-archetype compiler and page.lint(intentCheck)', (): vo
             title: '地区部对比',
             dim: '地区部',
             metrics: [
-              { label: '规范率', metric: '商务申请规范率', kind: 'bar', axis: 'primary', unit: '%' },
-              { label: '平均耗时', metric: '平均耗时', kind: 'line', axis: 'secondary', unit: '天' },
+              {
+                label: '规范率',
+                metric: '商务申请规范率',
+                kind: 'bar',
+                axis: 'primary',
+                unit: '%',
+              },
+              {
+                label: '平均耗时',
+                metric: '平均耗时',
+                kind: 'line',
+                axis: 'secondary',
+                unit: '天',
+              },
             ],
           },
         ],
-        tables: [{ type: 'table', title: '治理明细', dims: ['地区部'], metrics: ['商务申请规范率'] }],
+        tables: [
+          { type: 'table', title: '治理明细', dims: ['地区部'], metrics: ['商务申请规范率'] },
+        ],
       },
     },
     {
@@ -579,7 +626,7 @@ describe('page.scaffold 4-archetype compiler and page.lint(intentCheck)', (): vo
     expect(tbl.status, JSON.stringify(tbl.diagnostics)).toBe('ok');
   });
 
-  it('compiles expanded Wave 4 header presets, dropdowns, rich slots, sectionGroups, i18n, and dry-run patch+intentCheck', (): void => {
+  it('compiles expanded Wave 4 header presets, dropdowns, rich slots, sectionGroups, and i18n', (): void => {
     const rich = assertCleanScaffold({
       archetype: 'topic',
       pageId: 'wave4-rich-topic',
@@ -647,8 +694,16 @@ describe('page.scaffold 4-archetype compiler and page.lint(intentCheck)', (): vo
           id: 'detail-tabs',
           type: 'tabContainer',
           tabs: [
-            { id: 'tab-cust', label: '客户明细', components: [{ type: 'table', dims: ['客户'], metrics: ['签约额'] }] },
-            { id: 'tab-opp', label: '机会点明细', components: [{ type: 'table', dims: ['机会点'], metrics: ['签约额'] }] },
+            {
+              id: 'tab-cust',
+              label: '客户明细',
+              components: [{ type: 'table', dims: ['客户'], metrics: ['签约额'] }],
+            },
+            {
+              id: 'tab-opp',
+              label: '机会点明细',
+              components: [{ type: 'table', dims: ['机会点'], metrics: ['签约额'] }],
+            },
           ],
         },
       },
@@ -662,14 +717,21 @@ describe('page.scaffold 4-archetype compiler and page.lint(intentCheck)', (): vo
     expect(JSON.stringify(rich.document)).toContain('"filter":"currency"');
     expect(JSON.stringify(rich.document)).toContain('"sectionGroups"');
     expect(JSON.stringify(rich.document)).toContain('"showDefinition":true');
+  });
 
-    // Also verify yearOnly, timeModes, datePoint, and profile paramDim
+  it('compiles Wave 4 timeModes, profile paramDim, detail timeModes isolation, and dry-run patch+intentCheck', (): void => {
+    // Verify yearOnly, timeModes, datePoint, and profile paramDim
     const modes = assertCleanScaffold({
       archetype: 'custom',
       pageId: 'wave4-time-modes',
       title: '多模式时间看板',
       header: { filters: ['timeModes', 'region'] },
-      sections: [{ id: 's1', components: [{ type: 'lineChart', title: '走势', dim: '日期', metric: '用量' }] }],
+      sections: [
+        {
+          id: 's1',
+          components: [{ type: 'lineChart', title: '走势', dim: '日期', metric: '用量' }],
+        },
+      ],
     });
     expect(modes.pendingSlots).toEqual([]);
 

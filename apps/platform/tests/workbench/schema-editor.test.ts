@@ -467,12 +467,11 @@ interface SampleComponentLocation {
   dynamicTitle: boolean;
 }
 
-function recordPageSamples(
-  file: string,
-  found: Map<string, SampleComponentLocation>,
-): void {
+function recordPageSamples(file: string, found: Map<string, SampleComponentLocation>): void {
   const doc = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
-  const sections = Array.isArray(doc.sections) ? (doc.sections as Array<Record<string, unknown>>) : [];
+  const sections = Array.isArray(doc.sections)
+    ? (doc.sections as Array<Record<string, unknown>>)
+    : [];
   for (const section of sections) {
     const sectionId = typeof section.id === 'string' ? section.id : '';
     const components = Array.isArray(section.components)
@@ -501,7 +500,9 @@ function collectSamplePagesForAllTypes(): Map<string, SampleComponentLocation> {
       const full = join(dir, entry.name);
       if (entry.isDirectory()) {
         walk(full);
-      } else if (entry.name.endsWith('.json')) {
+        continue;
+      }
+      if (entry.name.endsWith('.json')) {
         recordPageSamples(full, found);
       }
     }
@@ -530,33 +531,36 @@ describe('20 类组件编辑器静态契约、往返与覆盖矩阵防线', (): 
     }
   });
 
-  it.each(registryTypes)('静态契约：组件 %s 零裸英文标签、零 const 伪下拉且 titleAccess 与 Schema 一致', (type): void => {
-    const spec = COMPONENT_EDITOR_REGISTRY[type as keyof typeof COMPONENT_EDITOR_REGISTRY];
-    const propsSchema = componentSchemaProps(type);
+  it.each(registryTypes)(
+    '静态契约：组件 %s 零裸英文标签、零 const 伪下拉且 titleAccess 与 Schema 一致',
+    (type): void => {
+      const spec = COMPONENT_EDITOR_REGISTRY[type as keyof typeof COMPONENT_EDITOR_REGISTRY];
+      const propsSchema = componentSchemaProps(type);
 
-    if (spec.titleAccess === 'props.title') {
-      expect(Object.hasOwn(propsSchema, 'title')).toBe(true);
-    } else if (spec.titleAccess === 'props.identity.title') {
-      expect(Object.hasOwn(propsSchema, 'identity')).toBe(true);
-    } else {
-      expect(Object.hasOwn(propsSchema, 'title')).toBe(false);
-    }
-
-    const scalars = projectInspectorScalars(type, {}, new Set());
-    for (const field of scalars) {
-      expect(field.isConst, `${type}.${field.key} 不应暴露 const 伪下拉`).not.toBe(true);
-      expect(
-        CJK_PATTERN.test(field.label),
-        `${type}.${field.key} 缺少中文标签（当前为 ${field.label}）`,
-      ).toBe(true);
-      for (const choice of field.choices ?? []) {
-        expect(
-          CJK_PATTERN.test(choice.label),
-          `${type}.${field.key} 枚举 ${choice.value} 缺少中文标签（当前为 ${choice.label}）`,
-        ).toBe(true);
+      if (spec.titleAccess === 'props.title') {
+        expect(Object.hasOwn(propsSchema, 'title')).toBe(true);
+      } else if (spec.titleAccess === 'props.identity.title') {
+        expect(Object.hasOwn(propsSchema, 'identity')).toBe(true);
+      } else {
+        expect(Object.hasOwn(propsSchema, 'title')).toBe(false);
       }
-    }
-  });
+
+      const scalars = projectInspectorScalars(type, {}, new Set());
+      for (const field of scalars) {
+        expect(field.isConst, `${type}.${field.key} 不应暴露 const 伪下拉`).not.toBe(true);
+        expect(
+          CJK_PATTERN.test(field.label),
+          `${type}.${field.key} 缺少中文标签（当前为 ${field.label}）`,
+        ).toBe(true);
+        for (const choice of field.choices ?? []) {
+          expect(
+            CJK_PATTERN.test(choice.label),
+            `${type}.${field.key} 枚举 ${choice.value} 缺少中文标签（当前为 ${choice.label}）`,
+          ).toBe(true);
+        }
+      }
+    },
+  );
 
   it('20 类真实 pages/ 样例全量往返：读回标题一致、编辑过校验且兄弟组件与数据源无污染', (): void => {
     const samples = collectSamplePagesForAllTypes();
@@ -777,12 +781,10 @@ describe('20 类组件编辑器静态契约、往返与覆盖矩阵防线', (): 
       return;
     }
     const tabs = (
-      (
-        moved.draft.pageDocument.sections as Array<{
-          components: Array<{ props: { tabs: Array<{ id: string; label: string }> } }>;
-        }>
-      )[0].components[0].props.tabs
-    );
+      moved.draft.pageDocument.sections as Array<{
+        components: Array<{ props: { tabs: Array<{ id: string; label: string }> } }>;
+      }>
+    )[0].components[0].props.tabs;
     expect(tabs.map((item): string => item.label)).toEqual(['详情', '经营总览']);
     expect(validate(moved.draft.pageDocument)).toEqual([]);
   });
@@ -1022,7 +1024,8 @@ function prepareDraftForProtocolPrecondition(
     if (key === 'definition') {
       cloned.schemaVersion = '6.154';
     }
-    const props = (findComponent(cloned, locator)?.props as Record<string, unknown> | undefined) ?? null;
+    const props =
+      (findComponent(cloned, locator)?.props as Record<string, unknown> | undefined) ?? null;
     if (props) {
       clearMetricRowDefinitions(props);
     }
@@ -1131,10 +1134,7 @@ describe('ADR-0134 四方契约一致性、全字段自动往返矩阵与缺口/
     const ledgerTypes = Object.keys(COMPONENT_FIELD_LEDGER).sort();
     const registryTypes = Object.keys(COMPONENT_EDITOR_REGISTRY).sort();
     const ratchet = JSON.parse(
-      readFileSync(
-        resolve(process.cwd(), 'tools/scripts/inspector-coverage-ratchet.json'),
-        'utf8',
-      ),
+      readFileSync(resolve(process.cwd(), 'tools/scripts/inspector-coverage-ratchet.json'), 'utf8'),
     ) as RatchetLedgerFile;
     const ratchetTypes = Object.keys(ratchet.components).sort();
     const readme = readFileSync(
@@ -1390,12 +1390,16 @@ describe('ADR-0134 四方契约一致性、全字段自动往返矩阵与缺口/
                   {
                     id: 'tab-overview',
                     label: '经营概览',
-                    components: [{ id: 't-a', type: 'text', layout: { span: 12 }, props: { body: 'A' } }],
+                    components: [
+                      { id: 't-a', type: 'text', layout: { span: 12 }, props: { body: 'A' } },
+                    ],
                   },
                   {
                     id: 'tab-detail',
                     label: '明细列表',
-                    components: [{ id: 't-b', type: 'text', layout: { span: 12 }, props: { body: 'B' } }],
+                    components: [
+                      { id: 't-b', type: 'text', layout: { span: 12 }, props: { body: 'B' } },
+                    ],
                   },
                 ],
               },
@@ -1445,7 +1449,9 @@ describe('ADR-0134 四方契约一致性、全字段自动往返矩阵与缺口/
     if (!kvColCleared.ok) {
       return;
     }
-    expect(Object.hasOwn(findComponentProps(kvColCleared.draft.pageDocument, kvLocator), 'columns')).toBe(false);
+    expect(
+      Object.hasOwn(findComponentProps(kvColCleared.draft.pageDocument, kvLocator), 'columns'),
+    ).toBe(false);
 
     const kvIconOn = applyCompiledFieldEdit(kvColCleared.draft, kvLocator, 'titleIcon', true);
     expect(kvIconOn.ok).toBe(true);
@@ -1458,7 +1464,9 @@ describe('ADR-0134 四方契约一致性、全字段自动往返矩阵与缺口/
     if (!kvIconOff.ok) {
       return;
     }
-    expect(Object.hasOwn(findComponentProps(kvIconOff.draft.pageDocument, kvLocator), 'titleIcon')).toBe(false);
+    expect(
+      Object.hasOwn(findComponentProps(kvIconOff.draft.pageDocument, kvLocator), 'titleIcon'),
+    ).toBe(false);
 
     // 2) rankingCard & rankingDetailCard valueField 从主数据源动态生成度量候选并合法改写（保留对象级 format）
     const rankLocator: ComponentLocator = { sectionId: 'sec-gaps', componentId: 'rank-1' };
@@ -1508,9 +1516,9 @@ describe('ADR-0134 四方契约一致性、全字段自动往返矩阵与缺口/
     if (!rankDetailEdited.ok) {
       return;
     }
-    expect(findComponentProps(rankDetailEdited.draft.pageDocument, rankDetailLocator).valueField).toBe(
-      'profit',
-    );
+    expect(
+      findComponentProps(rankDetailEdited.draft.pageDocument, rankDetailLocator).valueField,
+    ).toBe('profit');
 
     // 3) filterGroup.filterId 读取页面 filters[] 候选 + tabContainer.defaultTab 读取 tabs[] 候选
     const fgLocator: ComponentLocator = { sectionId: 'sec-gaps', componentId: 'fg-1' };
@@ -1542,7 +1550,12 @@ describe('ADR-0134 四方契约一致性、全字段自动往返矩阵与缺口/
       { value: 'tab-overview', label: '经营概览' },
       { value: 'tab-detail', label: '明细列表' },
     ]);
-    const tabsEdited = applyCompiledFieldEdit(created.draft, tabsLocator, 'defaultTab', 'tab-detail');
+    const tabsEdited = applyCompiledFieldEdit(
+      created.draft,
+      tabsLocator,
+      'defaultTab',
+      'tab-detail',
+    );
     expect(tabsEdited.ok).toBe(true);
     if (!tabsEdited.ok) {
       return;
@@ -1576,14 +1589,14 @@ describe('ADR-0134 四方契约一致性、全字段自动往返矩阵与缺口/
     if (!barOff.ok) {
       return;
     }
-    expect(Object.hasOwn(findComponentProps(barOff.draft.pageDocument, barLocator), 'variant')).toBe(
-      false,
-    );
+    expect(
+      Object.hasOwn(findComponentProps(barOff.draft.pageDocument, barLocator), 'variant'),
+    ).toBe(false);
     expect(validate(barOff.draft.pageDocument)).toEqual([]);
   });
 
-  it('collection-mutations.ts 全套集合变更纯函数与边界保护', (): void => {
-    const collectionDoc: Record<string, unknown> = {
+  function buildCollectionMutationsDoc(): Record<string, unknown> {
+    return {
       schemaVersion: versionPolicy.current,
       id: 'adr-0134-collection-mutations',
       layout: 'dashboard',
@@ -1668,14 +1681,15 @@ describe('ADR-0134 四方契约一致性、全字段自动往返矩阵与缺口/
         },
       ],
     };
+  }
 
-    const created = createCanvasAuthoringDraft(collectionDoc);
+  it('collection-mutations.ts 图表系列移动与最小保留一项删除保护', (): void => {
+    const created = createCanvasAuthoringDraft(buildCollectionMutationsDoc());
     expect(created.ok).toBe(true);
     if (!created.ok) {
       return;
     }
 
-    // moveChartSeries & deleteChartSeries (.min(1) 保护)
     const barLoc: ComponentLocator = { sectionId: 'sec-col', componentId: 'bar-multi' };
     const seriesMoved = moveChartSeries(created.draft, barLoc, 0, 1);
     expect(seriesMoved.ok).toBe(true);
@@ -1697,8 +1711,16 @@ describe('ADR-0134 四方契约一致性、全字段自动往返矩阵与缺口/
     expect(deleteChartSeries(seriesDeleted.draft, barLoc, 0)).toMatchObject({ ok: false });
     expect(deleteChartSeries(seriesDeleted.draft, barLoc, 9)).toMatchObject({ ok: false });
     expect(seriesDeleted.draft).toEqual(beforeLastDelete);
+  });
 
-    // moveMetricRow (rows & secondaryRows)
+  it('collection-mutations.ts 指标行与次级指标行排序移动', (): void => {
+    const created = createCanvasAuthoringDraft(buildCollectionMutationsDoc());
+    expect(created.ok).toBe(true);
+    if (!created.ok) {
+      return;
+    }
+
+    // 指标行与次级指标行排序移动
     const kpiLoc: ComponentLocator = { sectionId: 'sec-col', componentId: 'kpi-dual' };
     const mainRowMoved = moveMetricRow(created.draft, kpiLoc, 'rows', 0, 1);
     expect(mainRowMoved.ok).toBe(true);
@@ -1718,8 +1740,16 @@ describe('ADR-0134 四方契约一致性、全字段自动往返矩阵与缺口/
     expect(
       (kpiProps.secondaryRows as Array<{ label: string }>).map((r): string => r.label),
     ).toEqual(['次收入', '次利润']);
+  });
 
-    // moveKeyValueItem & editKeyValueItem (保留对象级 format、清空 unit、空白拒绝)
+  it('collection-mutations.ts 键值对条目移动、编辑与空白拒绝', (): void => {
+    const created = createCanvasAuthoringDraft(buildCollectionMutationsDoc());
+    expect(created.ok).toBe(true);
+    if (!created.ok) {
+      return;
+    }
+
+    // 保留对象级格式、清空单位与空白值拒绝
     const kvLoc: ComponentLocator = { sectionId: 'sec-col', componentId: 'kv-list' };
     const kvMoved = moveKeyValueItem(created.draft, kvLoc, 0, 1);
     expect(kvMoved.ok).toBe(true);
@@ -1750,8 +1780,16 @@ describe('ADR-0134 四方契约一致性、全字段自动往返矩阵与缺口/
       ok: false,
     });
     expect(validate(kvEdited.draft.pageDocument)).toEqual([]);
+  });
 
-    // moveCategoryBreakdownColumn & editCategoryBreakdownColumn (保留对象级 format、空白拒绝)
+  it('collection-mutations.ts 分类明细列移动、编辑与空白拒绝', (): void => {
+    const created = createCanvasAuthoringDraft(buildCollectionMutationsDoc());
+    expect(created.ok).toBe(true);
+    if (!created.ok) {
+      return;
+    }
+
+    // 保留对象级格式与空白值拒绝
     const cbLoc: ComponentLocator = { sectionId: 'sec-col', componentId: 'cb-list' };
     const cbMoved = moveCategoryBreakdownColumn(created.draft, cbLoc, 0, 1);
     expect(cbMoved.ok).toBe(true);

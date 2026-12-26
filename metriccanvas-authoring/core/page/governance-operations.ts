@@ -10,11 +10,7 @@ import {
   runCoreGovernanceOperation,
   type OperationReceipt,
 } from './core-governance';
-import {
-  buildDashboardDataSource,
-  type DataSourceBuildInput,
-  type DataSourceBuildReceipt,
-} from './data-source-build';
+import { buildDashboardDataSource, type DataSourceBuildInput } from './data-source-build';
 import {
   scaffoldDashboardPage,
   validatePageScaffoldSpec,
@@ -120,7 +116,8 @@ export const GOVERNANCE_OPERATIONS = {
       properties: {
         archetype: {
           enum: ['overview', 'topic', 'detail', 'profile', 'custom'],
-          description: 'IOC 标准页面范式：overview(总览页)/topic(专题页)/detail(下钻详情页)/profile(单对象档案页)/custom(自定义)',
+          description:
+            'IOC 标准页面范式：overview(总览页)/topic(专题页)/detail(下钻详情页)/profile(单对象档案页)/custom(自定义)',
         },
         pageId: { type: 'string', minLength: 1, description: '小写字母数字连字符页面ID' },
         title: { type: 'string', minLength: 1, description: '页面标题' },
@@ -426,7 +423,10 @@ export const GOVERNANCE_OPERATIONS = {
             palette: { type: 'array', items: { type: 'string' } },
             legend: {
               type: 'object',
-              properties: { show: { type: 'boolean' }, position: { enum: ['top', 'bottom', 'left', 'right'] } },
+              properties: {
+                show: { type: 'boolean' },
+                position: { enum: ['top', 'bottom', 'left', 'right'] },
+              },
             },
             grid: { type: 'object' },
             xAxis: { type: 'object' },
@@ -649,17 +649,19 @@ function runDataSourceBuild(input: Record<string, unknown>): OperationReceipt {
   return buildDashboardDataSource(input as unknown as DataSourceBuildInput);
 }
 
+const CORE_GOVERNANCE_OPERATIONS = new Set([
+  'page.lint',
+  'page.normalize',
+  'page.bind',
+  'chart.patch',
+  'turn.policy',
+]);
+
 export function runGovernanceOperation(
   operation: string,
   input: Record<string, unknown>,
 ): OperationReceipt {
-  if (
-    operation === 'page.lint' ||
-    operation === 'page.normalize' ||
-    operation === 'page.bind' ||
-    operation === 'chart.patch' ||
-    operation === 'turn.policy'
-  ) {
+  if (CORE_GOVERNANCE_OPERATIONS.has(operation)) {
     return runCoreGovernanceOperation(operation, input ?? {});
   }
   if (operation === 'page.scaffold') {
@@ -713,7 +715,12 @@ export const GOVERNANCE_SELF_TESTS = [
       slots: {
         kpiStrip: [
           { type: 'metricCard', title: '指标A', metric: '指标A', progressMetric: '指标A达成率' },
-          { type: 'metricCard', title: '指标B', metric: '指标B', extraMetrics: [{ label: '子项', metric: '指标B子项' }] },
+          {
+            type: 'metricCard',
+            title: '指标B',
+            metric: '指标B',
+            extraMetrics: [{ label: '子项', metric: '指标B子项' }],
+          },
         ],
         charts: [
           {

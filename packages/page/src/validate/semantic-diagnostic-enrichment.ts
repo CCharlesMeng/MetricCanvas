@@ -10,7 +10,17 @@ export interface EnrichedTypedError extends TypedError {
   invariantId?: string;
 }
 
-type RelatedMode = 'none' | 'dslTime' | 'queryRoot' | 'mapping' | 'filters' | 'headerComps' | 'headerFilterIds' | 'sections' | 'variant' | 'tipCode';
+type RelatedMode =
+  | 'none'
+  | 'dslTime'
+  | 'queryRoot'
+  | 'mapping'
+  | 'filters'
+  | 'headerComps'
+  | 'headerFilterIds'
+  | 'sections'
+  | 'variant'
+  | 'tipCode';
 
 type RuleTuple = readonly [
   code: string,
@@ -20,7 +30,8 @@ type RuleTuple = readonly [
   fixes: readonly string[],
 ];
 
-const QUERY_BINDING_DS_RE = /^\/dataSources\/(?<ds>[^/]+)\/source\/query\/filterBindings(?:\/[^/]+)?$/;
+const QUERY_BINDING_DS_RE =
+  /^\/dataSources\/(?<ds>[^/]+)\/source\/query\/filterBindings(?:\/[^/]+)?$/;
 const QUERY_ROOT_DS_RE = /^\/dataSources\/(?<ds>[^/]+)\/source\/query(?:\/.*)?$/;
 const HEADER_COMPONENTS_RE = /^(?<prefix>.*)\/components$/;
 const COMPONENT_ROWS_RE = /^(?<prefix>.*)\/props\/rows$/;
@@ -115,7 +126,10 @@ const RULE_TUPLES: readonly RuleTuple[] = [
   [
     'QUERY_MODES_FIELD_MAPPING_MISMATCH',
     'query-modes-vs-body',
-    ['queryModes的queryField映射只在各case.fieldMappings声明', '每个case须显式声明完整fieldMappings'],
+    [
+      'queryModes的queryField映射只在各case.fieldMappings声明',
+      '每个case须显式声明完整fieldMappings',
+    ],
     'mapping',
     [
       '根 fields 只移除 queryField 属性，保留全部字段及类型。每个 case 的 fieldMappings 键是页面字段 ID，值是上游输出名。已确认的映射值逐字保留，按分支将缺少的维度、指标分别补入 dsl_list[0].output_dims、output_metrics，保留原输出及筛选排序。',
@@ -323,10 +337,7 @@ function matchChartOptionFallback(error: TypedError): EnrichedTypedError | undef
   };
 }
 
-function matchRuleTuple(
-  error: TypedError,
-  explicit: string | undefined,
-): EnrichedTypedError | undefined {
+function matchRuleTuple(error: TypedError, explicit?: string): EnrichedTypedError | undefined {
   for (const [code, invariantId, needles, relatedMode, fixes] of RULE_TUPLES) {
     const matched = explicit
       ? explicit === code
@@ -341,7 +352,9 @@ function matchRuleTuple(
       code: effectiveCode(error, code),
       ...(invariantId ? { invariantId } : {}),
       ...(related.length > 0 && !error.relatedPaths ? { relatedPaths: related } : {}),
-      ...(error.fixOptions ? {} : { fixOptions: fixes.map((f): string => f.replaceAll('$T', target)) }),
+      ...(error.fixOptions
+        ? {}
+        : { fixOptions: fixes.map((f): string => f.replaceAll('$T', target)) }),
     };
   }
   return undefined;

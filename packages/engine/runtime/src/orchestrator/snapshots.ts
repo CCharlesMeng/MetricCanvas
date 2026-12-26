@@ -146,7 +146,9 @@ function checkEmptyIntersection(
 }
 
 function initialOrigin(
-  source: Page['dataSources'][string], receipt?: DataSnapshot, empty?: DataSnapshot,
+  source: Page['dataSources'][string],
+  receipt?: DataSnapshot,
+  empty?: DataSnapshot,
 ): 'intersection' | 'receipt' | 'inline' | 'initial' {
   if (empty) {
     return 'intersection';
@@ -201,7 +203,9 @@ export function initializeSessionSnapshots(ctx: OrchestratorSessionContext): voi
 
 export function computeScreenSnapshots(ctx: OrchestratorSessionContext): Map<string, DataSnapshot> {
   const needed = demandedSourceIds(ctx);
-  const sources = new Map([...projectedQuerySources(ctx)].filter(([id]): boolean => needed.has(id)));
+  const sources = new Map(
+    [...projectedQuerySources(ctx)].filter(([id]): boolean => needed.has(id)),
+  );
   const next = computedSnapshots(sources, ctx.raw, buildComputeContext(ctx), {
     allowZeroTotal: true,
   });
@@ -219,7 +223,7 @@ export function computeScreenSnapshots(ctx: OrchestratorSessionContext): Map<str
     for (const [id, snapshot] of next) {
       const active = needed.has(id);
       const gated = active && snapshot.status === 'loading' && isSourceGated(ctx, id);
-      ctx.inspector.accept(id, snapshot, ctx.raw.get(id), active, gated);
+      ctx.inspector.accept(id, snapshot, active, gated, ctx.raw.get(id));
     }
     ctx.inspector.changed();
   }

@@ -32,6 +32,7 @@ jobs:
           METRICCANVAS_ARCHITECTURE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           git fetch --no-tags --depth=1 origin "$METRICCANVAS_ARCHITECTURE_BASE"
+          node tools/scripts/check-format-changed.mjs --base "$METRICCANVAS_ARCHITECTURE_BASE"
           node tools/scripts/check-coding-standard.mjs --base "$METRICCANVAS_ARCHITECTURE_BASE" --head HEAD
           pnpm verify architecture
       - name: 检查 Diff 级防降标守卫与脱敏凭据扫描
@@ -45,7 +46,7 @@ jobs:
       - name: 检查侧边检查器覆盖率单向棘轮
         run: pnpm verify inspector-coverage
       - name: 运行覆盖率棘轮、同步工具、校验入口与 SVG 优化器单元测试
-        run: node --test tools/scripts/check-coverage-ratchet.test.mjs tools/scripts/optimize-svg.test.mjs tools/scripts/sync-workspace.test.mjs tools/scripts/verify.test.mjs tools/scripts/check-coding-standard.test.mjs
+        run: node --test tools/scripts/check-coverage-ratchet.test.mjs tools/scripts/optimize-svg.test.mjs tools/scripts/sync-workspace.test.mjs tools/scripts/verify.test.mjs tools/scripts/check-coding-standard.test.mjs tools/scripts/check-format-changed.test.mjs
       - name: 检查测试治理门禁与防测试篡改审计
         env:
           METRICCANVAS_TEST_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}

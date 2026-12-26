@@ -35,6 +35,69 @@ function invokePackCli(
   }
 }
 
+function assertForwardMinorPrecheck(dashboardCli: string): void {
+  // Verify same-major higher-minor forward-compatible precheck in packaged dashboard mc-tools
+  const futureMinor = `${versionPolicy.major}.${versionPolicy.minor + 1}`;
+  const forwardDoc = {
+    schemaVersion: futureMinor,
+    id: 'forward-minor-dashboard-smoke',
+    layout: 'dashboard',
+    dataSources: {},
+    sections: [
+      {
+        id: 's1',
+        components: [{ id: 't1', type: 'text', layout: { span: 12 }, props: { body: 'before' } }],
+      },
+    ],
+  };
+  const proj = invokePackCli(dashboardCli, 'page.project', { document: forwardDoc });
+  expect(proj.exitCode).toBe(0);
+  expect(proj.payload).toMatchObject({
+    status: 'ok',
+    data: { readable: true, declaredVersion: futureMinor, status: 'readable' },
+  });
+
+  const dryOk = invokePackCli(dashboardCli, 'page.dry-run', {
+    document: forwardDoc,
+    expectedLayout: 'dashboard',
+    patch: [{ op: 'replace', path: '/sections/0/components/0/props/body', value: 'after' }],
+  });
+  expect(dryOk.exitCode).toBe(0);
+  expect(dryOk.payload).toMatchObject({
+    status: 'ok',
+    data: { ok: true, patchApplied: true, document: { schemaVersion: futureMinor } },
+  });
+
+  const incompatibleDoc = {
+    ...forwardDoc,
+    sections: [
+      {
+        id: 's1',
+        components: [
+          {
+            id: 't1',
+            type: 'text',
+            layout: { span: 12 },
+            props: { body: 'before', futureFeature: true },
+          },
+        ],
+      },
+    ],
+  };
+  const valFail = invokePackCli(dashboardCli, 'page.validate', { document: incompatibleDoc });
+  expect(valFail.exitCode).toBe(2);
+  expect(valFail.payload).toMatchObject({
+    status: 'error',
+    data: {
+      ok: false,
+      errors: expect.arrayContaining([
+        expect.objectContaining({ path: '/schemaVersion' }),
+        expect.objectContaining({ path: '/sections/0/components/0/props/futureFeature' }),
+      ]),
+    },
+  });
+}
+
 describe('pure-JS Relay 3.0.0 dual-pack handoff CLI', (): void => {
   it('packs deterministic <500KB pure-JS archives and installs via zero-dependency install.mjs', (): void => {
     const tmp = mkdtempSync(join(tmpdir(), 'mc-handoff-test-'));
@@ -82,69 +145,7 @@ describe('pure-JS Relay 3.0.0 dual-pack handoff CLI', (): void => {
       expect(readme).toContain('RELAY-DASHBOARD-INTEGRATION-GUIDE.md');
       expect(readme).toContain('mc_patch_draft');
 
-      // Verify same-major higher-minor forward-compatible precheck in packaged dashboard mc-tools
-      const futureMinor = `${versionPolicy.major}.${versionPolicy.minor + 1}`;
-      const dashboardCli = join(installDest, 'dashboard/mc-tools/cli.mjs');
-      const forwardDoc = {
-        schemaVersion: futureMinor,
-        id: 'forward-minor-dashboard-smoke',
-        layout: 'dashboard',
-        dataSources: {},
-        sections: [
-          {
-            id: 's1',
-            components: [
-              { id: 't1', type: 'text', layout: { span: 12 }, props: { body: 'before' } },
-            ],
-          },
-        ],
-      };
-      const proj = invokePackCli(dashboardCli, 'page.project', { document: forwardDoc });
-      expect(proj.exitCode).toBe(0);
-      expect(proj.payload).toMatchObject({
-        status: 'ok',
-        data: { readable: true, declaredVersion: futureMinor, status: 'readable' },
-      });
-
-      const dryOk = invokePackCli(dashboardCli, 'page.dry-run', {
-        document: forwardDoc,
-        expectedLayout: 'dashboard',
-        patch: [{ op: 'replace', path: '/sections/0/components/0/props/body', value: 'after' }],
-      });
-      expect(dryOk.exitCode).toBe(0);
-      expect(dryOk.payload).toMatchObject({
-        status: 'ok',
-        data: { ok: true, patchApplied: true, document: { schemaVersion: futureMinor } },
-      });
-
-      const incompatibleDoc = {
-        ...forwardDoc,
-        sections: [
-          {
-            id: 's1',
-            components: [
-              {
-                id: 't1',
-                type: 'text',
-                layout: { span: 12 },
-                props: { body: 'before', futureFeature: true },
-              },
-            ],
-          },
-        ],
-      };
-      const valFail = invokePackCli(dashboardCli, 'page.validate', { document: incompatibleDoc });
-      expect(valFail.exitCode).toBe(2);
-      expect(valFail.payload).toMatchObject({
-        status: 'error',
-        data: {
-          ok: false,
-          errors: expect.arrayContaining([
-            expect.objectContaining({ path: '/schemaVersion' }),
-            expect.objectContaining({ path: '/sections/0/components/0/props/futureFeature' }),
-          ]),
-        },
-      });
+      assertForwardMinorPrecheck(join(installDest, 'dashboard/mc-tools/cli.mjs'));
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }

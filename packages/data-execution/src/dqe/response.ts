@@ -190,20 +190,29 @@ function resultTotal(value: unknown, policy?: 'display'): number | undefined {
 }
 
 function normalizeRows(
-  value: unknown, query: EffectiveQuery, observation?: QueryObservation,
+  value: unknown,
+  query: EffectiveQuery,
+  observation?: QueryObservation,
 ): DataGatewayResult {
   if (query.resultPolicy === 'display') {
     return normalizeDisplayQueryRows(value, query.fieldMappings);
   }
   const counts = observation ? new Map<string, number>() : undefined;
-  const normalized = normalizeQueryRows(value, query.fieldMappings, counts ? (fieldId): void => {
-    if (query.fieldMappings[fieldId].nullable !== false) {
-      counts.set(fieldId, (counts.get(fieldId) ?? 0) + 1);
-    }
-  } : undefined);
+  const normalized = normalizeQueryRows(
+    value,
+    query.fieldMappings,
+    counts
+      ? (fieldId): void => {
+          if (query.fieldMappings[fieldId].nullable !== false) {
+            counts.set(fieldId, (counts.get(fieldId) ?? 0) + 1);
+          }
+        }
+      : undefined,
+  );
   if (observation && counts?.size) {
     observation.omittedFields = Math.max(0, counts.size - 32);
-    observation.fields = [...counts].slice(0, 32)
+    observation.fields = [...counts]
+      .slice(0, 32)
       .map(([fieldId, count]) => ({ code: 'NULL_VALUE', fieldId, count }));
   }
   if (normalized.ok) {
@@ -216,7 +225,7 @@ function normalizeRows(
   if (observation) {
     observation.stage = 'mapping';
     const issue = normalized.issues[0];
-    if (issue.code === 'MISSING_QUERY_FIELD') {
+    if (issue.code === 'MISSING_QUERY_FIELD' && observation.shape) {
       mappingSamples(observation.shape, value, query.fieldMappings, issue.rowIndex);
     }
     if ('fieldId' in issue) {

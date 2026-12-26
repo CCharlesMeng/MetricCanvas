@@ -3,7 +3,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseClassToken } from '../src/class-tokens';
-import { type DesignFactArtifact, ARTIFACT_VERSION, extractDesignFacts, sha256, stripVolatile } from '../src/extract';
+import {
+  type DesignFactArtifact,
+  ARTIFACT_VERSION,
+  extractDesignFacts,
+  sha256,
+  stripVolatile,
+} from '../src/extract';
 import { decodeEntities, scanElements } from '../src/html-scan';
 import { formatJson } from '../src/format-json';
 import { resolveUtility } from '../src/tailwind-theme';
@@ -111,7 +117,9 @@ describe('文本盒标记', (): void => {
     const artifact = extractFixture(html);
     const card = artifact.nodes.find((node): boolean => node.tag === 'div');
     ok(card);
-    expect(card.literals.every((literal): boolean => literal.fontMeasured === undefined)).toBe(true);
+    expect(card.literals.every((literal): boolean => literal.fontMeasured === undefined)).toBe(
+      true,
+    );
     expect(card.computed).toEqual(['flex', 'justify-between']);
   });
 });
@@ -131,11 +139,15 @@ describe('设计稿自定义名称与对象内置属性重名', (): void => {
   );
 
   it('未收录的类名按原文计数并保留在 JSON 中', (): void => {
-    const artifact = extractFixture('<div class="__proto__ constructor constructor toString"></div>');
+    const artifact = extractFixture(
+      '<div class="__proto__ constructor constructor toString"></div>',
+    );
     const saved: DesignFactArtifact = JSON.parse(serialize(artifact));
     expect(saved.stats.computedByToken).toEqual({ ['__proto__']: 1, constructor: 2, toString: 1 });
     expect(saved.stats.unlistedUtilities).toBe(4);
-    expect(Object.getOwnPropertyDescriptor(saved.themeResolution.unresolved, '__proto__')?.value).toMatchObject({
+    expect(
+      Object.getOwnPropertyDescriptor(saved.themeResolution.unresolved, '__proto__')?.value,
+    ).toMatchObject({
       family: 'unlisted',
       occurrences: 1,
     });
@@ -275,7 +287,7 @@ describe('Tailwind 默认值对照表', (): void => {
       occurrences: 1,
       declarations: { 'font-weight': '500' },
     });
-    expect(artifact.themeResolution.byProperty['font-weight']).toEqual({ '500': 1 });
+    expect(artifact.themeResolution.byProperty['font-weight']).toEqual({ 500: 1 });
   });
 });
 
@@ -327,11 +339,13 @@ describe('已入库产物的自洽性(不需要设计稿)', (): void => {
       }
     }
     expect(Object.keys(weights).sort()).toEqual(['400', '500']);
-    expect(weights).toEqual({ '400': 427, '500': 108 });
+    expect(weights).toEqual({ 400: 427, 500: 108 });
   });
 
   it('已归档的第三份稿不在抽取范围内', (): void => {
-    expect(DEFAULT_SOURCES.some((path): boolean => path.includes('archive-not-a-source'))).toBe(false);
+    expect(DEFAULT_SOURCES.some((path): boolean => path.includes('archive-not-a-source'))).toBe(
+      false,
+    );
     expect(DEFAULT_SOURCES.some((path): boolean => path.includes('opportunity-lits'))).toBe(false);
   });
 
@@ -352,10 +366,18 @@ describe('已入库产物的自洽性(不需要设计稿)', (): void => {
         const nodes = artifact.nodes;
         const stats = artifact.stats;
         expect(stats.nodes).toBe(nodes.length);
-        expect(stats.namedNodes).toBe(nodes.filter((node): boolean => node.nodeName !== null).length);
-        expect(stats.textLeaves).toBe(nodes.filter((node): boolean => node.textLeaf === true).length);
-        expect(stats.literals).toBe(nodes.reduce((sum, node): number => sum + node.literals.length, 0));
-        expect(stats.computed).toBe(nodes.reduce((sum, node): number => sum + node.computed.length, 0));
+        expect(stats.namedNodes).toBe(
+          nodes.filter((node): boolean => node.nodeName !== null).length,
+        );
+        expect(stats.textLeaves).toBe(
+          nodes.filter((node): boolean => node.textLeaf === true).length,
+        );
+        expect(stats.literals).toBe(
+          nodes.reduce((sum, node): number => sum + node.literals.length, 0),
+        );
+        expect(stats.computed).toBe(
+          nodes.reduce((sum, node): number => sum + node.computed.length, 0),
+        );
         expect(stats.malformed).toBe(artifact.parseWarnings.length);
         expect(stats.classTokens).toBe(stats.literals + stats.computed + stats.malformed);
         expect(stats.fontMeasured).toBe(

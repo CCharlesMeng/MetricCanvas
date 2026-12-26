@@ -308,7 +308,10 @@
   }
 
   function dragOverChild(event: DragEvent): boolean {
-    if (!childDragActive || !selectionCell || !selectedComponent || !selectedChildInfo || !selectedChildStep) {
+    if (!childDragActive || !selectionCell || !selectedComponent) {
+      return false;
+    }
+    if (!selectedChildInfo || !selectedChildStep) {
       return false;
     }
     event.preventDefault();

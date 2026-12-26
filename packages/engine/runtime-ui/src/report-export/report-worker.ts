@@ -9,12 +9,18 @@ interface ReportWorker<T, R> {
   request: (message: Request<T>, transfer?: Transferable[]) => Promise<R>;
 }
 
-/** One task owns one worker. Only an acknowledged bitmap may be followed by another. */
-export function createReportWorker<T extends Message, R extends Message & { message?: string }>(
+interface PendingRequest<R> {
+  id: number;
+  resolve: (reply: R) => void;
+  reject: (cause: unknown) => void;
+  timer: ReturnType<typeof setTimeout>;
+}
+
+function spawnReportWorker(
   signal: AbortSignal,
   source: string,
   label: string,
-): ReportWorker<T, R> {
+): { worker: Worker; url: string } {
   if (
     typeof Worker === 'undefined' ||
     typeof OffscreenCanvas === 'undefined' ||
@@ -24,23 +30,24 @@ export function createReportWorker<T extends Message, R extends Message & { mess
   }
   signal.throwIfAborted();
   const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
-  let worker: Worker;
   try {
-    worker = new Worker(url);
+    return { worker: new Worker(url), url };
   } catch (cause) {
     URL.revokeObjectURL(url);
     throw cause;
   }
+}
+
+/** One task owns one worker. Only an acknowledged bitmap may be followed by another. */
+export function createReportWorker<T extends Message, R extends Message & { message?: string }>(
+  signal: AbortSignal,
+  source: string,
+  label: string,
+): ReportWorker<T, R> {
+  const { worker, url } = spawnReportWorker(signal, source, label);
   let nextId = 0;
   let disposed = false;
-  let pending:
-    | {
-        id: number;
-        resolve: (reply: R) => void;
-        reject: (cause: unknown) => void;
-        timer: ReturnType<typeof setTimeout>;
-      }
-    | undefined;
+  let pending: PendingRequest<R> | undefined;
   const reject = (cause: unknown): void => {
     if (pending) {
       clearTimeout(pending.timer);

@@ -93,6 +93,59 @@ export function extractTaggedSnippets(markdown: string, relFile: string): Tagged
   return snippets;
 }
 
+function dashboardExtraHarnessFilters(): Array<Record<string, unknown>> {
+  return [
+    {
+      id: 'caliber',
+      type: 'dimension',
+      dimension: 'caliber_code',
+      label: '口径',
+      display: 'tabs',
+      selection: { mode: 'single', required: true },
+      options: [
+        { value: '商务', label: '商务' },
+        { value: '合同', label: '合同' },
+      ],
+      default: ['商务'],
+    },
+    {
+      id: 'currency',
+      type: 'dimension',
+      dimension: 'currency_code',
+      label: '币种',
+      display: 'tabs',
+      selection: { mode: 'single', required: true },
+      options: [
+        { value: 'CNY', label: '人民币' },
+        { value: 'USD', label: '美元' },
+      ],
+      default: ['CNY'],
+    },
+    {
+      id: 'time-modes',
+      type: 'timeRange',
+      display: 'modes',
+      label: '时间模式',
+      required: true,
+      defaultMode: 'day',
+      modes: [
+        {
+          id: 'day',
+          default: { unit: 'day', range: { kind: 'lastN', n: 7 }, includeCurrent: false },
+        },
+        {
+          id: 'isoWeek',
+          default: { unit: 'week', range: { kind: 'previousComplete' }, includeCurrent: false },
+        },
+        {
+          id: 'month',
+          default: { unit: 'month', range: { kind: 'lastN', n: 6 }, includeCurrent: false },
+        },
+      ],
+    },
+  ];
+}
+
 function baseHarnessFilters(profile: AuthoringProfile): Array<Record<string, unknown>> {
   return [
     {
@@ -150,59 +203,109 @@ function baseHarnessFilters(profile: AuthoringProfile): Array<Record<string, unk
       granularity: 'date',
       label: '截止日期',
     },
-    ...(profile === 'dashboard'
-      ? [
-          {
-            id: 'caliber',
-            type: 'dimension',
-            dimension: 'caliber_code',
-            label: '口径',
-            display: 'tabs',
-            selection: { mode: 'single', required: true },
-            options: [
-              { value: '商务', label: '商务' },
-              { value: '合同', label: '合同' },
-            ],
-            default: ['商务'],
-          },
-          {
-            id: 'currency',
-            type: 'dimension',
-            dimension: 'currency_code',
-            label: '币种',
-            display: 'tabs',
-            selection: { mode: 'single', required: true },
-            options: [
-              { value: 'CNY', label: '人民币' },
-              { value: 'USD', label: '美元' },
-            ],
-            default: ['CNY'],
-          },
-          {
-            id: 'time-modes',
-            type: 'timeRange',
-            display: 'modes',
-            label: '时间模式',
-            required: true,
-            defaultMode: 'day',
-            modes: [
-              {
-                id: 'day',
-                default: { unit: 'day', range: { kind: 'lastN', n: 7 }, includeCurrent: false },
-              },
-              {
-                id: 'isoWeek',
-                default: { unit: 'week', range: { kind: 'previousComplete' }, includeCurrent: false },
-              },
-              {
-                id: 'month',
-                default: { unit: 'month', range: { kind: 'lastN', n: 6 }, includeCurrent: false },
-              },
-            ],
-          },
-        ]
-      : []),
+    ...(profile === 'dashboard' ? dashboardExtraHarnessFilters() : []),
   ];
+}
+
+function salesQueryHarnessDataSource(profile: AuthoringProfile): Record<string, unknown> {
+  return {
+    fields: {
+      'row-id': {
+        type: 'string',
+        role: 'dimension',
+        label: '记录ID',
+        queryField: '记录ID',
+        nullable: false,
+      },
+      region: {
+        type: 'string',
+        role: 'dimension',
+        label: '地区部',
+        queryField: '地区部',
+        nullable: false,
+      },
+      amount: {
+        type: 'number',
+        role: 'measure',
+        label: '金额',
+        unit: '万元',
+        queryField: '金额',
+      },
+      rate: {
+        type: 'number',
+        role: 'measure',
+        label: '规范率',
+        unit: '%',
+        defaultFormat: 'percent-1',
+        queryField: '规范率',
+      },
+      flag: {
+        type: 'boolean',
+        role: 'dimension',
+        label: '是否重点',
+        queryField: '是否重点',
+      },
+    },
+    source: {
+      type: 'query',
+      resultScope: 'complete',
+      query: {
+        language: 'dqe',
+        body: {
+          dsl_list: [
+            {
+              output_dims: ['记录ID', '地区部', '是否重点'],
+              output_metrics: ['金额', '规范率'],
+              filter: { dims: [], metrics: [], time: { is_aggregate: 0 } },
+              order: {},
+            },
+          ],
+        },
+        filterBindings: {
+          ...(profile === 'dashboard' ? { period: { target: 'time' } } : {}),
+          'biz-caliber': { target: 'dimension', queryField: '口径' },
+          'site-scope': { target: 'dimension', queryField: '站点范围' },
+        },
+      },
+    },
+  };
+}
+
+function topCustomersHarnessDataSource(): Record<string, unknown> {
+  return {
+    fields: {
+      'cust-id': {
+        type: 'string',
+        role: 'dimension',
+        label: '客户编码',
+        queryField: '客户编码',
+        nullable: false,
+      },
+      tokens: {
+        type: 'number',
+        role: 'measure',
+        label: '用量',
+        queryField: 'Tokens用量',
+      },
+    },
+    source: {
+      type: 'query',
+      resultScope: 'complete',
+      query: {
+        language: 'dqe',
+        body: {
+          dsl_list: [
+            {
+              output_dims: ['客户编码'],
+              output_metrics: ['Tokens用量'],
+              filter: { dims: [], metrics: [], time: { is_aggregate: 1 } },
+              order: { order_by_field: 'Tokens用量', type: 'desc' },
+            },
+          ],
+        },
+      },
+    },
+  };
 }
 
 function baseHarnessDataSources(profile: AuthoringProfile): Record<string, unknown> {
@@ -240,105 +343,8 @@ function baseHarnessDataSources(profile: AuthoringProfile): Record<string, unkno
         },
       },
     },
-    'sales-query': {
-      fields: {
-        'row-id': {
-          type: 'string',
-          role: 'dimension',
-          label: '记录ID',
-          queryField: '记录ID',
-          nullable: false,
-        },
-        region: {
-          type: 'string',
-          role: 'dimension',
-          label: '地区部',
-          queryField: '地区部',
-          nullable: false,
-        },
-        amount: {
-          type: 'number',
-          role: 'measure',
-          label: '金额',
-          unit: '万元',
-          queryField: '金额',
-        },
-        rate: {
-          type: 'number',
-          role: 'measure',
-          label: '规范率',
-          unit: '%',
-          defaultFormat: 'percent-1',
-          queryField: '规范率',
-        },
-        flag: {
-          type: 'boolean',
-          role: 'dimension',
-          label: '是否重点',
-          queryField: '是否重点',
-        },
-      },
-      source: {
-        type: 'query',
-        resultScope: 'complete',
-        query: {
-          language: 'dqe',
-          body: {
-            dsl_list: [
-              {
-                output_dims: ['记录ID', '地区部', '是否重点'],
-                output_metrics: ['金额', '规范率'],
-                filter: { dims: [], metrics: [], time: { is_aggregate: 0 } },
-                order: {},
-              },
-            ],
-          },
-          filterBindings: {
-            ...(profile === 'dashboard' ? { period: { target: 'time' } } : {}),
-            'biz-caliber': { target: 'dimension', queryField: '口径' },
-            'site-scope': { target: 'dimension', queryField: '站点范围' },
-          },
-        },
-      },
-    },
-    ...(profile === 'dashboard'
-      ? {
-          'top-customers': {
-            fields: {
-              'cust-id': {
-                type: 'string',
-                role: 'dimension',
-                label: '客户编码',
-                queryField: '客户编码',
-                nullable: false,
-              },
-              tokens: {
-                type: 'number',
-                role: 'measure',
-                label: '用量',
-                queryField: 'Tokens用量',
-              },
-            },
-            source: {
-              type: 'query',
-              resultScope: 'complete',
-              query: {
-                language: 'dqe',
-                body: {
-                  dsl_list: [
-                    {
-                      output_dims: ['客户编码'],
-                      output_metrics: ['Tokens用量'],
-                      filter: { dims: [], metrics: [], time: { is_aggregate: 1 } },
-                      order: { order_by_field: 'Tokens用量', type: 'desc' },
-                    },
-                  ],
-                },
-              },
-            },
-          },
-        }
-      : {}),
+    'sales-query': salesQueryHarnessDataSource(profile),
+    ...(profile === 'dashboard' ? { 'top-customers': topCustomersHarnessDataSource() } : {}),
   };
 }
 

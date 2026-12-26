@@ -61,45 +61,58 @@ async function applyRepair(
   request: DialoguePageRequest,
   preview: string,
 ): Promise<void> {
-  if (!plan.current() || !lease.current() || !request.input.documentJson || !request.dataErrors) {
+  if (!plan.current() || !lease.current()) {
+    throw Error('修复回执已过期。');
+  }
+  if (!request.input.documentJson || !request.dataErrors) {
     throw Error('修复回执已过期。');
   }
   validateRepairPreview(request.input.documentJson, preview, request.dataErrors);
   await lease.applyDocument(preview);
 }
 
-/** Coordinates frontend state; the injected cloud Adapter owns Agent execution and delivery. */
-export function createWorkingCopyAgent(options: {
+interface WorkingCopyAgentOptions {
   coordinator: Coordinator;
   port: DialogueAgentPort;
   sessionId: string;
   flushInput: () => void;
   beforeStart?: () => Promise<void>;
   readPage: (pageId: string, signal: AbortSignal) => Promise<PageRevision>;
-}): WorkingCopyAgent {
-  let state: WorkingAgentState = { phase: 'idle', message: '' };
-  let disposed = false;
-  let starting = false;
-  let active: {
-    lease: Lease;
-    controller: AbortController;
-    requestId: string;
-    repair?: boolean;
-  } | null = null;
-  let updates: Promise<void> = Promise.resolve();
-  const listeners = new Set<(value: WorkingAgentState) => void>();
+}
 
-  function emit(phase: WorkingAgentState['phase'], message: string): void {
-    state = { phase, message };
-    for (const listener of listeners) {
-      listener({ ...state });
+interface ActiveTurn {
+  lease: Lease;
+  controller: AbortController;
+  requestId: string;
+  repair?: boolean;
+}
+
+class WorkingCopyAgentController {
+  private readonly options: WorkingCopyAgentOptions;
+  private state: WorkingAgentState = { phase: 'idle', message: '' };
+  private disposed = false;
+  private starting = false;
+  private active: ActiveTurn | null = null;
+  private updates: Promise<void> = Promise.resolve();
+  private readonly listeners = new Set<(value: WorkingAgentState) => void>();
+
+  constructor(options: WorkingCopyAgentOptions) {
+    this.options = options;
+  }
+
+  private emit(phase: WorkingAgentState['phase'], message: string): void {
+    this.state = { phase, message };
+    for (const listener of this.listeners) {
+      listener({ ...this.state });
     }
   }
-  function finish(): void {
-    active?.lease.release();
-    active = null;
+
+  private finish(): void {
+    this.active?.lease.release();
+    this.active = null;
   }
-  async function inputOf(lease: Lease): Promise<DialoguePageInput> {
+
+  private async inputOf(lease: Lease): Promise<DialoguePageInput> {
     const documentJson = lease.input ? canonicalizeJson(lease.input) : null;
     return {
       pageId: lease.input ? String(lease.input.id) : null,
@@ -108,47 +121,49 @@ export function createWorkingCopyAgent(options: {
       persistedRef: lease.base,
     };
   }
-  function settle(
+
+  private settle(
     result: Awaited<ReturnType<DialogueAgentPort['send']>>,
     requestId: string,
     lease: Lease,
   ): void {
     if (!lease.current()) {
-      emit('failed', '页面身份或工作副本已变化，本轮回执未应用。');
-      finish();
+      this.emit('failed', '页面身份或工作副本已变化，本轮回执未应用。');
+      this.finish();
       return;
     }
     if (result.requestId !== requestId) {
       throw Error('云宝轮次回执不匹配。');
     }
     if (result.status === 'unknown') {
-      emit('unknown', result.message ?? '本轮结果待核实，工作副本已保留。');
+      this.emit('unknown', result.message ?? '本轮结果待核实，工作副本已保留。');
       return;
     }
-    emit(
+    this.emit(
       result.status,
       result.message ??
         (result.status === 'completed' ? '本轮处理完成。' : '本轮未完成，工作副本已保留。'),
     );
-    finish();
+    this.finish();
   }
-  async function send(
+
+  private async send(
     question: string,
     intent: DialoguePageRequest['intent'],
     plan?: RepairPlan,
   ): Promise<void> {
-    const preparing = options.coordinator.beginPreparation();
+    const preparing = this.options.coordinator.beginPreparation();
     let sent = false;
     try {
-      preparing.flush(options.flushInput);
+      preparing.flush(this.options.flushInput);
       await preparing.protectWorkingCopy();
       const lease = preparing.acquire(undefined, true);
       const controller = new AbortController();
       const requestId = crypto.randomUUID();
-      active = { lease, controller, requestId, repair: !!plan };
-      updates = Promise.resolve();
-      const input = await inputOf(lease);
-      if (disposed) {
+      this.active = { lease, controller, requestId, repair: !!plan };
+      this.updates = Promise.resolve();
+      const input = await this.inputOf(lease);
+      if (this.disposed) {
         return;
       }
       if (!lease.current()) {
@@ -156,34 +171,34 @@ export function createWorkingCopyAgent(options: {
       }
       const request: DialoguePageRequest = {
         requestId,
-        sessionId: options.sessionId,
+        sessionId: this.options.sessionId,
         intent,
         question,
         input,
       };
-      emit('running', '云宝正在处理当前页面，编辑已暂时锁定。');
+      this.emit('running', '云宝正在处理当前页面，编辑已暂时锁定。');
       const outbound = plan
-        ? { ...request, dataErrors: plan.build(request, options.port) }
+        ? { ...request, dataErrors: plan.build(request, this.options.port) }
         : request;
       sent = true;
-      const result = await options.port.send(outbound, controller.signal);
-      await updates;
-      if (disposed || !active || active.requestId !== requestId) {
+      const result = await this.options.port.send(outbound, controller.signal);
+      await this.updates;
+      if (this.disposed || !this.active || this.active.requestId !== requestId) {
         return;
       }
       if (plan && hasRepairPreview(result, requestId)) {
         sent = false;
         await applyRepair(plan, lease, outbound, result.repairPreviewJson);
-        if (disposed) {
+        if (this.disposed) {
           return;
         }
       }
-      settle(result, requestId, lease);
+      this.settle(result, requestId, lease);
     } catch (error) {
-      if (!disposed) {
-        emit(sent ? 'unknown' : 'failed', failureMessage(error, sent, plan));
+      if (!this.disposed) {
+        this.emit(sent ? 'unknown' : 'failed', failureMessage(error, sent, plan));
         if (!sent) {
-          finish();
+          this.finish();
         }
       }
     } finally {
@@ -191,75 +206,92 @@ export function createWorkingCopyAgent(options: {
     }
   }
 
-  async function start(
+  start = async (
     question: string,
     intent: DialoguePageRequest['intent'] = 'adjust',
     plan?: RepairPlan,
-  ): Promise<void> {
-    if (disposed || starting || active) {
+  ): Promise<void> => {
+    if (this.disposed || this.starting || this.active) {
       return;
     }
     if (!question.trim()) {
       return;
     }
-    starting = true;
+    this.starting = true;
     try {
-      await options.beforeStart?.();
-      if (!disposed) {
-        emit('preparing', '正在收齐前端最新修改。');
-        await send(question, intent, plan);
+      await this.options.beforeStart?.();
+      if (!this.disposed) {
+        this.emit('preparing', '正在收齐前端最新修改。');
+        await this.send(question, intent, plan);
       }
     } catch (error) {
-      if (!disposed) {
-        emit('failed', String(error));
+      if (!this.disposed) {
+        this.emit('failed', String(error));
       }
     } finally {
-      starting = false;
+      this.starting = false;
     }
-  }
+  };
+
+  snapshot = (): WorkingAgentState => ({ ...this.state });
+
+  subscribe = (listener: (value: WorkingAgentState) => void): (() => void) => {
+    this.listeners.add(listener);
+    listener({ ...this.state });
+    return (): void => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  startDataRepair = (plan: RepairPlan): Promise<void> => this.start(repairQuestion, 'adjust', plan);
+
+  applyPreview = (value: unknown): Promise<void> => {
+    const turn = this.active;
+    if (!turn || turn.repair) {
+      return Promise.reject(Error('页面通知不属于正在执行的云宝轮次。'));
+    }
+    this.updates = this.updates.then((): Promise<void> => {
+      if (this.active !== turn || this.disposed) {
+        throw Error('页面通知已过期。');
+      }
+      return turn.lease.applyDocument(value);
+    });
+    return this.updates;
+  };
+
+  applyPage = (pageId: string): Promise<void> => {
+    const turn = this.active;
+    if (!turn || turn.repair) {
+      return Promise.reject(Error('页面通知不属于正在执行的云宝轮次。'));
+    }
+    this.updates = this.updates.then(async (): Promise<void> => {
+      const revision = await this.options.readPage(pageId, turn.controller.signal);
+      if (this.active !== turn || this.disposed) {
+        throw Error('页面通知已过期。');
+      }
+      await turn.lease.applyRevision(revision);
+    });
+    return this.updates;
+  };
+
+  dispose = (): void => {
+    this.disposed = true;
+    this.active?.controller.abort();
+    this.finish();
+    this.listeners.clear();
+  };
+}
+
+/** Coordinates frontend state; the injected cloud Adapter owns Agent execution and delivery. */
+export function createWorkingCopyAgent(options: WorkingCopyAgentOptions): WorkingCopyAgent {
+  const controller = new WorkingCopyAgentController(options);
   return {
-    snapshot: (): WorkingAgentState => ({ ...state }),
-    subscribe(listener: (value: WorkingAgentState) => void): () => void {
-      listeners.add(listener);
-      listener({ ...state });
-      return (): void => {
-        listeners.delete(listener);
-      };
-    },
-    start,
-    startDataRepair: (plan): Promise<void> => start(repairQuestion, 'adjust', plan),
-    applyPreview(value: unknown): Promise<void> {
-      const turn = active;
-      if (!turn || turn.repair) {
-        return Promise.reject(Error('页面通知不属于正在执行的云宝轮次。'));
-      }
-      updates = updates.then((): Promise<void> => {
-        if (active !== turn || disposed) {
-          throw Error('页面通知已过期。');
-        }
-        return turn.lease.applyDocument(value);
-      });
-      return updates;
-    },
-    applyPage(pageId: string): Promise<void> {
-      const turn = active;
-      if (!turn || turn.repair) {
-        return Promise.reject(Error('页面通知不属于正在执行的云宝轮次。'));
-      }
-      updates = updates.then(async (): Promise<void> => {
-        const revision = await options.readPage(pageId, turn.controller.signal);
-        if (active !== turn || disposed) {
-          throw Error('页面通知已过期。');
-        }
-        await turn.lease.applyRevision(revision);
-      });
-      return updates;
-    },
-    dispose(): void {
-      disposed = true;
-      active?.controller.abort();
-      finish();
-      listeners.clear();
-    },
+    snapshot: controller.snapshot,
+    subscribe: controller.subscribe,
+    start: controller.start,
+    startDataRepair: controller.startDataRepair,
+    applyPreview: controller.applyPreview,
+    applyPage: controller.applyPage,
+    dispose: controller.dispose,
   };
 }

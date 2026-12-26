@@ -50,19 +50,31 @@ function schemaError(path: string, message: string): TypedError {
   return { type: 'SCHEMA_ERROR', path, message };
 }
 
+function metricCardDefinitionIssue(definition: unknown, tipCode: unknown): string | undefined {
+  if (definition === undefined) {
+    return undefined;
+  }
+  if (isBlankTextLiteral(definition)) {
+    return '静态指标说明不能为空白';
+  }
+  if (tipCode !== undefined) {
+    return '同一指标卡的 tipCode 与 definition 互斥';
+  }
+  return undefined;
+}
+
 function metricCardRowDefinitionErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
   walkPageComponents(page, (component, path): void => {
     if (component.type !== 'metricCard') {
       return;
     }
-    const { definition, tipCode } = component.props;
-    if (definition !== undefined) {
-      if (isBlankTextLiteral(definition)) {
-        errors.push(schemaError(`${path}/props/definition`, '静态指标说明不能为空白'));
-      } else if (tipCode !== undefined) {
-        errors.push(schemaError(`${path}/props/definition`, '同一指标卡的 tipCode 与 definition 互斥'));
-      }
+    const cardDefinitionIssue = metricCardDefinitionIssue(
+      component.props.definition,
+      component.props.tipCode,
+    );
+    if (cardDefinitionIssue) {
+      errors.push(schemaError(`${path}/props/definition`, cardDefinitionIssue));
     }
     for (const key of ['rows', 'secondaryRows'] as const) {
       component.props[key]?.forEach((row, index): void => {

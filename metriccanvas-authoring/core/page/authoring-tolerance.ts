@@ -154,8 +154,7 @@ function normalizeChartOptionTitle(
     return;
   }
   const rawTitle = option.title;
-  const text =
-    isRecord(rawTitle) && typeof rawTitle.text === 'string' ? rawTitle.text.trim() : '';
+  const text = isRecord(rawTitle) && typeof rawTitle.text === 'string' ? rawTitle.text.trim() : '';
   delete option.title;
   if (props.title === undefined && text.length > 0) {
     props.title = text;
@@ -291,7 +290,10 @@ function ensureChartLegendGridMargin(
   }
   const hasBottom = option.legend.bottom !== undefined;
   const hasTop = option.legend.top !== undefined;
-  if ((!hasBottom && !hasTop) || (option.grid !== undefined && !isRecord(option.grid))) {
+  if (!hasBottom && !hasTop) {
+    return;
+  }
+  if (option.grid !== undefined && !isRecord(option.grid)) {
     return;
   }
   const grid: Record<string, unknown> = isRecord(option.grid) ? option.grid : {};
@@ -496,26 +498,30 @@ interface LintDiagnostic {
 export function formatLintDiagnostics(
   warnings: readonly TableLintFinding[],
 ): Array<Record<string, unknown>> {
-  return warnings.map((warning): LintDiagnostic => ({
-    code: warning.code,
-    path: warning.path,
-    message: warning.message,
-    ...(warning.relatedPaths ? { relatedPaths: [...warning.relatedPaths] } : {}),
-    ...(warning.fixOptions ? { fixOptions: [...warning.fixOptions] } : {}),
-  }));
+  return warnings.map(
+    (warning): LintDiagnostic => ({
+      code: warning.code,
+      path: warning.path,
+      message: warning.message,
+      ...(warning.relatedPaths ? { relatedPaths: [...warning.relatedPaths] } : {}),
+      ...(warning.fixOptions ? { fixOptions: [...warning.fixOptions] } : {}),
+    }),
+  );
 }
 
 export function formatParseErrorDiagnostics(
   errors: readonly TypedError[],
 ): Array<Record<string, unknown>> {
-  return enrichSemanticDiagnostics(errors).map((error: EnrichedTypedError): LintDiagnostic => ({
-    code: error.code ?? error.type,
-    path: error.path,
-    message: error.message,
-    ...(error.relatedPaths ? { relatedPaths: [...error.relatedPaths] } : {}),
-    ...(error.fixOptions ? { fixOptions: [...error.fixOptions] } : {}),
-    ...(error.invariantId ? { invariantId: error.invariantId } : {}),
-  }));
+  return enrichSemanticDiagnostics(errors).map(
+    (error: EnrichedTypedError): LintDiagnostic => ({
+      code: error.code ?? error.type,
+      path: error.path,
+      message: error.message,
+      ...(error.relatedPaths ? { relatedPaths: [...error.relatedPaths] } : {}),
+      ...(error.fixOptions ? { fixOptions: [...error.fixOptions] } : {}),
+      ...(error.invariantId ? { invariantId: error.invariantId } : {}),
+    }),
+  );
 }
 
 const FIXED_TIME_KEYS = ['period', 'start', 'end', 'window', 'param'] as const;
@@ -549,7 +555,10 @@ function collectPeriodFilterIds(doc: Record<string, unknown>): Set<string> {
       return;
     }
     const controls = component.props.components;
-    if (Array.isArray(controls) && controls.some((ctrl): boolean => isRecord(ctrl) && ctrl.type === 'periodFilter')) {
+    if (
+      Array.isArray(controls) &&
+      controls.some((ctrl): boolean => isRecord(ctrl) && ctrl.type === 'periodFilter')
+    ) {
       ids.add('mtime');
     }
   });
@@ -622,9 +631,14 @@ function normalizePeriodBoundQueryTimes(
       continue;
     }
     const hasPeriodBinding = Object.entries(query.filterBindings).some(
-      ([filterId, binding]): boolean => periodIds.has(filterId) && isPlainPeriodTimeBinding(binding),
+      ([filterId, binding]): boolean =>
+        periodIds.has(filterId) && isPlainPeriodTimeBinding(binding),
     );
-    if (!hasPeriodBinding || !Array.isArray(query.body.dsl_list) || query.body.dsl_list.length === 0) {
+    if (
+      !hasPeriodBinding ||
+      !Array.isArray(query.body.dsl_list) ||
+      query.body.dsl_list.length === 0
+    ) {
       continue;
     }
     stripFixedTimeKeysFromDsl(

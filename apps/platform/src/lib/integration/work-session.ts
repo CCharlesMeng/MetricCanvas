@@ -171,14 +171,18 @@ function validateAndMigrateSessionState(
   if (new Set(rawKeys).size !== rawKeys.length) {
     throw Error();
   }
-  const migratedEntries = value.tasks.map((task): {
-    task: WorkTask;
-    legacyKey: string | null;
-    rawKey: string;
-  } => ({
-    ...migrateStoredTask(task, origin, base),
-    rawKey: task.key,
-  }));
+  const migratedEntries = value.tasks.map(
+    (
+      task,
+    ): {
+      task: WorkTask;
+      legacyKey: string | null;
+      rawKey: string;
+    } => ({
+      ...migrateStoredTask(task, origin, base),
+      rawKey: task.key,
+    }),
+  );
   const { tasks, current } = collapseMigratedTasks(migratedEntries, value.current);
   const directory = parseSessionUrl(value.directory, origin, base);
   const validCurrent = current === null || tasks.some((task): boolean => task.key === current);
@@ -225,7 +229,9 @@ function reconcileLocalTaskBinding(
     if (saved.resourceId) {
       url.searchParams.set('resource', saved.resourceId);
       url.searchParams.delete('page');
-    } else if (saved.pageId) {
+      return;
+    }
+    if (saved.pageId) {
       url.searchParams.set('page', saved.pageId);
     }
     return;
@@ -639,9 +645,11 @@ export function createWorkSession(options: WorkSessionOptions): WorkSession {
   const controller = new WorkSessionController(options);
   return {
     snapshot: (): WorkSessionState => controller.snapshot(),
-    register: (key: string, read: RuntimeReader): () => void => controller.register(key, read),
-    canMutate: (asset: { pageId: string; resourceId: string }): boolean => controller.canMutate(asset),
-    subscribe: (listener: (value: WorkSessionState) => void): () => void => controller.subscribe(listener),
+    register: (key: string, read: RuntimeReader): (() => void) => controller.register(key, read),
+    canMutate: (asset: { pageId: string; resourceId: string }): boolean =>
+      controller.canMutate(asset),
+    subscribe: (listener: (value: WorkSessionState) => void): (() => void) =>
+      controller.subscribe(listener),
     restore: (): Promise<void> => controller.restore(),
     reset: (): Promise<void> => controller.reset(),
     open: (input: URL, signal?: AbortSignal): Promise<string> => controller.open(input, signal),

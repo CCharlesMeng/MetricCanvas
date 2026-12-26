@@ -116,8 +116,7 @@ function getEchartsOption(comp?: JsonObj): JsonObj {
 function hasProtectedSeriesKeys(option: JsonObj): boolean {
   const series = asArray(option.series);
   return series.some(
-    (item): boolean =>
-      isObj(item) && ('id' in item || 'name' in item || 'type' in item),
+    (item): boolean => isObj(item) && ('id' in item || 'name' in item || 'type' in item),
   );
 }
 
@@ -125,67 +124,74 @@ function hasNonEmptyString(value: unknown): boolean {
   return typeof value === 'string' && value.trim().length > 0;
 }
 
+function checkpointSignedAmountField(): JsonObj {
+  return {
+    type: 'money',
+    role: 'measure',
+    currency: 'CNY',
+    unit: '元',
+    label: '签约金额',
+    defaultFormat: 'cny-adaptive',
+    queryField: '签约金额',
+  };
+}
+
+function checkpointDimensionField(label: string): JsonObj {
+  return {
+    type: 'string',
+    role: 'dimension',
+    nullable: false,
+    label,
+    queryField: label,
+  };
+}
+
+function checkpointQuerySource(
+  outputDims: string[],
+  outputMetrics: string[],
+  order: { order_by_field: string; type: 'asc' | 'desc' },
+  filterBindings?: JsonObj,
+): JsonObj {
+  return {
+    type: 'query',
+    resultScope: 'complete',
+    query: {
+      language: 'dqe',
+      ...(filterBindings ? { filterBindings: structuredClone(filterBindings) } : {}),
+      body: {
+        dsl_list: [
+          {
+            output_dims: outputDims,
+            output_metrics: outputMetrics,
+            filter: { dims: [], metrics: [] },
+            order,
+          },
+        ],
+      },
+    },
+  };
+}
+
 function buildCheckpointDataSources(): JsonObj {
-  const stdBindings = {
+  const stdBindings: JsonObj = {
     period: { target: 'time', queryField: '统计月份', valueFormat: 'iso' },
     'sales-area': { target: 'dimension', queryField: '区域' },
   };
   return {
     'region-options': {
       fields: {
-        'region-name': {
-          type: 'string',
-          role: 'dimension',
-          nullable: false,
-          label: '区域',
-          queryField: '区域',
-        },
-        'signed-amount': {
-          type: 'money',
-          role: 'measure',
-          currency: 'CNY',
-          unit: '元',
-          label: '签约金额',
-          defaultFormat: 'cny-adaptive',
-          queryField: '签约金额',
-        },
+        'region-name': checkpointDimensionField('区域'),
+        'signed-amount': checkpointSignedAmountField(),
       },
-      source: {
-        type: 'query',
-        resultScope: 'complete',
-        query: {
-          language: 'dqe',
-          body: {
-            dsl_list: [
-              {
-                output_dims: ['区域'],
-                output_metrics: ['签约金额'],
-                filter: { dims: [], metrics: [] },
-                order: { order_by_field: '签约金额', type: 'desc' },
-              },
-            ],
-          },
-        },
-      },
+      source: checkpointQuerySource(['区域'], ['签约金额'], {
+        order_by_field: '签约金额',
+        type: 'desc',
+      }),
     },
     'region-revenue': {
       fields: {
-        'region-name': {
-          type: 'string',
-          role: 'dimension',
-          nullable: false,
-          label: '区域',
-          queryField: '区域',
-        },
-        'signed-amount': {
-          type: 'money',
-          role: 'measure',
-          currency: 'CNY',
-          unit: '元',
-          label: '签约金额',
-          defaultFormat: 'cny-adaptive',
-          queryField: '签约金额',
-        },
+        'region-name': checkpointDimensionField('区域'),
+        'signed-amount': checkpointSignedAmountField(),
         'target-amount': {
           type: 'money',
           role: 'measure',
@@ -196,43 +202,17 @@ function buildCheckpointDataSources(): JsonObj {
           queryField: '目标金额',
         },
       },
-      source: {
-        type: 'query',
-        resultScope: 'complete',
-        query: {
-          language: 'dqe',
-          filterBindings: structuredClone(stdBindings),
-          body: {
-            dsl_list: [
-              {
-                output_dims: ['区域'],
-                output_metrics: ['签约金额', '目标金额'],
-                filter: { dims: [], metrics: [] },
-                order: { order_by_field: '签约金额', type: 'desc' },
-              },
-            ],
-          },
-        },
-      },
+      source: checkpointQuerySource(
+        ['区域'],
+        ['签约金额', '目标金额'],
+        { order_by_field: '签约金额', type: 'desc' },
+        stdBindings,
+      ),
     },
     'monthly-trend': {
       fields: {
-        'stat-month': {
-          type: 'string',
-          role: 'dimension',
-          nullable: false,
-          label: '统计月份',
-          queryField: '统计月份',
-        },
-        'signed-amount': {
-          type: 'money',
-          role: 'measure',
-          currency: 'CNY',
-          unit: '元',
-          label: '签约金额',
-          defaultFormat: 'cny-adaptive',
-          queryField: '签约金额',
-        },
+        'stat-month': checkpointDimensionField('统计月份'),
+        'signed-amount': checkpointSignedAmountField(),
         'compliance-rate': {
           type: 'number',
           role: 'measure',
@@ -242,62 +222,24 @@ function buildCheckpointDataSources(): JsonObj {
           queryField: '商务申请规范率',
         },
       },
-      source: {
-        type: 'query',
-        resultScope: 'complete',
-        query: {
-          language: 'dqe',
-          filterBindings: structuredClone(stdBindings),
-          body: {
-            dsl_list: [
-              {
-                output_dims: ['统计月份'],
-                output_metrics: ['签约金额', '商务申请规范率'],
-                filter: { dims: [], metrics: [] },
-                order: { order_by_field: '统计月份', type: 'asc' },
-              },
-            ],
-          },
-        },
-      },
+      source: checkpointQuerySource(
+        ['统计月份'],
+        ['签约金额', '商务申请规范率'],
+        { order_by_field: '统计月份', type: 'asc' },
+        stdBindings,
+      ),
     },
     'service-share': {
       fields: {
-        'service-type': {
-          type: 'string',
-          role: 'dimension',
-          nullable: false,
-          label: '云服务类型',
-          queryField: '云服务类型',
-        },
-        'signed-amount': {
-          type: 'money',
-          role: 'measure',
-          currency: 'CNY',
-          unit: '元',
-          label: '签约金额',
-          defaultFormat: 'cny-adaptive',
-          queryField: '签约金额',
-        },
+        'service-type': checkpointDimensionField('云服务类型'),
+        'signed-amount': checkpointSignedAmountField(),
       },
-      source: {
-        type: 'query',
-        resultScope: 'complete',
-        query: {
-          language: 'dqe',
-          filterBindings: structuredClone(stdBindings),
-          body: {
-            dsl_list: [
-              {
-                output_dims: ['云服务类型'],
-                output_metrics: ['签约金额'],
-                filter: { dims: [], metrics: [] },
-                order: { order_by_field: '签约金额', type: 'desc' },
-              },
-            ],
-          },
-        },
-      },
+      source: checkpointQuerySource(
+        ['云服务类型'],
+        ['签约金额'],
+        { order_by_field: '签约金额', type: 'desc' },
+        stdBindings,
+      ),
     },
   };
 }
@@ -544,11 +486,9 @@ function checkBarStackedPalette(doc: JsonObj, seedPage?: JsonObj): Record<string
     stackedPropEnabled: props.stacked === true,
     noForbiddenStackKey: !hasAnyKeyDeep(opt, FORBIDDEN_STACK_KEYS),
     barWidthConfigured: seriesOpt.some(
-      (s): boolean =>
-        isObj(s) && (s.barWidth !== undefined || s.barMaxWidth !== undefined),
+      (s): boolean => isObj(s) && (s.barWidth !== undefined || s.barMaxWidth !== undefined),
     ),
-    paletteConfigured:
-      palette.length >= 2 && palette.every((c): boolean => hasNonEmptyString(c)),
+    paletteConfigured: palette.length >= 2 && palette.every((c): boolean => hasNonEmptyString(c)),
     dataSourcesUnchanged: seedPage ? deepEqual(doc.dataSources, seedPage.dataSources) : true,
   };
 }
@@ -629,8 +569,7 @@ function checkVisibleWhenBindingSync(doc: JsonObj, seedPage?: JsonObj): Record<s
   const visibleWhen = fg && isObj(fg.visibleWhen) ? fg.visibleWhen : undefined;
   const dsMap = isObj(doc.dataSources) ? doc.dataSources : {};
   const revDs = isObj(dsMap['region-revenue']) ? dsMap['region-revenue'] : {};
-  const query =
-    isObj(revDs.source) && isObj(revDs.source.query) ? revDs.source.query : undefined;
+  const query = isObj(revDs.source) && isObj(revDs.source.query) ? revDs.source.query : undefined;
   const bindings = query && isObj(query.filterBindings) ? query.filterBindings : {};
   const channelBinding = isObj(bindings['channel-scope']) ? bindings['channel-scope'] : {};
   const bindingWhen = isObj(channelBinding.when) ? channelBinding.when : undefined;

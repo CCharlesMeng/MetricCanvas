@@ -50,6 +50,90 @@ export interface SourceCandidateSession {
   dispose: () => void;
 }
 
+type PermissionScope = ReturnType<typeof permissionScope>;
+
+interface CandidateSessionEnv {
+  base: RuntimeDataGateway;
+  nativePreparation: ReturnType<typeof createNativeIocPreparation>;
+  page: Page;
+  filters: Map<string, DimensionFilterDeclaration>;
+  hasPageCandidates: boolean;
+  validSources: boolean;
+  session?: SourceCandidateSession;
+  scopeFor: (frozen: FrozenContext) => PermissionScope;
+}
+
+function buildContextGateway(
+  env: CandidateSessionEnv,
+  freeze: () => FrozenContext,
+  capturedScope?: PermissionScope,
+): RuntimeDataGateway {
+  if (!env.hasPageCandidates && !env.base.fetchFilterCandidates) {
+    return env.base;
+  }
+  const gateway = bindCandidateGateway(
+    env.base,
+    async (request, { signal }): Promise<FilterCandidatesResult> => {
+      const frozen = freeze();
+      const scope = capturedScope ?? env.scopeFor(frozen);
+      scope.controller.signal.throwIfAborted();
+      const copy = structuredClone(request);
+      const filter = env.filters.get(copy.filterId);
+      if (!filter?.candidates) {
+        return scope.pool.read(
+          copy,
+          '',
+          signal,
+          (shared): Promise<FilterCandidatesResult> =>
+            env.base.fetchFilterCandidates?.(copy, { signal: shared }) ??
+            Promise.resolve({ kind: 'unavailable' }),
+        );
+      }
+      if (!env.validSources) {
+        fail('DQE_CONFIG_ERROR', '页面数据源候选声明无效');
+      }
+      const conditions = candidateConditions(env.page, copy);
+      const key = sourceReceiptScope(env.page, filter.candidates.dataSource, conditions, frozen);
+      const plan = inspectSourceCandidateWindow(env.page, filter);
+      if (copy.sourceRead != null) {
+        if (plan.kind !== 'window') {
+          return { kind: 'unavailable' };
+        }
+        const read = copy.sourceRead;
+        return scope.pool.read(
+          copy,
+          key,
+          signal,
+          async (shared): Promise<FilterCandidatesResult> => {
+            await env.nativePreparation.ensure(plan.sourceId, conditions, shared);
+            return scope.readWindow(plan, read, {
+              filterId: filter.id,
+              conditions,
+              gateway,
+              signal: shared,
+              context: frozen,
+            });
+          },
+        );
+      }
+      const reason = plan.kind === 'complete' ? plan.reason : 'complete-candidate-read';
+      const session = env.session as SourceCandidateSession;
+      return scope.pool.read(
+        copy,
+        key,
+        signal,
+        (shared): ReturnType<typeof readCompleteCandidates> =>
+          readCompleteCandidates(session, gateway, filter, reason, {
+            conditions,
+            signal: shared,
+            context: frozen,
+          }),
+      );
+    },
+  );
+  return gateway;
+}
+
 /** A page instance owns both its prepared sources and the candidate receipts derived from them. */
 export function createSourceCandidateSession(
   input: Page,
@@ -71,12 +155,38 @@ export function createSourceCandidateSession(
   let active = permissionScope(page);
   let disposed = false;
 
+  const scopeFor = (frozen: FrozenContext): PermissionScope => {
+    if (disposed) {
+      fail('DQE_CANCELLED', '候选会话已结束');
+    }
+    const revision = frozen.displayInputs?.permissionRevision;
+    if (active.revision !== revision) {
+      endPermissionScope(active);
+      nativePreparation.reset();
+      active = permissionScope(page, revision);
+    }
+    return active;
+  };
+
+  const env: CandidateSessionEnv = {
+    base,
+    nativePreparation,
+    page,
+    filters,
+    hasPageCandidates,
+    validSources,
+    scopeFor,
+  };
+
   const session: SourceCandidateSession = {
     native: nativePreparation,
-    gateway: gatewayWithContext((): FrozenContext => freezeContext(context)),
+    gateway: buildContextGateway(env, (): FrozenContext => freezeContext(context)),
     capture(frozen): ReturnType<SourceCandidateSession['capture']> {
       const scope = scopeFor(frozen);
-      return { gateway: gatewayWithContext((): FrozenContext => frozen, scope), signal: scope.controller.signal };
+      return {
+        gateway: buildContextGateway(env, (): FrozenContext => frozen, scope),
+        signal: scope.controller.signal,
+      };
     },
     invalidate(request): void {
       active.pool.invalidate(request);
@@ -91,89 +201,8 @@ export function createSourceCandidateSession(
       nativePreparation.dispose();
     },
   };
+  env.session = session;
   return session;
-
-  function gatewayWithContext(
-    freeze: () => FrozenContext,
-    capturedScope?: ReturnType<typeof permissionScope>,
-  ): RuntimeDataGateway {
-    if (!hasPageCandidates && !base.fetchFilterCandidates) {
-      return base;
-    }
-    const gateway = bindCandidateGateway(
-      base,
-      async (request, { signal }): Promise<FilterCandidatesResult> => {
-        const frozen = freeze();
-        const scope = capturedScope ?? scopeFor(frozen);
-        scope.controller.signal.throwIfAborted();
-        const copy = structuredClone(request);
-        const filter = filters.get(copy.filterId);
-        if (!filter?.candidates) {
-          return scope.pool.read(
-            copy,
-            '',
-            signal,
-            (shared): Promise<FilterCandidatesResult> =>
-              base.fetchFilterCandidates?.(copy, { signal: shared }) ??
-              Promise.resolve({ kind: 'unavailable' }),
-          );
-        }
-        if (!validSources) {
-          fail('DQE_CONFIG_ERROR', '页面数据源候选声明无效');
-        }
-        const conditions = candidateConditions(page, copy);
-        const key = sourceReceiptScope(page, filter.candidates.dataSource, conditions, frozen);
-        const plan = inspectSourceCandidateWindow(page, filter);
-        if (copy.sourceRead != null) {
-          if (plan.kind !== 'window') {
-            return { kind: 'unavailable' };
-          }
-          const read = copy.sourceRead;
-          return scope.pool.read(
-            copy,
-            key,
-            signal,
-            async (shared): Promise<FilterCandidatesResult> => {
-              await nativePreparation.ensure(plan.sourceId, conditions, shared);
-              return scope.readWindow(plan, read, {
-                filterId: filter.id,
-                conditions,
-                gateway,
-                signal: shared,
-                context: frozen,
-              });
-            },
-          );
-        }
-        const reason = plan.kind === 'complete' ? plan.reason : 'complete-candidate-read';
-        return scope.pool.read(
-          copy,
-          key,
-          signal,
-          (shared): ReturnType<typeof readCompleteCandidates> =>
-            readCompleteCandidates(session, gateway, filter, reason, {
-              conditions,
-              signal: shared,
-              context: frozen,
-            }),
-        );
-      },
-    );
-    return gateway;
-  }
-
-  function scopeFor(frozen: FrozenContext): ReturnType<typeof permissionScope> {
-    if (disposed) {
-      fail('DQE_CANCELLED', '候选会话已结束');
-    }
-    const revision = frozen.displayInputs?.permissionRevision;
-    if (active.revision !== revision) {
-      endPermissionScope(active);
-      nativePreparation.reset();
-      active = permissionScope(page, revision);
-    }
-    return active;
-  }
 }
 
 function freezeContext(context: Context): FrozenContext {
@@ -298,7 +327,10 @@ function sourceReceiptScope(
   const factIds = new Set<string>();
   for (const id of conditions.keys()) {
     const filter = page.filters?.find((item): boolean => item.id === id);
-    if ((filter?.type === 'timePoint' || filter?.type === 'timeRange') && filter.availability != null) {
+    if (
+      (filter?.type === 'timePoint' || filter?.type === 'timeRange') &&
+      filter.availability != null
+    ) {
       factIds.add(filter.availability.fact);
     }
   }
@@ -316,7 +348,10 @@ function sourceReceiptScope(
   }
   const facts = [...factIds]
     .sort()
-    .map((id): [string, ReturnType<typeof periodFact>] => [id, periodFact(displayInputs, id, filterRevision)]);
+    .map((id): [string, ReturnType<typeof periodFact>] => [
+      id,
+      periodFact(displayInputs, id, filterRevision),
+    ]);
   const legacyRevision = usesLegacyCandidateDependency(page, conditions)
     ? (filterRevision ?? null)
     : null;

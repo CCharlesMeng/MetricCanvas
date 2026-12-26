@@ -190,10 +190,10 @@ async function chooseCompiledSelectOption(
 }
 
 function findSavedComponent(
-  definition: Record<string, unknown> | undefined,
+  definition: Record<string, unknown>,
   componentId: string,
 ): SavedComponentRecord | undefined {
-  const sections = (definition?.sections ?? []) as Array<{ components?: SavedComponentRecord[] }>;
+  const sections = (definition.sections ?? []) as Array<{ components?: SavedComponentRecord[] }>;
   return sections
     .flatMap((section): SavedComponentRecord[] => section.components ?? [])
     .find((component): boolean => component.id === componentId);
@@ -277,9 +277,7 @@ test('verifies 4 repaired semantic controls and zero extra DQE queries on pure v
   // 4. barChart.variant 渲染为 Switch，开关切换触发 0 次额外 DQE 请求
   await selectOutlineComponent(page, 'ks-bar-chart');
   const dqeBeforeToggle = dqeCalls;
-  const variantSwitch = page
-    .locator('[data-field-binding="barChart.variant"]')
-    .getByRole('switch');
+  const variantSwitch = page.locator('[data-field-binding="barChart.variant"]').getByRole('switch');
   await expect(variantSwitch).toHaveAttribute('aria-checked', 'false');
 
   await variantSwitch.click();
@@ -308,7 +306,9 @@ async function exerciseKeyValueCollectionEditor(page: Page): Promise<void> {
   await expect(editor).toBeVisible();
 
   await editor.getByRole('button', { name: '下移 签约总额', exact: true }).click();
-  const rows = editor.getByRole('listbox', { name: '键值对条目列表', exact: true }).getByRole('option');
+  const rows = editor
+    .getByRole('listbox', { name: '键值对条目列表', exact: true })
+    .getByRole('option');
   await expect(rows.first().locator('.row-title')).toHaveText('毛利总额');
 
   await rows.first().locator('.row-title').click();
@@ -351,14 +351,19 @@ async function exerciseBarSeriesCollectionEditor(page: Page): Promise<void> {
   await editor.getByRole('button', { name: '+ 参考线', exact: true }).click();
   await page.getByRole('button', { name: /返回系列列表/ }).click();
 
-  const rows = editor.getByRole('listbox', { name: '图表系列列表', exact: true }).getByRole('option');
+  const rows = editor
+    .getByRole('listbox', { name: '图表系列列表', exact: true })
+    .getByRole('option');
   await expect(rows).toHaveCount(2);
   await expect(deleteOriginal).toBeEnabled();
 
   await editor.getByRole('button', { name: '下移 签约额', exact: true }).click();
   await expect(rows.nth(1).locator('.row-title')).toHaveText('签约额');
 
-  await rows.first().getByRole('button', { name: /^删除 / }).click();
+  await rows
+    .first()
+    .getByRole('button', { name: /^删除 / })
+    .click();
   await expect(rows).toHaveCount(1);
   await expect(deleteOriginal).toBeDisabled();
 

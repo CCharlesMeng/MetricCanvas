@@ -202,6 +202,337 @@ function candidateLoadIdentity(
   return { slot, contextSlot, normalized, key };
 }
 
+function resolveCandidateResultSnapshot(
+  result: Awaited<ReturnType<CandidateRead>>,
+  hasFilterRequest: boolean,
+  levels?: readonly string[],
+): DimensionValuesSnapshot {
+  if (!isValidCandidateResult(hasFilterRequest, result)) {
+    return {
+      status: 'error',
+      error: { code: 'DQE_ROW_CONTRACT_ERROR', message: '候选回执形状无效' },
+    };
+  }
+  if (result.kind !== 'values') {
+    return { status: result.kind };
+  }
+  if (
+    hasFilterRequest &&
+    (!Array.isArray(result.candidates) || !validFilterCandidates(result.candidates, levels))
+  ) {
+    return {
+      status: 'error',
+      error: { code: 'DQE_QUERY_REJECTED', message: '候选结构不符合声明' },
+    };
+  }
+  const candidates = hasFilterRequest
+    ? result.candidates
+    : [
+        ...new Map(
+          result.candidates.map(
+            (candidate): [string, DimensionValueCandidate | FilterCandidate] => [
+              candidate.value,
+              candidate,
+            ],
+          ),
+        ).values(),
+      ];
+  return candidates.length > 0 ? { status: 'ready', candidates } : { status: 'empty' };
+}
+
+function normalizeFilterCandidatesRequest(
+  request: FilterCandidatesRequest,
+): FilterCandidatesRequest {
+  const { booleans } = request.constraints;
+  return {
+    ...request,
+    constraints: {
+      ...(booleans
+        ? {
+            booleans: Object.fromEntries(
+              Object.keys(booleans)
+                .sort()
+                .map((id): [string, boolean] => [id, booleans[id]]),
+            ),
+          }
+        : {}),
+      dimensions: Object.fromEntries(
+        Object.keys(request.constraints.dimensions)
+          .sort()
+          .map((id): [string, string[]] => [
+            id,
+            [...new Set(request.constraints.dimensions[id])].sort(),
+          ]),
+      ),
+      times: Object.fromEntries(
+        Object.keys(request.constraints.times)
+          .sort()
+          .map((id): [string, FilterCandidatesRequest['constraints']['times'][string]] => [
+            id,
+            request.constraints.times[id],
+          ]),
+      ),
+    },
+  };
+}
+
+interface CandidateDispatchContext {
+  slot: string;
+  key: string;
+  contextSlot?: string;
+  hasFilterRequest: boolean;
+  levels?: readonly string[];
+  fetch: CandidateRead;
+  observe?: ReturnType<typeof candidateObserver>;
+}
+
+class DimensionValuesController implements DimensionValuesStream {
+  private readonly snapshots = new Map<string, DimensionValuesSnapshot>();
+  private readonly subscribers = new Set<(value: DimensionValuesSnapshots) => void>();
+  private readonly requests = new Map<string, AbortController>();
+  private readonly activeLoads = new Map<string, { key?: string }>();
+  private readonly contextKeys = new Map<string, string>();
+  private readonly cache = createCandidateCache<DimensionValuesSnapshot>((snapshot): number =>
+    snapshot.status === 'ready' ? snapshot.candidates.length : 0,
+  );
+  private disposed = false;
+  private publication = 0;
+
+  constructor(
+    private readonly gateway: RuntimeDataGateway,
+    private readonly getLocale?: () => string | undefined,
+    private readonly getInspector?: () => DataInspector | undefined,
+  ) {}
+
+  private publish(slot: string, snapshot: DimensionValuesSnapshot, contextSlot?: string): void {
+    const previous = this.contextKeys.get(slot);
+    if (previous && previous !== contextSlot) {
+      this.snapshots.delete(previous);
+      this.contextKeys.delete(slot);
+    }
+    this.snapshots.set(slot, snapshot);
+    if (contextSlot) {
+      this.contextKeys.set(slot, contextSlot);
+      this.snapshots.set(contextSlot, snapshot);
+    }
+    const current: DimensionValuesSnapshots = new Map(this.snapshots);
+    const revision = ++this.publication;
+    for (const subscriber of this.subscribers) {
+      // Nested publication already delivered the newer full snapshot.
+      if (revision !== this.publication) {
+        return;
+      }
+      notify(subscriber, current);
+    }
+  }
+
+  private cancel(slot: string): void {
+    const controller = this.requests.get(slot);
+    this.requests.delete(slot);
+    controller?.abort();
+  }
+
+  private claimSlot(slot: string, key?: string): boolean {
+    // Aborting the previous request may synchronously reload even the same key.
+    const claim = { key };
+    this.activeLoads.set(slot, claim);
+    this.cancel(slot);
+    return this.activeLoads.get(slot) === claim;
+  }
+
+  private dispatchFetch(ctx: CandidateDispatchContext): void {
+    const controller = new AbortController();
+    if (ctx.observe) {
+      const observe = ctx.observe;
+      controller.signal.addEventListener('abort', (): void => observe('cancelled'), { once: true });
+    }
+    this.requests.set(ctx.slot, controller);
+    this.publish(ctx.slot, { status: 'loading' }, ctx.contextSlot);
+    if (this.requests.get(ctx.slot) !== controller) {
+      return;
+    }
+    const settle = (snapshot: DimensionValuesSnapshot): void => {
+      if (this.requests.get(ctx.slot) !== controller) {
+        return;
+      }
+      this.requests.delete(ctx.slot);
+      ctx.observe?.(snapshot);
+      this.cache.set(ctx.key, snapshot);
+      this.publish(ctx.slot, snapshot, ctx.contextSlot);
+    };
+    const fail = (cause: unknown): void => {
+      const error = preservedQueryError(cause);
+      if (error.code === 'DQE_CANCELLED') {
+        ctx.observe?.('cancelled');
+        if (this.requests.get(ctx.slot) === controller) {
+          this.requests.delete(ctx.slot);
+          this.activeLoads.delete(ctx.slot);
+        }
+        return;
+      }
+      settle({ status: 'error', error });
+    };
+    let pending: ReturnType<CandidateRead>;
+    try {
+      pending = ctx.fetch(controller.signal);
+    } catch (cause) {
+      fail(cause);
+      return;
+    }
+    pending.then(
+      (result): void => {
+        if (this.requests.get(ctx.slot) !== controller) {
+          return;
+        }
+        settle(resolveCandidateResultSnapshot(result, ctx.hasFilterRequest, ctx.levels));
+      },
+      (cause: unknown): void => fail(cause),
+    );
+  }
+
+  private start(
+    dimension: string,
+    force: boolean,
+    constraints?: Readonly<Record<string, readonly string[]>>,
+    inputScope?: { filterId: string; level?: string; context?: string } | string,
+    filter?: { request: FilterCandidatesRequest; levels?: readonly string[] },
+  ): void {
+    if (this.disposed) {
+      return;
+    }
+    const filterRequest = filter?.request;
+    const locale = filterRequest?.locale ?? this.getLocale?.();
+    const effectiveRequest = withCandidateLocale(filterRequest, locale);
+    const { slot, contextSlot, normalized, key } = candidateLoadIdentity(
+      dimension,
+      constraints,
+      inputScope,
+      effectiveRequest,
+      locale,
+    );
+    if (!force && this.activeLoads.get(slot)?.key === key) {
+      return;
+    }
+    if (force) {
+      this.cache.delete(key);
+    }
+    if (!this.claimSlot(slot, key)) {
+      return;
+    }
+    const observe = candidateObserver(this.getInspector?.(), inputScope);
+    const cached = this.cache.get(key);
+    if (cached) {
+      observe?.(cached, 'cache');
+      this.publish(slot, cached, contextSlot);
+      return;
+    }
+    if (
+      filterRequest != null &&
+      Object.values(filterRequest.constraints.dimensions).some(
+        (values): boolean => values.length === 0,
+      )
+    ) {
+      observe?.({ status: 'empty' }, 'intersection');
+      this.publish(slot, { status: 'empty' }, contextSlot);
+      return;
+    }
+    const fetch = candidateReader(this.gateway, dimension, normalized, locale, effectiveRequest);
+    if (!fetch) {
+      observe?.({ status: 'unavailable' }, 'local');
+      this.publish(slot, { status: 'unavailable' }, contextSlot);
+      return;
+    }
+    this.dispatchFetch({
+      slot,
+      key,
+      contextSlot,
+      hasFilterRequest: Boolean(filterRequest),
+      levels: filter?.levels,
+      fetch,
+      observe,
+    });
+  }
+
+  subscribe(run: (value: DimensionValuesSnapshots) => void): () => boolean {
+    this.subscribers.add(run);
+    notify(run, new Map(this.snapshots));
+    return (): boolean => this.subscribers.delete(run);
+  }
+
+  load(
+    dimension: string,
+    constraints?: Readonly<Record<string, readonly string[]>>,
+    scope?: { filterId: string; level?: string; context?: string } | string,
+  ): void {
+    this.start(dimension, false, constraints, scope);
+  }
+
+  reload(
+    dimension: string,
+    constraints?: Readonly<Record<string, readonly string[]>>,
+    scope?: { filterId: string; level?: string; context?: string } | string,
+  ): void {
+    this.start(dimension, true, constraints, scope);
+  }
+
+  loadFilter(
+    request: FilterCandidatesRequest,
+    context?: string,
+    levels?: readonly string[],
+    force = false,
+  ): void {
+    const normalized = normalizeFilterCandidatesRequest(request);
+    this.start(
+      request.dimension,
+      force,
+      normalized.constraints.dimensions,
+      { filterId: request.filterId, level: request.level, context },
+      { request: normalized, levels },
+    );
+  }
+
+  unavailable(
+    dimension: string,
+    scope: { filterId: string; level?: string; context?: string },
+  ): void {
+    if (this.disposed) {
+      return;
+    }
+    const slot = candidateScopeKey(scope.filterId, dimension, scope.level);
+    for (const key of this.cache.keys()) {
+      if (JSON.parse(key)[0] === slot) {
+        this.cache.delete(key);
+      }
+    }
+    if (!this.claimSlot(slot)) {
+      return;
+    }
+    this.activeLoads.delete(slot);
+    this.publish(
+      slot,
+      { status: 'unavailable' },
+      scope.context === undefined
+        ? undefined
+        : candidateScopeKey(scope.filterId, dimension, scope.level, scope.context),
+    );
+  }
+
+  dispose(): void {
+    if (this.disposed) {
+      return;
+    }
+    this.disposed = true;
+    for (const slot of this.requests.keys()) {
+      this.cancel(slot);
+    }
+    this.cache.clear();
+    this.activeLoads.clear();
+    this.contextKeys.clear();
+    this.snapshots.clear();
+    this.subscribers.clear();
+  }
+}
+
 /**
  * 筛选候选值加载器:候选值从端口到显式状态的唯一编排点。
  *
@@ -215,270 +546,16 @@ export function createDimensionValuesLoader(
   getLocale?: () => string | undefined,
   getInspector?: () => DataInspector | undefined,
 ): DimensionValuesStream {
-  const snapshots = new Map<string, DimensionValuesSnapshot>();
-  const subscribers = new Set<(value: DimensionValuesSnapshots) => void>();
-  const requests = new Map<string, AbortController>();
-  const activeLoads = new Map<string, { key?: string }>();
-  const contextKeys = new Map<string, string>();
-  const cache = createCandidateCache<DimensionValuesSnapshot>((snapshot): number =>
-    snapshot.status === 'ready' ? snapshot.candidates.length : 0,
-  );
-  let disposed = false;
-  let publication = 0;
-
-  function publish(slot: string, snapshot: DimensionValuesSnapshot, contextSlot?: string): void {
-    const previous = contextKeys.get(slot);
-    if (previous && previous !== contextSlot) {
-      snapshots.delete(previous);
-      contextKeys.delete(slot);
-    }
-    snapshots.set(slot, snapshot);
-    if (contextSlot) {
-      contextKeys.set(slot, contextSlot);
-      snapshots.set(contextSlot, snapshot);
-    }
-    const current: DimensionValuesSnapshots = new Map(snapshots);
-    const revision = ++publication;
-    for (const subscriber of subscribers) {
-      // Nested publication already delivered the newer full snapshot.
-      if (revision !== publication) {
-        return;
-      }
-      notify(subscriber, current);
-    }
-  }
-
-  function cancel(slot: string): void {
-    const controller = requests.get(slot);
-    requests.delete(slot);
-    controller?.abort();
-  }
-
-  function claimSlot(slot: string, key?: string): boolean {
-    // Aborting the previous request may synchronously reload even the same key.
-    const claim = { key };
-    activeLoads.set(slot, claim);
-    cancel(slot);
-    return activeLoads.get(slot) === claim;
-  }
-
-  function start(
-    dimension: string,
-    force: boolean,
-    constraints?: Readonly<Record<string, readonly string[]>>,
-    inputScope?: { filterId: string; level?: string; context?: string } | string,
-    filter?: { request: FilterCandidatesRequest; levels?: readonly string[] },
-  ): void {
-    if (disposed) {
-      return;
-    }
-    const filterRequest = filter?.request;
-    const locale = filterRequest?.locale ?? getLocale?.();
-    const effectiveRequest = withCandidateLocale(filterRequest, locale);
-    const { slot, contextSlot, normalized, key } = candidateLoadIdentity(
-      dimension,
-      constraints,
-      inputScope,
-      effectiveRequest,
-      locale,
-    );
-    if (!force && activeLoads.get(slot)?.key === key) {
-      return;
-    }
-    if (force) {
-      cache.delete(key);
-    }
-    if (!claimSlot(slot, key)) {
-      return;
-    }
-    const observe = candidateObserver(getInspector?.(), inputScope);
-    const cached = cache.get(key);
-    if (cached) {
-      observe?.(cached, 'cache');
-      publish(slot, cached, contextSlot);
-      return;
-    }
-    if (
-      filterRequest != null &&
-      Object.values(filterRequest.constraints.dimensions).some((values): boolean => values.length === 0)
-    ) {
-      observe?.({ status: 'empty' }, 'intersection');
-      publish(slot, { status: 'empty' }, contextSlot);
-      return;
-    }
-    const fetch = candidateReader(gateway, dimension, normalized, locale, effectiveRequest);
-    if (!fetch) {
-      observe?.({ status: 'unavailable' }, 'local');
-      publish(slot, { status: 'unavailable' }, contextSlot);
-      return;
-    }
-    const controller = new AbortController();
-    if (observe) {
-      controller.signal.addEventListener('abort', (): void => observe('cancelled'), { once: true });
-    }
-    requests.set(slot, controller);
-    publish(slot, { status: 'loading' }, contextSlot);
-    if (requests.get(slot) !== controller) {
-      return;
-    }
-    function settle(snapshot: DimensionValuesSnapshot): void {
-      if (requests.get(slot) !== controller) {
-        return;
-      }
-      requests.delete(slot);
-      observe?.(snapshot);
-      cache.set(key, snapshot);
-      publish(slot, snapshot, contextSlot);
-    }
-    function fail(cause: unknown): void {
-      const error = preservedQueryError(cause);
-      if (error.code === 'DQE_CANCELLED') {
-        observe?.('cancelled');
-        if (requests.get(slot) === controller) {
-          requests.delete(slot);
-          activeLoads.delete(slot);
-        }
-        return;
-      }
-      settle({ status: 'error', error });
-    }
-    let pending: ReturnType<CandidateRead>;
-    try {
-      pending = fetch(controller.signal);
-    } catch (cause) {
-      fail(cause);
-      return;
-    }
-    pending.then(
-      (result): void => {
-        if (requests.get(slot) !== controller) {
-          return;
-        }
-        if (!isValidCandidateResult(Boolean(filterRequest), result)) {
-          settle({
-            status: 'error',
-            error: { code: 'DQE_ROW_CONTRACT_ERROR', message: '候选回执形状无效' },
-          });
-          return;
-        }
-        if (result.kind !== 'values') {
-          settle({ status: result.kind });
-          return;
-        }
-        if (
-          filterRequest != null &&
-          (!Array.isArray(result.candidates) ||
-            !validFilterCandidates(result.candidates, filter?.levels))
-        ) {
-          settle({
-            status: 'error',
-            error: { code: 'DQE_QUERY_REJECTED', message: '候选结构不符合声明' },
-          });
-          return;
-        }
-        const candidates = filterRequest
-          ? result.candidates
-          : [
-              ...new Map(
-                result.candidates.map(
-                  (candidate): [string, DimensionValueCandidate | FilterCandidate] => [
-                    candidate.value,
-                    candidate,
-                  ],
-                ),
-              ).values(),
-            ];
-        settle(candidates.length > 0 ? { status: 'ready', candidates } : { status: 'empty' });
-      },
-      (cause: unknown): void => fail(cause),
-    );
-  }
-
+  const controller = new DimensionValuesController(gateway, getLocale, getInspector);
   return {
-    subscribe(run): () => boolean {
-      subscribers.add(run);
-      notify(run, new Map(snapshots));
-      return (): boolean => subscribers.delete(run);
-    },
-    load(dimension, constraints, scope): void {
-      start(dimension, false, constraints, scope);
-    },
-    reload(dimension, constraints, scope): void {
-      start(dimension, true, constraints, scope);
-    },
-    loadFilter(request, context, levels, force = false): void {
-      const { booleans } = request.constraints;
-      const normalized = {
-        ...request,
-        constraints: {
-          ...(booleans
-            ? {
-                booleans: Object.fromEntries(
-                  Object.keys(booleans)
-                    .sort()
-                    .map((id): [string, boolean] => [id, booleans[id]]),
-                ),
-              }
-            : {}),
-          dimensions: Object.fromEntries(
-            Object.keys(request.constraints.dimensions)
-              .sort()
-              .map((id): [string, string[]] => [id, [...new Set(request.constraints.dimensions[id])].sort()]),
-          ),
-          times: Object.fromEntries(
-            Object.keys(request.constraints.times)
-              .sort()
-              .map((id): [string, FilterCandidatesRequest['constraints']['times'][string]] => [
-                id,
-                request.constraints.times[id],
-              ]),
-          ),
-        },
-      };
-      start(
-        request.dimension,
-        force,
-        normalized.constraints.dimensions,
-        { filterId: request.filterId, level: request.level, context },
-        { request: normalized, levels },
-      );
-    },
-    unavailable(dimension, scope): void {
-      if (disposed) {
-        return;
-      }
-      const slot = candidateScopeKey(scope.filterId, dimension, scope.level);
-      for (const key of cache.keys()) {
-        if (JSON.parse(key)[0] === slot) {
-          cache.delete(key);
-        }
-      }
-      if (!claimSlot(slot)) {
-        return;
-      }
-      activeLoads.delete(slot);
-      publish(
-        slot,
-        { status: 'unavailable' },
-        scope.context === undefined
-          ? undefined
-          : candidateScopeKey(scope.filterId, dimension, scope.level, scope.context),
-      );
-    },
-    dispose(): void {
-      if (disposed) {
-        return;
-      }
-      disposed = true;
-      for (const slot of requests.keys()) {
-        cancel(slot);
-      }
-      cache.clear();
-      activeLoads.clear();
-      contextKeys.clear();
-      snapshots.clear();
-      subscribers.clear();
-    },
+    subscribe: (run): (() => boolean) => controller.subscribe(run),
+    load: (dimension, constraints, scope): void => controller.load(dimension, constraints, scope),
+    reload: (dimension, constraints, scope): void =>
+      controller.reload(dimension, constraints, scope),
+    loadFilter: (request, context, levels, force): void =>
+      controller.loadFilter(request, context, levels, force),
+    unavailable: (dimension, scope): void => controller.unavailable(dimension, scope),
+    dispose: (): void => controller.dispose(),
   };
 }
 
@@ -530,15 +607,18 @@ export function candidateKey(dimension: string, consumerId?: string): string {
   return consumerId ? `${consumerId}:${dimension}` : dimension;
 }
 
-function candidateObserver(reader: DataInspector | undefined, scope?: { filterId: string } | string) {
-  const observe = observeAuxiliary(reader, 'candidate');
+function candidateObserver(reader?: DataInspector, scope?: { filterId: string } | string) {
+  const observe = observeAuxiliary('candidate', reader);
   if (!observe) {
     return undefined;
   }
   const startedAt = Date.now();
   const sourceIds = typeof scope === 'object' ? [scope.filterId] : [];
   let settled = false;
-  return (snapshot: DimensionValuesSnapshot | 'cancelled', origin: 'cache' | 'intersection' | 'gateway' | 'local' = 'gateway'): void => {
+  return (
+    snapshot: DimensionValuesSnapshot | 'cancelled',
+    origin: 'cache' | 'intersection' | 'gateway' | 'local' = 'gateway',
+  ): void => {
     if (settled) {
       return;
     }

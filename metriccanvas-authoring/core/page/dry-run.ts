@@ -149,7 +149,10 @@ function resolveContainer(
   return { parent: cursor, key: segments[segments.length - 1] };
 }
 
-function readPointerValue(root: unknown, segments: readonly string[]): { found: boolean; value?: unknown } {
+function readPointerValue(
+  root: unknown,
+  segments: readonly string[],
+): { found: boolean; value?: unknown } {
   if (segments.length === 0) {
     return { found: true, value: root };
   }
@@ -166,7 +169,11 @@ function readPointerValue(root: unknown, segments: readonly string[]): { found: 
     : { found: false };
 }
 
-function applyAdd(root: unknown, segments: readonly string[], value: unknown): { ok: true; next: unknown } | { ok: false; message: string } {
+function applyAdd(
+  root: unknown,
+  segments: readonly string[],
+  value: unknown,
+): { ok: true; next: unknown } | { ok: false; message: string } {
   if (segments.length === 0) {
     return { ok: true, next: structuredClone(value) };
   }
@@ -186,7 +193,10 @@ function applyAdd(root: unknown, segments: readonly string[], value: unknown): {
   return { ok: true, next: root };
 }
 
-function applyRemove(root: unknown, segments: readonly string[]): { ok: true; next: unknown; removed: unknown } | { ok: false; message: string } {
+function applyRemove(
+  root: unknown,
+  segments: readonly string[],
+): { ok: true; next: unknown; removed: unknown } | { ok: false; message: string } {
   const target = resolveContainer(root, segments);
   if (!target) {
     return { ok: false, message: 'Patch remove 目标路径不存在' };
@@ -207,7 +217,11 @@ function applyRemove(root: unknown, segments: readonly string[]): { ok: true; ne
   return { ok: true, next: root, removed };
 }
 
-function applyReplace(root: unknown, segments: readonly string[], value: unknown): { ok: true; next: unknown } | { ok: false; message: string } {
+function applyReplace(
+  root: unknown,
+  segments: readonly string[],
+  value: unknown,
+): { ok: true; next: unknown } | { ok: false; message: string } {
   if (segments.length === 0) {
     return { ok: true, next: structuredClone(value) };
   }
@@ -263,7 +277,9 @@ function applySinglePatchOp(
     }
     if (op.op === 'copy') {
       const read = readPointerValue(root, fromSegments);
-      return read.found ? applyAdd(root, segments, read.value) : { ok: false, message: 'copy from 路径不存在' };
+      return read.found
+        ? applyAdd(root, segments, read.value)
+        : { ok: false, message: 'copy from 路径不存在' };
     }
     const removed = applyRemove(root, fromSegments);
     return removed.ok ? applyAdd(removed.next, segments, removed.removed) : removed;
@@ -274,12 +290,19 @@ function applySinglePatchOp(
 function applyJsonPatch(
   document: unknown,
   rawPatch: readonly unknown[],
-): { ok: true; document: Record<string, unknown> } | { ok: false; opIndex: number; path: string; message: string } {
+):
+  | { ok: true; document: Record<string, unknown> }
+  | { ok: false; opIndex: number; path: string; message: string } {
   let current: unknown = structuredClone(document);
   for (let i = 0; i < rawPatch.length; i++) {
     const op = rawPatch[i];
     if (!isRecord(op) || typeof op.op !== 'string' || typeof op.path !== 'string') {
-      return { ok: false, opIndex: i, path: `/patch/${i}`, message: 'Patch 条目必须包含字符串 op 与 path' };
+      return {
+        ok: false,
+        opIndex: i,
+        path: `/patch/${i}`,
+        message: 'Patch 条目必须包含字符串 op 与 path',
+      };
     }
     const applied = applySinglePatchOp(current, op as unknown as JsonPatchOp);
     if (!applied.ok) {
@@ -288,7 +311,12 @@ function applyJsonPatch(
     current = applied.next;
   }
   if (!isRecord(current)) {
-    return { ok: false, opIndex: rawPatch.length - 1, path: '/', message: 'Patch 后的文档根节点必须为 JSON 对象' };
+    return {
+      ok: false,
+      opIndex: rawPatch.length - 1,
+      path: '/',
+      message: 'Patch 后的文档根节点必须为 JSON 对象',
+    };
   }
   return { ok: true, document: current };
 }
@@ -303,7 +331,11 @@ function bindingFieldId(value: unknown): string | undefined {
   return undefined;
 }
 
-function resolveRowKeyForField(doc: Record<string, unknown>, sourceId: string, fieldId: string): string {
+function resolveRowKeyForField(
+  doc: Record<string, unknown>,
+  sourceId: string,
+  fieldId: string,
+): string {
   const dataSources = isRecord(doc.dataSources) ? doc.dataSources : {};
   const ds = isRecord(dataSources[sourceId]) ? dataSources[sourceId] : undefined;
   const fields = ds && isRecord(ds.fields) ? ds.fields : undefined;
@@ -348,10 +380,7 @@ function scanMapRowMatches(
   return { matched, total, unresolved };
 }
 
-function buildMapUnresolvedFinding(
-  coverage: MapCoverageSummary,
-  compPath: string,
-): DryRunFinding {
+function buildMapUnresolvedFinding(coverage: MapCoverageSummary, compPath: string): DryRunFinding {
   const isZeroMatch = coverage.matched === 0 && coverage.total > 0;
   return {
     severity: 'warning',
@@ -479,13 +508,12 @@ function normalizeValidationFinding(raw: Record<string, unknown>): DryRunFinding
   const code = typeof raw.code === 'string' ? raw.code : String(raw.type ?? 'SCHEMA_ERROR');
   const path = typeof raw.path === 'string' ? raw.path : '/';
   const relatedPaths = toStringArray(raw.relatedPaths);
-  const fixOptions = toStringArray(raw.fixOptions) ?? (typeof raw.hint === 'string' ? [raw.hint] : undefined);
+  const fixOptions =
+    toStringArray(raw.fixOptions) ?? (typeof raw.hint === 'string' ? [raw.hint] : undefined);
   const meta = CODE_META[code];
   const invariantId = typeof raw.invariantId === 'string' ? raw.invariantId : meta?.[0];
   const scope: DryRunFinding['scope'] =
-    (relatedPaths && relatedPaths.length > 0) || meta?.[1] === 1
-      ? 'cross-node'
-      : 'single-node';
+    (relatedPaths && relatedPaths.length > 0) || meta?.[1] === 1 ? 'cross-node' : 'single-node';
   return {
     severity: 'error',
     code,
@@ -500,18 +528,22 @@ function normalizeValidationFinding(raw: Record<string, unknown>): DryRunFinding
 }
 
 function normalizeLintFinding(item: TableLintFinding): DryRunFinding {
-  let severity: DryRunFinding['severity'] = 'warning';
+  let severity: DryRunFinding['severity'];
   if (item.severity === 'precondition') {
     severity = 'precondition';
   } else if (item.severity === 'advisory') {
     severity = 'advisory';
+  } else {
+    severity = 'warning';
   }
   const meta = CODE_META[item.code];
-  let scope: DryRunFinding['scope'] = 'single-node';
+  let scope: DryRunFinding['scope'];
   if (severity === 'precondition') {
     scope = 'runtime-precondition';
   } else if ((item.relatedPaths && item.relatedPaths.length > 0) || meta?.[1] === 1) {
     scope = 'cross-node';
+  } else {
+    scope = 'single-node';
   }
   const invariantId = meta?.[0];
   return {
@@ -529,54 +561,135 @@ function normalizeLintFinding(item: TableLintFinding): DryRunFinding {
 
 export { DRY_RUN_OPERATION } from './dry-run-contract';
 
-export function runPageDryRun(
-  input: Record<string, unknown>,
-  options: {
-    profile: 'dashboard' | 'report';
-    validateDocument: (doc: Record<string, unknown>, baseInput: Record<string, unknown>) => DryRunValidateResult;
-  },
-): DryRunReceipt {
+type DryRunCandidateResult =
+  | { ok: true; candidate: Record<string, unknown>; patchApplied: boolean }
+  | { ok: false; receipt: DryRunReceipt };
+
+function prepareDryRunCandidate(input: Record<string, unknown>): DryRunCandidateResult {
   if (!isRecord(input.document)) {
     return {
-      status: 'error',
-      data: {},
-      diagnostics: [{ code: 'INVALID_REQUEST', path: '/document', message: 'Expected a page document object' }],
-    };
-  }
-  let candidate: Record<string, unknown> = structuredClone(input.document);
-  let patchApplied = false;
-  if (input.patch !== undefined) {
-    if (!Array.isArray(input.patch)) {
-      return {
+      ok: false,
+      receipt: {
         status: 'error',
         data: {},
-        diagnostics: [{ code: 'INVALID_REQUEST', path: '/patch', message: 'patch must be an array of RFC 6902 operations' }],
-      };
-    }
-    const patched = applyJsonPatch(candidate, input.patch);
-    if (!patched.ok) {
-      const diag = {
-        code: 'PATCH_APPLY_FAILED',
-        opIndex: patched.opIndex,
-        path: patched.path,
-        message: patched.message,
-      };
-      return {
+        diagnostics: [
+          {
+            code: 'INVALID_REQUEST',
+            path: '/document',
+            message: 'Expected a page document object',
+          },
+        ],
+      },
+    };
+  }
+  const candidate: Record<string, unknown> = structuredClone(input.document);
+  if (input.patch === undefined) {
+    return { ok: true, candidate, patchApplied: false };
+  }
+  if (!Array.isArray(input.patch)) {
+    return {
+      ok: false,
+      receipt: {
+        status: 'error',
+        data: {},
+        diagnostics: [
+          {
+            code: 'INVALID_REQUEST',
+            path: '/patch',
+            message: 'patch must be an array of RFC 6902 operations',
+          },
+        ],
+      },
+    };
+  }
+  const patched = applyJsonPatch(candidate, input.patch);
+  if (!patched.ok) {
+    const diag = {
+      code: 'PATCH_APPLY_FAILED',
+      opIndex: patched.opIndex,
+      path: patched.path,
+      message: patched.message,
+    };
+    return {
+      ok: false,
+      receipt: {
         status: 'error',
         data: {
           ok: false,
           patchApplied: false,
           schemaVersion: versionPolicy.current,
-          summary: { ok: false, errorCount: 1, warningCount: 0, preconditionCount: 0, autoFixableCount: 0, crossNodeCount: 0, patchApplied: false },
-          findings: [{ severity: 'error', code: 'PATCH_APPLY_FAILED', scope: 'single-node', path: patched.path, message: patched.message, autoFixable: false }],
+          summary: {
+            ok: false,
+            errorCount: 1,
+            warningCount: 0,
+            preconditionCount: 0,
+            autoFixableCount: 0,
+            crossNodeCount: 0,
+            patchApplied: false,
+          },
+          findings: [
+            {
+              severity: 'error',
+              code: 'PATCH_APPLY_FAILED',
+              scope: 'single-node',
+              path: patched.path,
+              message: patched.message,
+              autoFixable: false,
+            },
+          ],
         },
         diagnostics: [diag],
-      };
-    }
-    candidate = patched.document;
-    patchApplied = true;
+      },
+    };
   }
+  return { ok: true, candidate: patched.document, patchApplied: true };
+}
 
+function resolveDryRunStatus(errorCount: number, warningCount: number): DryRunReceipt['status'] {
+  if (errorCount > 0) {
+    return 'error';
+  }
+  if (warningCount > 0) {
+    return 'partial';
+  }
+  return 'ok';
+}
+
+function buildDryRunDiagnostics(
+  findings: readonly DryRunFinding[],
+): Array<Record<string, unknown>> {
+  return findings
+    .filter((f): boolean => f.severity !== 'precondition')
+    .map(
+      (f): Record<string, unknown> => ({
+        severity: f.severity,
+        code: f.code,
+        scope: f.scope,
+        path: f.path,
+        message: f.message,
+        ...(f.relatedPaths ? { relatedPaths: f.relatedPaths } : {}),
+        ...(f.fixOptions ? { fixOptions: f.fixOptions } : {}),
+        ...(f.invariantId ? { invariantId: f.invariantId } : {}),
+        autoFixable: f.autoFixable,
+      }),
+    );
+}
+
+export function runPageDryRun(
+  input: Record<string, unknown>,
+  options: {
+    profile: 'dashboard' | 'report';
+    validateDocument: (
+      doc: Record<string, unknown>,
+      baseInput: Record<string, unknown>,
+    ) => DryRunValidateResult;
+  },
+): DryRunReceipt {
+  const prepared = prepareDryRunCandidate(input);
+  if (!prepared.ok) {
+    return prepared.receipt;
+  }
+  const { candidate, patchApplied } = prepared;
   const val = options.validateDocument(candidate, input);
   const lint = lintPageTables(candidate);
   const intentWarnings = isRecord(input.intentCheck)
@@ -601,32 +714,14 @@ export function runPageDryRun(
 
   let normalizedAdjustments: PageAdjustment[] | undefined;
   if (input.includeNormalizedPreview === true) {
-    const norm = normalizeAuthoringPage(candidate, { stripInitial: options.profile === 'dashboard' });
+    const norm = normalizeAuthoringPage(candidate, {
+      stripInitial: options.profile === 'dashboard',
+    });
     normalizedAdjustments = norm.data.adjustments;
   }
 
-  let status: DryRunReceipt['status'] = 'ok';
-  if (errorCount > 0) {
-    status = 'error';
-  } else if (warningCount > 0) {
-    status = 'partial';
-  }
-  const diagnostics = findings
-    .filter((f): boolean => f.severity !== 'precondition')
-    .map((f): Record<string, unknown> => ({
-      severity: f.severity,
-      code: f.code,
-      scope: f.scope,
-      path: f.path,
-      message: f.message,
-      ...(f.relatedPaths ? { relatedPaths: f.relatedPaths } : {}),
-      ...(f.fixOptions ? { fixOptions: f.fixOptions } : {}),
-      ...(f.invariantId ? { invariantId: f.invariantId } : {}),
-      autoFixable: f.autoFixable,
-    }));
-
   return {
-    status,
+    status: resolveDryRunStatus(errorCount, warningCount),
     data: {
       ok,
       patchApplied,
@@ -645,7 +740,7 @@ export function runPageDryRun(
       ...(mapCheck.mapCoverage.length > 0 ? { mapCoverage: mapCheck.mapCoverage } : {}),
       ...(normalizedAdjustments ? { normalizedAdjustments } : {}),
     },
-    diagnostics,
+    diagnostics: buildDryRunDiagnostics(findings),
   };
 }
 
@@ -654,7 +749,12 @@ const cleanDryRunDoc = (layout: 'dashboard' | 'report'): Record<string, unknown>
   id: `dry-run-${layout}-self-test`,
   layout,
   dataSources: {},
-  sections: [{ id: 's1', components: [{ id: 't1', type: 'text', props: { body: 'ok' }, layout: { span: 12 } }] }],
+  sections: [
+    {
+      id: 's1',
+      components: [{ id: 't1', type: 'text', props: { body: 'ok' }, layout: { span: 12 } }],
+    },
+  ],
 });
 
 export function dryRunSelfTests(profile: 'dashboard' | 'report'): Array<{

@@ -94,16 +94,21 @@ function resolveSharedInitialFilters(
   });
 }
 
-export async function prepareSessionFilters(
+interface ValidatedInitialURL {
+  urlResult: ReturnType<typeof readInitialFilterURL>;
+  localOptions: ReadonlyMap<string, readonly string[]>;
+}
+
+function readAndValidateInitialURL(
   host: SessionBindingHost,
   ctx: SessionRunContext,
   paramDeclarations: NonNullable<Page['params']>,
-): Promise<PreparedSessionFilters | undefined> {
+  clock: Date,
+): ValidatedInitialURL | undefined {
   const loaded = sessionPage(ctx);
   const capabilities = sessionCapabilities(ctx);
   const { search, bootstrap, session } = ctx;
   const emit = session.emit;
-  const clock = host.getState().candidateClock;
   const inputMessage = initialFilterInputIssue(loaded, search, clock);
   if (inputMessage) {
     host.publish({ pageState: { phase: 'input-invalid', message: inputMessage } });
@@ -114,7 +119,8 @@ export async function prepareSessionFilters(
     return undefined;
   }
   const urlEnabled =
-    capabilities.filters && !paramDeclarations.some((p): boolean => !p.path && p.value !== undefined);
+    capabilities.filters &&
+    !paramDeclarations.some((p): boolean => !p.path && p.value !== undefined);
   let urlResult: ReturnType<typeof readInitialFilterURL>;
   try {
     urlResult = readInitialFilterURL(loaded, search, clock, urlEnabled, bootstrap);
@@ -126,11 +132,10 @@ export async function prepareSessionFilters(
     );
     return undefined;
   }
-  const { fromURL, rollingInputs, pendingRegion } = urlResult;
   const localOptions = filterGroupOptions(loaded);
   const localIssue = localFilterInitializationIssue(
     localOptions,
-    fromURL,
+    urlResult.fromURL,
     bootstrap,
     loaded.strictURLInputs === true,
     optionalFilterGroupIds(loaded),
@@ -139,6 +144,24 @@ export async function prepareSessionFilters(
     publishFilterError(host, localIssue, emit);
     return undefined;
   }
+  return { urlResult, localOptions };
+}
+
+export async function prepareSessionFilters(
+  host: SessionBindingHost,
+  ctx: SessionRunContext,
+  paramDeclarations: NonNullable<Page['params']>,
+): Promise<PreparedSessionFilters | undefined> {
+  const loaded = sessionPage(ctx);
+  const capabilities = sessionCapabilities(ctx);
+  const { bootstrap, session } = ctx;
+  const clock = host.getState().candidateClock;
+  const validated = readAndValidateInitialURL(host, ctx, paramDeclarations, clock);
+  if (!validated) {
+    return undefined;
+  }
+  const { urlResult, localOptions } = validated;
+  const { fromURL, rollingInputs, pendingRegion } = urlResult;
   const shared = resolveSharedInitialFilters(host, ctx, urlResult, localOptions);
   const explicit = bootstrap?.filters ?? new Map([...shared.values, ...fromURL]);
   const displaySnapshot = host.getDisplaySnapshot();

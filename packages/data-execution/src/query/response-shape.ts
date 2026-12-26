@@ -35,15 +35,25 @@ function kindOf(value: unknown): Kind {
     return 'array';
   }
   switch (typeof value) {
-    case 'string': return 'string';
-    case 'boolean': return 'boolean';
-    case 'number': return 'number';
-    case 'object': return 'object';
-    default: return 'undefined';
+    case 'string':
+      return 'string';
+    case 'boolean':
+      return 'boolean';
+    case 'number':
+      return 'number';
+    case 'object':
+      return 'object';
+    default:
+      return 'undefined';
   }
 }
 
-function observeCell(column: Column, row: Record<string, unknown>, key: string, first: boolean): void {
+function observeCell(
+  column: Column,
+  row: Record<string, unknown>,
+  key: string,
+  first: boolean,
+): void {
   if (!Object.hasOwn(row, key)) {
     column.missing += 1;
     return;
@@ -64,7 +74,13 @@ function collect(data: unknown, fields: Fields, index?: number): ResponseShape {
   const names = new Set<string>();
   const keys: string[] = [];
   const shape: ResponseShape = {
-    resultIndex: index, kind: kindOf(data), checked: 0, invalidRows: 0, extra: 0, omitted: 0, columns: [],
+    resultIndex: index,
+    kind: kindOf(data),
+    checked: 0,
+    invalidRows: 0,
+    extra: 0,
+    omitted: 0,
+    columns: [],
   };
   for (const [id, field] of Object.entries(fields)) {
     const name = index === undefined ? id : field.queryField;
@@ -85,13 +101,20 @@ function collect(data: unknown, fields: Fields, index?: number): ResponseShape {
   return shape;
 }
 
-function sampleRows(shape: ResponseShape, data: unknown[], keys: string[], names: Set<string>): void {
+function sampleRows(
+  shape: ResponseShape,
+  data: unknown[],
+  keys: string[],
+  names: Set<string>,
+): void {
   shape.rows = data.length;
   shape.checked = Math.min(data.length, 100);
   if (shape.checked) {
     shape.firstRowKind = kindOf(data[0]);
     if (shape.firstRowKind === 'object') {
-      shape.extra = Object.keys(data[0] as object).filter((name): boolean => !names.has(name)).length;
+      shape.extra = Object.keys(data[0] as object).filter(
+        (name): boolean => !names.has(name),
+      ).length;
     }
   }
   for (let i = 0; i < shape.checked; i++) {
@@ -108,8 +131,13 @@ function sampleRows(shape: ResponseShape, data: unknown[], keys: string[], names
 
 // Only inspect the row identified by normalization and the first row for comparison.
 // The triggering row can be outside the first 100 checked by the shape summary.
-export function mappingSamples(shape: ResponseShape | undefined, rows: unknown, fields: Fields, index: number): void {
-  if (!shape || !Array.isArray(rows)) {
+export function mappingSamples(
+  shape: ResponseShape,
+  rows: unknown,
+  fields: Fields,
+  index: number,
+): void {
+  if (!Array.isArray(rows)) {
     return;
   }
   try {
@@ -121,11 +149,11 @@ export function mappingSamples(shape: ResponseShape | undefined, rows: unknown, 
       const types = Object.create(null) as Record<string, Kind>;
       for (const column of shape.columns) {
         const key = fields[column.id]?.queryField;
-        if (typeof key === 'string' && Object.hasOwn(row,key)) {
+        if (typeof key === 'string' && Object.hasOwn(row, key)) {
           types[column.id] = kindOf(row[key]);
         }
       }
-      (shape.samples ??= []).push({row:i + 1, types});
+      (shape.samples ??= []).push({ row: i + 1, types });
     }
   } catch {
     // The gateway must still report the original error.
@@ -133,7 +161,11 @@ export function mappingSamples(shape: ResponseShape | undefined, rows: unknown, 
 }
 
 /** Bound the work and retain only declared IDs, primitive type names and counts. */
-export function inspectShape(data: unknown, fields: Fields, index?: number): ResponseShape | undefined {
+export function inspectShape(
+  data: unknown,
+  fields: Fields,
+  index?: number,
+): ResponseShape | undefined {
   try {
     return collect(data, fields, index);
   } catch {

@@ -161,8 +161,8 @@ function validateConstantAndAxisConstraints(
 function validateTargetRowGate(
   toType: ConvertibleDataComponentType,
   dimensionCount: number,
-  rowCount: number | undefined,
   hasConstantsOnly: boolean,
+  rowCount?: number,
 ): Extract<ComponentConversionResult, { ok: false }> | null {
   if (hasConstantsOnly && toType === 'gauge' && rowCount === undefined) {
     return null;
@@ -259,6 +259,21 @@ function copyDefinedProps(
   }
 }
 
+function resolveCartesianSeriesLabel(
+  slot: ExtractedMeasureSlot,
+  fromType: ConvertibleDataComponentType,
+  fields: Readonly<Record<string, ComponentConversionField>>,
+  binding: unknown,
+): unknown {
+  if (slot.label !== undefined) {
+    return cloneJson(slot.label);
+  }
+  if (fromType === 'barChart' || fromType === 'lineChart') {
+    return undefined;
+  }
+  return fieldLabelOf(fields, binding);
+}
+
 function buildCartesianSeriesItem(
   slot: ExtractedMeasureSlot,
   fromType: ConvertibleDataComponentType,
@@ -275,11 +290,9 @@ function buildCartesianSeriesItem(
   }
   const binding = stripBindingMatch(slot.field);
   const out: Record<string, unknown> = { field: binding };
-  const preserveOmittedLabel = fromType === 'barChart' || fromType === 'lineChart';
-  if (slot.label !== undefined) {
-    out.label = cloneJson(slot.label);
-  } else if (!preserveOmittedLabel) {
-    out.label = fieldLabelOf(fields, binding);
+  const label = resolveCartesianSeriesLabel(slot, fromType, fields, binding);
+  if (label !== undefined) {
+    out.label = label;
   }
   copyDefinedProps(slot as unknown as Record<string, unknown>, out, [
     'unit',
@@ -290,12 +303,12 @@ function buildCartesianSeriesItem(
 }
 
 function canPreserveSeriesField(
-  groupingDim: BoundDimensionSlot | undefined,
+  groupingDim: BoundDimensionSlot,
   axisBinding: unknown,
   measures: readonly ExtractedMeasureSlot[],
   fromProps: Record<string, unknown>,
-): groupingDim is BoundDimensionSlot {
-  if (!groupingDim || measures.length !== 1 || measures[0].hasConstantValue) {
+): boolean {
+  if (measures.length !== 1 || measures[0].hasConstantValue) {
     return false;
   }
   if (fromProps.dualAxis === true) {
@@ -304,25 +317,28 @@ function canPreserveSeriesField(
   return bindingIdentity(groupingDim.binding) !== bindingIdentity(axisBinding);
 }
 
-function buildCartesianTargetProps(
-  toType: 'barChart' | 'lineChart',
-  fromType: ConvertibleDataComponentType,
-  fromProps: Record<string, unknown>,
-  primaryDim: BoundDimensionSlot,
-  groupingDim: BoundDimensionSlot | undefined,
-  measures: readonly ExtractedMeasureSlot[],
-  fields: Readonly<Record<string, ComponentConversionField>>,
-): Record<string, unknown> {
+interface CartesianTargetContext {
+  toType: 'barChart' | 'lineChart';
+  fromType: ConvertibleDataComponentType;
+  fromProps: Record<string, unknown>;
+  primaryDim: BoundDimensionSlot;
+  groupingDim?: BoundDimensionSlot;
+  measures: readonly ExtractedMeasureSlot[];
+  fields: Readonly<Record<string, ComponentConversionField>>;
+}
+
+function buildCartesianTargetProps(ctx: CartesianTargetContext): Record<string, unknown> {
+  const { toType, fromType, fromProps, primaryDim, groupingDim, measures, fields } = ctx;
   const axisKey = toType === 'lineChart' ? 'xField' : 'categoryField';
   const axisBinding = stripBindingMatch(primaryDim.binding);
   const props: Record<string, unknown> = {};
   copyDefinedProps(fromProps, props, ['title']);
   props[axisKey] = axisBinding;
-  if (canPreserveSeriesField(groupingDim, axisBinding, measures, fromProps)) {
+  if (groupingDim && canPreserveSeriesField(groupingDim, axisBinding, measures, fromProps)) {
     props.seriesField = stripBindingMatch(groupingDim.binding);
   }
-  props.series = measures.map((slot): Record<string, unknown> =>
-    buildCartesianSeriesItem(slot, fromType, fields),
+  props.series = measures.map(
+    (slot): Record<string, unknown> => buildCartesianSeriesItem(slot, fromType, fields),
   );
   if (fromProps.dualAxis !== undefined && props.seriesField === undefined) {
     props.dualAxis = fromProps.dualAxis;
@@ -343,11 +359,7 @@ function assignSingleValueMeasure(
 ): void {
   if (slot.hasConstantValue) {
     props.value = cloneJson(slot.value);
-    copyDefinedProps(
-      slot as unknown as Record<string, unknown>,
-      props,
-      CONSTANT_PRESENTATION_KEYS,
-    );
+    copyDefinedProps(slot as unknown as Record<string, unknown>, props, CONSTANT_PRESENTATION_KEYS);
     if (allowFieldUnitAndLabel && slot.label !== undefined) {
       props.label = cloneJson(slot.label);
     }
@@ -429,17 +441,23 @@ function buildTableOrKeyValueProps(
   const props: Record<string, unknown> = {};
   copyDefinedProps(fromProps, props, ['title']);
   if (toType === 'table' && fromType === 'keyValuePanel' && Array.isArray(fromProps.items)) {
-    props.columns = fromProps.items.filter(isPlainRecord).map((item): Record<string, unknown> => ({
-      field: cloneJson(item.field),
-      title: cloneJson(item.label),
-      ...(item.unit !== undefined ? { unit: cloneJson(item.unit) } : {}),
-    }));
+    props.columns = fromProps.items.filter(isPlainRecord).map(
+      (item): Record<string, unknown> => ({
+        field: cloneJson(item.field),
+        title: cloneJson(item.label),
+        ...(item.unit !== undefined ? { unit: cloneJson(item.unit) } : {}),
+      }),
+    );
   } else if (toType === 'keyValuePanel' && fromType === 'table') {
-    props.items = flattenTableLeafColumns(fromProps.columns).map((col): Record<string, unknown> => ({
-      label: isNonEmptyTextValue(col.title) ? cloneJson(col.title) : fieldLabelOf(fields, col.field),
-      field: cloneJson(col.field),
-      ...(col.unit !== undefined ? { unit: cloneJson(col.unit) } : {}),
-    }));
+    props.items = flattenTableLeafColumns(fromProps.columns).map(
+      (col): Record<string, unknown> => ({
+        label: isNonEmptyTextValue(col.title)
+          ? cloneJson(col.title)
+          : fieldLabelOf(fields, col.field),
+        field: cloneJson(col.field),
+        ...(col.unit !== undefined ? { unit: cloneJson(col.unit) } : {}),
+      }),
+    );
   } else {
     const cols = collectBoundColumns(semantics, fields, scalars);
     props[toType === 'table' ? 'columns' : 'items'] = cols.map(
@@ -679,7 +697,7 @@ function checkPreConversionGates(
   toType: ConvertibleDataComponentType,
   semantics: ExtractedComponentSemantics,
   dimensionCount: number,
-  rowCount: number | undefined,
+  rowCount?: number,
 ): Extract<ComponentConversionResult, { ok: false }> | null {
   const constantOrAxisError = validateConstantAndAxisConstraints(
     fromProps,
@@ -692,7 +710,38 @@ function checkPreConversionGates(
   const hasConstantsOnly =
     semantics.measures.length > 0 &&
     semantics.measures.every((slot): boolean => slot.hasConstantValue);
-  return validateTargetRowGate(toType, dimensionCount, rowCount, hasConstantsOnly);
+  return validateTargetRowGate(toType, dimensionCount, hasConstantsOnly, rowCount);
+}
+
+function convertToTableOrKeyValue(
+  toType: 'table' | 'keyValuePanel',
+  fromType: ConvertibleDataComponentType,
+  fromProps: Record<string, unknown>,
+  semantics: ExtractedComponentSemantics,
+  fields: Readonly<Record<string, ComponentConversionField>>,
+  scalars: ReadonlyArray<readonly [string, ComponentConversionField]>,
+): ComponentConversionResult {
+  if (scalars.length === 0) {
+    return {
+      ok: false,
+      code: 'COMPONENT_SHAPE_MISMATCH',
+      message: '数据源不含可用的维度或度量标量字段',
+    };
+  }
+  const toProps = buildTableOrKeyValueProps(
+    toType,
+    fromType,
+    fromProps,
+    semantics,
+    fields,
+    scalars,
+  );
+  return {
+    ok: true,
+    type: toType,
+    props: toProps,
+    droppedProps: computeDroppedProps(fromType, fromProps, toType, toProps, semantics),
+  };
 }
 
 export function convertDataComponentProps(
@@ -729,27 +778,7 @@ export function convertDataComponentProps(
   }
 
   if (toType === 'table' || toType === 'keyValuePanel') {
-    if (scalars.length === 0) {
-      return {
-        ok: false,
-        code: 'COMPONENT_SHAPE_MISMATCH',
-        message: '数据源不含可用的维度或度量标量字段',
-      };
-    }
-    const toProps = buildTableOrKeyValueProps(
-      toType,
-      fromType,
-      fromProps,
-      semantics,
-      fields,
-      scalars,
-    );
-    return {
-      ok: true,
-      type: toType,
-      props: toProps,
-      droppedProps: computeDroppedProps(fromType, fromProps, toType, toProps, semantics),
-    };
+    return convertToTableOrKeyValue(toType, fromType, fromProps, semantics, fields, scalars);
   }
 
   const resolvedDim = DIMENSIONLESS_TARGETS.has(toType)
@@ -773,15 +802,15 @@ export function convertDataComponentProps(
 
   const toProps =
     toType === 'barChart' || toType === 'lineChart'
-      ? buildCartesianTargetProps(
+      ? buildCartesianTargetProps({
           toType,
           fromType,
           fromProps,
-          resolvedDim as BoundDimensionSlot,
-          semantics.groupingDimension,
-          resolvedMeasures,
+          primaryDim: resolvedDim as BoundDimensionSlot,
+          groupingDim: semantics.groupingDimension,
+          measures: resolvedMeasures,
           fields,
-        )
+        })
       : buildNonCartesianTargetProps(toType, {
           fromType,
           fromProps,

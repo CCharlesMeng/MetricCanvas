@@ -95,18 +95,47 @@ export const fieldSemanticRegistry = z.registry<FieldSemanticMeta>();
 const SHORT_ENUM_MAX_ITEMS = 3;
 
 const IDENTITY_KEYS: ReadonlySet<string> = new Set([
-  'title', 'subtitle', 'label', 'secondaryTitle', 'generatedBy', 'badge',
-  'metricLabel', 'note', 'tipCode', 'definition', 'asOf', 'identity', 'tags',
+  'title',
+  'subtitle',
+  'label',
+  'secondaryTitle',
+  'generatedBy',
+  'badge',
+  'metricLabel',
+  'note',
+  'tipCode',
+  'definition',
+  'asOf',
+  'identity',
+  'tags',
 ]);
 
 const INTERACTION_KEYS: ReadonlySet<string> = new Set([
-  'filterId', 'filterIds', 'filterRows', 'hierarchyFilter', 'defaultTab', 'initialTabUrlParam',
-  'tabs', 'components', 'exportButtons', 'pdfExport', 'pngExport', 'toolbar',
-  'pagination', 'links', 'back',
+  'filterId',
+  'filterIds',
+  'filterRows',
+  'hierarchyFilter',
+  'defaultTab',
+  'initialTabUrlParam',
+  'tabs',
+  'components',
+  'exportButtons',
+  'pdfExport',
+  'pngExport',
+  'toolbar',
+  'pagination',
+  'links',
+  'back',
 ]);
 
 const APPEARANCE_KEYS: ReadonlySet<string> = new Set([
-  'height', 'maxWidth', 'categoryLabels', 'legend', 'rowNumber', 'levelMaps', 'presentation',
+  'height',
+  'maxWidth',
+  'categoryLabels',
+  'legend',
+  'rowNumber',
+  'levelMaps',
+  'presentation',
 ]);
 
 const DIMENSION_ROLE: FieldSemanticMeta = { fieldRole: 'dimension', dataSlot: 'main' };
@@ -118,10 +147,21 @@ const COMPONENT_FIELD_OVERRIDES: Partial<
 > = {
   barChart: { categoryField: DIMENSION_ROLE },
   lineChart: { xField: DIMENSION_ROLE },
-  pieChart: { categoryField: DIMENSION_ROLE, valueField: MEASURE_ROLE, currency: { domainGroup: 'data' } },
-  mapChart: { nameField: DIMENSION_ROLE, valueField: MEASURE_ROLE, currency: { domainGroup: 'data' } },
+  pieChart: {
+    categoryField: DIMENSION_ROLE,
+    valueField: MEASURE_ROLE,
+    currency: { domainGroup: 'data' },
+  },
+  mapChart: {
+    nameField: DIMENSION_ROLE,
+    valueField: MEASURE_ROLE,
+    currency: { domainGroup: 'data' },
+  },
   gauge: { valueField: MEASURE_ROLE, currency: { domainGroup: 'data' } },
-  categoryBreakdown: { categoryField: DIMENSION_ROLE, categoryLabel: { domainGroup: 'appearance' } },
+  categoryBreakdown: {
+    categoryField: DIMENSION_ROLE,
+    categoryLabel: { domainGroup: 'appearance' },
+  },
   rankingCard: { nameField: DIMENSION_ROLE, valueField: MEASURE_ROLE },
   rankingDetailCard: { nameField: DIMENSION_ROLE, valueField: MEASURE_ROLE },
   fieldText: { field: ANY_ROLE },
@@ -132,7 +172,10 @@ const COMPONENT_FIELD_OVERRIDES: Partial<
 function registerDefaultFieldSemantics(): void {
   const entries: ReadonlyArray<readonly [z.ZodType, FieldSemanticMeta]> = [
     [textValueZ, { semanticKind: 'textValue.short', acceptsDynamicText: true }],
-    [nonEmptyTextValueZ, { semanticKind: 'textValue.short', acceptsDynamicText: true, nonEmpty: true }],
+    [
+      nonEmptyTextValueZ,
+      { semanticKind: 'textValue.short', acceptsDynamicText: true, nonEmpty: true },
+    ],
     [fieldBindingZ, { semanticKind: 'ref.dataField', domainGroup: 'data', dataSlot: 'main' }],
     [fieldReferenceZ, { semanticKind: 'ref.dataField', domainGroup: 'data', dataSlot: 'main' }],
     [valueFormatPresetZ, { semanticKind: 'format.valuePreset', domainGroup: 'data' }],
@@ -151,16 +194,40 @@ function registerDefaultFieldSemantics(): void {
 }
 
 function registerComponentSpecificFieldSemantics(): void {
-  const dimensionField: FieldSemanticMeta = { semanticKind: 'ref.dataField', domainGroup: 'data', ...DIMENSION_ROLE };
-  const measureField: FieldSemanticMeta = { semanticKind: 'ref.dataField', domainGroup: 'data', ...MEASURE_ROLE };
-  const anyRoleField: FieldSemanticMeta = { semanticKind: 'ref.dataField', domainGroup: 'data', ...ANY_ROLE };
+  const dimensionField: FieldSemanticMeta = {
+    semanticKind: 'ref.dataField',
+    domainGroup: 'data',
+    ...DIMENSION_ROLE,
+  };
+  const measureField: FieldSemanticMeta = {
+    semanticKind: 'ref.dataField',
+    domainGroup: 'data',
+    ...MEASURE_ROLE,
+  };
+  const anyRoleField: FieldSemanticMeta = {
+    semanticKind: 'ref.dataField',
+    domainGroup: 'data',
+    ...ANY_ROLE,
+  };
   const mapBranchShape = mapChartComponentZ.shape.props.options[0].shape;
 
   const entries: ReadonlyArray<readonly [z.ZodType, FieldSemanticMeta]> = [
-    [textComponentZ.shape.props.shape.body, { semanticKind: 'textValue.multiline', domainGroup: 'data', acceptsDynamicText: true }],
-    [aiSummaryComponentZ.shape.props.shape.body, { semanticKind: 'textValue.multiline', domainGroup: 'data' }],
-    [aiSummaryComponentZ.shape.props.shape.promptTemplate, { semanticKind: 'textValue.multiline', domainGroup: 'data', nonEmpty: true }],
-    [pieChartComponentZ.shape.props.options[0].shape.ring, { semanticKind: 'number.preset', domainGroup: 'appearance' }],
+    [
+      textComponentZ.shape.props.shape.body,
+      { semanticKind: 'textValue.multiline', domainGroup: 'data', acceptsDynamicText: true },
+    ],
+    [
+      aiSummaryComponentZ.shape.props.shape.body,
+      { semanticKind: 'textValue.multiline', domainGroup: 'data' },
+    ],
+    [
+      aiSummaryComponentZ.shape.props.shape.promptTemplate,
+      { semanticKind: 'textValue.multiline', domainGroup: 'data', nonEmpty: true },
+    ],
+    [
+      pieChartComponentZ.shape.props.options[0].shape.ring,
+      { semanticKind: 'number.preset', domainGroup: 'appearance' },
+    ],
     [barChartComponentZ.shape.props.shape.seriesField, dimensionField],
     [lineChartComponentZ.shape.props.shape.seriesField, dimensionField],
     [rankingCardComponentZ.shape.props.shape.changeField, measureField],
@@ -205,10 +272,7 @@ interface StructuralSemantics {
   nonEmpty?: boolean;
 }
 
-function mergeSemanticMeta(
-  outer: FieldSemanticMeta,
-  inner: FieldSemanticMeta | undefined,
-): FieldSemanticMeta {
+function mergeSemanticMeta(outer: FieldSemanticMeta, inner?: FieldSemanticMeta): FieldSemanticMeta {
   if (!inner) {
     return outer;
   }
@@ -291,7 +355,9 @@ function collectPropsFields(
           schema: fieldSchema,
           requiredCount: isRequiredInBranch ? 1 : 0,
         });
-      } else if (isRequiredInBranch) {
+        continue;
+      }
+      if (isRequiredInBranch) {
         existing.requiredCount += 1;
       }
     }
@@ -308,7 +374,8 @@ function collectPropsFields(
 }
 
 function readCheckDefs(schema: z.ZodType): RawCheckDef[] {
-  const checks = (schema.def as { checks?: ReadonlyArray<{ _zod?: { def?: RawCheckDef } }> }).checks;
+  const checks = (schema.def as { checks?: ReadonlyArray<{ _zod?: { def?: RawCheckDef } }> })
+    .checks;
   if (!checks) {
     return [];
   }
@@ -317,9 +384,9 @@ function readCheckDefs(schema: z.ZodType): RawCheckDef[] {
 
 function resolveNumericBound(
   value: unknown,
-  inclusive: boolean | undefined,
   isInt: boolean,
   exclusiveDelta: 1 | -1,
+  inclusive?: boolean,
 ): number | undefined {
   if (typeof value !== 'number') {
     return undefined;
@@ -336,12 +403,14 @@ function extractNumberBounds(schema: z.ZodNumber): { min?: number; max?: number 
 
   for (const check of readCheckDefs(schema)) {
     if (check.check === 'greater_than') {
-      const bound = resolveNumericBound(check.value, check.inclusive, schema.isInt, 1);
+      const bound = resolveNumericBound(check.value, schema.isInt, 1, check.inclusive);
       if (bound !== undefined) {
         min = min === undefined ? bound : Math.max(min, bound);
       }
-    } else if (check.check === 'less_than') {
-      const bound = resolveNumericBound(check.value, check.inclusive, schema.isInt, -1);
+      continue;
+    }
+    if (check.check === 'less_than') {
+      const bound = resolveNumericBound(check.value, schema.isInt, -1, check.inclusive);
       if (bound !== undefined) {
         max = max === undefined ? bound : Math.min(max, bound);
       }
@@ -554,7 +623,10 @@ function assignOptionalEntryFields(
  * 保证与 `pageSchema` 组件 `props` 严格 1:1 对齐。
  */
 export function buildComponentFieldManifest(): ComponentFieldManifest {
-  const manifest = {} as Record<ComponentType, Readonly<Record<string, ComponentFieldManifestEntry>>>;
+  const manifest = {} as Record<
+    ComponentType,
+    Readonly<Record<string, ComponentFieldManifestEntry>>
+  >;
 
   for (const componentSchema of componentSchemas) {
     const componentType = componentSchema.shape.type.value as ComponentType;

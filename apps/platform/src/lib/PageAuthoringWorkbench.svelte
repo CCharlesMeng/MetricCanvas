@@ -106,24 +106,49 @@
     const allow = !store.previewOpen && taskUrl?.searchParams.get('sessionId') && fullEnabled(port);
     const limit = port?.maxChatRequestBytes ?? 0;
     return active && (services.runtime.canInspectData ?? !services.embedded) === true
-      ? createDataInspector(allow ? (token, request, response): void => {
-        if (store.cloudAgent && fullEnabled(port)) captureBody(token, request, response, limit);
-      } : undefined) : undefined;
+      ? createDataInspector(
+          allow
+            ? (token, request, response): void => {
+                if (store.cloudAgent && fullEnabled(port)) {
+                  captureBody(token, request, response, limit);
+                }
+              }
+            : undefined,
+        )
+      : undefined;
   });
   let repairProgress = $state('');
   function repairContext(): RepairContext | undefined {
     const port = dialogueAdapter.agent;
     const sessionId = store.dialogueContext?.sessionId;
-    if (!active || store.previewOpen || store.instanceState.document || !store.cloudAgent ||
-      !port?.supportsDataRepair || !sessionId || !store.currentDocument || !dataInspector ||
-      store.loading || store.publicationOpen || store.parameterReviewOpen) return undefined;
-    return { port, reader:dataInspector, document:store.currentDocument as unknown as RepairContext['document'], sessionId };
+    const isInteractiveWorkbench =
+      active && !store.previewOpen && !store.instanceState.document && !store.loading;
+    const isModalIdle = !store.publicationOpen && !store.parameterReviewOpen;
+    if (!isInteractiveWorkbench || !isModalIdle) {
+      return undefined;
+    }
+    if (!port?.supportsDataRepair || !sessionId || !store.cloudAgent) {
+      return undefined;
+    }
+    if (!store.currentDocument || !dataInspector) {
+      return undefined;
+    }
+    return {
+      port,
+      reader: dataInspector,
+      document: store.currentDocument as unknown as RepairContext['document'],
+      sessionId,
+    };
   }
   async function sendRepair(plan: RepairPlan, ids: string[]): Promise<void> {
     const agent = store.cloudAgent;
-    if (!agent || store.saveBlocked || !plan.current()) return;
+    if (!agent || store.saveBlocked || !plan.current()) {
+      return;
+    }
     store.chatCollapsed = false;
-    if (isNarrowViewport()) store.mobilePanel = 'chat';
+    if (isNarrowViewport()) {
+      store.mobilePanel = 'chat';
+    }
     const prefix = ids.join('、') + ' · ';
     repairProgress = prefix + '正在排查，仅修改当前工作副本';
     await agent.startDataRepair(plan);
@@ -195,7 +220,10 @@
     }
     if (key && componentType) {
       inspectorTelemetry.recordPanelOpen(componentType);
-    } else if (lastTelemetrySessionKey) {
+      lastTelemetrySessionKey = key;
+      return;
+    }
+    if (lastTelemetrySessionKey) {
       inspectorTelemetry.recordPanelClose();
     }
     lastTelemetrySessionKey = key;
@@ -232,17 +260,17 @@
       void services.workSession
         .bind(taskUrl, String(store.authoring.draft.pageDocument.id), store.authoring.ref?.resourceId)
         .then((address): void => {
-          if (
-            current &&
-            active &&
-            address &&
-            new URL(address, taskUrl).href !== services.navigation.current().href
-          ) {
+          if (!current || !active || !address) {
+            return;
+          }
+          if (new URL(address, taskUrl).href !== services.navigation.current().href) {
             void services.navigation.navigate(address, { replaceState: true, skipLeaveGuard: true });
           }
         })
         .catch((error: unknown): void => {
-          if (current) store.editError = error instanceof Error ? error.message : String(error);
+          if (current) {
+            store.editError = error instanceof Error ? error.message : String(error);
+          }
         });
     }
     return (): void => { current = false; };
@@ -425,15 +453,29 @@
 
   async function locateData(component: string, slot: string, id: string, studio: boolean): Promise<void> {
     const draft = store.currentDraft;
-    if (!draft || store.previewOpen || store.loading || store.savePending) return;
+    if (!draft || store.previewOpen) {
+      return;
+    }
+    if (store.loading || store.savePending) {
+      return;
+    }
     const locator = locatorOfAnyComponent(draft.canvasDocument, component);
     const target = componentDataSlots(draft, locator).find((s): boolean => s.slot === slot && s.dataSourceId === id);
-    if (!locator || !target) return;
+    if (!locator || !target) {
+      return;
+    }
     selectWorkbenchLocator(store, locator);
-    if (isNarrowViewport()) store.mobilePanel = 'inspector';
-    else store.inspectorCollapsed = false;
+    if (isNarrowViewport()) {
+      store.mobilePanel = 'inspector';
+    } else {
+      store.inspectorCollapsed = false;
+    }
     await tick();
-    if (studio && store.currentDraft === draft && !store.previewOpen && locatorKey(store.selectedComponent) === locatorKey(locator)) {
+    const stillSameSelection =
+      store.currentDraft === draft &&
+      !store.previewOpen &&
+      locatorKey(store.selectedComponent) === locatorKey(locator);
+    if (studio && stillSameSelection) {
       store.dataStudioSlot = target;
     }
   }

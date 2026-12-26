@@ -28,6 +28,10 @@
     onDeleteChild?: (locator: ComponentLocator) => void;
   } = $props();
 
+  const PERIOD_MODES: readonly PeriodFilterMode[] = ['month', 'quarter', 'year', 'last12Months'];
+  const isPeriodFilterMode = (val: unknown): val is PeriodFilterMode =>
+    typeof val === 'string' && (PERIOD_MODES as readonly string[]).includes(val);
+
   const asObj = (v: unknown): Record<string, unknown> | null =>
     v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 
@@ -189,7 +193,7 @@
             { value: 'last12Months', label: '近12月' },
           ]}
           onchange={(val): void => {
-            if (val === 'month' || val === 'quarter' || val === 'year' || val === 'last12Months') {
+            if (isPeriodFilterMode(val)) {
               onApplyDraft(editIocHeaderControl(draft, locator, { defaultMode: val }));
             }
           }}
