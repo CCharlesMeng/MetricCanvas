@@ -79,17 +79,39 @@
       (isSingleValueChart && chartValueOnlyControls.length > 0) ||
       dataControls.length > 0,
   );
+  function splitSharedConsumers(slot: ComponentDataSlotInfo): {
+    slotConsumers: ComponentDataSlotInfo['sharedWith'];
+    otherReferences: ComponentDataSlotInfo['sharedWith'];
+  } {
+    const slotConsumers = slot.sharedWith.filter(
+      (c): boolean => !c.kind || c.kind === 'component-slot',
+    );
+    const otherReferences = slot.sharedWith.filter(
+      (c): boolean => Boolean(c.kind) && c.kind !== 'component-slot',
+    );
+    return { slotConsumers, otherReferences };
+  }
 </script>
 
 <div class="data-tab">
   {#if dataSlots.length > 0}
     <div class="slot-list">
       {#each dataSlots as slot (`${slot.slot}:${slot.dataSourceId}`)}
+        {@const { slotConsumers, otherReferences } = splitSharedConsumers(slot)}
         <div class="slot-row">
           <div class="slot-copy">
             <span class="slot-label" title={`数据源：${slot.dataSourceId}`}>{slot.slotLabel}</span>
-            {#if slot.sharedWith.length > 0}
-              <span class="shared-note">共用（{slot.sharedWith.length + 1}）</span>
+            {#if slotConsumers.length > 0}
+              <span
+                class="shared-note"
+                title={slotConsumers.map((c): string => c.title).join('、')}
+              >共用（{slotConsumers.length + 1}）</span>
+            {/if}
+            {#if otherReferences.length > 0}
+              <span
+                class="shared-note"
+                title={otherReferences.map((c): string => c.title).join('、')}
+              >其他引用（{otherReferences.length}）</span>
             {/if}
           </div>
           {#if onOpenDataStudio}
@@ -234,6 +256,7 @@
   }
   .slot-copy {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 6px;
     min-width: 0;

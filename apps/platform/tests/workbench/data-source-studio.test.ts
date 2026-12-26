@@ -30,10 +30,12 @@ import {
   buildDataSourceDependencyGraph,
 } from '../../src/lib/workbench/data-studio/data-source-dependencies';
 import {
+  canEditSource,
   componentDataSlots,
   detachDataSourceForComponent,
   inspectDataSource,
   renameDataSourceFieldLabel,
+  sourceEditScope,
   toggleDataSourceFilterBinding,
 } from '../../src/lib/workbench/data-studio/data-source-studio';
 import {
@@ -1812,5 +1814,260 @@ describe('页面数据源真实依赖图与共享影响范围精确识别', (): 
     expect(overviewSummary?.compositeMembers.map((m): string => m.sourceId)).toContain(
       'decision-details',
     );
+  });
+
+  it('共享数据源默认只读锁定，显式确认仅授权当前草稿与当前作用域，变化后须重新确认', (): void => {
+    const overview = requireDataDraft(
+      createCanvasAuthoringDraft(JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'))),
+    );
+    const tableLocator = { sectionId: 'overview-content', componentId: 'global-overview-table' };
+    const sharedScope = sourceEditScope(overview, tableLocator, 'main', 'regions', 'regions');
+    expect(sharedScope).not.toBeNull();
+    expect(sharedScope?.sharedWith.length).toBeGreaterThan(0);
+
+    // 共享源默认只读锁定，仅在显式确认同一作用域对象后解锁
+    expect(canEditSource(sharedScope, null)).toBe(false);
+    expect(canEditSource(sharedScope, sharedScope)).toBe(true);
+
+    // 模拟撤销、外部刷新或重新打开（同内容新对象）后，旧确认态立即失效
+    const refreshedScope = sourceEditScope(
+      structuredClone(overview),
+      tableLocator,
+      'main',
+      'regions',
+      'regions',
+    );
+    expect(canEditSource(refreshedScope, sharedScope)).toBe(false);
+    expect(canEditSource(null, sharedScope)).toBe(false);
+
+    // 拆出独立副本后不再有其他消费方，无需二次确认即可直接编辑
+    const detached = detachDataSourceForComponent(overview, tableLocator, 'main', 'regions');
+    const localDraft = requireDataDraft(detached.result);
+    const detachedId = requireFixtureValue(detached.newDataSourceId, '拆离后新数据源');
+    const exclusiveScope = sourceEditScope(localDraft, tableLocator, 'main', detachedId, detachedId);
+    expect(exclusiveScope?.sharedWith).toEqual([]);
+    expect(exclusiveScope?.hasNonSlotReferences).toBe(false);
+    expect(canEditSource(exclusiveScope, null)).toBe(true);
+  });
+
+  it('下钻组合查询成员按实际影响范围判断锁定，拆离仅复制选中槽至该成员的路径', (): void => {
+    const details = requireDataDraft(
+      createCanvasAuthoringDraft(JSON.parse(readFileSync(COMMERCIAL_DETAILS_PATH, 'utf8'))),
+    );
+    const table = { sectionId: 'main', componentId: 'decision-details-table' };
+
+    // 独占组合查询成员：不应把自身根组合源或当前表槽误判为共享
+    const exclusiveMember = sourceEditScope(
+      details,
+      table,
+      'main',
+      'decision-overview',
+      'decision-details',
+    );
+    expect(exclusiveMember?.sharedWith).toEqual([]);
+    expect(canEditSource(exclusiveMember, null)).toBe(true);
+
+    // 构造另一张表的组合源共用 decision-details，但仍各自拥有独立组合源根
+    const input = structuredClone(details.pageDocument);
+    const sections = input.sections as Array<{
+      components: Array<{ id: string; data: { main: string } }>;
+    }>;
+    const components = requireFixtureValue(
+      sections.find((s): boolean => s.components.some((c): boolean => c.id === table.componentId))
+        ?.components,
+      '分页表格所在分区',
+    );
+    const sources = input.dataSources as Record<string, unknown>;
+    sources['another-overview'] = structuredClone(sources['decision-overview']);
+    components.push({
+      ...components[0],
+      id: 'another-table',
+      data: { main: 'another-overview' },
+    });
+    const shared = requireDataDraft(createCanvasAuthoringDraft(input));
+
+    const childScope = sourceEditScope(
+      shared,
+      table,
+      'main',
+      'decision-overview',
+      'decision-details',
+    );
+    expect(childScope?.sharedWith.map((c): string => c.componentId)).toContain('another-table');
+    expect(childScope?.sharedWith.some((c): boolean => c.componentId === table.componentId)).toBe(
+      false,
+    );
+    expect(
+      childScope?.sharedWith.some(
+        (c): boolean => c.componentId === 'dataSource:decision-overview',
+      ),
+    ).toBe(false);
+    expect(canEditSource(childScope, null)).toBe(false);
+    expect(canEditSource(childScope, childScope)).toBe(true);
+    // 切换至另一成员时旧确认态失效
+    const siblingScope = sourceEditScope(
+      shared,
+      table,
+      'main',
+      'decision-overview',
+      'business-basic',
+    );
+    expect(canEditSource(siblingScope, childScope)).toBe(false);
+
+    // 下钻拆离 decision-details：保留 pagedJoin 根壳体，仅克隆 decision-details 成员
+    const detached = detachDataSourceForComponent(
+      shared,
+      table,
+      'main',
+      'decision-overview',
+      'decision-details',
+    );
+    const local = requireDataDraft(detached.result);
+    const root = requireFixtureValue(detached.newDataSourceId, '拆离返回根源');
+    expect(root).toBe('decision-overview');
+    const rootSummary = inspectDataSource(local.pageDocument, root);
+    expect(rootSummary?.compositeMembers.map((m): string => m.sourceId)).toEqual([
+      'decision-details-decision-details-table',
+      'business-basic',
+    ]);
+    // 已拆离的成员转为独占，未拆离的 business-basic 仍被 another-table 共用
+    const detachedMemberScope = sourceEditScope(
+      local,
+      table,
+      'main',
+      'decision-overview',
+      'decision-details-decision-details-table',
+    );
+    expect(detachedMemberScope?.sharedWith).toEqual([]);
+    expect(canEditSource(detachedMemberScope, null)).toBe(true);
+    const untouchedSiblingScope = sourceEditScope(
+      local,
+      table,
+      'main',
+      'decision-overview',
+      'business-basic',
+    );
+    expect(untouchedSiblingScope?.sharedWith.map((c): string => c.componentId)).toContain(
+      'another-table',
+    );
+    expect(canEditSource(untouchedSiblingScope, null)).toBe(false);
+    expect(shared.pageDocument).toEqual(input);
+  });
+
+  it('非组件槽位引用（AI 总结、筛选候选、详情视图）同样触发编辑作用域锁定，且拆离保留其他引用', (): void => {
+    // 1. 显式 AI 总结引用触发只读锁定
+    const report = requireDataDraft(
+      createCanvasAuthoringDraft(
+        JSON.parse(readFileSync('pages/capabilities/report/report-ai-summary-and-export.json', 'utf8')),
+      ),
+    );
+    const reportLocator = { sectionId: 'comparison-region', componentId: 'comparison-table' };
+    const aiScope = sourceEditScope(
+      report,
+      reportLocator,
+      'main',
+      'ais-comparison',
+      'ais-comparison',
+    );
+    expect(aiScope?.hasNonSlotReferences).toBe(true);
+    expect(aiScope?.sharedWith).toContainEqual(
+      expect.objectContaining({ kind: 'ai-summary', componentId: 'comparison-summary' }),
+    );
+    expect(canEditSource(aiScope, null)).toBe(false);
+    expect(canEditSource(aiScope, aiScope)).toBe(true);
+
+    // 2. 筛选器动态候选项引用触发只读锁定
+    const filterPage = requireDataDraft(
+      createCanvasAuthoringDraft({
+        schemaVersion: '6.151',
+        id: 'filter-candidate-guard-page',
+        layout: 'dashboard',
+        filters: [
+          {
+            id: 'dept-filter',
+            type: 'dimension',
+            dimension: 'dept',
+            label: '地区部',
+            candidates: { dataSource: 'dept-source', valueField: 'dept' },
+          },
+        ],
+        dataSources: { 'dept-source': inlineSource() },
+        sections: [
+          {
+            id: 'sec-1',
+            components: [
+              {
+                id: 'dept-table',
+                type: 'table',
+                layout: { span: 12 },
+                data: { main: 'dept-source' },
+                props: { title: '地区部表', columns: [{ field: 'dept' }, { field: 'amount' }] },
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    const filterLocator = { sectionId: 'sec-1', componentId: 'dept-table' };
+    const filterScope = sourceEditScope(
+      filterPage,
+      filterLocator,
+      'main',
+      'dept-source',
+      'dept-source',
+    );
+    expect(filterScope?.hasNonSlotReferences).toBe(true);
+    expect(filterScope?.sharedWith).toContainEqual(
+      expect.objectContaining({ kind: 'filter-candidates', componentId: 'filter:dept-filter' }),
+    );
+    expect(canEditSource(filterScope, null)).toBe(false);
+
+    // 3. 列表与详情浮层同源时触发锁定，拆离主列表保留 detailViews 原绑定
+    const detailInput = JSON.parse(
+      readFileSync(
+        'tools/authoring-governance/dashboard/examples/golden-dashboard-detail-table.json',
+        'utf8',
+      ),
+    );
+    const detailDraft = requireDataDraft(createCanvasAuthoringDraft(detailInput));
+    const oppLocator = { sectionId: detailInput.sections[1].id, componentId: 'opp-table' };
+    const detailScope = sourceEditScope(
+      detailDraft,
+      oppLocator,
+      'main',
+      'opportunities',
+      'opportunities',
+    );
+    expect(detailScope?.hasNonSlotReferences).toBe(true);
+    expect(detailScope?.sharedWith).toContainEqual(
+      expect.objectContaining({ kind: 'detail-view', componentId: 'modal-trend' }),
+    );
+    expect(canEditSource(detailScope, null)).toBe(false);
+
+    const detached = detachDataSourceForComponent(detailDraft, oppLocator, 'main', 'opportunities');
+    const afterDetail = requireDataDraft(detached.result);
+    expect(afterDetail.pageDocument.detailViews).toEqual(detailDraft.pageDocument.detailViews);
+    expect(componentDataSlots(afterDetail, oppLocator)).toMatchObject([
+      { dataSourceId: 'opportunities-opp-table', sharedWith: [] },
+    ]);
+  });
+
+  it('失效的完整定位、原数据槽绑定或不相关下钻源均被作用域与拆离拒绝', (): void => {
+    const details = requireDataDraft(
+      createCanvasAuthoringDraft(JSON.parse(readFileSync(COMMERCIAL_DETAILS_PATH, 'utf8'))),
+    );
+    const table = { sectionId: 'main', componentId: 'decision-details-table' };
+    const stale = { ...table, sectionId: 'another-section' };
+
+    expect(componentDataSlots(details, stale)).toEqual([]);
+    expect(sourceEditScope(details, stale, 'main', 'decision-overview')).toBeNull();
+    expect(sourceEditScope(details, table, 'main', 'wrong-id')).toBeNull();
+    expect(sourceEditScope(details, table, 'main', 'decision-overview', 'missing-source')).toBeNull();
+    expect(detachDataSourceForComponent(details, stale, 'main').result.ok).toBe(false);
+    expect(detachDataSourceForComponent(details, table, 'main', 'wrong-id').result.ok).toBe(false);
+    expect(
+      detachDataSourceForComponent(details, table, 'main', 'decision-overview', 'missing-source')
+        .result.ok,
+    ).toBe(false);
   });
 });
