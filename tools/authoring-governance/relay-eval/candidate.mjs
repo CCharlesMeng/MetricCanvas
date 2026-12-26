@@ -12,7 +12,7 @@ import { computeEfficiencyMetrics, scoreCaseOutput } from './score.ts';
 
 function freeze() {
   const matrix = JSON.parse(
-    readFileSync(new URL('../../authoring-e2e/ab_cases.json', import.meta.url)),
+    readFileSync(new URL('./ab-cases.json', import.meta.url)),
   ).dashboardControls;
   const paths = Object.values(IOC_REAL_SOURCE_PAGES);
   return IOC_REAL_BENCHMARK.map((caseDef, i) => {

@@ -29,9 +29,9 @@ function withDashboardPack<T>(fn: (cliPath: string) => T): T {
 }
 
 describe('Relay data-error repair 12-case suite & contract', (): void => {
-  it('freezes all 12 cases matching ab_cases.json dataErrorRepairControls', (): void => {
+  it('freezes all 12 cases matching ab-cases.json dataErrorRepairControls', (): void => {
     const abCases = JSON.parse(
-      readFileSync(join(repoRoot, 'tools/authoring-e2e/ab_cases.json'), 'utf8'),
+      readFileSync(join(repoRoot, 'tools/authoring-governance/relay-eval/ab-cases.json'), 'utf8'),
     ) as { dataErrorRepairControls: { cases: Array<[string, string, string, string]> } };
     const controlIds = abCases.dataErrorRepairControls.cases.map(([id]): string => id);
     expect(DATA_ERROR_REPAIR_CASES.map((c): string => c.id)).toEqual(controlIds);

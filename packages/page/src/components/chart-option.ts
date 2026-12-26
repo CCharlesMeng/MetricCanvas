@@ -1,5 +1,18 @@
 import { escapePointer } from '../json-pointer';
 import { walkDocumentComponents } from './component-walk';
+import {
+  ALLOWED_CHART_OPTION_ROOTS,
+  collectionOverflowIssue,
+  forbiddenKeyIssue,
+  htmlTooltipIssue,
+  invalidFormatterIssue,
+  invalidTypeIssue,
+  noExtensibleCollectionIssue,
+  pieNoGridIssue,
+  protectedKeyIssue,
+  unsafeValueIssue,
+  unsupportedRootIssue,
+} from './chart-option-diagnostics';
 import type { TypedError } from '../errors';
 import type { JsonObject } from '../query/query-primitives';
 
@@ -9,25 +22,7 @@ export function isExtensibleChart(type: unknown): type is ExtensibleChartType {
   return chartOptionTypes.some((candidate): boolean => candidate === type);
 }
 
-const roots = new Set([
-  'color',
-  'backgroundColor',
-  'textStyle',
-  'grid',
-  'legend',
-  'tooltip',
-  'xAxis',
-  'yAxis',
-  'series',
-  'animation',
-  'animationDuration',
-  'animationDurationUpdate',
-  'animationEasing',
-  'animationEasingUpdate',
-  'animationDelay',
-  'animationDelayUpdate',
-  'stateAnimation',
-]);
+const roots = new Set(ALLOWED_CHART_OPTION_ROOTS);
 const forbidden = new Set([
   '__proto__',
   'prototype',
@@ -76,11 +71,6 @@ const forbidden = new Set([
 ]);
 const record = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
-const issue = (path: string, message: string): TypedError => ({
-  type: 'CHART_OPTION_ERROR',
-  path,
-  message,
-});
 
 function isJsonScalar(value: unknown): boolean {
   return (
@@ -110,16 +100,47 @@ function jsonErrors(
     return [];
   }
   if (typeof value !== 'object' || !value) {
-    return [issue(path, 'ECharts 配置只接受 JSON 值，不接受函数、undefined 或非有限数字')];
+    return [
+      invalidTypeIssue(
+        path,
+        'ECharts 配置只接受 JSON 值，不接受函数、undefined 或非有限数字',
+        'echartsOption 仅接受可序列化的 JSON 值，禁止函数、undefined、NaN 或 Infinity',
+        [
+          '将该属性改为可序列化的 JSON 值（字符串、有限数字、布尔值、数组或普通对象）',
+          '或删除该属性沿用图表默认呈现',
+        ],
+      ),
+    ];
   }
   if (depth > 64 || ancestors.has(value)) {
-    return [issue(path, 'ECharts 配置不能循环引用，嵌套深度不能超过 64 层')];
+    return [
+      invalidTypeIssue(
+        path,
+        'ECharts 配置不能循环引用，嵌套深度不能超过 64 层',
+        '请消除循环引用并保持 echartsOption 嵌套深度不超过 64 层',
+        ['移除循环引用或展平过深嵌套的样式对象', '或删除该 echartsOption 节点沿用默认样式'],
+      ),
+    ];
   }
   if (!isPlainObjectOrArray(value)) {
-    return [issue(path, 'ECharts 配置只接受普通 JSON 对象')];
+    return [
+      invalidTypeIssue(
+        path,
+        'ECharts 配置只接受普通 JSON 对象',
+        '请传入普通 JSON 对象或数组，不要传入 Date、Map、RegExp 等类实例',
+        ['将该值替换为普通 JSON 对象或标量字符串/数字', '或删除该属性沿用默认配置'],
+      ),
+    ];
   }
   if (Object.getOwnPropertySymbols(value).length > 0) {
-    return [issue(path, 'ECharts 配置不接受 Symbol 属性')];
+    return [
+      invalidTypeIssue(
+        path,
+        'ECharts 配置不接受 Symbol 属性',
+        '请移除对象上的 Symbol 键，仅保留 JSON 字符串键',
+        ['删除对象上的 Symbol 属性并仅保留字符串键', '或删除该 echartsOption 节点沿用默认样式'],
+      ),
+    ];
   }
   ancestors.add(value);
   const errors: TypedError[] = [];
@@ -129,13 +150,27 @@ function jsonErrors(
     }
     const at = `${path}/${escapePointer(key)}`;
     if (descriptor.get || descriptor.set) {
-      errors.push(issue(at, 'ECharts 配置不接受访问器属性'));
+      errors.push(
+        invalidTypeIssue(
+          at,
+          'ECharts 配置不接受访问器属性',
+          '请使用静态 JSON 数据属性替代 getter/setter 访问器',
+          ['将该访问器属性改为普通静态 JSON 字段', '或删除该属性沿用图表默认样式'],
+        ),
+      );
     } else {
       errors.push(...jsonErrors(descriptor.value, at, ancestors, depth + 1));
     }
   }
   if (Array.isArray(value) && Object.keys(value).length !== value.length) {
-    errors.push(issue(path, 'ECharts 配置不接受稀疏数组或数组附加属性'));
+    errors.push(
+      invalidTypeIssue(
+        path,
+        'ECharts 配置不接受稀疏数组或数组附加属性',
+        '请使用紧凑的标准 JSON 数组，不包含空洞或自定义附加键',
+        ['改为不含空洞和附加属性的紧凑 JSON 数组', '或删除该数组属性沿用默认配置'],
+      ),
+    );
   }
   ancestors.delete(value);
   return errors;
@@ -144,11 +179,12 @@ function jsonErrors(
 interface OptionCollection {
   key: string;
   count: number;
+  isPie?: boolean;
 }
 
 function validateOptionCollection(
   option: Record<string, unknown>,
-  { key, count }: OptionCollection,
+  { key, count, isPie = false }: OptionCollection,
   path: string,
   errors: TypedError[],
   arrayOnly = false,
@@ -159,29 +195,51 @@ function validateOptionCollection(
   const value = option[key];
   const at = `${path}/${key}`;
   if (count === 0) {
-    errors.push(issue(at, `当前图表没有可扩展的 ${key}`));
+    errors.push(noExtensibleCollectionIssue(at, key, isPie));
     return;
   }
   if (!Array.isArray(value) && (arrayOnly || !record(value))) {
-    errors.push(issue(at, `${key} 必须是${arrayOnly ? '' : '对象或'}对象数组`));
+    errors.push(
+      invalidTypeIssue(
+        at,
+        `${key} 必须是${arrayOnly ? '' : '对象或'}对象数组`,
+        arrayOnly
+          ? `echartsOption.${key} 必须是与 props.series 按下标对齐的对象数组（单系列也须写 [{ ... }]）`
+          : `echartsOption.${key} 必须是普通 JSON 对象或对象数组`,
+        [
+          arrayOnly
+            ? `将 echartsOption.${key} 改为对象数组（单系列写 [{ ... }]）`
+            : `将 echartsOption.${key} 改为普通 JSON 对象或对象数组`,
+          `或删除 echartsOption.${key} 沿用图表默认样式`,
+        ],
+      ),
+    );
     return;
   }
   const entries = Array.isArray(value) ? value : [value];
   if (entries.length > count) {
-    errors.push(issue(`${at}/${count}`, `${key} 补丁越界：最多 ${count} 项，不允许新增系列或轴`));
+    errors.push(collectionOverflowIssue(`${at}/${count}`, key, count, entries.length));
   }
   const protectedKeys = key === 'series' ? ['id', 'name', 'type'] : ['id', 'type'];
   entries.forEach((entry: unknown, index): void => {
     const entryPath = Array.isArray(value) ? `${at}/${index}` : at;
     if (!record(entry)) {
-      errors.push(issue(entryPath, '补丁成员必须是对象'));
+      errors.push(
+        invalidTypeIssue(
+          entryPath,
+          '补丁成员必须是对象',
+          '补丁数组中的每一项必须是普通 JSON 对象（无需修改的槽位填 {}）',
+          [
+            '将该数组项改为普通 JSON 对象（不覆盖样式时填 {} 占位）',
+            `或删除 echartsOption.${key} 沿用默认样式`,
+          ],
+        ),
+      );
       return;
     }
     for (const protectedKey of protectedKeys) {
       if (Object.hasOwn(entry, protectedKey)) {
-        errors.push(
-          issue(`${entryPath}/${protectedKey}`, `禁止覆盖引擎管理的 ${key}.${protectedKey}`),
-        );
+        errors.push(protectedKeyIssue(`${entryPath}/${protectedKey}`, key, protectedKey));
       }
     }
   });
@@ -204,31 +262,26 @@ function validateOptionStringValue(
     /\b(?:url|image-set|expression)\s*\(|(?:javascript|vbscript)\s*:/i.test(child) ||
     (key !== 'formatter' && child.includes(';'))
   ) {
-    errors.push(issue(childPath, '只允许单个呈现值，不接受 CSS 声明片段、外部资源或可执行 URL'));
+    errors.push(unsafeValueIssue(childPath, false));
   }
   if (
     (key === 'symbol' || key === 'icon') &&
     /^(?:image|https?|data|blob|javascript):/i.test(child)
   ) {
-    errors.push(issue(childPath, '不允许外部图形资源'));
+    errors.push(unsafeValueIssue(childPath, true));
   }
 }
 
 function validateOptionFormatter(child: unknown, childPath: string, errors: TypedError[]): void {
   // ECharts escapes substituted values, but the tooltip template itself is inserted as HTML.
   if (/\/tooltip\/formatter$/.test(childPath) && typeof child === 'string' && /[<>]/.test(child)) {
-    errors.push(
-      issue(
-        childPath,
-        'tooltip.formatter 仅接受纯文本模板，不接受 HTML 标记；可用 richText 模式和换行',
-      ),
-    );
+    errors.push(htmlTooltipIssue(childPath));
   }
   if (
     typeof child !== 'string' ||
     !/(?:\/tooltip|\/axisLabel|\/label)\/formatter$/.test(childPath)
   ) {
-    errors.push(issue(childPath, 'formatter 仅在 tooltip、axisLabel、label 中接受字符串模板'));
+    errors.push(invalidFormatterIssue(childPath));
   }
 }
 
@@ -239,7 +292,7 @@ function validateOptionEntry(
   errors: TypedError[],
 ): void {
   if (forbidden.has(key)) {
-    errors.push(issue(childPath, `禁止覆盖引擎数据、结构、交互或资源路径：${key}`));
+    errors.push(forbiddenKeyIssue(childPath, key));
   }
   if (typeof child === 'string') {
     validateOptionStringValue(key, child, childPath, errors);
@@ -248,10 +301,24 @@ function validateOptionEntry(
     validateOptionFormatter(child, childPath, errors);
   }
   if (key === 'labelLayout' && !record(child)) {
-    errors.push(issue(childPath, 'labelLayout 只接受声明式对象'));
+    errors.push(
+      invalidTypeIssue(
+        childPath,
+        'labelLayout 只接受声明式对象',
+        'labelLayout 仅支持声明式配置对象（如 { "hideOverlap": true }），不支持回调函数或标量',
+        ['将 labelLayout 改为声明式对象（如 { "hideOverlap": true }）', '或删除 labelLayout 沿用默认标签布局'],
+      ),
+    );
   }
   if (ANIMATION_KEYS.has(key) && typeof child !== 'number') {
-    errors.push(issue(childPath, `${key} 只接受数字，不接受回调`));
+    errors.push(
+      invalidTypeIssue(
+        childPath,
+        `${key} 只接受数字，不接受回调`,
+        `${key} 仅接受有限毫秒数字，不接受回调或字符串`,
+        [`将 ${key} 改为有限数字（如 300）`, `或删除 ${key} 沿用默认动画配置`],
+      ),
+    );
   }
 }
 
@@ -308,32 +375,51 @@ export function chartOptionErrorsFor(
     return errors;
   }
   if (!record(option)) {
-    return [issue(path, 'echartsOption 必须是 JSON 对象')];
+    return [
+      invalidTypeIssue(
+        path,
+        'echartsOption 必须是 JSON 对象',
+        'props.echartsOption 顶层必须是普通 JSON 对象',
+        [
+          '将 props.echartsOption 改为普通 JSON 对象并仅声明允许的呈现根入口',
+          '或删除 props.echartsOption 沿用图表默认呈现',
+        ],
+      ),
+    ];
   }
   for (const key of Object.keys(option)) {
     if (!roots.has(key)) {
-      errors.push(
-        issue(`${path}/${escapePointer(key)}`, `不支持的 ECharts 根入口：${key}；只开放呈现扩展`),
-      );
+      errors.push(unsupportedRootIssue(`${path}/${escapePointer(key)}`, key));
     }
   }
+  const isPie = type === 'pieChart';
   const { seriesCount, horizontal, valueAxes } = chartSeriesAxesPolicy(type, props);
-  validateOptionCollection(option, { key: 'series', count: seriesCount }, path, errors, true);
+  validateOptionCollection(option, { key: 'series', count: seriesCount, isPie }, path, errors, true);
   let xAxisCount = 0;
   let yAxisCount = 0;
-  if (type !== 'pieChart') {
+  if (!isPie) {
     xAxisCount = horizontal ? valueAxes : 1;
     yAxisCount = horizontal ? 1 : valueAxes;
   }
-  validateOptionCollection(option, { key: 'xAxis', count: xAxisCount }, path, errors);
-  validateOptionCollection(option, { key: 'yAxis', count: yAxisCount }, path, errors);
+  validateOptionCollection(option, { key: 'xAxis', count: xAxisCount, isPie }, path, errors);
+  validateOptionCollection(option, { key: 'yAxis', count: yAxisCount, isPie }, path, errors);
   for (const key of ['grid', 'legend', 'tooltip', 'textStyle', 'stateAnimation']) {
     if (Object.hasOwn(option, key) && !record(option[key])) {
-      errors.push(issue(`${path}/${key}`, `${key} 只接受一个对象，不允许增删组件`));
+      errors.push(
+        invalidTypeIssue(
+          `${path}/${key}`,
+          `${key} 只接受一个对象，不允许增删组件`,
+          `echartsOption.${key} 仅接受单个普通 JSON 对象，不支持数组或标量`,
+          [
+            `将 echartsOption.${key} 改为单个 JSON 对象（如 { ... }）`,
+            `或删除 echartsOption.${key} 沿用图表默认配置`,
+          ],
+        ),
+      );
     }
   }
-  if (type === 'pieChart' && Object.hasOwn(option, 'grid')) {
-    errors.push(issue(`${path}/grid`, '饼图没有可扩展的 grid'));
+  if (isPie && Object.hasOwn(option, 'grid')) {
+    errors.push(pieNoGridIssue(`${path}/grid`));
   }
   validateOptionTree(option, path, errors);
   return errors;
@@ -351,10 +437,30 @@ export function chartOptionErrors(document: unknown): TypedError[] {
       typeof document.schemaVersion === 'string' &&
       document.schemaVersion.startsWith('5.')
     ) {
-      errors.push(issue(at, 'echartsOption 由 6.32 引入，5.x 只读文档不能声明此能力'));
+      errors.push(
+        invalidTypeIssue(
+          at,
+          'echartsOption 由 6.32 引入，5.x 只读文档不能声明此能力',
+          '5.x 文档不支持 echartsOption，请升级 schemaVersion 至 6.32 及以上后再使用',
+          [
+            '升级页面 schemaVersion 至当前 6.x 版本后再使用 echartsOption',
+            '或删除 props.echartsOption 保持 5.x 文档兼容',
+          ],
+        ),
+      );
     }
     if (!isExtensibleChart(component.type)) {
-      errors.push(issue(at, 'echartsOption 只支持 barChart、lineChart、pieChart'));
+      errors.push(
+        invalidTypeIssue(
+          at,
+          'echartsOption 只支持 barChart、lineChart、pieChart',
+          '仅 barChart、lineChart、pieChart 开放 props.echartsOption 呈现扩展',
+          [
+            '删除当前组件的 props.echartsOption，改用该组件自身支持的标准 props',
+            '若确需高级 ECharts 呈现覆盖，改用 barChart / lineChart / pieChart 承载',
+          ],
+        ),
+      );
     } else {
       errors.push(...chartOptionErrorsFor(component.type, component.props, at));
     }

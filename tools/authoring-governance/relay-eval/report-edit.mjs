@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
 const read = (name) => JSON.parse(readFileSync(name, 'utf8'));
-const controls = read('tools/authoring-e2e/ab_cases.json').reportEditControls;
+const controls = read('tools/authoring-governance/relay-eval/ab-cases.json').reportEditControls;
 const seed = read('apps/platform/tests/workbench/fixtures/document-edit.json');
 seed.layout = 'report';
 seed.schemaVersion = '6.153';

@@ -6,6 +6,7 @@
  *     ├── mc-tools/         (standalone zero-dependency Node 22+ cli.mjs, interface.json, release.json, THIRD-PARTY-LICENSES.md)
  *     └── mc-tools.md       (profile tool guide)
  */
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   cpSync,
@@ -21,7 +22,6 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildSync } from 'esbuild';
 import { CONTENT_OPERATIONS } from '../../metriccanvas-authoring/core/content/read-operation';
 import { DATA_OPERATIONS } from '../../metriccanvas-authoring/core/data/operations';
 import { MULTISLOT_OPERATIONS } from '../../metriccanvas-authoring/core/multislot/operations';
@@ -55,6 +55,8 @@ export const PROFILE_OPERATION_NAMES: Readonly<Record<AuthoringProfile, readonly
     'page.upgrade',
     'page.lint',
     'page.dry-run',
+    'chart.patch',
+    'turn.policy',
     'page.scaffold',
     'table.scaffold',
   ],
@@ -76,6 +78,8 @@ export const PROFILE_OPERATION_NAMES: Readonly<Record<AuthoringProfile, readonly
     'page.upgrade',
     'page.lint',
     'page.dry-run',
+    'chart.patch',
+    'turn.policy',
   ],
 };
 
@@ -406,6 +410,18 @@ const OPERATOR_GUIDE_MAP: Readonly<Record<string, OperatorGuideEntry>> = {
     keyOutputs: '`ok`、`document`、`boundSources[]`、`adjustments[]`、`errors[]`、`warnings[]`',
     commonErrors: '`INVALID_REQUEST`、`BIND_ALIGNMENT_REQUIRED`',
   },
+  'chart.patch': {
+    purpose: '按组件ID应用高频调图意图并内置归一+校验+Lint，返回 ok:true 可直接交付',
+    keyInputs: '`document`、`componentId`、`patch`（`stacked`/`dualAxis`/`palette`/`legend`/`seriesStyles:[{match,color,lineType,barWidth,axis,kind}]`/`referenceLines:[{value,label,color,lineType}]`/`pie:{radius,center}`/`xAxis`/`yAxis`/`grid`/`rawEchartsOption`）',
+    keyOutputs: '`ok`、`document`、`adjustments[]`、`errors[]`、`warnings[]`',
+    commonErrors: '`CHART_TARGET_NOT_FOUND`、`CHART_UNSUPPORTED_COMPONENT`',
+  },
+  'turn.policy': {
+    purpose: '无状态轮次策略判定（按意图/错误数/修复轮次输出放行/修复/熔断与允许算子集）',
+    keyInputs: '`profile`、`intentKind`（`create`|`data_edit`|`style_edit`|`repair`）、可选 `errorCount`/`repairRound`',
+    keyOutputs: '`action`、`allowedOperations[]`、`recommendedDocs[]`',
+    commonErrors: '`INVALID_REQUEST`',
+  },
 };
 
 function renderOperatorTable(ops: readonly string[]): string[] {
@@ -446,6 +462,7 @@ function buildDashboardGuideWorkflowSection(): string[] {
     '### 快车道 B：复杂多源表、高阶特性或已有页编辑',
     '',
     '- **复杂多源表（`pagedJoin`/`pagedUnion`/`pinnedTop`）**：直接调 `table.scaffold`；高阶特性（`queryModes`/`timeModes`/`compute`）或已有页修改按需只读 1 张对应 `specs/` 或参考示例。',
+    '- **图表调优（1 跳闭环）**：修改 `barChart`/`lineChart`/`pieChart` 的图例/配色/双轴/堆叠/柱宽/虚线/参考线/饼图半径直接调 `chart.patch`（字段见上表），返回 `ok:true` 已含校验+Lint **可直接交付，勿再调 `describe`/`page.validate`/`page.lint`**。',
     '- **占位槽补接 / 独立造源 / 容错归一**：自由 DQE 调 `dataSource.build`（零 `source.initial`）再经 `page.bind`（`{ document, sources, sourceMap?, preserveBindings: true }`）替换；有标准 `DataContext` 时走 `query.prepare` → DQE → `results.normalize.v2`（契约见 `schemas/spec` 与 `schemas/executions`）；局部手改草稿后调 `page.normalize` 清洗。',
     '',
   ];
@@ -795,7 +812,10 @@ function createSlimShims(repoRoot: string): { dir: string; zodEntry: string; uri
       `export { ZodArray, ZodObject, ZodUnion, array, boolean, discriminatedUnion, enum, int, lazy, literal, never, null, number, object, record, string, tuple, union, unknown } from ${p('v4/classic/schemas.js')};`,
       `export { config, $brand, NEVER } from ${p('v4/core/core.js')};`,
       `export { globalRegistry, registry } from ${p('v4/core/registries.js')};`,
-      `export { toJSONSchema } from ${p('v4/core/json-schema-processors.js')};`,
+      `import { initializeContext, process, extractDefs, finalize } from ${p('v4/core/to-json-schema.js')};`,
+      `import { stringProcessor, numberProcessor, booleanProcessor, nullProcessor, neverProcessor, anyProcessor, unknownProcessor, enumProcessor, literalProcessor, arrayProcessor, objectProcessor, unionProcessor, tupleProcessor, recordProcessor, nullableProcessor, defaultProcessor, optionalProcessor, lazyProcessor } from ${p('v4/core/json-schema-processors.js')};`,
+      'const slimProcessors = { string: stringProcessor, number: numberProcessor, boolean: booleanProcessor, null: nullProcessor, never: neverProcessor, any: anyProcessor, unknown: unknownProcessor, enum: enumProcessor, literal: literalProcessor, array: arrayProcessor, object: objectProcessor, union: unionProcessor, tuple: tupleProcessor, record: recordProcessor, nullable: nullableProcessor, default: defaultProcessor, optional: optionalProcessor, lazy: lazyProcessor };',
+      'export function toJSONSchema(input, params) { const ctx = initializeContext({ ...params, processors: slimProcessors }); process(input, ctx); extractDefs(ctx, input); return finalize(ctx, input); }',
     ].join('\n'),
   );
   writeFileSync(
@@ -829,26 +849,19 @@ function createSlimShims(repoRoot: string): { dir: string; zodEntry: string; uri
 
 function bundleProfileCli(repoRoot: string, profile: AuthoringProfile, toolsDir: string): void {
   const entryFile = profile === 'dashboard' ? 'profile-cli-dashboard.ts' : 'profile-cli-report.ts';
+  const entryPath = resolve(repoRoot, 'tools/authoring-governance', entryFile);
+  const bundlerPath = resolve(repoRoot, 'tools/authoring-governance/bundle-profile-cli.mjs');
   const shims = createSlimShims(repoRoot);
   try {
-    buildSync({
-      absWorkingDir: repoRoot,
-      entryPoints: { cli: resolve(repoRoot, 'tools/authoring-governance', entryFile) },
-      outdir: toolsDir,
-      outExtension: { '.js': '.mjs' },
-      bundle: true,
-      splitting: true,
-      chunkNames: 'chunks/[name]-[hash]',
-      platform: 'node',
-      format: 'esm',
-      target: 'node22',
-      charset: 'utf8',
-      minify: true,
-      legalComments: 'none',
-      alias: { zod: shims.zodEntry, 'fast-uri': shims.uriEntry },
-      banner: {
-        js: 'import {createRequire as __mcCreateRequire} from "node:module"; const require = __mcCreateRequire(import.meta.url);',
-      },
+    execFileSync(process.execPath, [bundlerPath], {
+      cwd: repoRoot,
+      input: JSON.stringify({
+        repoRoot,
+        entryPath,
+        toolsDir,
+        alias: { zod: shims.zodEntry, 'fast-uri': shims.uriEntry },
+      }),
+      stdio: ['pipe', 'inherit', 'inherit'],
     });
   } finally {
     rmSync(shims.dir, { recursive: true, force: true });

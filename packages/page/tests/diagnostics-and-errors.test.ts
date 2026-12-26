@@ -21,7 +21,12 @@ import {
   type TableLintReport,
 } from '../src/lint/table-linter';
 import { CHINA_MAP_REGIONS, WORLD_MAP_REGIONS } from '../src/lint/map-region-names';
-import { enrichSemanticDiagnostics } from '../src/validate/semantic-diagnostic-enrichment';
+import {
+  enrichSemanticDiagnostic,
+  enrichSemanticDiagnostics,
+  SEMANTIC_DIAGNOSTIC_CODES,
+} from '../src/validate/semantic-diagnostic-enrichment';
+import { chartOptionErrors, chartOptionErrorsFor } from '../src/components/chart-option';
 import { versionPolicy } from '../src/version';
 
 interface WithComponents<T> {
@@ -2917,5 +2922,492 @@ describe('structured cross-node validation diagnostics and map nameMap lint', ()
     expect(errors[1]?.fixOptions?.[0]).toContain('保留该输出');
     expect(errors[2]?.fixOptions?.[0]).toContain('保留根字段');
     expect(errors[3]?.fixOptions).toEqual(['已有提示']);
+  });
+
+  describe('Wave 1: chartOption JIT diagnostics, two-tier enrichment, and chart/filter semantic lint', (): void => {
+    it('emits structured code, hint, and two-tier fixOptions for all chartOption error categories', (): void => {
+      const titleErrs = chartOptionErrorsFor(
+        'barChart',
+        { series: [{ field: 'amt', label: '金额' }], echartsOption: { title: { text: '标题' } } },
+        '/sections/0/components/0/props/echartsOption',
+      );
+      expect(titleErrs).toEqual([
+        expect.objectContaining({
+          type: 'CHART_OPTION_ERROR',
+          code: 'CHART_OPTION_UNSUPPORTED_ROOT',
+          path: '/sections/0/components/0/props/echartsOption/title',
+          hint: expect.stringContaining('props.title'),
+          allowedValues: expect.arrayContaining(['color', 'grid', 'legend', 'series', 'stateAnimation']),
+          fixOptions: [
+            '删除 echartsOption.title，改在组件顶层 props.title 声明标题',
+            '或移除标题由所属分区 title 承接',
+          ],
+        }),
+      ]);
+      expect(titleErrs[0]?.allowedValues).toHaveLength(17);
+
+      const otherRootErrs = chartOptionErrorsFor(
+        'lineChart',
+        { series: [{ field: 'amt', label: '金额' }], echartsOption: { polar: {} } },
+        '/props/echartsOption',
+      );
+      expect(otherRootErrs[0]).toEqual(
+        expect.objectContaining({
+          type: 'CHART_OPTION_ERROR',
+          code: 'CHART_OPTION_UNSUPPORTED_ROOT',
+          fixOptions: [expect.stringContaining('17 个呈现根入口'), expect.any(String)],
+        }),
+      );
+
+      const forbiddenCases: Array<[Record<string, unknown>, string, string]> = [
+        [{ series: [{ markLine: { data: [] } }] }, 'props.series[]', '常量参考线'],
+        [{ series: [{ yAxisIndex: 1 }] }, 'props.dualAxis: true', 'axis'],
+        [{ series: [{ stack: 'total' }] }, 'props.stacked: true', 'stackOrder'],
+        [{ tooltip: { valueFormatter: 'x' } }, 'props.series[].format', 'defaultFormat'],
+        [{ series: [{ data: [1, 2] }] }, 'data.main', 'props.series[]'],
+        [{ series: [{ silent: true }] }, '直接删除', 'silent'],
+        [{ tooltip: { extraCssText: 'color:red' } }, '删除禁用键', 'extraCssText'],
+      ];
+      for (const [option, primaryNeedle, secondaryNeedle] of forbiddenCases) {
+        const errs = chartOptionErrorsFor(
+          'barChart',
+          { series: [{ field: 'amt', label: '金额' }], echartsOption: option },
+          '/props/echartsOption',
+        );
+        const forbidden = errs.find((e): boolean => e.code === 'CHART_OPTION_FORBIDDEN_KEY');
+        expect(forbidden).toBeDefined();
+        expect(forbidden?.type).toBe('CHART_OPTION_ERROR');
+        expect(forbidden?.hint).toBeTruthy();
+        expect(forbidden?.fixOptions).toHaveLength(2);
+        expect(forbidden?.fixOptions?.[0]).toContain(primaryNeedle);
+        expect(`${forbidden?.fixOptions?.[0] ?? ''} ${forbidden?.hint ?? ''}`).toContain(secondaryNeedle);
+      }
+
+      const protectedErrs = chartOptionErrorsFor(
+        'barChart',
+        {
+          series: [{ field: 'amt', label: '金额' }],
+          echartsOption: { series: [{ type: 'line', name: 'x', id: 's0' }], xAxis: { type: 'value' } },
+        },
+        '/props/echartsOption',
+      );
+      expect(protectedErrs.filter((e): boolean => e.code === 'CHART_OPTION_PROTECTED_KEY')).toHaveLength(4);
+      for (const err of protectedErrs) {
+        expect(err.fixOptions).toHaveLength(2);
+      }
+
+      const overflowErrs = chartOptionErrorsFor(
+        'barChart',
+        {
+          series: [{ field: 'amt', label: '金额' }],
+          echartsOption: { series: [{}, {}], yAxis: [{}, {}] },
+        },
+        '/props/echartsOption',
+      );
+      expect(overflowErrs.map((e): string | undefined => e.code)).toEqual([
+        'CHART_OPTION_COLLECTION_OVERFLOW',
+        'CHART_OPTION_COLLECTION_OVERFLOW',
+      ]);
+      expect(overflowErrs[0]?.fixOptions).toHaveLength(2);
+
+      const pieErrs = chartOptionErrorsFor(
+        'pieChart',
+        { echartsOption: { grid: { bottom: 20 }, xAxis: {}, yAxis: {} } },
+        '/props/echartsOption',
+      );
+      expect(pieErrs.find((e): boolean => e.code === 'CHART_OPTION_PIE_NO_GRID')?.fixOptions?.[0]).toContain(
+        'echartsOption.series[0].center / radius',
+      );
+      const pieAxisErrs = pieErrs.filter(
+        (e): boolean => e.code === 'CHART_OPTION_NO_EXTENSIBLE_COLLECTION',
+      );
+      expect(pieAxisErrs).toHaveLength(2);
+      expect(pieAxisErrs[0]?.fixOptions?.[0]).toContain('echartsOption.series[0].center / radius');
+
+      const securityErrs = chartOptionErrorsFor(
+        'lineChart',
+        {
+          series: [{ field: 'amt', label: '金额' }],
+          echartsOption: {
+            tooltip: { formatter: '<b>{b}</b>' },
+            legend: { formatter: '{name}' },
+            textStyle: { fontFamily: 'Arial;color:red' },
+            series: [{ symbol: 'image://https://example.org/icon.png', labelLayout: 'bad' }],
+            animationDuration: 'fast',
+          },
+        },
+        '/props/echartsOption',
+      );
+      expect(securityErrs.map((e): string | undefined => e.code)).toEqual(
+        expect.arrayContaining([
+          'CHART_OPTION_HTML_TOOLTIP',
+          'CHART_OPTION_INVALID_FORMATTER',
+          'CHART_OPTION_UNSAFE_VALUE',
+          'CHART_OPTION_INVALID_TYPE',
+        ]),
+      );
+      for (const err of securityErrs) {
+        expect(err.hint).toBeTruthy();
+        expect(err.fixOptions).toHaveLength(2);
+      }
+
+      expect(
+        chartOptionErrorsFor(
+          'barChart',
+          {
+            series: [{ field: 'amt', label: '金额' }],
+            echartsOption: { color: ['#2563EB'], grid: { bottom: 44 }, legend: { bottom: 0 } },
+          },
+          '/props/echartsOption',
+        ),
+      ).toEqual([]);
+      expect(
+        chartOptionErrors({
+          schemaVersion: '5.4',
+          sections: [{ components: [{ id: 'c', type: 'table', props: { echartsOption: {} } }] }],
+        }).every((e): boolean => e.code === 'CHART_OPTION_INVALID_TYPE' && (e.fixOptions?.length ?? 0) === 2),
+      ).toBe(true);
+    });
+
+    it('provides two-tier [primary, fallback] fixOptions across all semantic diagnostic codes and chart option fallback', (): void => {
+      for (const code of SEMANTIC_DIAGNOSTIC_CODES) {
+        const enriched = enrichSemanticDiagnostic({
+          type: 'SCHEMA_ERROR',
+          code,
+          path: '/dataSources/ds1/source/query/filterBindings/mtime',
+          message: '',
+        });
+        expect(enriched.fixOptions?.length, code).toBeGreaterThanOrEqual(2);
+      }
+
+      const defaultArray = enrichSemanticDiagnostic({
+        type: 'SCHEMA_ERROR',
+        path: '/filters/0/default',
+        expected: 'array',
+        message: 'expected array',
+      });
+      expect(defaultArray.code).toBe('FILTER_DEFAULT_MUST_BE_ARRAY');
+      expect(defaultArray.fixOptions).toHaveLength(2);
+
+      const branchMapping = enrichSemanticDiagnostics([
+        {
+          type: 'QUERY_MAPPING_ERROR',
+          path: '/dataSources/s1/source/query/queryModes/cases/a/fieldMappings/amt',
+          message: 'queryField 金额 不在 DQE 输出字段中',
+        },
+        {
+          type: 'QUERY_MAPPING_ERROR',
+          path: '/dataSources/s1/source/query/queryModes/cases/a/fieldMappings',
+          message: 'DQE 输出字段 金额 缺少显式 queryField 映射',
+        },
+        {
+          type: 'QUERY_MAPPING_ERROR',
+          path: '/dataSources/s1/fields/amt/queryField',
+          message: 'queryField 金额 不在 DQE 输出字段中',
+        },
+        {
+          type: 'SCHEMA_ERROR',
+          path: '/dataSources/s1/source/query/queryModes/cases/a/fieldMappings',
+          message: 'fieldMappings缺少页面字段:amt',
+        },
+      ]);
+      for (const item of branchMapping) {
+        expect(item.fixOptions).toHaveLength(2);
+      }
+
+      const bareChartErr = enrichSemanticDiagnostic({
+        type: 'CHART_OPTION_ERROR',
+        path: '/sections/0/components/0/props/echartsOption/title',
+        message: '不支持的 ECharts 根入口：title',
+      });
+      expect(bareChartErr.code).toBe('CHART_OPTION_ERROR');
+      expect(bareChartErr.fixOptions).toHaveLength(2);
+
+      const alreadyEnrichedChartErr = enrichSemanticDiagnostic({
+        type: 'CHART_OPTION_ERROR',
+        code: 'CHART_OPTION_UNSUPPORTED_ROOT',
+        path: '/sections/0/components/0/props/echartsOption/title',
+        message: '不支持的 ECharts 根入口：title',
+        fixOptions: ['keep-1', 'keep-2'],
+      });
+      expect(alreadyEnrichedChartErr.fixOptions).toEqual(['keep-1', 'keep-2']);
+    });
+
+    it('lints lineChart series.axis, single-series dualAxis, legend/grid overlap, and >=10x scale disparity', (): void => {
+      const badChartsDoc = {
+        layout: 'dashboard',
+        dataSources: {
+          dsScale: {
+            fields: {
+              month: { type: 'string', role: 'dimension', label: '月份' },
+              revenue: { type: 'number', role: 'measure', label: '签约额', unit: '元' },
+              rate: { type: 'number', role: 'measure', label: '完成率', unit: '%' },
+            },
+            source: {
+              type: 'inline',
+              rows: [
+                { month: '2026-01', revenue: 120000, rate: 0.85 },
+                { month: '2026-02', revenue: 150000, rate: 0.92 },
+              ],
+            },
+          },
+        },
+        sections: [
+          {
+            id: 's1',
+            components: [
+              {
+                id: 'line-bad',
+                type: 'lineChart',
+                data: { main: 'dsScale' },
+                props: {
+                  xField: 'month',
+                  dualAxis: true,
+                  series: [{ field: 'revenue', label: '签约额', axis: 'secondary' }],
+                  echartsOption: { legend: { bottom: 0 } },
+                },
+              },
+              {
+                id: 'bar-scale',
+                type: 'barChart',
+                data: { main: 'dsScale' },
+                props: {
+                  categoryField: 'month',
+                  series: [
+                    { field: 'revenue', label: '签约额' },
+                    { field: 'rate', label: '完成率' },
+                  ],
+                  echartsOption: { legend: { right: 8, top: 'middle' } },
+                },
+              },
+            ],
+          },
+        ],
+      };
+      const badReport = lintPageTables(badChartsDoc);
+      expect(badReport.ok).toBe(false);
+      expect(badReport.warnings).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            code: 'CHART_LINE_SERIES_AXIS_IGNORED',
+            path: '/sections/0/components/0/props/series/0/axis',
+            fixOptions: [expect.any(String), expect.any(String)],
+          }),
+          expect.objectContaining({
+            code: 'CHART_DUAL_AXIS_SINGLE_SERIES',
+            path: '/sections/0/components/0/props/dualAxis',
+            fixOptions: [expect.any(String), expect.any(String)],
+          }),
+          expect.objectContaining({
+            code: 'CHART_ECHARTS_LEGEND_GRID_OVERLAP',
+            path: '/sections/0/components/0/props/echartsOption/legend',
+            fixOptions: [expect.stringContaining('page.normalize'), expect.any(String)],
+          }),
+          expect.objectContaining({
+            code: 'CHART_ECHARTS_LEGEND_GRID_OVERLAP',
+            path: '/sections/0/components/1/props/echartsOption/legend',
+            fixOptions: [expect.stringContaining('"right"'), expect.any(String)],
+          }),
+          expect.objectContaining({
+            code: 'CHART_SERIES_SCALE_DISPARITY',
+            path: '/sections/0/components/1/props/series',
+            relatedPaths: ['/dataSources/dsScale'],
+            fixOptions: [expect.stringContaining('dualAxis: true'), expect.stringContaining('table')],
+          }),
+        ]),
+      );
+
+      const cleanChartsDoc = {
+        layout: 'dashboard',
+        dataSources: {
+          dsClean: {
+            fields: {
+              month: { type: 'string', role: 'dimension', label: '月份' },
+              a: { type: 'number', role: 'measure', label: '指标A', unit: '元' },
+              b: { type: 'number', role: 'measure', label: '指标B', unit: '元' },
+              rate: { type: 'number', role: 'measure', label: '完成率', unit: '%' },
+            },
+            source: {
+              type: 'inline',
+              rows: [
+                { month: '2026-01', a: 100, b: 30, rate: 0.85 },
+                { month: '2026-02', a: 120, b: 40, rate: 0.92 },
+              ],
+            },
+          },
+        },
+        sections: [
+          {
+            id: 's1',
+            components: [
+              {
+                id: 'bar-dual-ok',
+                type: 'barChart',
+                data: { main: 'dsClean' },
+                props: {
+                  categoryField: 'month',
+                  dualAxis: true,
+                  series: [
+                    { field: 'a', label: '指标A', axis: 'primary' },
+                    { field: 'rate', label: '完成率', axis: 'secondary' },
+                  ],
+                  echartsOption: {
+                    legend: { top: null, bottom: 0, left: 'center' },
+                    grid: { bottom: 44 },
+                  },
+                },
+              },
+              {
+                id: 'line-ok',
+                type: 'lineChart',
+                data: { main: 'dsClean' },
+                props: {
+                  xField: 'month',
+                  series: [
+                    { field: 'a', label: '指标A' },
+                    { field: 'b', label: '指标B' },
+                  ],
+                  echartsOption: { legend: { show: false, bottom: 0 } },
+                },
+              },
+            ],
+          },
+        ],
+      };
+      expect(lintPageTables(cleanChartsDoc).warnings).toEqual([]);
+    });
+
+    it('lints hidden filterGroup missing binding.when (advisory) and fixed-month periodPolicy on non-trend queries (warning)', (): void => {
+      const baseFilters = [
+        {
+          id: 'period',
+          type: 'timeRange',
+          display: 'period',
+          precision: 'month',
+          label: '期间',
+          required: true,
+          default: { mode: 'month' },
+        },
+        {
+          id: 'region',
+          type: 'dimension',
+          dimension: 'region',
+          label: '区域',
+          options: [{ label: '华东', value: '华东' }],
+        },
+        {
+          id: 'channel',
+          type: 'dimension',
+          dimension: 'channel',
+          label: '渠道',
+          options: [
+            { label: '直销', value: '直销' },
+            { label: '伙伴', value: '伙伴' },
+          ],
+        },
+      ];
+      const baseDataSources = {
+        kpiNonTrend: {
+          fields: {
+            region: { type: 'string', role: 'dimension', label: '区域', queryField: '区域' },
+            amt: { type: 'number', role: 'measure', label: '金额', queryField: '金额' },
+          },
+          source: {
+            type: 'query',
+            query: {
+              language: 'dqe',
+              filterBindings: {
+                period: { target: 'time', periodPolicy: { kind: 'fixed', period: 'month' } },
+                region: { target: 'dimension', queryField: '区域' },
+                channel: { target: 'dimension', queryField: '渠道' },
+              },
+              body: {
+                dsl_list: [
+                  {
+                    output_dims: ['区域'],
+                    output_metrics: ['金额'],
+                    filter: { dims: [], metrics: [], time: { is_aggregate: 0 } },
+                    order: {},
+                  },
+                ],
+              },
+            },
+          },
+        },
+        monthlyTrend: {
+          fields: {
+            month: { type: 'string', role: 'dimension', label: '月份', queryField: '月份' },
+            amt: { type: 'number', role: 'measure', label: '金额', queryField: '金额' },
+          },
+          source: {
+            type: 'query',
+            query: {
+              language: 'dqe',
+              filterBindings: {
+                period: { target: 'time', periodPolicy: { kind: 'fixed', period: 'month' } },
+              },
+              body: {
+                dsl_list: [
+                  {
+                    output_dims: ['月份'],
+                    output_metrics: ['金额'],
+                    filter: { dims: [], metrics: [], time: { is_aggregate: 0 } },
+                    order: {},
+                  },
+                ],
+              },
+            },
+          },
+        },
+      };
+      const flaggedDoc = {
+        layout: 'dashboard',
+        filters: baseFilters,
+        dataSources: baseDataSources,
+        sections: [
+          {
+            id: 's0',
+            components: [
+              {
+                id: 'fg-channel',
+                type: 'filterGroup',
+                visibleWhen: { filter: 'region', part: 'values', op: 'isNotEmpty' },
+                props: { filterId: 'channel' },
+              },
+            ],
+          },
+        ],
+      };
+      const flaggedReport = lintPageTables(flaggedDoc);
+      expect(flaggedReport.warnings).toMatchObject([
+        {
+          code: 'PERIOD_FIXED_MONTH_UNDER_PERIOD_FILTER',
+          path: '/dataSources/kpiNonTrend/source/query/filterBindings/period/periodPolicy',
+          fixOptions: [expect.stringContaining('删除'), expect.stringContaining('保留')],
+        },
+      ]);
+      expect(flaggedReport.advisories).toEqual([
+        expect.objectContaining({
+          severity: 'advisory',
+          code: 'FILTER_HIDDEN_WITHOUT_BINDING_WHEN',
+          path: '/sections/0/components/0/visibleWhen',
+          relatedPaths: ['/dataSources/kpiNonTrend/source/query/filterBindings/channel'],
+          fixOptions: [expect.stringContaining('隐藏即暂停查询'), expect.stringContaining('隐藏仍保留过滤')],
+        }),
+      ]);
+
+      const syncedDoc = structuredClone(flaggedDoc);
+      delete (
+        syncedDoc.dataSources.kpiNonTrend.source.query.filterBindings.period as {
+          periodPolicy?: unknown;
+        }
+      ).periodPolicy;
+      Object.assign(syncedDoc.dataSources.kpiNonTrend.source.query.filterBindings.channel, {
+        when: { filter: 'region', part: 'values', op: 'isNotEmpty' },
+      });
+      const syncedReport = lintPageTables(syncedDoc);
+      expect(syncedReport.warnings).toEqual([]);
+      expect(syncedReport.advisories).toBeUndefined();
+    });
   });
 });

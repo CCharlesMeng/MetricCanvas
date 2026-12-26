@@ -11,7 +11,7 @@
 
 在 Relay 报告根部可附 plan 记录 batchId、source、model、caseIds、repeats、contextHash 和 softRequired。实际 releaseId 取包记录，每条 case 携带独立 conversationId、trial。重评更换 graderVersion，保留原始输入，禁止把同一批不同判定合计。0–2 软评记录评分者、维度和证据，工业级还需基础、探针及三次独立尝试。脚本与实际模型分开。
 
-`tools/authoring-e2e/ab_cases.json` 的 dashboardControls 是两条链路共享的补充用例。将该字段与原 edd-smoke.cases.json 合并到本地文件后可通过 Platform 的 --cases-file 冻结同一输入。两个 Python runner 只执行各自的 cases，负例由独立评分器验收。原有 `pnpm edd:eval` 只有显式 --update-baseline 且成功、完整、同模型和同试次时才更新已有档。
+`tools/authoring-governance/relay-eval/ab-cases.json` 存放 Relay 四件套评测共享的控制矩阵（`dashboardControls`、`reportEditControls`、`diagnosticControls`、`dataErrorRepairControls` 等），供 `candidate.mjs`、`report-edit.mjs`、`diagnostic-links.mjs` 与 Vitest 契约回归统一消费，负例由独立评分器验收。
 
 ## 实包与多轮
 
@@ -46,7 +46,7 @@ INPUT 接受单个手工录入 JSON 或一个批次目录。LOCAL_LEDGER 选择�
 }
 ```
 
-历史材料可只给 format 和 batchId，缺项进入待补证。轮次从 1 编号。change 区分 correction、preference、addition、changed-goal。outcome 记录 direct、modified、rejected、abandoned、unknown。每个 events 条目承载一项观察，可连同 evidence 写入脱敏依据。未提供运行证据时禁止据此宣称命中。仅修错经人工确认后，可调用 regression.ts 的 regressionDraft，指定两份独立获准的本地脱敏页面、原因与复核人，复用 diff_to_case.py 生成草案，不执行回传指令。
+历史材料可只给 format 和 batchId，缺项进入待补证。轮次从 1 编号。change 区分 correction、preference、addition、changed-goal。outcome 记录 direct、modified、rejected、abandoned、unknown。每个 events 条目承载一项观察，可连同 evidence 写入脱敏依据。未提供运行证据时禁止据此宣称命中。仅修错经人工确认后，可调用 `regression.ts` 的 `regressionDraft`，指定两份独立获准的本地脱敏页面、原因与复核人，由内置纯 TS JSON Pointer 差分脱敏生成草案，不执行回传指令。
 
 标准目录要求 manifest.json 含 format 为 dashboard-feedback/1、batchId、source（relay、manual 或 synthetic）、redacted 为 true、可选 combinationId、supersedes 和 files。files 为相对文件名到 UTF-8 文件 SHA-256 小写十六进制的映射。只接受下列四个 JSONL 文件和 evidence/ 下单层字母、数字、连字符或下划线命名的 .txt 或 .json 摘要，拒绝链接和额外文件。附件通过 attachment 相对路径引用。每批归一化后最多 1 MB。记录字段使用字符串，未填写的可选字段省略。
 
@@ -57,7 +57,7 @@ INPUT 接受单个手工录入 JSON 或一个批次目录。LOCAL_LEDGER 选择�
 | turns.jsonl | runId、turnId、可选 eventId、parentTurnId、message、reason、修订和状态摘要。按时间顺序传入 |
 | checks.jsonl | runId、turnId 或最终节点、checkId、graderVersion、kind、status、expected、actual、proof、evidence、tag、可选 issueId。只追加新检查或新评分版本 |
 
-kind 采用 missing-key、tool-replay、render-mismatch、workflow-misdirected、context-omitted、definition-conflict、dependency-error、false-pass 表示已观察的区别。正常结果用 success，改口用 changed-goal。proof 为 boundary 或 replay 且有实际差异及依据时才建议负责流程。hint 和 unknown 保留待核实。tag 沿用 edd_scorecard.py 现象分类。恢复原操作前需确认首错和当前有效要求。有效样本数仅供核对，正式灰度决策另行评审。
+kind 采用 missing-key、tool-replay、render-mismatch、workflow-misdirected、context-omitted、definition-conflict、dependency-error、false-pass 表示已观察的区别。正常结果用 success，改口用 changed-goal。proof 为 boundary 或 replay 且有实际差异及依据时才建议负责流程。hint 和 unknown 保留待核实。tag 沿用 12 项 Failure Taxonomy 标准失败标签。恢复原操作前需确认首错和当前有效要求。有效样本数仅供核对，正式灰度决策另行评审。
 
 ## 从原始产物复算
 
@@ -72,4 +72,4 @@ node tools/authoring-governance/relay-eval/report-edit.mjs "$root/report"
 node tools/authoring-governance/relay-eval/diagnostic-links.mjs "$root"
 ```
 
-输入取自 `tools/authoring-e2e/ab_cases.json`。这些用例直接调用包内 CLI，覆盖 Report 换型、工具栏、批处理及双布局诊断归属。模型选型和线上接入需另行验证。
+输入取自 `tools/authoring-governance/relay-eval/ab-cases.json`。这些用例直接调用包内 CLI，覆盖 Report 换型、工具栏、批处理及双布局诊断归属。模型选型和线上接入需另行验证。

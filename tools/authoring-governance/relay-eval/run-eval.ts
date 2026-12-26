@@ -10,8 +10,15 @@
  */
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { DASHBOARD_FULL_BENCHMARK } from './benchmark-suite';
-import { RELAY_EVAL_CASES, type RelayEvalCase } from './cases';
+import {
+  type EvalTierFilter,
+  filterCasesByTier,
+  RELAY_EVAL_CASES,
+  type RelayEvalCase,
+} from './cases';
+import { CHECKPOINT_EVAL_SUITE } from './checkpoint-suite';
 import { IOC_REAL_BENCHMARK } from './ioc-real-suite';
 import { type PackTarget, runLiveEval } from './live-runner';
 import { replayFile } from './replay';
@@ -19,14 +26,17 @@ import { requireValue } from './require-value';
 import { renderComparisonReport } from './score';
 import { runScriptedEval, type ScriptedPackReport } from './scripted-runner';
 
-type EvalSuiteName = 'core' | 'full' | 'ioc-real';
+export type EvalSuiteName = 'core' | 'full' | 'ioc-real' | 'checkpoint';
 
-interface CliArgs {
+export interface CliArgs {
   mode: 'scripted' | 'live' | 'both';
   suite: EvalSuiteName;
+  tier: EvalTierFilter;
   model: string;
   packs: PackTarget[];
   caseIds?: string[];
+  repeats: number;
+  ablateDocs: string[];
   concurrency: number;
   timeoutSec: number;
   outputDir: string;
@@ -54,10 +64,44 @@ const VALUE_FLAG_HANDLERS: Record<string, (state: CliArgs, value: string) => voi
     state.mode = value;
   },
   '--suite': (state, value): void => {
-    if (value !== 'core' && value !== 'full' && value !== 'ioc-real') {
-      throw new Error(`Invalid --suite "${value}"; expected core | full | ioc-real`);
+    if (
+      value !== 'core' &&
+      value !== 'full' &&
+      value !== 'ioc-real' &&
+      value !== 'checkpoint'
+    ) {
+      throw new Error(
+        `Invalid --suite "${value}"; expected core | full | ioc-real | checkpoint`,
+      );
     }
     state.suite = value;
+  },
+  '--tier': (state, value): void => {
+    if (
+      value !== 'regression' &&
+      value !== 'capability' &&
+      value !== 'holdout' &&
+      value !== 'all'
+    ) {
+      throw new Error(
+        `Invalid --tier "${value}"; expected regression | capability | holdout | all`,
+      );
+    }
+    state.tier = value;
+  },
+  '--repeats': (state, value): void => {
+    const parsed = Number.parseInt(value, 10);
+    if (!Number.isInteger(parsed) || parsed < 1) {
+      throw new Error(`Invalid --repeats "${value}"; expected integer >= 1`);
+    }
+    state.repeats = parsed;
+  },
+  '--ablate-doc': (state, value): void => {
+    const items = value
+      .split(',')
+      .map((s): string => s.trim())
+      .filter(Boolean);
+    state.ablateDocs.push(...items);
   },
   '--model': (state, value): void => {
     state.model = value;
@@ -95,13 +139,16 @@ function applyCliFlag(state: CliArgs, flag: string, value?: string): boolean {
   return true;
 }
 
-function parseCliArgs(argv: string[]): CliArgs {
+export function parseCliArgs(argv: string[]): CliArgs {
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   const state: CliArgs = {
     mode: 'scripted',
     suite: 'full',
+    tier: 'all',
     model: 'gemini-4-hydrogen-medium',
     packs: [],
+    repeats: 1,
+    ablateDocs: [],
     concurrency: 3,
     timeoutSec: 300,
     outputDir: resolve(`.scratch/relay-eval/${stamp}`),
@@ -151,24 +198,36 @@ function renderScriptedMarkdown(reports: ScriptedPackReport[]): string {
   return `${lines.join('\n')}\n`;
 }
 
-function resolveSuiteCases(suite: EvalSuiteName, caseIds?: string[]): RelayEvalCase[] {
-  let pool: readonly RelayEvalCase[];
-  if (suite === 'ioc-real') {
-    pool = IOC_REAL_BENCHMARK;
-  } else if (suite === 'full') {
-    pool = DASHBOARD_FULL_BENCHMARK;
-  } else {
-    pool = RELAY_EVAL_CASES;
+function getSuitePool(suite: EvalSuiteName): readonly RelayEvalCase[] {
+  if (suite === 'checkpoint') {
+    return CHECKPOINT_EVAL_SUITE;
   }
+  if (suite === 'ioc-real') {
+    return IOC_REAL_BENCHMARK;
+  }
+  if (suite === 'full') {
+    return DASHBOARD_FULL_BENCHMARK;
+  }
+  return RELAY_EVAL_CASES;
+}
+
+export function resolveSuiteCases(
+  suite: EvalSuiteName,
+  caseIds?: string[],
+  tier: EvalTierFilter = 'all',
+): RelayEvalCase[] {
+  const pool = filterCasesByTier(getSuitePool(suite), tier);
   if (!caseIds || caseIds.length === 0) {
-    return [...pool];
+    return pool;
   }
   const wanted = new Set(caseIds);
   const selected = pool.filter((c): boolean => wanted.has(c.id));
   if (selected.length !== wanted.size) {
     const found = new Set(selected.map((c): string => c.id));
     const missing = [...wanted].filter((id): boolean => !found.has(id));
-    throw new Error(`Unknown eval case id(s) in suite "${suite}": ${missing.join(', ')}`);
+    throw new Error(
+      `Unknown eval case id(s) in suite "${suite}" (tier "${tier}"): ${missing.join(', ')}`,
+    );
   }
   return selected;
 }
@@ -209,7 +268,7 @@ async function main(): Promise<void> {
     process.exitCode = probeFailure ? 1 : 2;
   }
   if (args.mode === 'live' || args.mode === 'both') {
-    const cases = resolveSuiteCases(args.suite, args.caseIds);
+    const cases = resolveSuiteCases(args.suite, args.caseIds, args.tier);
     const liveSummaries = await runLiveEval({
       runId,
       outputDir: args.outputDir,
@@ -219,6 +278,8 @@ async function main(): Promise<void> {
       concurrency: args.concurrency,
       timeoutSec: args.timeoutSec,
       archiveConversations: args.archive,
+      repeats: args.repeats,
+      ablateDocs: args.ablateDocs,
     });
     if (gate && (probeFailure || liveSummaries.some((p): boolean => p.evaluation?.exitCode === 1))) {
       process.exitCode = 1;
@@ -226,14 +287,20 @@ async function main(): Promise<void> {
     const reportMd = renderComparisonReport({ runId, model: args.model, packs: liveSummaries });
     writeFileSync(
       join(args.outputDir, 'live-report.json'),
-      `${JSON.stringify({ runId, model: args.model, packs: liveSummaries }, null, 2)}\n`,
+      `${JSON.stringify({ runId, model: args.model, tier: args.tier, repeats: args.repeats, ablateDocs: args.ablateDocs, packs: liveSummaries }, null, 2)}\n`,
     );
     writeFileSync(join(args.outputDir, 'live-report.md'), reportMd);
     process.stdout.write(`${reportMd}\n`);
   }
 }
 
-main().catch((err: unknown): never => {
-  process.stderr.write(`${err instanceof Error ? err.message : String(err)}\n`);
-  process.exit(1);
-});
+const isEntryPoint =
+  typeof process.argv[1] === 'string' &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isEntryPoint) {
+  main().catch((err: unknown): never => {
+    process.stderr.write(`${err instanceof Error ? err.message : String(err)}\n`);
+    process.exit(1);
+  });
+}

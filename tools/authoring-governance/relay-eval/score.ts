@@ -3,7 +3,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { evaluateIocHeaderFilterOrder } from '../../../packages/page/src/ioc/ioc-header-order';
-import type { RelayEvalCase } from './cases';
+import { type EvalCaseTier, type RelayEvalCase, resolveCaseTier } from './cases';
 import { type Attempt, type Evaluation, evaluate, type Observation, type Plan, relayRun } from './evidence';
 import { iocChecks } from './ioc-static.mjs';
 import { requireValue } from './require-value';
@@ -74,12 +74,39 @@ export interface CaseEvalResult {
   runtime?: Observation;
   ratings?: import('./evidence').Rating[];
   trial?: number;
+  tier?: EvalCaseTier;
   caseId: string;
   caseTitle: string;
   packLabel: string;
   conversationId?: string;
   quality: QualityMetrics;
   efficiency: EfficiencyMetrics;
+}
+
+export interface CaseRepeatStat {
+  passedTrials: number;
+  totalTrials: number;
+  passAt1: number;
+  passPowK: number;
+  passAllK: boolean;
+}
+
+export interface RepeatReliabilityStats {
+  repeats: number;
+  caseCount: number;
+  passAt1: number;
+  passPowK: number;
+  perCase: Record<string, CaseRepeatStat>;
+}
+
+export interface TierEvalSummary {
+  tier: EvalCaseTier;
+  caseCount: number;
+  trialCount: number;
+  avgQualityScore: number;
+  passRate: number;
+  passAt1: number;
+  passPowK: number;
 }
 
 export interface PackEvalSummary {
@@ -96,6 +123,8 @@ export interface PackEvalSummary {
   totalValidateFailures: number;
   totalContentReads: number;
   avgWallClockSec: number;
+  reliability?: RepeatReliabilityStats;
+  tierSummary?: TierEvalSummary[];
 }
 
 type JsonObj = Record<string, unknown>;
@@ -634,6 +663,9 @@ function evaluateCaseChecks(params: {
   }
   evaluateStructureCaseChecks(req, doc, components, dsInfo, checks);
   evaluateMetricFidelityChecks(req, doc, components, checks);
+  if (caseDef.check) {
+    Object.assign(checks, caseDef.check(doc, caseDef.seedPage));
+  }
   return checks;
 }
 
@@ -687,6 +719,7 @@ function emptyScoreResult(params: {
 }): CaseEvalResult {
   const { caseDef, packLabel, validation, efficiency, conversationId } = params;
   return {
+    tier: resolveCaseTier(caseDef),
     caseId: caseDef.id,
     caseTitle: caseDef.title,
     packLabel,
@@ -770,6 +803,7 @@ export function scoreCaseOutput(params: {
   });
 
   return {
+    tier: resolveCaseTier(caseDef),
     caseId: caseDef.id,
     caseTitle: caseDef.title,
     packLabel,
@@ -799,6 +833,112 @@ export function scoreCaseOutput(params: {
   };
 }
 
+const TIER_ORDER: readonly EvalCaseTier[] = ['regression', 'capability', 'holdout'];
+
+function round4(value: number): number {
+  return Math.round(value * 10_000) / 10_000;
+}
+
+function combination(n: number, r: number): number {
+  if (r < 0 || r > n) {
+    return 0;
+  }
+  if (r === 0 || r === n) {
+    return 1;
+  }
+  const k = Math.min(r, n - r);
+  let result = 1;
+  for (let i = 1; i <= k; i++) {
+    result = (result * (n - k + i)) / i;
+  }
+  return result;
+}
+
+function isTrialPassing(sample: CaseEvalResult): boolean {
+  if (!sample.quality.outputPresent || !sample.quality.schemaValid) {
+    return false;
+  }
+  return Object.values(sample.quality.caseChecks).every(Boolean);
+}
+
+export function computeRepeatReliability(
+  cases: readonly CaseEvalResult[],
+  repeats?: number,
+): RepeatReliabilityStats {
+  const grouped = new Map<string, CaseEvalResult[]>();
+  for (const sample of cases) {
+    const bucket = grouped.get(sample.caseId) ?? [];
+    bucket.push(sample);
+    grouped.set(sample.caseId, bucket);
+  }
+  let inferredMax = 1;
+  for (const bucket of grouped.values()) {
+    if (bucket.length > inferredMax) {
+      inferredMax = bucket.length;
+    }
+  }
+  const k = Math.max(1, repeats ?? inferredMax);
+  const perCase: Record<string, CaseRepeatStat> = {};
+  let sumPassAt1 = 0;
+  let sumPassPowK = 0;
+
+  for (const [caseId, trials] of grouped.entries()) {
+    const totalTrials = trials.length;
+    const passedTrials = trials.filter(isTrialPassing).length;
+    const passAt1 = totalTrials > 0 ? passedTrials / totalTrials : 0;
+    const passPowK =
+      totalTrials >= k ? combination(passedTrials, k) / combination(totalTrials, k) : 0;
+    const passAllK = totalTrials >= k && passedTrials === totalTrials;
+    perCase[caseId] = {
+      passedTrials,
+      totalTrials,
+      passAt1: round4(passAt1),
+      passPowK: round4(passPowK),
+      passAllK,
+    };
+    sumPassAt1 += passAt1;
+    sumPassPowK += passPowK;
+  }
+
+  const caseCount = grouped.size;
+  return {
+    repeats: k,
+    caseCount,
+    passAt1: caseCount > 0 ? round4(sumPassAt1 / caseCount) : 0,
+    passPowK: caseCount > 0 ? round4(sumPassPowK / caseCount) : 0,
+    perCase,
+  };
+}
+
+export function summarizeByTier(
+  cases: readonly CaseEvalResult[],
+  repeats?: number,
+): TierEvalSummary[] {
+  const summaries: TierEvalSummary[] = [];
+  for (const tier of TIER_ORDER) {
+    const bucket = cases.filter((c): boolean => (c.tier ?? 'regression') === tier);
+    if (bucket.length === 0) {
+      continue;
+    }
+    const rel = computeRepeatReliability(bucket, repeats);
+    const n = bucket.length;
+    const avgQualityScore =
+      Math.round((bucket.reduce((s, c): number => s + c.quality.qualityScore, 0) / n) * 10) / 10;
+    const passRate =
+      Math.round((bucket.filter((c): boolean => c.quality.schemaValid).length / n) * 1000) / 10;
+    summaries.push({
+      tier,
+      caseCount: rel.caseCount,
+      trialCount: n,
+      avgQualityScore,
+      passRate,
+      passAt1: rel.passAt1,
+      passPowK: rel.passPowK,
+    });
+  }
+  return summaries;
+}
+
 export function summarizePackResults(
   packLabel: string,
   packPath: string,
@@ -806,14 +946,17 @@ export function summarizePackResults(
   releaseId?: string,
   plan?: Plan,
 ): PackEvalSummary {
+  const uniqueCaseIds = [...new Set(cases.map((c): string => c.caseId))];
+  const reliability = computeRepeatReliability(cases, plan?.repeats);
+  const tierSummary = summarizeByTier(cases, plan?.repeats);
   const evaluation = evaluate(
     plan ?? {
       batchId: packLabel,
       source: 'relay',
       model: 'unspecified',
       releaseId,
-      caseIds: cases.map((c): string => c.caseId),
-      repeats: 1,
+      caseIds: uniqueCaseIds,
+      repeats: reliability.repeats,
     },
     cases.map((c): Attempt => {
       const run = relayRun(c, c.trial ?? 1);
@@ -864,6 +1007,8 @@ export function summarizePackResults(
     totalValidateFailures,
     totalContentReads,
     avgWallClockSec,
+    reliability,
+    tierSummary,
   };
 }
 
@@ -899,6 +1044,7 @@ export function renderComparisonReport(params: {
     lines.push(`| ${summaryCells.join(' | ')} |`);
   }
 
+  appendTierAndReliabilitySummary(lines, params.packs);
   appendTaskResults(lines, params.packs);
   lines.push('', '## 2. 分场景明细', '');
   lines.push(
@@ -950,6 +1096,41 @@ export function renderComparisonReport(params: {
   }
 
   return `${lines.join('\n')}\n`;
+}
+
+function formatRatePct(rate: number): string {
+  return `${(Math.round(rate * 1000) / 10).toFixed(1)}%`;
+}
+
+function appendTierAndReliabilitySummary(lines: string[], packs: PackEvalSummary[]): void {
+  const hasTierRows = packs.some((p): boolean => (p.tierSummary?.length ?? 0) > 0);
+  if (!hasTierRows) {
+    return;
+  }
+  lines.push(
+    '',
+    '## 1.5 分层与重复试次汇总（Tier & pass@1 / pass^k）',
+    '',
+    '| Pack | Tier | 用例数 | 试次数 | 平均质量分 | Schema 通过率 | pass@1 | pass^k |',
+    '|---|---|---:|---:|---:|---:|---:|---:|',
+  );
+  for (const p of packs) {
+    const tiers = p.tierSummary ?? summarizeByTier(p.cases, p.reliability?.repeats);
+    const kLabel = p.reliability?.repeats ?? 1;
+    for (const t of tiers) {
+      const cells = [
+        `\`${p.packLabel}\``,
+        `\`${t.tier}\``,
+        String(t.caseCount),
+        String(t.trialCount),
+        String(t.avgQualityScore),
+        `${t.passRate}%`,
+        formatRatePct(t.passAt1),
+        `${formatRatePct(t.passPowK)} (k=${kLabel})`,
+      ];
+      lines.push(`| ${cells.join(' | ')} |`);
+    }
+  }
 }
 
 function appendTaskResults(lines: string[], packs: PackEvalSummary[]): void {

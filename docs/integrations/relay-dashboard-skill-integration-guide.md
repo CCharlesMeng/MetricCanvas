@@ -278,8 +278,8 @@ JSON
 
 ### 5.3 无 Relay 环境下的本地三层端到端回归
 
-在 Relay 联调环境就绪前，团队可直接在 MC 仓库使用本地三层测试环验证全流程（详见 [tools/authoring-e2e/README.md](../../tools/authoring-e2e/README.md)）：
+在 Relay 联调环境就绪前，团队可直接在 MC 仓库使用纯 JS/TS 三层测试环验证全流程（详见 [tools/authoring-governance/relay-eval/README.md](../../tools/authoring-governance/relay-eval/README.md)）：
 
-- **Layer 1（确定性算子离线回放，0 模型）**：`python3 tools/authoring-e2e/layer1_replay.py`
-- **Layer 2（Mini-Relay 三工具本地 Agent A/B 评测）**：`python3 tools/authoring-e2e/layer2_mini_relay.py`（支持对比旧 34 MB 包 vs 新纯 JS 专包的 A/B 指标）
-- **Layer 3（Playground 正式渲染引擎 + Playwright 无头浏览器交互验收）**：`pnpm --filter playground exec playwright test tests/core/authoring-governed-e2e.browser.ts`
+- **Layer 1（确定性算子离线自检与专项回放，0 模型）**：`pnpm relay:handoff` 自动执行全量 `check-release` / `self-test`，并可追加 `node tools/authoring-governance/relay-eval/diagnostic-links.mjs <dir>` 与 `node tools/authoring-governance/relay-eval/report-edit.mjs <dir>/report`
+- **Layer 2（纯 TS Relay 评测引擎 A/B 对照）**：`pnpm relay:eval`（支持 `--mode scripted` 离线基线校验与 `--mode live` 接入真实模型对比双包质量、效率与 `pass^k`）
+- **Layer 3（页面试验场正式渲染引擎 + Playwright 无头浏览器交互验收）**：`pnpm --filter playground exec playwright test tests/core/authoring-governed-e2e.browser.ts`

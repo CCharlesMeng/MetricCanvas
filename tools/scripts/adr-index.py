@@ -47,18 +47,23 @@ class AdrError(Exception):
     pass
 
 
-def parse(path: Path) -> dict[str, str]:
-    text = path.read_text(encoding="utf-8")
+def _parse_frontmatter(text: str, name: str) -> tuple[dict[str, str], str]:
     if not text.startswith("---\n"):
-        raise AdrError(f"{path.name}: 缺少 frontmatter")
+        raise AdrError(f"{name}: 缺少 frontmatter")
     end = text.find("\n---\n", 3)
     if end == -1:
-        raise AdrError(f"{path.name}: frontmatter 未闭合")
+        raise AdrError(f"{name}: frontmatter 未闭合")
     fields: dict[str, str] = {}
     for line in text[4:end].splitlines():
         key, _, value = line.partition(":")
         fields[key.strip()] = value.strip()
-    heading = re.search(r"^# (.+)$", text[end:], re.M)
+    return fields, text[end:]
+
+
+def parse(path: Path) -> dict[str, str]:
+    text = path.read_text(encoding="utf-8")
+    fields, body = _parse_frontmatter(text, path.name)
+    heading = re.search(r"^# (.+)$", body, re.M)
     if not heading:
         raise AdrError(f"{path.name}: 找不到 H1 标题")
     fields["title"] = heading.group(1).strip()
@@ -70,21 +75,29 @@ def refs(raw: str) -> list[str]:
     return re.findall(r"\d{4}", raw)
 
 
-def status_cell(fields: dict[str, str], path_of: dict[str, str]) -> str:
-    status = fields.get("status", "")
+def _format_adr_links(nums: list[str], path_of: dict[str, str]) -> str:
+    return "、".join(f"[{n}](./{path_of[n]})" for n in nums)
+
+
+def _validate_status_refs(fields: dict[str, str], status: str, superseded: list[str]) -> None:
     if status not in STATUS_LABEL:
         raise AdrError(f"{fields['file']}: status 取值非法 {status!r}")
-    parts = [STATUS_LABEL[status]]
-    superseded = refs(fields.get("superseded-by", ""))
-    revised = refs(fields.get("revised-by", ""))
     if status == "superseded" and not superseded:
         raise AdrError(f"{fields['file']}: status 为 superseded 但缺 superseded-by")
     if superseded and status != "superseded":
         raise AdrError(f"{fields['file']}: 有 superseded-by 但 status 不是 superseded")
+
+
+def status_cell(fields: dict[str, str], path_of: dict[str, str]) -> str:
+    status = fields.get("status", "")
+    superseded = refs(fields.get("superseded-by", ""))
+    revised = refs(fields.get("revised-by", ""))
+    _validate_status_refs(fields, status, superseded)
+    parts = [STATUS_LABEL[status]]
     if superseded:
-        parts[0] += "，见 " + "、".join(f"[{n}](./{path_of[n]})" for n in superseded)
+        parts[0] += "，见 " + _format_adr_links(superseded, path_of)
     if revised:
-        parts.append("部分由 " + "、".join(f"[{n}](./{path_of[n]})" for n in revised) + " 修订")
+        parts.append("部分由 " + _format_adr_links(revised, path_of) + " 修订")
     note = fields.get("note", "")
     if note:
         parts.append(note)

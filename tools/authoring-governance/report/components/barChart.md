@@ -1,5 +1,6 @@
 # 组件：柱状图 / 混合柱线图（`barChart`）
 
+- **高频调图**：图例/配色/双轴/参考线等样式调整优先调用 `chart.patch`。
 - **必需配置**：`data.main` + `props.categoryField`（不是 `xField`）+ `props.series[]`。
 - **竖柱 vs 横向条形**：离散类别 `> 10` 个或最长类目名 `> 6` 个汉字时优先声明 `horizontal: true`。
 - **长表动态分组/堆叠**：单源长表声明 `props.seriesField` 指向分类维度、`series` 仅放 `1` 个字段度量，支持分组与 `stacked: true`（仅非负可加总指标）；不与 `dualAxis` / `order` / 混合系列 / `variant` / `aggregate` 同用；严禁在字段绑定使用 `match`。

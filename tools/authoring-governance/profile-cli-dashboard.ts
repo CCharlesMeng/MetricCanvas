@@ -15,6 +15,7 @@ import {
   dryRunSelfTests,
   runPageDryRun,
 } from '../../metriccanvas-authoring/core/page/dry-run';
+import { runCoreGovernanceOperation } from '../../metriccanvas-authoring/core/page/core-governance';
 import {
   GOVERNANCE_SELF_TESTS,
   runGovernanceOperation,
@@ -81,6 +82,8 @@ const GOVERNANCE_OPS = new Set([
   'page.lint',
   'page.normalize',
   'page.bind',
+  'chart.patch',
+  'turn.policy',
   'dataSource.build',
   'page.scaffold',
   'table.scaffold',
@@ -118,6 +121,9 @@ function dispatchDashboard(
     return runDataOperation(operation, input);
   }
   if (GOVERNANCE_OPS.has(operation)) {
+    if (operation === 'chart.patch' || operation === 'turn.policy') {
+      return runCoreGovernanceOperation(operation, input) as OperationResult;
+    }
     const needsStrip =
       (operation === 'page.bind' || operation === 'page.normalize') &&
       input.stripInitial === undefined;

@@ -1,6 +1,7 @@
 /**
  * Filter, visibility condition, and IOC header cross-node lint rules.
  */
+import { escapePointer } from '../../json-pointer';
 import {
   evaluateIocHeaderFilterOrder,
   isCurrencyOptionList,
@@ -13,6 +14,7 @@ import {
 import {
   asString,
   conditionFilterRefs,
+  getDataSourceFields,
   isRecord,
   type IndexedComponent,
   type JsonObject,
@@ -275,6 +277,218 @@ function lintIocHeaderFilterOrder(
   }
 }
 
+const TIME_DIMENSION_NAME_RE =
+  /月|年|季|日|周|账期|期间|时间|日期|month|year|quarter|week|day|date|time|period/i;
+
+function appendMissingWhenBindingPaths(
+  bindings: unknown,
+  basePath: string,
+  filterId: string,
+  out: string[],
+): void {
+  if (!isRecord(bindings) || !Object.hasOwn(bindings, filterId)) {
+    return;
+  }
+  const binding = bindings[filterId];
+  if (isRecord(binding) && asString(binding.target) === 'dimension' && binding.when === undefined) {
+    out.push(`${basePath}/${escapePointer(filterId)}`);
+  }
+}
+
+function collectBindingsMissingWhen(dataSources: JsonObject, filterId: string): string[] {
+  const missing: string[] = [];
+  for (const [dsId, ds] of Object.entries(dataSources)) {
+    if (!isRecord(ds) || !isRecord(ds.source) || !isRecord(ds.source.query)) {
+      continue;
+    }
+    const query = ds.source.query;
+    const dsPrefix = `/dataSources/${escapePointer(dsId)}/source/query`;
+    appendMissingWhenBindingPaths(query.filterBindings, `${dsPrefix}/filterBindings`, filterId, missing);
+    for (const modeKey of ['queryModes', 'timeModes'] as const) {
+      const modeObj = query[modeKey];
+      if (!isRecord(modeObj) || !isRecord(modeObj.cases)) {
+        continue;
+      }
+      for (const [caseKey, caseDef] of Object.entries(modeObj.cases)) {
+        if (isRecord(caseDef)) {
+          appendMissingWhenBindingPaths(
+            caseDef.filterBindings,
+            `${dsPrefix}/${modeKey}/cases/${escapePointer(caseKey)}/filterBindings`,
+            filterId,
+            missing,
+          );
+        }
+      }
+    }
+  }
+  return missing;
+}
+
+function lintHiddenFilterGroupBindingWhen(
+  entry: IndexedComponent,
+  filterId: string,
+  index: PageLintIndex,
+  advisories?: TableLintFinding[],
+): void {
+  if (!advisories || entry.component.visibleWhen === undefined) {
+    return;
+  }
+  const missingPaths = collectBindingsMissingWhen(index.dataSources, filterId);
+  if (missingPaths.length === 0) {
+    return;
+  }
+  advisories.push({
+    severity: 'advisory',
+    code: 'FILTER_HIDDEN_WITHOUT_BINDING_WHEN',
+    path: `${entry.path}/visibleWhen`,
+    relatedPaths: missingPaths,
+    message: `局部 filterGroup "${filterId}" 声明了 visibleWhen，但数据源筛选绑定（${missingPaths.join(', ')}）未声明 when；控件隐藏仅影响呈现，不会自动暂停该筛选条件。`,
+    fixOptions: [
+      `隐藏即暂停查询：在 ${missingPaths[0]}（及全部同源绑定）补齐与 ${entry.path}/visibleWhen 相同语义的 when 条件`,
+      '隐藏仍保留过滤：保持原 filterBindings 不变（无需添加 when）',
+    ],
+  });
+}
+
+function collectPagePeriodFilterIds(index: PageLintIndex): Set<string> {
+  const ids = new Set<string>();
+  for (const [id, def] of index.filterMap.entries()) {
+    if (asString(def.type) === 'timeRange' && asString(def.display) === 'period') {
+      ids.add(id);
+    }
+  }
+  for (const entry of index.components) {
+    if (entry.type !== 'iocHeader' || !Array.isArray(entry.props.components)) {
+      continue;
+    }
+    const hasBuiltinPeriod = entry.props.components.some(
+      (ctrl: unknown): boolean => isRecord(ctrl) && ctrl.type === 'periodFilter',
+    );
+    if (hasBuiltinPeriod) {
+      ids.add(IOC_PERIOD_FILTER_ID);
+    }
+  }
+  return ids;
+}
+
+function hasTimeOutputDim(body: unknown): boolean {
+  const dsl0 = isRecord(body) && Array.isArray(body.dsl_list) ? body.dsl_list[0] : undefined;
+  if (!isRecord(dsl0) || !Array.isArray(dsl0.output_dims)) {
+    return false;
+  }
+  return dsl0.output_dims.some(
+    (dim: unknown): boolean => typeof dim === 'string' && TIME_DIMENSION_NAME_RE.test(dim),
+  );
+}
+
+function isTimeDimensionField(fieldId: string, def: unknown): boolean {
+  if (!isRecord(def) || asString(def.role) !== 'dimension') {
+    return false;
+  }
+  const fieldType = asString(def.type);
+  if (fieldType === 'date' || fieldType === 'datetime' || fieldType === 'time') {
+    return true;
+  }
+  return [fieldId, asString(def.label) ?? '', asString(def.queryField) ?? ''].some(
+    (token): boolean => TIME_DIMENSION_NAME_RE.test(token),
+  );
+}
+
+function hasTimeDimensionGrouping(body: unknown, fields: JsonObject): boolean {
+  if (hasTimeOutputDim(body)) {
+    return true;
+  }
+  return Object.entries(fields).some(([fieldId, def]): boolean =>
+    isTimeDimensionField(fieldId, def),
+  );
+}
+
+function checkFixedMonthBindings(
+  dsId: string,
+  bindings: unknown,
+  body: unknown,
+  fields: JsonObject,
+  basePath: string,
+  periodFilterIds: ReadonlySet<string>,
+  warnings: TableLintFinding[],
+): void {
+  if (!isRecord(bindings) || hasTimeDimensionGrouping(body, fields)) {
+    return;
+  }
+  for (const [fid, binding] of Object.entries(bindings)) {
+    if (!periodFilterIds.has(fid) || !isRecord(binding) || asString(binding.target) !== 'time') {
+      continue;
+    }
+    if (binding.periodComparison !== undefined || binding.window !== undefined) {
+      continue;
+    }
+    const policy = isRecord(binding.periodPolicy) ? binding.periodPolicy : undefined;
+    if (asString(policy?.kind) !== 'fixed' || asString(policy?.period) !== 'month') {
+      continue;
+    }
+    const bindingPath = `${basePath}/${escapePointer(fid)}`;
+    warnings.push({
+      severity: 'warning',
+      code: 'PERIOD_FIXED_MONTH_UNDER_PERIOD_FILTER',
+      path: `${bindingPath}/periodPolicy`,
+      relatedPaths: [bindingPath, '/filters'],
+      message: `页面使用自然期间筛选器 "${fid}"（支持年/季/月选择），但非趋势查询数据源 "${dsId}" 的筛选绑定仍显式固定 periodPolicy: { kind: "fixed", period: "month" }，选季或选年时不会跟随切换。`,
+      fixOptions: [
+        `若该指标应跟随年/季/月期间选择，删除 ${bindingPath}/periodPolicy，保留普通 { "target": "time" } 绑定`,
+        '若该指标业务口径确需固定按月拉取（如月环比/固定月账期），保留该 periodPolicy 并在口径说明中标注',
+      ],
+    });
+  }
+}
+
+function lintPeriodFixedMonthUnderPeriodFilter(
+  index: PageLintIndex,
+  warnings: TableLintFinding[],
+): void {
+  const periodFilterIds = collectPagePeriodFilterIds(index);
+  if (periodFilterIds.size === 0) {
+    return;
+  }
+  for (const [dsId, ds] of Object.entries(index.dataSources)) {
+    if (!isRecord(ds) || !isRecord(ds.source) || asString(ds.source.type) !== 'query') {
+      continue;
+    }
+    const query = isRecord(ds.source.query) ? ds.source.query : undefined;
+    if (!query || query.periodAggregation !== undefined) {
+      continue;
+    }
+    const fields = getDataSourceFields(index.dataSources, dsId);
+    const dsPrefix = `/dataSources/${escapePointer(dsId)}/source/query`;
+    checkFixedMonthBindings(
+      dsId,
+      query.filterBindings,
+      query.body,
+      fields,
+      `${dsPrefix}/filterBindings`,
+      periodFilterIds,
+      warnings,
+    );
+    const queryModes = isRecord(query.queryModes) ? query.queryModes : undefined;
+    if (!queryModes || !isRecord(queryModes.cases)) {
+      continue;
+    }
+    for (const [caseKey, caseDef] of Object.entries(queryModes.cases)) {
+      if (!isRecord(caseDef)) {
+        continue;
+      }
+      checkFixedMonthBindings(
+        dsId,
+        caseDef.filterBindings,
+        caseDef.body,
+        fields,
+        `${dsPrefix}/queryModes/cases/${escapePointer(caseKey)}/filterBindings`,
+        periodFilterIds,
+        warnings,
+      );
+    }
+  }
+}
+
 export function lintComponentVisibility(
   entry: IndexedComponent,
   index: PageLintIndex,
@@ -298,12 +512,16 @@ export function lintComponentVisibility(
       fixOptions: [`在顶层 /filters 声明 "${filterId}"，或修正 ${target}`],
     });
   }
+  if (index.components.length > 0 && entry === index.components[index.components.length - 1]) {
+    lintPeriodFixedMonthUnderPeriodFilter(index, warnings);
+  }
 }
 
 export function lintFilterGroup(
   entry: IndexedComponent,
   index: PageLintIndex,
   warnings: TableLintFinding[],
+  advisories?: TableLintFinding[],
 ): void {
   const filterId = asString(entry.props.filterId);
   if (!filterId) {
@@ -347,6 +565,7 @@ export function lintFilterGroup(
       fixOptions: ['将 filterGroup.props.display 改为 "buttons" 或省略（默认按钮组）'],
     });
   }
+  lintHiddenFilterGroupBindingWhen(entry, filterId, index, advisories);
 }
 
 export function lintIocHeader(

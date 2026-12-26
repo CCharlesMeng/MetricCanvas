@@ -177,6 +177,209 @@ export function lintPlainSectionBareCharts(
   }
 }
 
+const LEGEND_EDGES = ['bottom', 'top', 'left', 'right'] as const;
+type LegendEdge = (typeof LEGEND_EDGES)[number];
+
+function lintLineSeriesAxisIgnored(
+  entry: IndexedComponent,
+  warnings: TableLintFinding[],
+): void {
+  if (entry.type !== 'lineChart' || !Array.isArray(entry.props.series)) {
+    return;
+  }
+  for (let i = 0; i < entry.props.series.length; i++) {
+    const item: unknown = entry.props.series[i];
+    if (!isRecord(item) || item.axis === undefined) {
+      continue;
+    }
+    warnings.push({
+      severity: 'warning',
+      code: 'CHART_LINE_SERIES_AXIS_IGNORED',
+      path: `${entry.path}/props/series/${i}/axis`,
+      relatedPaths: [`${entry.path}/props/series/${i}`],
+      message: 'lineChart 不支持在 props.series[] 中声明 axis 字段，运行时会忽略该配置。',
+      fixOptions: [
+        `删除 ${entry.path}/props/series/${i}/axis；若需按主/副轴分配多系列，改用 barChart（含 series[].kind 与 axis: "primary"|"secondary"）并开启 dualAxis: true`,
+        '或保持 lineChart 展示（双轴折线直接开启 props.dualAxis: true，由统一运行时按系列顺序分配左右轴）',
+      ],
+    });
+  }
+}
+
+function lintDualAxisSingleSeries(
+  entry: IndexedComponent,
+  warnings: TableLintFinding[],
+): void {
+  if (entry.props.dualAxis !== true || !Array.isArray(entry.props.series)) {
+    return;
+  }
+  if (entry.props.series.length >= 2) {
+    return;
+  }
+  warnings.push({
+    severity: 'warning',
+    code: 'CHART_DUAL_AXIS_SINGLE_SERIES',
+    path: `${entry.path}/props/dualAxis`,
+    relatedPaths: [`${entry.path}/props/series`],
+    message: `${entry.type} 开启了 dualAxis: true，但 props.series 仅包含 ${entry.props.series.length} 条系列（双轴至少需要 2 条系列）。`,
+    fixOptions: [
+      `若确需双轴对比，在 ${entry.path}/props/series 补充第 2 条指标系列并声明对应单位`,
+      `若仅展示单指标，删除 ${entry.path}/props/dualAxis 改用单轴图表`,
+    ],
+  });
+}
+
+function isExplicitLegendEdge(side: LegendEdge, value: unknown): boolean {
+  if (typeof value === 'number') {
+    return Number.isFinite(value);
+  }
+  if (typeof value !== 'string') {
+    return false;
+  }
+  const normalized = value.trim().toLowerCase();
+  if (!normalized || normalized === 'auto') {
+    return false;
+  }
+  if ((side === 'left' || side === 'right') && normalized === 'center') {
+    return false;
+  }
+  if ((side === 'top' || side === 'bottom') && normalized === 'middle') {
+    return false;
+  }
+  return true;
+}
+
+function lintEchartsLegendGridOverlap(
+  entry: IndexedComponent,
+  warnings: TableLintFinding[],
+): void {
+  const option = isRecord(entry.props.echartsOption) ? entry.props.echartsOption : undefined;
+  const legend = option && isRecord(option.legend) ? option.legend : undefined;
+  if (!option || !legend || legend.show === false) {
+    return;
+  }
+  const grid = isRecord(option.grid) ? option.grid : undefined;
+  const missingSides = LEGEND_EDGES.filter(
+    (side): boolean =>
+      isExplicitLegendEdge(side, legend[side]) &&
+      (grid === undefined || grid[side] === undefined || grid[side] === null),
+  );
+  if (missingSides.length === 0) {
+    return;
+  }
+  const gridHints = missingSides.map((side): string => `"${side}": 44`).join(', ');
+  warnings.push({
+    severity: 'warning',
+    code: 'CHART_ECHARTS_LEGEND_GRID_OVERLAP',
+    path: `${entry.path}/props/echartsOption/legend`,
+    relatedPaths: [`${entry.path}/props/echartsOption/grid`],
+    message: `echartsOption.legend 显式指定了 ${missingSides.join('/')} 位置，但 echartsOption.grid 未声明对应方向留白，可能导致图例与坐标轴或图形重叠。`,
+    fixOptions: [
+      `在 ${entry.path}/props/echartsOption/grid 补齐对应方向留白（如 { ${gridHints}, "containLabel": true }），或执行 page.normalize / chart.patch 自动对齐`,
+      `或移除 ${entry.path}/props/echartsOption/legend 的方向定位，保持图表默认图例位置`,
+    ],
+  });
+}
+
+function seriesMaxAbsValue(rows: readonly unknown[], rowKey: string): number {
+  let maxAbs = 0;
+  for (const row of rows) {
+    if (!isRecord(row)) {
+      continue;
+    }
+    const rawVal = row[rowKey];
+    if (typeof rawVal === 'number' && Number.isFinite(rawVal)) {
+      const absVal = Math.abs(rawVal);
+      if (absVal > maxAbs) {
+        maxAbs = absVal;
+      }
+    }
+  }
+  return maxAbs;
+}
+
+function collectSeriesMagnitudes(
+  series: readonly unknown[],
+  rows: readonly unknown[],
+  fields: JsonObject,
+  isQuery: boolean,
+): Array<{ fieldName: string; maxAbs: number }> {
+  const results: Array<{ fieldName: string; maxAbs: number }> = [];
+  for (const item of series) {
+    if (!isRecord(item) || item.value !== undefined) {
+      continue;
+    }
+    const fieldName = bindingFieldName(item.field);
+    if (!fieldName) {
+      continue;
+    }
+    const fieldDef = fields[fieldName];
+    const rowKey =
+      isQuery && isRecord(fieldDef) ? (asString(fieldDef.queryField) ?? fieldName) : fieldName;
+    const maxAbs = seriesMaxAbsValue(rows, rowKey);
+    if (maxAbs > 0) {
+      results.push({ fieldName, maxAbs });
+    }
+  }
+  return results;
+}
+
+function lintChartSeriesScaleDisparity(
+  entry: IndexedComponent,
+  dataSources: JsonObject,
+  warnings: TableLintFinding[],
+): void {
+  if (entry.props.dualAxis === true || !Array.isArray(entry.props.series)) {
+    return;
+  }
+  if (entry.props.series.length < 2) {
+    return;
+  }
+  const sourceId = asString(entry.data.main);
+  if (!sourceId || !isRecord(dataSources[sourceId])) {
+    return;
+  }
+  const ds = dataSources[sourceId] as JsonObject;
+  if (hasRowReshapingCompute(ds)) {
+    return;
+  }
+  const raw = rawRowsForAxisLint(ds);
+  if (!raw || raw.rows.length === 0) {
+    return;
+  }
+  const fields = getDataSourceFields(dataSources, sourceId);
+  const magnitudes = collectSeriesMagnitudes(entry.props.series, raw.rows, fields, raw.isQuery);
+  if (magnitudes.length < 2) {
+    return;
+  }
+  let largest = magnitudes[0];
+  let smallest = magnitudes[0];
+  for (const item of magnitudes) {
+    if (item.maxAbs > largest.maxAbs) {
+      largest = item;
+    }
+    if (item.maxAbs < smallest.maxAbs) {
+      smallest = item;
+    }
+  }
+  const ratio = largest.maxAbs / smallest.maxAbs;
+  if (ratio < 10) {
+    return;
+  }
+  const displayRatio = Math.round(ratio * 10) / 10;
+  warnings.push({
+    severity: 'warning',
+    code: 'CHART_SERIES_SCALE_DISPARITY',
+    path: `${entry.path}/props/series`,
+    relatedPaths: [`/dataSources/${sourceId}`],
+    message: `同轴系列 "${largest.fieldName}"（最大量级 ${largest.maxAbs}）与 "${smallest.fieldName}"（最大量级 ${smallest.maxAbs}）极值相差 ${displayRatio} 倍（≥ 10 倍）且未开启 dualAxis: true，小量级系列容易被压扁。`,
+    fixOptions: [
+      `在 ${entry.path}/props 开启 dualAxis: true（barChart 同步声明 series[].axis）并补齐单位，或拆分为两张独立图表`,
+      '若需精确对比跨量级多指标，改用 table 明细表分列展示',
+    ],
+  });
+}
+
 export function lintBarOrLineChart(
   entry: IndexedComponent,
   index: PageLintIndex,
@@ -184,6 +387,10 @@ export function lintBarOrLineChart(
 ): void {
   lintDualAxisChart(entry, index.dataSources, warnings);
   lintChartDuplicateAxis(entry, index.dataSources, warnings);
+  lintLineSeriesAxisIgnored(entry, warnings);
+  lintDualAxisSingleSeries(entry, warnings);
+  lintEchartsLegendGridOverlap(entry, warnings);
+  lintChartSeriesScaleDisparity(entry, index.dataSources, warnings);
 }
 
 export function lintPieChart(

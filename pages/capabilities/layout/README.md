@@ -80,20 +80,17 @@
 
 ## MC 内容包：布局与版本检查
 
-入口：`/pages/mc-content-layout-demo`；[实际页面](mc-content-layout-demo.json)。运行 `pnpm dev:playground`；无 URL 参数和 DQE 依赖。页面由 `tools/scripts/mc-content/mc-content-fixtures.py` 调用真实本地 MC 接口生成，数据为合成诊断。
+入口：`/pages/mc-content-layout-demo`；[实际页面](mc-content-layout-demo.json)。运行 `pnpm dev:playground`；无 URL 参数和 DQE 依赖。页面数据为本地诊断合成快照。
 
-查看“安装文件完整性”“运行依赖预检”和“换行转换拒绝”：前两项分别来自实际 diagnose/preflight，第三项来自临时完整副本的 CRLF 故障注入，应显示 invalid、CONTENT_RESOURCE_MISMATCH / line-endings。页面是生成时的本地结果快照，浏览器不扫描安装磁盘，不代表 Windows/Relay 或真实服务验收。点击“检查项”排序并在 1440px/390px 核对表格与页面滚动，自动入口为 `mc-content.browser.ts`。
+查看“安装文件完整性”“运行依赖预检”和“换行转换拒绝”：前两项分别对应完整性与依赖预检，第三项演示 CRLF 故障注入结果，应显示 invalid、CONTENT_RESOURCE_MISMATCH / line-endings。页面是合成结果快照，浏览器不扫描安装磁盘，不代表 Windows/Relay 或真实服务验收。点击“检查项”排序并在 1440px/390px 核对表格与页面滚动，自动入口为 `mc-content.browser.ts`。
 
 1. 检查表格：同源知识有界读取、完整工具参数、来源覆盖对账，以及正常编译 ok、用户要求地图 gap、IOC 计划场景 invalid、旧版 6.0 页面 upgrade_required、未来版本 needs_review、真实保存与 Relay not_run。
 2. 点击“检查项”列排序，确认已有表格交互可用；390px 下检查页面可阅读，宽表在自己的滚动区域展示。
-3. 通过 `mc-content/scripts/mc_content.py schema --input <旧文件>` 检查兼容性；upgrade 不带输出目录只检查，带全新目录才输出 original、page 和 migration.json，原文件不变。
-4. 内容包更新后运行 `pnpm authoring:materialize` 和 `pnpm mc:content:fixtures`；`pnpm mc:content:fixtures --check` 校验页面与实际诊断一致，不能手改静态表格伪造通过。
+3. 页面升级与兼容性检查由纯 Node 工具（`mc-tools/cli.mjs` `page.project` / `page.upgrade` 或 `metriccanvas-local-authoring` `scripts/cli.mjs upgrade`）执行；不带输出目录只检查，带全新目录才输出 original、page 和 migration.json，原文件不变。
 
-“装配失败定位”来自真实本地装配的合成反例：查询投影缺少 region，结果字段仍声明 region。应显示 failed；正文按层级展示输入块 `/sections/0/blocks/0` 和候选页面 `/dataSources/sample/fields/region/queryField` 的校验位置，以便宽窄屏换行阅读。表格和真实回执保留原始 JSON Pointer；完整消息保存在测试消费的 `tools/fixtures/mc-content-layout/diagnostics.json` 的 composeFailure 中。修复只补齐真实缺失的投影关系，不能删字段或改业务口径。候选页面路径不作为最终 partial 页面的位置。本场景仅运行确定性工具，不执行 DQE、保存或预览交接。
+“装配失败定位”演示合成反例：查询投影缺少 region，结果字段仍声明 region。应显示 failed；正文按层级展示输入块 `/sections/0/blocks/0` 和候选页面 `/dataSources/sample/fields/region/queryField` 的校验位置，以便宽窄屏换行阅读。表格和真实回执保留原始 JSON Pointer。修复只补齐真实缺失的投影关系，不能删字段或改业务口径。候选页面路径不作为最终 partial 页面的位置。本场景仅验证静态合成诊断呈现，不执行 DQE、保存或预览交接。
 
-本页证明本地诊断和已有运行时呈现；不证明 Relay 执行注册、完整产物通道、真实查询、保存或发布。布局编译只检查结构与声明，视觉质量仍需实际预览。
-
-Report 专属布局验收：[经营报告](mc-layout-business-report.json)与[用量报告](mc-layout-usage-report.json)，入口分别为 `/pages/mc-layout-business-report`、`/pages/mc-layout-usage-report`。两页由编译计划经现有 compose 函数在内存装配，再通过 MC 产物检查生成；无保存调用，使用两条月份合成记录。检查总量 50、折线 20→30、明细两行和章节排布。此处为验收 Report 模板而显式采用 report；诊断页采用 dashboard。
+本页证明本地诊断呈现与已有运行时交互；不证明 Relay 执行注册、完整产物通道、真实查询、保存或发布。布局编译只检查结构与声明，视觉质量仍需实际预览。
 
 ## 旧页面升级后继续开发
 
@@ -284,7 +281,7 @@ Tab不允许页头或嵌套Tab；Report导出不补生成未访问的AI总结。
 
 ### MC 补全回放
 
-`pnpm --filter playground exec playwright test mc-content.browser.ts --workers=1` 使用本目录的诊断页、经营/用量 Report 与 schema-upgrade-demo，验证 1440/390px、表头内排序按钮、合成数值 50 与 20→30，以及三地区原值/排序。当前诊断页新增知识、完整工具参数和独立覆盖分母三项，由实际 MC 查询生成。
+`pnpm --filter playground exec playwright test mc-content.browser.ts --workers=1` 使用本目录的诊断页 `mc-content-layout-demo.json`，验证 1440/390px、表头内排序按钮与合成诊断表格呈现。
 
 同一浏览器回归还直接读取 `tools/fixtures/local-authoring-upgrade/chart-filter.json`，调用产品升级实现，将迁移后的精确完整页放入 `/preview`；四类旧图表筛选转成组合卡 + filterGroup。网关调用现有本地 DQE Sim，点击“订单对比区域 → 海外”后验证新的订单请求确含 OVERSEAS，其他图表和对照图保留。该回放覆盖实际引擎查询/筛选链，数据为合成 Sim，不代表真实 DQE、权限、Relay 或保存验收。
 

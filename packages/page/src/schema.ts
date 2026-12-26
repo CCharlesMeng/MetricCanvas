@@ -22,4 +22,7 @@ export const pageSchema = {
  * 面向 AI 创作与文档消费的纯净规范态 JSON Schema：
  * 从同一 `pageSchema` 真源纯函数派生，仅暴露当前版本与非废弃字段。
  */
-export const pageAuthoringSchema = deriveAuthoringSchema(pageSchema, versionPolicy.current);
+export const pageAuthoringSchema = /* @__PURE__ */ deriveAuthoringSchema(
+  pageSchema,
+  versionPolicy.current,
+);

@@ -1,5 +1,7 @@
 # Skill 对接 DS 模型验收流程
 
+> **唯一主线说明**：当前 MetricCanvas 创作分发与模型评测统一采用**纯 TypeScript/Node.js Relay `3.0.0` 四件套**，以 `pnpm relay:handoff`（四件套构建与零 Python 自检）和 `pnpm relay:eval`（纯 TS 评测引擎，含脚本化与真实模型回归）作为唯一执行主线；历史 Python `authoring-e2e` 与 `model-evals/*.py` 链路已退场。
+
 本流程用于 MetricCanvas Skill 新增或调整后，对接 DS（DeepSeek）真实模型并验收创作期主流程。工具 Schema、MCP 组合根、数据与页面资产 Adapter、Skill 引导或模型传输层发生变更时，也按本流程回归。
 
 “对接 DS 模型通过”只表示真实模型在受控测试组合中完成了已声明用例。生产身份、生产数据、保存/发布、Relay 及其他外部服务需要各自的真实联调证据。
@@ -13,10 +15,10 @@
 
 执行顺序（三步闭环）：
 
-1. **先建评测集（改前）**：先把本次改动要覆盖的正向场景与禁止退化负例写入对应评测清单——Relay 四件套 A/B 与评测链路写入 `tools/authoring-e2e/ab_cases.json` 及 `tools/authoring-governance/relay-eval/`。
+1. **先建评测集（改前）**：先把本次改动要覆盖的正向场景与禁止退化负例写入对应评测清单——Relay 四件套对照控制集与评测链路写入 `tools/authoring-governance/relay-eval/ab-cases.json` 及 `tools/authoring-governance/relay-eval/`。
 2. **先立基线（改前）**：在未修改目标 Skill / 四件套之前跑一次评测，把基线产物冻结在本地 `.scratch/`：
    - Relay 评测基线：`pnpm relay:eval`；
-   - Relay 四件套基线：`pnpm relay:handoff --output .scratch/relay-baseline` 并用 `tools/authoring-e2e/layer1_replay.py` / `layer2_mini_relay.py` 记录改前指标。
+   - Relay 四件套基线：`pnpm relay:handoff --output .scratch/relay-baseline` 并用 `pnpm relay:eval`（及专项脚本 `node tools/authoring-governance/relay-eval/report-edit.mjs`、`diagnostic-links.mjs`）记录改前指标。
 3. **改后回归对照**：完成改动并执行 `pnpm sync`（及按需 `pnpm relay:handoff --output .scratch/relay-candidate`）后，对同一评测集重跑并执行对照（如 `--pack-a .scratch/relay-baseline --pack-b .scratch/relay-candidate`），留存改前/改后通过率、`pass^k`、三维分差与失败标签变化。
 
 **完成判据：** 交付说明必须同时提供「新增/覆盖用例清单、改动前基线结果、改动后回归对比差值」三项事实（过程报告留存 `.scratch/`，不提交仓库）；未先立基线直接改 Skill 或四件套视为未达交付门槛。
@@ -100,7 +102,7 @@
 
 ### 2.0.3 DeepSeek 评测成本控制与波峰提醒（必选）
 
-发起任何真实 DeepSeek 模型评测（如 `run-benchmark.mjs`、`runPackModel` 或 `layer2_mini_relay.py --driver openai`）时，必须遵守以下三条成本防线：
+发起任何真实 DeepSeek 模型评测（如 `pnpm relay:eval` 或 `runPackModel`）时，必须遵守以下三条成本防线：
 
 1. **波峰必提醒（防 2× 溢价）**：DeepSeek 官方 `deepseek-flash` 在**北京时间工作日 `09:00–12:00` 与 `14:00–18:00`** 按高峰 **2×** 计费（缓存命中 ¥0.04 / 未命中 ¥2.00 / 输出 ¥8.00 / 百万 tokens），其余时段及周末节假日半价。**只要当前处于波峰时段，Agent 在发起真实 DS 评测前必须先明确提醒用户当前为 2× 高峰计费，告知预计费用与最近空闲窗口（12:00–14:00 或 18:00 后），待用户明确确认后再执行**。
 2. **分层运行 + 连续报错早停**：日常调优优先用单臂 1 轮快检（`--profile smoke`，默认 `repeats=1`、`maxTurns=10`、`maxConsecutiveErrors=4`），定版评审再跑 `pass^3`（`--profile review`，`repeats=3`、`maxTurns=12`）；连续 4 轮工具报错无进展自动熔断，避免死循环空烧额度。
@@ -113,13 +115,13 @@
 3. 验证模型不能自报身份、授权、创作基线 token 或其他集成应用事实。
 4. 预检不读取模型密钥、不发模型请求；报告的 `modelRequests` 必须为 `0`。
 
-当前 Platform 创作 Skill 的入口：
+当前纯 JS Relay 四件套的无模型预检入口（零 Python 依赖、零模型请求）：
 
 ```sh
-"$AUTHORING_PYTHON" \
-  metriccanvas-authoring/test-harness/model-evals/preflight.py \
-  --surface unified-content \
-  --output "$EVIDENCE_ROOT/preflight.json"
+pnpm relay:handoff --output .scratch/relay-preflight
+node .scratch/relay-preflight/install.mjs --dest .scratch/relay-preflight-installed
+node .scratch/relay-preflight-installed/dashboard/mc-tools/cli.mjs check-release
+node .scratch/relay-preflight-installed/dashboard/mc-tools/cli.mjs self-test
 ```
 
 **完成判据：** 进程退出码为零，introspection 通过，注入源无缺失，无历史路径或旧工具前置残留。
@@ -133,10 +135,7 @@
 5. 为错身份、未知查询、过期修订和非法页面保留失败关闭的负向探针，防止固定响应造成假绿。
 
 ```sh
-"$AUTHORING_PYTHON" \
-  metriccanvas-authoring/test-harness/model-evals/run_platform_v2.py \
-  --scripted \
-  --output "$EVIDENCE_ROOT/scripted"
+pnpm relay:eval --mode scripted --pack-a .scratch/relay-preflight-installed/dashboard --out .scratch/relay-eval-scripted
 ```
 
 **完成判据：** 所有必需用例通过；报告列出 requested、executed 和 not-run；`modelCalls=0`；HTTP 日志证明预期的语义、DQE 与页面资产路径确实被调用。
@@ -150,11 +149,12 @@
 5. 每个必需用例至少有一条真实模型通过轨迹；涉及 Skill、Prompt、语义发现或基座模型变更时，**单次跑绿不等于稳定**，必须带 `--repeats 3` 验证重复一致率（同时输出 `pass@1` 与 `pass^3`），并与上一基线执行 `--compare <baseline>` 产出三维评分卡分差。发布前优先取得同一次全量运行全绿；若外部连接阻止这一点，可报告“按用例合并完整”，同时明确“未取得单次全量全绿”。
 
 ```sh
-"$AUTHORING_PYTHON" \
-  metriccanvas-authoring/test-harness/model-evals/run_platform_v2.py \
+pnpm relay:eval \
+  --mode live \
   --repeats 3 \
-  --compare "<baseline-report.json>" \
-  --output "$EVIDENCE_ROOT/model"
+  --pack-a .scratch/relay-baseline \
+  --pack-b .scratch/relay-candidate \
+  --out .scratch/relay-eval-model
 ```
 
 **完成判据：** 每个必需用例有可归因的真实模型结论；工具轨迹符合 Skill 7 阶段流程（含 Stage 6 最多 2 轮定向修复边界）与预算；所有失败、阻塞、重复波动与基线对比变化均在报告中可见。
@@ -261,7 +261,7 @@ git diff --check
 同类任务先从以下实现查找当前参数和产物结构，不从本文复制内部实现：
 
 - 一键工作区同步：`tools/scripts/sync-workspace.mjs`（`pnpm sync`）
-- Relay 四件套打包与评测：`tools/authoring-governance/relay-handoff-cli.ts`（`pnpm relay:handoff`）、`tools/authoring-governance/relay-eval/run-eval.ts`（`pnpm relay:eval`）
-- 离线端到端回放与 A/B 用例：`tools/authoring-e2e/layer1_replay.py`、`tools/authoring-e2e/layer2_mini_relay.py`、`tools/authoring-e2e/ab_cases.json`
+- Relay 四件套打包与纯 TS 评测：`tools/authoring-governance/relay-handoff-cli.ts`（`pnpm relay:handoff`）、`tools/authoring-governance/relay-eval/run-eval.ts`（`pnpm relay:eval`）
+- 对照控制集与专项检查：`tools/authoring-governance/relay-eval/ab-cases.json`、`tools/authoring-governance/relay-eval/report-edit.mjs`、`tools/authoring-governance/relay-eval/diagnostic-links.mjs`
 - 保存后工作台浏览器回归：`apps/platform/tests/workbench/workbench-editing-and-preview.browser.ts`、`apps/platform/tests/workbench/authoring-persistence.browser.ts`、`apps/platform/tests/workbench/management-and-reading.browser.ts`
 - 契约生成真源：`tools/scripts/export-authoring-contracts.ts`

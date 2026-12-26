@@ -261,31 +261,31 @@
     },
     {
       "file": "page/conformance/invalid/chart-option-css-fragment.json",
-      "sha256": "da94834c62b6f068506ad1bc527f177f8ffcaf95af766a8b0ec7c331a048e0b2"
+      "sha256": "78f71ea00e78c724b916596f0549be292b114675b5bde9698e0b0101c92c068d"
     },
     {
       "file": "page/conformance/invalid/chart-option-data-protected.json",
-      "sha256": "1ad801b66dd510b28f1f47825909d52182141244906f94ca725273d073fbcf7c"
+      "sha256": "9a2455bca2391c073ae69332e43381465a41a68824358c49dbadf313ae8b2c7c"
     },
     {
       "file": "page/conformance/invalid/chart-option-html-template.json",
-      "sha256": "0d02fa79be59e70713df12c1d8aaadb87953d8323dd8574b17678080149cc549"
+      "sha256": "5ea4e3080109a50b70115b59fc7952fb883a2da74f4d0b88bb947cd54127c34a"
     },
     {
       "file": "page/conformance/invalid/chart-option-legacy-version.json",
-      "sha256": "eec2f6ba3259994dd9ceef8379c86e278f3381fa66a664c8a7bd61147f33218e"
+      "sha256": "a9f493294d5601d7451828f69ea1c6c38117941b7d89aeb577158583dd4bb37e"
     },
     {
       "file": "page/conformance/invalid/chart-option-other-component.json",
-      "sha256": "7bb4844155f45add3f45b3f3ff6ec5580552ea060b4af0cfe406115a72d52241"
+      "sha256": "ed5cdc7136dba65f391d5423d57ab28b9beecc8c3846db4a5485b33066692987"
     },
     {
       "file": "page/conformance/invalid/chart-option-series-overflow.json",
-      "sha256": "cb391c734f726e53a348869e59df6c55f51d72be71c49d17163ff3c162325a48"
+      "sha256": "61b1acab3bca340ada7c1406496eaf291c737db404d8db54964be78e22d5367c"
     },
     {
       "file": "page/conformance/invalid/chart-option-wrapper-forbidden.json",
-      "sha256": "9872fe3d099b6cde8dcd14fa59c7959a7f3070544ba0049e765367a46fc78d36"
+      "sha256": "5856d264fed221c556784da4d288cbaab2fbed740d6037f8e03ecd68c828ca5f"
     },
     {
       "file": "page/conformance/invalid/chart-series-row-context.json",
@@ -3813,7 +3813,7 @@
     },
     {
       "file": "page/reference/actions-and-navigation.md",
-      "sha256": "ab022fdd3a0e478d39efb1c656e66c56e5b616263b4e859f1780726536bb3fb7"
+      "sha256": "9f3d64b4876eea7f539773031e38cb9916284850c69527835141fa0aba168cf8"
     },
     {
       "file": "page/reference/authoring-analysis-rebind.md",
@@ -3893,7 +3893,7 @@
     },
     {
       "file": "page/reference/components/README.md",
-      "sha256": "a1e0b3a2aa91c9c429e67347e35de67ed30cf0fc36f49f224e10867f6ed1c99b"
+      "sha256": "04b6dedd334814618bdac7becfa51be57183d4b0f60de917ed5d7128d6800f5d"
     },
     {
       "file": "page/reference/components/reportHeader.md",
@@ -7661,7 +7661,7 @@
     },
     {
       "file": "page/reference/index.json",
-      "sha256": "d4b8baac450ba8cc33604026931d90a8fad7d089bb5a3b36576049c18d113cae"
+      "sha256": "dfae438f58b13de85ca4ef9be504c06cfb2a04ef9cf5cd31173527bcac1689f7"
     },
     {
       "file": "page/reference/page.md",

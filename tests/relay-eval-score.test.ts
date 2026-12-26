@@ -7,7 +7,13 @@ import {
   ALL_DASHBOARD_COMPONENTS,
   DASHBOARD_FULL_BENCHMARK,
 } from '../tools/authoring-governance/relay-eval/benchmark-suite';
-import { RELAY_EVAL_CASES, selectEvalCases } from '../tools/authoring-governance/relay-eval/cases';
+import {
+  filterCasesByTier,
+  RELAY_EVAL_CASES,
+  resolveCaseTier,
+  selectEvalCases,
+} from '../tools/authoring-governance/relay-eval/cases';
+import { CHECKPOINT_EVAL_SUITE } from '../tools/authoring-governance/relay-eval/checkpoint-suite';
 import {
   compareEvaluations,
   evaluate,
@@ -17,11 +23,16 @@ import {
   IOC_REAL_BENCHMARK,
   IOC_REAL_SOURCE_PAGES,
 } from '../tools/authoring-governance/relay-eval/ioc-real-suite';
+import { applyDocAblation } from '../tools/authoring-governance/relay-eval/live-runner';
 import { replay } from '../tools/authoring-governance/relay-eval/replay';
+import { resolveSuiteCases } from '../tools/authoring-governance/relay-eval/run-eval';
 import {
+  type CaseEvalResult,
   computeEfficiencyMetrics,
+  computeRepeatReliability,
   renderComparisonReport,
   scoreCaseOutput,
+  summarizeByTier,
   summarizePackResults,
 } from '../tools/authoring-governance/relay-eval/score';
 
@@ -1129,6 +1140,264 @@ describe('runPackModel DeepSeek caller guardrails', (): void => {
       expect(res.cost?.pricingTier).toBe('off-peak');
       expect(res.cost?.costCny).toBe(0.06); // 0.08*0.02 + 0.02*1.0 + 0.01*4.0 = 0.0616
       expect(res.cost?.peakCostCny).toBe(0.12);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+type CheckpointJson = Record<string, unknown>;
+
+function findSectionComp(doc: CheckpointJson, compId: string): CheckpointJson {
+  const sections = doc.sections as Array<{ components: CheckpointJson[] }>;
+  for (const sec of sections) {
+    const found = sec.components.find((c): boolean => c.id === compId);
+    if (found) {
+      return found;
+    }
+  }
+  throw new Error(`Missing component ${compId}`);
+}
+
+function buildValidCheckpointSolution(caseId: string, seedPage: CheckpointJson): CheckpointJson {
+  const doc = structuredClone(seedPage);
+  if (caseId === 'cp-01-bar-constant-reference-line') {
+    const barProps = findSectionComp(doc, 'region-revenue-bar').props as CheckpointJson;
+    (barProps.series as CheckpointJson[]).push({ value: 120_000_000, label: '达标线' });
+    return doc;
+  }
+  if (caseId === 'cp-02-line-dual-axis-bottom-legend') {
+    const lineProps = findSectionComp(doc, 'monthly-trend-line').props as CheckpointJson;
+    lineProps.dualAxis = true;
+    lineProps.echartsOption = { legend: { bottom: 0 }, grid: { bottom: 44, containLabel: true } };
+    return doc;
+  }
+  if (caseId === 'cp-03-bar-stacked-width-palette') {
+    const barProps = findSectionComp(doc, 'region-revenue-bar').props as CheckpointJson;
+    barProps.stacked = true;
+    barProps.echartsOption = {
+      color: ['#2563EB', '#10B981'],
+      series: [{ barWidth: 20 }, { barWidth: 20 }],
+    };
+    return doc;
+  }
+  if (caseId === 'cp-04-pie-radius-legend-no-grid') {
+    const pieProps = findSectionComp(doc, 'service-share-pie').props as CheckpointJson;
+    pieProps.ring = '45%';
+    pieProps.echartsOption = {
+      legend: { right: 8, orient: 'vertical' },
+      series: [{ radius: ['45%', '72%'] }],
+    };
+    return doc;
+  }
+  if (caseId === 'cp-05-long-table-line-second-series-dashed') {
+    const lineProps = findSectionComp(doc, 'monthly-trend-line').props as CheckpointJson;
+    lineProps.echartsOption = {
+      series: [{}, { lineStyle: { type: 'dashed', color: '#D97706' } }],
+    };
+    return doc;
+  }
+  if (caseId === 'cp-06-repair-damaged-echarts-option') {
+    const barProps = findSectionComp(doc, 'region-revenue-bar').props as CheckpointJson;
+    delete barProps.xField;
+    delete barProps.echartsOption;
+    barProps.title = '区域签约对比';
+    barProps.categoryField = 'region-name';
+    (barProps.series as CheckpointJson[]).push({ value: 120_000_000, label: '达标线' });
+    return doc;
+  }
+  if (caseId === 'cp-07-repair-visiblewhen-binding-when-sync') {
+    const dsMap = doc.dataSources as Record<string, CheckpointJson>;
+    const query = (dsMap['region-revenue'].source as CheckpointJson).query as CheckpointJson;
+    const bindings = query.filterBindings as Record<string, CheckpointJson>;
+    bindings['channel-scope'].when = { filter: 'sales-area', part: 'values', op: 'isNotEmpty' };
+    return doc;
+  }
+  const lineProps = findSectionComp(doc, 'monthly-trend-line').props as CheckpointJson;
+  lineProps.smooth = true;
+  lineProps.echartsOption = { legend: { top: 0 }, grid: { top: 40, containLabel: true } };
+  const barProps = findSectionComp(doc, 'region-revenue-bar').props as CheckpointJson;
+  barProps.rounded = true;
+  return doc;
+}
+
+function makeSyntheticTrial(
+  caseId: string,
+  tier: 'regression' | 'capability' | 'holdout',
+  trial: number,
+  passed: boolean,
+): CaseEvalResult {
+  return {
+    caseId,
+    caseTitle: caseId,
+    tier,
+    trial,
+    packLabel: 'p1',
+    conversationId: `${caseId}-t${trial}`,
+    quality: {
+      outputPresent: true,
+      schemaValid: passed,
+      errorCount: passed ? 0 : 1,
+      warningCount: 0,
+      errorCodes: passed ? [] : ['SCHEMA_ERROR'],
+      warningCodes: [],
+      noInitial: true,
+      noInline: true,
+      dataSourceCount: 1,
+      headerFilterCount: 1,
+      headerLinkedCount: 1,
+      headerLinkageRate: 1,
+      dynamicCandidateFilterCount: 1,
+      searchableFilterCount: 1,
+      multiSelectFilterCount: 1,
+      hasFilterRows: false,
+      querySourceFilterBindingAvg: 1,
+      caseChecks: { deterministic: passed },
+      qualityScore: passed ? 100 : 40,
+    },
+    efficiency: computeEfficiencyMetrics([], 5),
+  };
+}
+
+describe('tier filtering, checkpoint-suite assertions, pass@1/pass^k & doc ablation', (): void => {
+  it('defaults unspecified tier to regression and filters suites by tier accurately', (): void => {
+    expect(RELAY_EVAL_CASES.every((c): boolean => resolveCaseTier(c) === 'regression')).toBe(true);
+    expect(filterCasesByTier(CHECKPOINT_EVAL_SUITE, 'all')).toHaveLength(8);
+    expect(resolveSuiteCases('checkpoint', undefined, 'regression')).toHaveLength(4);
+    expect(resolveSuiteCases('checkpoint', undefined, 'capability')).toHaveLength(2);
+    expect(resolveSuiteCases('checkpoint', undefined, 'holdout')).toHaveLength(2);
+    expect((): ReturnType<typeof resolveSuiteCases> =>
+      resolveSuiteCases('checkpoint', ['cp-07-repair-visiblewhen-binding-when-sync'], 'regression'),
+    ).toThrow(/Unknown eval case/);
+  });
+
+  it.each(CHECKPOINT_EVAL_SUITE.map((c): [string, typeof c] => [c.id, c]))(
+    'validates checkpoint seed and deterministic check() for %s',
+    (id, caseDef): void => {
+      const seedPage = requiredFixture(caseDef.seedPage, `${id}.seedPage`);
+      const checkFn = requiredFixture(caseDef.check, `${id}.check`);
+      const seedParse = parsePage(seedPage);
+      if (id === 'cp-06-repair-damaged-echarts-option') {
+        expect(seedParse.ok).toBe(false);
+      } else {
+        expect(seedParse.ok).toBe(true);
+        expect(lintPageTables(seedPage).warnings).toEqual([]);
+      }
+
+      const rawChecks = checkFn(seedPage, seedPage);
+      expect(Object.values(rawChecks).some((ok): boolean => !ok)).toBe(true);
+
+      const solved = buildValidCheckpointSolution(id, seedPage);
+      expect(parsePage(solved).ok).toBe(true);
+      expect(lintPageTables(solved).warnings).toEqual([]);
+      const solvedChecks = checkFn(solved, seedPage);
+      expect(Object.values(solvedChecks).every(Boolean)).toBe(true);
+
+      const scored = scoreCaseOutput({
+        caseDef,
+        packLabel: 'checkpoint-test',
+        pageDoc: solved,
+        validation: {
+          valid: true,
+          errorCount: 0,
+          warningCount: 0,
+          errorCodes: [],
+          warningCodes: [],
+        },
+        efficiency: computeEfficiencyMetrics([], 4),
+      });
+      expect(scored.tier).toBe(caseDef.tier);
+      expect(Object.values(scored.quality.caseChecks).every(Boolean)).toBe(true);
+    },
+  );
+
+  it('computes pass@1, pass^k and tier summaries accurately across repeated trials', (): void => {
+    const trials: CaseEvalResult[] = [
+      makeSyntheticTrial('reg-a', 'regression', 1, true),
+      makeSyntheticTrial('reg-a', 'regression', 2, true),
+      makeSyntheticTrial('reg-a', 'regression', 3, true),
+      makeSyntheticTrial('cap-b', 'capability', 1, true),
+      makeSyntheticTrial('cap-b', 'capability', 2, true),
+      makeSyntheticTrial('cap-b', 'capability', 3, false),
+      makeSyntheticTrial('hold-c', 'holdout', 1, false),
+      makeSyntheticTrial('hold-c', 'holdout', 2, false),
+      makeSyntheticTrial('hold-c', 'holdout', 3, false),
+    ];
+
+    const rel = computeRepeatReliability(trials, 3);
+    expect(rel.repeats).toBe(3);
+    expect(rel.caseCount).toBe(3);
+    expect(rel.perCase['reg-a']).toEqual({
+      passedTrials: 3,
+      totalTrials: 3,
+      passAt1: 1,
+      passPowK: 1,
+      passAllK: true,
+    });
+    expect(rel.perCase['cap-b']).toEqual({
+      passedTrials: 2,
+      totalTrials: 3,
+      passAt1: 0.6667,
+      passPowK: 0,
+      passAllK: false,
+    });
+    expect(rel.perCase['hold-c']).toEqual({
+      passedTrials: 0,
+      totalTrials: 3,
+      passAt1: 0,
+      passPowK: 0,
+      passAllK: false,
+    });
+    expect(rel.passAt1).toBe(0.5556);
+    expect(rel.passPowK).toBe(0.3333);
+
+    const incomplete = computeRepeatReliability(trials.slice(0, 2), 3);
+    expect(incomplete.perCase['reg-a']?.passPowK).toBe(0);
+    expect(incomplete.perCase['reg-a']?.passAllK).toBe(false);
+
+    const tiers = summarizeByTier(trials, 3);
+    expect(tiers.map((t): string => t.tier)).toEqual(['regression', 'capability', 'holdout']);
+    expect(tiers[0]).toMatchObject({ caseCount: 1, trialCount: 3, passAt1: 1, passPowK: 1 });
+    expect(tiers[1]).toMatchObject({ caseCount: 1, trialCount: 3, passAt1: 0.6667, passPowK: 0 });
+    expect(tiers[2]).toMatchObject({ caseCount: 1, trialCount: 3, passAt1: 0, passPowK: 0 });
+
+    const pack = summarizePackResults('baseline', '/tmp/baseline.tar.gz', trials, 'rel-1', {
+      batchId: 'b1',
+      source: 'relay',
+      model: 'test-model',
+      releaseId: 'rel-1',
+      caseIds: ['reg-a', 'cap-b', 'hold-c'],
+      repeats: 3,
+    });
+    const reportMd = renderComparisonReport({ runId: 'r1', model: 'test-model', packs: [pack] });
+    expect(reportMd).toContain('pass@1');
+    expect(reportMd).toContain('pass^k');
+    expect(reportMd).toContain('`regression`');
+    expect(reportMd).toContain('`capability`');
+    expect(reportMd).toContain('`holdout`');
+  });
+
+  it('ablates specified reference docs inside unpacked pack dir and rejects path traversal', (): void => {
+    const dir = mkdtempSync(join(tmpdir(), 'ablate-pack-'));
+    try {
+      mkdirSync(join(dir, 'mc-content/components'), { recursive: true });
+      writeFileSync(join(dir, 'mc-content/components/barChart.md'), '# bar');
+      writeFileSync(join(dir, 'mc-content/components/pieChart.md'), '# pie');
+      writeFileSync(join(dir, 'mc-content/components/lineChart.md'), '# line');
+
+      const removed = applyDocAblation(dir, [
+        'mc-content/components/barChart.md',
+        'components/pieChart.md',
+      ]);
+      expect(removed).toEqual([
+        'mc-content/components/barChart.md',
+        'mc-content/components/pieChart.md',
+      ]);
+      expect(existsSync(join(dir, 'mc-content/components/barChart.md'))).toBe(false);
+      expect(existsSync(join(dir, 'mc-content/components/pieChart.md'))).toBe(false);
+      expect(existsSync(join(dir, 'mc-content/components/lineChart.md'))).toBe(true);
+
+      expect((): string[] => applyDocAblation(dir, ['../escape.md'])).toThrow(/outside pack root/);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

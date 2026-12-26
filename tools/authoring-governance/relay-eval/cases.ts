@@ -5,6 +5,13 @@
 import { CURRENT_MINOR, PAGE_SCHEMA_MAJOR } from '../../../packages/page/src/version-bounds';
 
 export type EvalCaseMode = 'create' | 'edit';
+export type EvalCaseTier = 'regression' | 'capability' | 'holdout';
+export type EvalTierFilter = EvalCaseTier | 'all';
+
+export type CaseDeterministicCheck = (
+  doc: Record<string, unknown>,
+  seedPage?: Record<string, unknown>,
+) => Record<string, boolean>;
 
 export interface EvalCaseRequirements {
   minDynamicCandidateFilters: number;
@@ -33,11 +40,27 @@ export interface EvalCaseRequirements {
 export interface RelayEvalCase {
   id: string;
   title: string;
+  tier?: EvalCaseTier;
   mode: EvalCaseMode;
   userPrompt: string;
   dqeContext: Record<string, unknown>;
   seedPage?: Record<string, unknown>;
   requirements: EvalCaseRequirements;
+  check?: CaseDeterministicCheck;
+}
+
+export function resolveCaseTier(caseDef: Pick<RelayEvalCase, 'tier'>): EvalCaseTier {
+  return caseDef.tier ?? 'regression';
+}
+
+export function filterCasesByTier<T extends Pick<RelayEvalCase, 'tier'>>(
+  cases: readonly T[],
+  tier: EvalTierFilter = 'all',
+): T[] {
+  if (tier === 'all') {
+    return [...cases];
+  }
+  return cases.filter((c): boolean => resolveCaseTier(c) === tier);
 }
 
 const SCHEMA_VERSION = `${PAGE_SCHEMA_MAJOR}.${CURRENT_MINOR}`;

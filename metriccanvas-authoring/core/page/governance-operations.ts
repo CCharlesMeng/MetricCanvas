@@ -405,6 +405,126 @@ export const GOVERNANCE_OPERATIONS = {
     ],
     sideEffects: 'none' as const,
   },
+  'chart.patch': {
+    inputSchema: {
+      type: 'object',
+      properties: {
+        document: { type: 'object' },
+        componentId: { type: 'string', minLength: 1 },
+        patch: {
+          type: 'object',
+          properties: {
+            title: { type: 'string' },
+            stacked: { type: 'boolean' },
+            horizontal: { type: 'boolean' },
+            dualAxis: { type: 'boolean' },
+            smooth: { type: 'boolean' },
+            areaGradient: { type: 'boolean' },
+            rounded: { type: 'boolean' },
+            showValueLabels: { type: 'boolean' },
+            showPointLabels: { type: 'boolean' },
+            palette: { type: 'array', items: { type: 'string' } },
+            legend: {
+              type: 'object',
+              properties: { show: { type: 'boolean' }, position: { enum: ['top', 'bottom', 'left', 'right'] } },
+            },
+            grid: { type: 'object' },
+            xAxis: { type: 'object' },
+            yAxis: { type: 'object' },
+            seriesStyles: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  match: { type: ['string', 'number'] },
+                  color: { type: 'string' },
+                  lineType: { enum: ['solid', 'dashed', 'dotted'] },
+                  lineWidth: { type: 'number' },
+                  barWidth: { type: ['number', 'string'] },
+                  barMaxWidth: { type: ['number', 'string'] },
+                  labelShow: { type: 'boolean' },
+                  labelPosition: { type: 'string' },
+                  axis: { enum: ['primary', 'secondary'] },
+                  kind: { enum: ['bar', 'line'] },
+                  format: { type: 'string' },
+                  unit: { type: 'string' },
+                },
+                required: ['match'],
+              },
+            },
+            referenceLines: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  value: { type: 'number' },
+                  label: { type: 'string' },
+                  color: { type: 'string' },
+                  lineType: { enum: ['solid', 'dashed', 'dotted'] },
+                },
+                required: ['value'],
+              },
+            },
+            pie: { type: 'object' },
+            rawEchartsOption: { type: 'object' },
+          },
+        },
+      },
+      required: ['document', 'componentId', 'patch'],
+      additionalProperties: false,
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        ok: { type: 'boolean' },
+        schemaVersion: { type: 'string' },
+        componentId: { type: 'string' },
+        document: { type: 'object' },
+        adjustments: { type: 'array', items: ADJUSTMENT_SCHEMA },
+        errors: { type: 'array' },
+        warnings: { type: 'array', items: FINDING_SCHEMA },
+        runtimePreconditions: { type: 'array', items: FINDING_SCHEMA },
+      },
+      required: ['ok', 'document', 'adjustments', 'errors', 'warnings'],
+    },
+    errorCodes: ['INVALID_REQUEST', 'CHART_TARGET_NOT_FOUND', 'CHART_UNSUPPORTED_COMPONENT'],
+    sideEffects: 'none' as const,
+  },
+  'turn.policy': {
+    inputSchema: {
+      type: 'object',
+      properties: {
+        profile: { enum: ['dashboard', 'report'] },
+        intentKind: { enum: ['create', 'data_edit', 'style_edit', 'repair'] },
+        stage: { type: 'string' },
+        errorCount: { type: 'integer', minimum: 0 },
+        warningCount: { type: 'integer', minimum: 0 },
+        repairRound: { type: 'integer', minimum: 0 },
+        maxRepairRounds: { type: 'integer', minimum: 1 },
+      },
+      required: ['profile', 'intentKind'],
+      additionalProperties: false,
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        action: { enum: ['allow', 'repair', 'halt'] },
+        allowedOperations: { type: 'array', items: { type: 'string' } },
+        recommendedDocs: { type: 'array', items: { type: 'string' } },
+        remainingRepairRounds: { type: 'integer', minimum: 0 },
+        reason: { type: 'string' },
+      },
+      required: [
+        'action',
+        'allowedOperations',
+        'recommendedDocs',
+        'remainingRepairRounds',
+        'reason',
+      ],
+    },
+    errorCodes: ['INVALID_REQUEST'],
+    sideEffects: 'none' as const,
+  },
 };
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -533,7 +653,13 @@ export function runGovernanceOperation(
   operation: string,
   input: Record<string, unknown>,
 ): OperationReceipt {
-  if (operation === 'page.lint' || operation === 'page.normalize' || operation === 'page.bind') {
+  if (
+    operation === 'page.lint' ||
+    operation === 'page.normalize' ||
+    operation === 'page.bind' ||
+    operation === 'chart.patch' ||
+    operation === 'turn.policy'
+  ) {
     return runCoreGovernanceOperation(operation, input ?? {});
   }
   if (operation === 'page.scaffold') {
