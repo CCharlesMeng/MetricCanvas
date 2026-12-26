@@ -7,10 +7,13 @@
   import DataSourceFormulaEditor from './DataSourceFormulaEditor.svelte';
   import DataSourceQueryEditor from './DataSourceQueryEditor.svelte';
   import {
+    canEditSource,
     detachDataSourceForComponent,
     inspectDataSource,
     renameDataSourceFieldLabel,
+    sourceEditScope,
     toggleDataSourceFilterBinding,
+    type SourceEditScope,
   } from './data-source-studio';
   import { executeDataSourcePreview, formatDataPreviewError } from './data-source-verify';
   import type {
@@ -46,7 +49,7 @@
     busy?: boolean;
     onClose: () => void;
     onApplyDraft: (result: DocumentEditResult) => void;
-    onRebound?: (newDataSourceId: string) => void;
+    onRebound?: (newDataSourceId: string, slot: string) => void;
   } = $props();
 
   let activeTab = $state<'query' | 'formula' | 'filters' | 'fields'>('query');
@@ -67,16 +70,33 @@
     inspectDataSource(draft.pageDocument as Record<string, unknown>, dataSourceId),
   );
   const summary = $derived(
-    inspectDataSource(draft.pageDocument as Record<string, unknown>, activeSourceId),
+    drilledSourceId
+      ? inspectDataSource(draft.pageDocument as Record<string, unknown>, drilledSourceId)
+      : rootSummary,
   );
-  const otherConsumers = $derived(
-    (rootSummary?.consumers ?? []).filter((c): boolean => c.componentId !== locator.componentId),
+  let confirmedScope = $state.raw<SourceEditScope | null>(null);
+  const scope = $derived(
+    summary ? sourceEditScope(draft, locator, slot, dataSourceId, summary.id) : null,
   );
+  const readOnly = $derived(busy || !canEditSource(scope, confirmedScope));
 
   $effect((): void => {
     void dataSourceId;
     drilledSourceId = null;
   });
+
+  $effect((): void => {
+    void open;
+    void scope;
+    confirmedScope = null;
+  });
+
+  function applySourceEdit(result: DocumentEditResult): void {
+    if (!open || readOnly) {
+      return;
+    }
+    onApplyDraft(result);
+  }
 
   let previewSignal: AbortSignal | undefined;
   $effect((): (() => void) => {
@@ -119,10 +139,20 @@
   });
 
   function detachForCurrent(): void {
-    const { result, newDataSourceId } = detachDataSourceForComponent(draft, locator, slot);
+    if (!open || busy || !scope) {
+      return;
+    }
+    const { result, newDataSourceId } = detachDataSourceForComponent(
+      draft,
+      locator,
+      slot,
+      dataSourceId,
+      activeSourceId,
+    );
     onApplyDraft(result);
     if (result.ok && newDataSourceId) {
-      onRebound?.(newDataSourceId);
+      drilledSourceId = null;
+      onRebound?.(newDataSourceId, slot);
     }
   }
 
@@ -170,8 +200,8 @@
 </script>
 
 <Drawer {open} title={`${componentTitle} · 数据配置`} width="760px" onclose={(): void => onClose()}>
-  {#if !summary}
-    <Alert type="error">未找到对应的数据配置。</Alert>
+  {#if !summary || !scope}
+    <Alert type="error">数据槽或来源已变化，请重新打开数据配置。</Alert>
   {:else}
     <div class="studio" data-testid="data-source-studio">
       {#if drilledSourceId && rootSummary}
@@ -193,12 +223,28 @@
         {/if}
       </div>
 
-      {#if !drilledSourceId && otherConsumers.length > 0}
+      {#if scope.sharedWith.length > 0}
         <div class="shared-bar">
           <Alert type="warning" compact>
             <div class="shared-content">
-              <span>当前数据与「{otherConsumers.map((c): string => c.title).join('、')}」共用</span>
-              <Button disabled={busy} onclick={detachForCurrent}>复制为当前模块独享</Button>
+              <span>
+                {scope.hasNonSlotReferences
+                  ? '当前页面数据源还影响以下引用，修改前请先选择作用范围'
+                  : '当前页面数据源还影响以下数据槽，修改前请先选择作用范围'}
+              </span>
+              <ul class="consumer-list">
+                {#each scope.sharedWith as consumer (`${consumer.kind}:${consumer.componentId}:${consumer.slot ?? ''}:${consumer.viaDataSourceId ?? ''}:${consumer.title}`)}
+                  <li>{consumer.title}</li>
+                {/each}
+              </ul>
+              <div class="shared-actions">
+                <Button disabled={busy} onclick={detachForCurrent}>拆出独立副本仅改当前组件</Button>
+                {#if confirmedScope === scope}
+                  <span class="confirmed-badge">已解锁：正在修改共享源</span>
+                {:else}
+                  <Button disabled={busy} onclick={(): void => { confirmedScope = scope; }}>确认修改共享源</Button>
+                {/if}
+              </div>
             </div>
           </Alert>
         </div>
@@ -244,8 +290,8 @@
           {catalog}
           {dataGateway}
           {dataInspector}
-          {busy}
-          {onApplyDraft}
+          busy={readOnly}
+          onApplyDraft={applySourceEdit}
           onSwitchToFormula={(): string => (activeTab = 'formula')}
           onInspectSource={(nextId): void => {
             drilledSourceId = nextId;
@@ -256,8 +302,8 @@
         <DataSourceFormulaEditor
           {draft}
           {summary}
-          {busy}
-          {onApplyDraft}
+          busy={readOnly}
+          onApplyDraft={applySourceEdit}
         />
       {:else if activeTab === 'filters'}
         <div class="tab-panel">
@@ -279,9 +325,9 @@
                   <Switch
                     label={`联动 ${link.filterLabel}`}
                     value={link.enabled}
-                    disabled={busy || summary.kind === 'inline'}
+                    disabled={readOnly || summary.kind === 'inline'}
                     onchange={(checked): void =>
-                      onApplyDraft(toggleDataSourceFilterBinding(draft, summary.id, link.filterId, checked))}
+                      applySourceEdit(toggleDataSourceFilterBinding(draft, summary.id, link.filterId, checked))}
                   />
                 {/if}
               </div>
@@ -307,8 +353,8 @@
                     <Input
                       label={`${field.fieldId} 展示名称`}
                       value={field.label}
-                      disabled={busy}
-                      oncommit={(val): void => onApplyDraft(renameDataSourceFieldLabel(draft, summary.id, field.fieldId, val))}
+                      disabled={readOnly}
+                      oncommit={(val): void => applySourceEdit(renameDataSourceFieldLabel(draft, summary.id, field.fieldId, val))}
                     />
                   </td>
                   <td>{fieldRoleLabel(field.role, field.isComputed)}</td>
@@ -401,6 +447,25 @@
     justify-content: space-between;
     gap: 12px;
     flex-wrap: wrap;
+  }
+  .consumer-list {
+    flex-basis: 100%;
+    max-height: 112px;
+    overflow: auto;
+    overflow-wrap: anywhere;
+    padding-left: 18px;
+    margin: 0;
+  }
+  .shared-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .confirmed-badge {
+    font-size: var(--tv-font-size-sm, 12px);
+    font-weight: 500;
+    color: var(--tv-color-warn-text, #a64d00);
   }
   .studio-tabs {
     display: flex;

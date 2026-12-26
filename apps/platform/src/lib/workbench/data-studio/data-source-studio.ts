@@ -1,7 +1,5 @@
-import { versionPolicy } from '@metriccanvas/page';
-import { walkDocumentComponents } from '../../page-bridge';
-import { activeTargetComponentId } from '../editing/child-locator';
 import {
+  findComponent,
   projectCanvasDraft,
   type CanvasAuthoringDraft,
   type ComponentLocator,
@@ -16,6 +14,12 @@ import {
   slotSourceId,
   type DataSourceDependencyGraph,
 } from './data-source-dependencies';
+import {
+  canEditSource,
+  detachDataSourceForComponent,
+  sourceEditScope,
+  type SourceEditScope,
+} from './data-source-edit-scope';
 import {
   asObject,
   fieldLabelOf,
@@ -52,6 +56,9 @@ export {
   analyzeDataSourceUsage,
   analyzeDataSourceUsageWithGraph,
   buildDataSourceDependencyGraph,
+  canEditSource,
+  detachDataSourceForComponent,
+  sourceEditScope,
   type ComponentDataSlotInfo,
   type DataSourceCompositeMember,
   type DataSourceComputeSummary,
@@ -68,24 +75,11 @@ export {
   type DataSourceSummary,
   type DataSourceUsageAnalysis,
   type DataSourceUsageItem,
+  type SourceEditScope,
 };
 
 function readStringArray(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item: unknown): item is string => typeof item === 'string') : [];
-}
-
-function findComponentById(
-  doc: Record<string, unknown>,
-  componentId: string,
-): Record<string, unknown> | null {
-  let found: Record<string, unknown> | null = null;
-  walkDocumentComponents(doc, (rawComponent): void => {
-    const comp = asObject(rawComponent);
-    if (!found && comp?.id === componentId) {
-      found = comp;
-    }
-  });
-  return found;
 }
 
 /** Lists all data slots bound by the selected component, with shared-usage awareness. */
@@ -93,14 +87,13 @@ export function componentDataSlots(
   draft: CanvasAuthoringDraft | null,
   locator: ComponentLocator | null,
 ): ComponentDataSlotInfo[] {
-  const targetId = activeTargetComponentId(locator);
-  if (!draft || !targetId) {
+  if (!draft || !locator) {
     return [];
   }
   const doc = draft.pageDocument as Record<string, unknown>;
-  const target = findComponentById(doc, targetId);
+  const target = findComponent(doc, locator);
   const data = asObject(target?.data);
-  if (!data) {
+  if (!target || !data) {
     return [];
   }
   const graph = buildDataSourceDependencyGraph(doc);
@@ -111,7 +104,7 @@ export function componentDataSlots(
       continue;
     }
     const usage = analyzeDataSourceUsageWithGraph(graph, dsId, {
-      componentId: targetId,
+      componentId: target.id,
       slot,
     });
     slots.push({
@@ -484,63 +477,6 @@ export function inspectDataSource(
     filterLinks: readFilterLinks(doc, bindings),
     consumers: analyzeDataSourceUsage(doc, dataSourceId).allConsumers,
   };
-}
-
-function buildDetachedDataSourceId(
-  dataSources: Record<string, unknown>,
-  oldId: string,
-  targetId: string,
-): string {
-  const sanitize = (raw: string): string =>
-    raw
-      .toLowerCase()
-      .replace(/[^a-z0-9-]+/g, '-')
-      .replace(/^-+|-+$/g, '') || 'detached-source';
-  let candidate = sanitize(`${oldId}-${targetId}`);
-  let suffix = 2;
-  while (Object.hasOwn(dataSources, candidate)) {
-    candidate = sanitize(`${oldId}-${targetId}-${suffix}`);
-    suffix += 1;
-  }
-  return candidate;
-}
-
-/** Clones a shared dataSource cleanly so edits only affect the currently selected component slot. */
-export function detachDataSourceForComponent(
-  draft: CanvasAuthoringDraft,
-  locator: ComponentLocator,
-  slot: string,
-): { result: DocumentEditResult; newDataSourceId?: string } {
-  const next = JSON.parse(JSON.stringify(draft.canvasDocument)) as Record<string, unknown>;
-  const dataSources = asObject(next.dataSources);
-  if (!dataSources) {
-    return { result: { ok: false, message: '页面缺少数据源定义。' } };
-  }
-
-  const targetId = activeTargetComponentId(locator);
-  if (!targetId) {
-    return { result: { ok: false, message: '当前选中项不支持拆分数据源。' } };
-  }
-  const target = findComponentById(next, targetId);
-  const data = asObject(target?.data);
-  const oldRef = data?.[slot];
-  const oldId = slotSourceId(oldRef);
-  if (!data || !oldId || !Object.hasOwn(dataSources, oldId)) {
-    return { result: { ok: false, message: '未找到要拆分的原数据源。' } };
-  }
-
-  const candidate = buildDetachedDataSourceId(dataSources, oldId, targetId);
-  dataSources[candidate] = JSON.parse(JSON.stringify(dataSources[oldId]));
-  if (typeof oldRef === 'string') {
-    data[slot] = candidate;
-  } else {
-    const obj = asObject(oldRef);
-    if (obj) {
-      obj.source = candidate;
-    }
-  }
-  next.schemaVersion = versionPolicy.current;
-  return { result: projectCanvasDraft(next), newDataSourceId: candidate };
 }
 
 /** Toggles a page filter binding on a query dataSource while keeping the document minimal/clean. */
