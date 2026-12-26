@@ -341,7 +341,10 @@ describe('core data operations: stableFieldIds & sourceDescriptions', (): void =
     expect(missingDesc.status).toBe('error');
     expect(missingDesc.diagnostics[0]?.code).toBe('SOURCE_DESCRIPTION_UNAVAILABLE');
 
-    const context = requiredFixture(parseDataContext(baseQueryInput().dataContext).context, 'data context');
+    const context = requiredFixture(
+      parseDataContext(baseQueryInput().dataContext).context,
+      'data context',
+    );
     const unit = deriveExecutableUnits(baseQueryInput().spec, context)[0];
     const baseDesc = makeSourceDescriptor(effectiveQuery(unit), context.version);
 
@@ -356,7 +359,10 @@ describe('core data operations: stableFieldIds & sourceDescriptions', (): void =
         const mapped = mapSourceDescription(unit, candidate, context.version);
         expect(Object.values(mapped.fields)[1]?.defaultFormat).toBe(item.format);
       } else {
-        expect((): ReturnType<typeof mapSourceDescription> => mapSourceDescription(unit, candidate, context.version)).toThrow();
+        expect(
+          (): ReturnType<typeof mapSourceDescription> =>
+            mapSourceDescription(unit, candidate, context.version),
+        ).toThrow();
       }
     }
   });
@@ -365,12 +371,16 @@ describe('core data operations: stableFieldIds & sourceDescriptions', (): void =
     const base = baseQueryInput();
     const prepared = prepareQueryData(base.spec, base.dataContext);
     const unit = prepared.units[0];
-    const descriptor = makeSourceDescriptor(effectiveQuery(unit), requiredFixture(prepared.dataContextVersion, 'dataContextVersion'), {
-      aliases: { 区域: 'total_amount', Tokens请求量: 'total-amount' },
-      overrides: {
-        Tokens请求量: { type: 'money', currency: 'CNY', scale: 'currency-base' },
+    const descriptor = makeSourceDescriptor(
+      effectiveQuery(unit),
+      requiredFixture(prepared.dataContextVersion, 'dataContextVersion'),
+      {
+        aliases: { 区域: 'total_amount', Tokens请求量: 'total-amount' },
+        overrides: {
+          Tokens请求量: { type: 'money', currency: 'CNY', scale: 'currency-base' },
+        },
       },
-    });
+    );
 
     const res = runDataOperation('query.prepare', {
       ...base,
@@ -498,46 +508,14 @@ describe('core data operations: results.normalize.v2 presentation & row contract
   });
 });
 
-function buildParityCases(): Array<{
+interface ParityCase {
   name: string;
   operation: string;
   input: unknown;
   expectedStatus: string;
-}> {
-  const cases: Array<{
-    name: string;
-    operation: string;
-    input: unknown;
-    expectedStatus: string;
-  }> = DATA_SELF_TESTS.slice(0, 3).map((vec, idx) => ({
-    name: `self-test-${idx}-${vec.operation}`,
-    operation: vec.operation,
-    input: structuredClone(vec.input),
-    expectedStatus: vec.expectedStatus,
-  }));
+}
 
-  const tokensNormalize = baseNormalizeInput();
-  tokensNormalize.dataContext.executionEnvironments[0].schemas[0].metrics[0].unit = 'Tokens';
-  tokensNormalize.executions[0].rows = [
-    { 区域: '华东', Tokens请求量: 2_500_000 },
-    { 区域: '华南', Tokens请求量: 8_100_000 },
-  ];
-  cases.push({
-    name: 'normalize-v2-tokens-million',
-    operation: 'results.normalize.v2',
-    input: tokensNormalize,
-    expectedStatus: 'ok',
-  });
-
-  const truncatedNormalize = structuredClone(tokensNormalize);
-  truncatedNormalize.executions[0].totalCount = 10;
-  cases.push({
-    name: 'normalize-v2-truncated-coverage',
-    operation: 'results.normalize.v2',
-    input: truncatedNormalize,
-    expectedStatus: 'ok',
-  });
-
+function buildFormulaParityCases(): ParityCase[] {
   const formulaAliases = baseQueryInput();
   formulaAliases.spec.units[0].metrics = [
     { kind: 'metric', name: '调用次数' },
@@ -551,20 +529,23 @@ function buildParityCases(): Array<{
     providedBy: 'user',
   };
   delete formulaAliases.dataContext.executionEnvironments[0].schemas[0].metrics[0].isRatio;
-  cases.push({
-    name: 'prepare-formula-alias-governance-warning',
-    operation: 'query.prepare',
-    input: formulaAliases,
-    expectedStatus: 'ok',
-  });
+  return [
+    {
+      name: 'prepare-formula-alias-governance-warning',
+      operation: 'query.prepare',
+      input: formulaAliases,
+      expectedStatus: 'ok',
+    },
+    {
+      name: 'prepare-stable-field-ids',
+      operation: 'query.prepare',
+      input: { ...structuredClone(formulaAliases), stableFieldIds: true },
+      expectedStatus: 'ok',
+    },
+  ];
+}
 
-  cases.push({
-    name: 'prepare-stable-field-ids',
-    operation: 'query.prepare',
-    input: { ...structuredClone(formulaAliases), stableFieldIds: true },
-    expectedStatus: 'ok',
-  });
-
+function buildDescriptorParityCase(): ParityCase {
   const base = baseQueryInput();
   const prepared = prepareQueryData(base.spec, base.dataContext);
   const desc = makeSourceDescriptor(
@@ -575,7 +556,7 @@ function buildParityCases(): Array<{
       overrides: { Tokens请求量: { unit: '%', scale: 'percent', defaultFormat: 'number-2' } },
     },
   );
-  cases.push({
+  return {
     name: 'normalize-v2-descriptor-percent-conflict-and-precision',
     operation: 'results.normalize.v2',
     input: {
@@ -591,26 +572,60 @@ function buildParityCases(): Array<{
       ],
     },
     expectedStatus: 'ok',
-  });
+  };
+}
+
+function buildParityCases(): ParityCase[] {
+  const cases: ParityCase[] = DATA_SELF_TESTS.slice(0, 3).map((vec, idx) => ({
+    name: `self-test-${idx}-${vec.operation}`,
+    operation: vec.operation,
+    input: structuredClone(vec.input),
+    expectedStatus: vec.expectedStatus,
+  }));
+
+  const tokensNormalize = baseNormalizeInput();
+  tokensNormalize.dataContext.executionEnvironments[0].schemas[0].metrics[0].unit = 'Tokens';
+  tokensNormalize.executions[0].rows = [
+    { 区域: '华东', Tokens请求量: 2_500_000 },
+    { 区域: '华南', Tokens请求量: 8_100_000 },
+  ];
+  const truncatedNormalize = structuredClone(tokensNormalize);
+  truncatedNormalize.executions[0].totalCount = 10;
 
   const badCalendar = baseQueryInput();
   badCalendar.spec.units[0].time.start = '2026-13';
-  cases.push({
-    name: 'error-calendar-invalid',
-    operation: 'query.prepare',
-    input: badCalendar,
-    expectedStatus: 'error',
-  });
 
   const badRow = baseNormalizeInput();
   badRow.executions[0].rows = [{ 区域: '华东', Tokens请求量: true }];
-  cases.push({
-    name: 'error-row-type-mismatch',
-    operation: 'results.normalize.v2',
-    input: badRow,
-    expectedStatus: 'error',
-  });
 
+  cases.push(
+    {
+      name: 'normalize-v2-tokens-million',
+      operation: 'results.normalize.v2',
+      input: tokensNormalize,
+      expectedStatus: 'ok',
+    },
+    {
+      name: 'normalize-v2-truncated-coverage',
+      operation: 'results.normalize.v2',
+      input: truncatedNormalize,
+      expectedStatus: 'ok',
+    },
+    ...buildFormulaParityCases(),
+    buildDescriptorParityCase(),
+    {
+      name: 'error-calendar-invalid',
+      operation: 'query.prepare',
+      input: badCalendar,
+      expectedStatus: 'error',
+    },
+    {
+      name: 'error-row-type-mismatch',
+      operation: 'results.normalize.v2',
+      input: badRow,
+      expectedStatus: 'error',
+    },
+  );
   return cases;
 }
 

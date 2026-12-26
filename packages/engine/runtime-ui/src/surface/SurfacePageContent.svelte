@@ -126,7 +126,7 @@
 
   const optionalFilterGroups = $derived(optionalFilterGroupIds(readyPage));
 
-  function handleFilterGroupChange(component: Component, value: string | undefined): void {
+  function handleFilterGroupChange(component: Component, value?: string): void {
     if (component.type !== 'filterGroup') {
       return;
     }

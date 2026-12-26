@@ -53,11 +53,11 @@ export interface DataInspection {
 
 /** One owner per mount. Unavailable and healthy are intentionally distinct. */
 export interface DataInspector {
-  read(): DataInspection | undefined;
-  currentIssues(): readonly DataIssue[] | undefined;
+  read: () => DataInspection | undefined;
+  currentIssues: () => readonly DataIssue[] | undefined;
   /** Opaque local identity, invalid at the next read attempt. Never serialized. */
-  issueToken?(sourceId: string): object | undefined;
-  subscribe(listener: () => void): () => void;
+  issueToken?: (sourceId: string) => object | undefined;
+  subscribe: (listener: () => void) => () => void;
 }
 
 const messages: Record<QueryError['code'], string> = {

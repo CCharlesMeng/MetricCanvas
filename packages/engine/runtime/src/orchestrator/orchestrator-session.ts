@@ -133,7 +133,7 @@ function disposeSession(ctx: OrchestratorSessionContext): void {
   ctx.program.dispose();
 }
 
-export function startOrchestratorSession(options: OrchestratorOptions): OrchestratorSession {
+function createSessionContext(options: OrchestratorOptions): OrchestratorSessionContext {
   const values = readInitialFilters(options);
   const initialTableContext = {
     declarations: options.page.filters ?? [],
@@ -147,10 +147,13 @@ export function startOrchestratorSession(options: OrchestratorOptions): Orchestr
     options.initialViews,
     options.compiled.limits,
   );
-  let reader = options.timeContext.dataInspector;
-  const ctx: OrchestratorSessionContext = {
+  return {
     page: options.page,
-    inspector: attachInspector(options.timeContext.dataInspector, options.page, options.diagnostics?.pageRevisionId),
+    inspector: attachInspector(
+      options.page,
+      options.timeContext.dataInspector,
+      options.diagnostics?.pageRevisionId,
+    ),
     filters: options.filters,
     execution: options.execution,
     timeContext: options.timeContext,
@@ -189,6 +192,59 @@ export function startOrchestratorSession(options: OrchestratorOptions): Orchestr
     resumed: new Set(),
     primed: false,
   };
+}
+
+function replaceSessionInspector(
+  ctx: OrchestratorSessionContext,
+  next?: OrchestratorOptions['timeContext']['dataInspector'],
+  revisionId?: string,
+): void {
+  ctx.inspector?.dispose();
+  ctx.inspector = attachInspector(ctx.page, next, revisionId);
+  if (!ctx.inspector) {
+    return;
+  }
+  ctx.inspector.bind(ctx.program);
+  const demanded = demandedSourceIds(ctx);
+  for (const [id, snapshot] of ctx.snapshots) {
+    ctx.inspector.accept(id, snapshot, demanded.has(id), false, ctx.raw.get(id));
+  }
+  ctx.inspector.changed();
+}
+
+function refreshSessionSource(ctx: OrchestratorSessionContext, id: string): void {
+  const targets = new Set([id, ...pinnedFollowSourceIds(ctx.page, id)]);
+  for (const target of targets) {
+    ctx.resumed.add(target);
+    ctx.program.retryPreparation(target, ctx.values);
+  }
+  refetchSources(ctx, targets, false, false, 'refresh');
+}
+
+function refreshAllSessionSources(ctx: OrchestratorSessionContext): void {
+  const queryIds = [...demandedSourceIds(ctx)].filter(
+    (id): boolean => ctx.page.dataSources[id]?.source.type !== 'inline',
+  );
+  if (!queryIds.length) {
+    return;
+  }
+  const targets = new Set<string>();
+  for (const id of queryIds) {
+    targets.add(id);
+    for (const pinnedId of pinnedFollowSourceIds(ctx.page, id)) {
+      targets.add(pinnedId);
+    }
+  }
+  for (const target of targets) {
+    ctx.resumed.add(target);
+    ctx.program.retryPreparation(target, ctx.values);
+  }
+  refetchSources(ctx, targets, false, false, 'refresh');
+}
+
+export function startOrchestratorSession(options: OrchestratorOptions): OrchestratorSession {
+  let reader = options.timeContext.dataInspector;
+  const ctx = createSessionContext(options);
 
   ctx.inspector?.bind(ctx.program);
   attachTableSessions(ctx);
@@ -210,47 +266,12 @@ export function startOrchestratorSession(options: OrchestratorOptions): Orchestr
         return;
       }
       reader = next;
-      ctx.inspector?.dispose();
-      ctx.inspector = attachInspector(next, ctx.page, options.diagnostics?.pageRevisionId);
-      if (ctx.inspector) {
-        ctx.inspector.bind(ctx.program);
-        const demanded = demandedSourceIds(ctx);
-        for (const [id, snapshot] of ctx.snapshots) {
-          ctx.inspector.accept(id, snapshot, ctx.raw.get(id), demanded.has(id), false);
-        }
-        ctx.inspector.changed();
-      }
+      replaceSessionInspector(ctx, next, options.diagnostics?.pageRevisionId);
     },
     syncPresentation: (): void => syncSessionPresentation(ctx),
     activate: (): void => activateSessionDemand(ctx),
-    refresh: (id: string): void => {
-      const targets = new Set([id, ...pinnedFollowSourceIds(ctx.page, id)]);
-      for (const target of targets) {
-        ctx.resumed.add(target);
-        ctx.program.retryPreparation(target, ctx.values);
-      }
-      refetchSources(ctx, targets, false, false, 'refresh');
-    },
-    refreshAll: (): void => {
-      const queryIds = [...demandedSourceIds(ctx)].filter(
-        (id): boolean => ctx.page.dataSources[id]?.source.type !== 'inline',
-      );
-      if (!queryIds.length) {
-        return;
-      }
-      const targets = new Set<string>();
-      for (const id of queryIds) {
-        targets.add(id);
-        for (const pinnedId of pinnedFollowSourceIds(ctx.page, id)) {
-          targets.add(pinnedId);
-        }
-      }
-      for (const target of targets) {
-        ctx.resumed.add(target);
-        ctx.program.retryPreparation(target, ctx.values);
-      }
-      refetchSources(ctx, targets, false, false, 'refresh');
-    },
+    refresh: (id: string): void => refreshSessionSource(ctx, id),
+    refreshAll: (): void => refreshAllSessionSources(ctx),
     syncLocalTableView: (id: string, view: TableQueryView): void =>
       syncLocalTableView(ctx, id, view),
     program: ctx.program,

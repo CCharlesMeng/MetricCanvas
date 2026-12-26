@@ -178,10 +178,8 @@ function isDimensionSelectionValid(
   const value = values.get(filter.id);
   const local = localOptions.get(filter.id);
   if (local) {
-    if (
-      optionalLocalIds.has(filter.id) &&
-      (!value || (value.type === 'dimension' && value.values.length === 0))
-    ) {
+    const isEmptyDimension = !value || (value.type === 'dimension' && value.values.length === 0);
+    if (optionalLocalIds.has(filter.id) && isEmptyDimension) {
       return true;
     }
     return (
@@ -219,7 +217,8 @@ function areSelectedValuesAllowed(
       ? selected.level
       : (filter.defaultLevel ?? filter.hierarchy?.[0]?.id);
   const effective = candidates.filter(
-    (item): boolean => !item.disabled && (filter.treeSelection !== 'level' || item.level === targetLevel),
+    (item): boolean =>
+      !item.disabled && (filter.treeSelection !== 'level' || item.level === targetLevel),
   );
   if (effective.length === 0) {
     return false;
@@ -227,7 +226,9 @@ function areSelectedValuesAllowed(
   if (selected?.type !== 'dimension') {
     return true;
   }
-  return selected.values.every((value): boolean => effective.some((item): boolean => item.value === value));
+  return selected.values.every((value): boolean =>
+    effective.some((item): boolean => item.value === value),
+  );
 }
 
 function requiresDimensionValidation(filter: DimensionFilter): boolean {
@@ -290,7 +291,9 @@ async function fetchStructuredCandidates(
   const result = await gateway.fetchFilterCandidates(request, { signal });
   signal.throwIfAborted();
   const levels =
-    dimension.treeSelection === 'level' ? dimension.hierarchy?.map((item): string => item.id) : undefined;
+    dimension.treeSelection === 'level'
+      ? dimension.hierarchy?.map((item): string => item.id)
+      : undefined;
   if (
     result.kind !== 'values' ||
     !Array.isArray(result.candidates) ||
@@ -325,7 +328,11 @@ async function fetchLegacyCandidates(
   if (result.kind !== 'values') {
     reject();
   }
-  const candidates = [...new Map(result.candidates.map((item): [string, DimensionValueCandidate] => [item.value, item])).values()];
+  const candidates = [
+    ...new Map(
+      result.candidates.map((item): [string, DimensionValueCandidate] => [item.value, item]),
+    ).values(),
+  ];
   if (!validFilterCandidates(candidates)) {
     reject();
   }
@@ -379,13 +386,7 @@ async function verifySingleFilter(
   const identity = buildCandidateKey(model, filter, values);
   let candidates = cache.get(identity.key);
   if (!candidates) {
-    candidates = await requestCandidateList(
-      model.page,
-      gateway,
-      filter,
-      identity.request,
-      pass,
-    );
+    candidates = await requestCandidateList(model.page, gateway, filter, identity.request, pass);
     validateGlobalRegionNames(model.page, filter, candidates);
     cache.set(identity.key, candidates);
   }

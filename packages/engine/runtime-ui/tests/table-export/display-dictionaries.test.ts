@@ -21,7 +21,7 @@ describe('通用展示字典（displayDictionaries + { type: "dictionary", id }�
       return raw === '中国地区部' ? '中国区' : raw.replace(/地区部$/, '');
     },
     'rep-office-short': (value): string => String(value).replace(/代表处$/, ''),
-    'status-code': { '0': '草稿', '1': '生效', '2': '   ' },
+    'status-code': { 0: '草稿', 1: '生效', 2: '   ' },
     throwing: (): never => {
       throw new Error('boom');
     },
@@ -90,7 +90,9 @@ describe('通用展示字典（displayDictionaries + { type: "dictionary", id }�
 
   it('preserves both static and evaluated keys when freezing export labels', (): void => {
     const source = { ['__proto__']: { current: '本期' }, dynamic: (): string => '已确认' };
-    const snapshots = new Map([['offices', { status: 'ready' as const, rows: [{ id: '__proto__' }] }]]);
+    const snapshots = new Map([
+      ['offices', { status: 'ready' as const, rows: [{ id: '__proto__' }] }],
+    ]);
     const frozen = structuredClone(freezeDisplayDictionaries(source, snapshots));
     expect(lookupDisplayDictionary(frozen ?? null, '__proto__', 'current')).toBe('本期');
     expect(lookupDisplayDictionary(frozen ?? null, 'dynamic', '__proto__')).toBe('已确认');

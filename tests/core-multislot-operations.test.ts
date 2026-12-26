@@ -292,7 +292,9 @@ describe('MULTISLOT_OPERATIONS descriptors and self-tests', (): void => {
     const audited = runMultislotOperation('page.compose.v2', payload);
     expect(audited.status).toBe('partial');
     expect((audited.data.document as SampleDocument).id).toBe('multislot-test');
-    expect(audited.diagnostics.map((d): unknown => d.code)).toContain('PRESENTATION_TOKENS_SCALE_CONFLICT');
+    expect(audited.diagnostics.map((d): unknown => d.code)).toContain(
+      'PRESENTATION_TOKENS_SCALE_CONFLICT',
+    );
   });
 });
 
@@ -1117,7 +1119,9 @@ describe('component families, presentations, filters, and controlled edits', ():
   it('handles date/dimension filters, section ops, partial rollback, input tolerance, and evaluation checks', (): void => {
     const tolerantCompose = runMultislotOperation('page.compose.v2', buildTolerantComposeInput());
     expect(tolerantCompose.status).toBe('ok');
-    const adjustments = (tolerantCompose.data.adjustments as RecordMap[]).map((a): unknown => a.code);
+    const adjustments = (tolerantCompose.data.adjustments as RecordMap[]).map(
+      (a): unknown => a.code,
+    );
     expect(adjustments).toContain('COMPONENT_FALLBACK_TABLE');
     expect(adjustments).toContain('PRESENTATION_DEFAULTED');
     expect(adjustments).toContain('OPTIONAL_NULL_OMITTED');
@@ -1129,7 +1133,9 @@ describe('component families, presentations, filters, and controlled edits', ():
       request: { operations: buildPartialEditOperations() },
     });
     expect(partialEdit.status).toBe('partial');
-    const statuses = (partialEdit.data.operations as QueryOperation[]).map((o): unknown => o.status);
+    const statuses = (partialEdit.data.operations as QueryOperation[]).map(
+      (o): unknown => o.status,
+    );
     expect(statuses).toEqual(['applied', 'failed', 'skipped', 'applied']);
 
     const badEval = runMultislotOperation('page.compose.v2', {
@@ -1248,8 +1254,20 @@ describe('Lane C: 双入口编辑意图保全与批量完成度解耦（问题 0
             month: { queryField: '月份', type: 'date', role: 'dimension', label: '月份' },
             region: { queryField: '区域', type: 'string', role: 'dimension', label: '区域' },
             channel: { queryField: '渠道', type: 'string', role: 'dimension', label: '渠道' },
-            actual: { queryField: '实际消耗', type: 'number', role: 'measure', label: '实际消耗', unit: '元' },
-            budget: { queryField: '预算', type: 'number', role: 'measure', label: '预算', unit: '元' },
+            actual: {
+              queryField: '实际消耗',
+              type: 'number',
+              role: 'measure',
+              label: '实际消耗',
+              unit: '元',
+            },
+            budget: {
+              queryField: '预算',
+              type: 'number',
+              role: 'measure',
+              label: '预算',
+              unit: '元',
+            },
           },
           source: {
             type: 'query',
@@ -1286,7 +1304,13 @@ describe('Lane C: 双入口编辑意图保全与批量完成度解耦（问题 0
         secondary: {
           fields: {
             region: { queryField: '区域', type: 'string', role: 'dimension', label: '区域' },
-            actual: { queryField: '实际消耗', type: 'number', role: 'measure', label: '实际消耗', unit: '元' },
+            actual: {
+              queryField: '实际消耗',
+              type: 'number',
+              role: 'measure',
+              label: '实际消耗',
+              unit: '元',
+            },
           },
           source: {
             type: 'query',
@@ -1432,10 +1456,7 @@ describe('Lane C: 双入口编辑意图保全与批量完成度解耦（问题 0
     ]);
   });
 
-  it('问题 02：table.props.toolbar 支持 search/export 单项合并与 null 显式删除，可选属性支持 null 删除', (): void => {
-    const baseline = makeIntentRichBaseline();
-
-    // 1) 只改 toolbar.search，保留既有 toolbar.export
+  function applyToolbarSearchAndExportPatch(baseline: RecordMap): SampleDocument {
     const updateSearchOnly = runMultislotOperation('page.edit.v2', {
       baseline,
       resultRecords: {},
@@ -1459,7 +1480,6 @@ describe('Lane C: 双入口编辑意图保全与批量完成度解耦（问题 0
       export: { format: 'xlsx', filename: '消耗明细' },
     });
 
-    // 2) 只改 toolbar.export，保留既有 toolbar.search
     const updateExportOnly = runMultislotOperation('page.edit.v2', {
       baseline: doc1,
       resultRecords: {},
@@ -1482,8 +1502,55 @@ describe('Lane C: 双入口编辑意图保全与批量完成度解耦（问题 0
       search: { fields: ['region'], placeholder: '仅搜区域' },
       export: { format: 'xlsx', filename: '新文件名' },
     });
+    return doc2;
+  }
 
-    // 3) 显式删除 toolbar.search: null（保留 export），并同时测试组件/列/指标行可选属性 null 删除
+  function applyLocalFilterDeclarationUpdates(baseline: RecordMap): RecordMap {
+    const localOnly = runMultislotOperation('page.edit.v2', {
+      baseline,
+      resultRecords: {},
+      request: {
+        operations: [
+          {
+            id: 'upd-dim-label',
+            type: 'update_dimension_filter',
+            filterId: 'region-filter',
+            changes: { label: '业务大区', hint: null, emptyLabel: null },
+          },
+          {
+            id: 'upd-range-label',
+            type: 'update_date_filter',
+            filterId: 'period-filter',
+            changes: { label: '考核周期', hint: null },
+          },
+          {
+            id: 'upd-point-label',
+            type: 'update_date_filter',
+            filterId: 'snapshot-date',
+            changes: { label: '统计快照月', min: null },
+          },
+          {
+            id: 'upd-num-label',
+            type: 'update_number_range_filter',
+            filterId: 'amount-range',
+            changes: { label: '消耗区间（元）', hint: null, constraints: null },
+          },
+        ],
+      },
+    });
+    expect(localOnly.status).toBe('ok');
+    return localOnly.data.document as RecordMap;
+  }
+
+  it('问题 02：table.props.toolbar 支持 search/export 单项合并保留既有子项', (): void => {
+    applyToolbarSearchAndExportPatch(makeIntentRichBaseline());
+  });
+
+  it('问题 02：table.props.toolbar 与组件/列/指标行可选属性支持 null 显式删除', (): void => {
+    const baseline = makeIntentRichBaseline();
+    const doc2 = applyToolbarSearchAndExportPatch(baseline);
+
+    // 显式删除 toolbar.search: null（保留 export），并同时测试组件/列/指标行可选属性 null 删除
     const deleteSubItems = runMultislotOperation('page.edit.v2', {
       baseline: doc2,
       resultRecords: {},
@@ -1524,7 +1591,7 @@ describe('Lane C: 双入口编辑意图保全与批量完成度解耦（问题 0
       valueField: 'actual',
     });
 
-    // 4) 删除最后一个子项 export: null 时自动移除空 toolbar；直接传 toolbar: null 也可显式删除整块 toolbar
+    // 删除最后一个子项 export: null 时自动移除空 toolbar；直接传 toolbar: null 也可显式删除整块 toolbar
     const deleteLastSub = runMultislotOperation('page.edit.v2', {
       baseline: doc3,
       resultRecords: {},
@@ -1564,44 +1631,9 @@ describe('Lane C: 双入口编辑意图保全与批量完成度解耦（问题 0
     ).not.toHaveProperty('toolbar');
   });
 
-  it('问题 07：三类筛选器局部修改声明与 null 删除可选字段时不丢失跨源绑定，显式传 bindings 或不兼容变更时精确生效', (): void => {
+  it('问题 07：三类筛选器局部修改声明与 null 删除可选字段时不丢失跨源绑定', (): void => {
     const baseline = makeIntentRichBaseline();
-
-    // 1) 三类筛选器均不传 bindings，仅增量修改 label/default 并用 null 删除可选字段
-    const localOnly = runMultislotOperation('page.edit.v2', {
-      baseline,
-      resultRecords: {},
-      request: {
-        operations: [
-          {
-            id: 'upd-dim-label',
-            type: 'update_dimension_filter',
-            filterId: 'region-filter',
-            changes: { label: '业务大区', hint: null, emptyLabel: null },
-          },
-          {
-            id: 'upd-range-label',
-            type: 'update_date_filter',
-            filterId: 'period-filter',
-            changes: { label: '考核周期', hint: null },
-          },
-          {
-            id: 'upd-point-label',
-            type: 'update_date_filter',
-            filterId: 'snapshot-date',
-            changes: { label: '统计快照月', min: null },
-          },
-          {
-            id: 'upd-num-label',
-            type: 'update_number_range_filter',
-            filterId: 'amount-range',
-            changes: { label: '消耗区间（元）', hint: null, constraints: null },
-          },
-        ],
-      },
-    });
-    expect(localOnly.status).toBe('ok');
-    const updatedDoc = localOnly.data.document as RecordMap;
+    const updatedDoc = applyLocalFilterDeclarationUpdates(baseline);
     const filters = updatedDoc.filters as RecordMap[];
     expect(filters[0]).toEqual({
       id: 'region-filter',
@@ -1650,8 +1682,12 @@ describe('Lane C: 双入口编辑意图保全与批量完成度解耦（问题 0
       'period-filter': { target: 'time' },
       'amount-range': { target: 'numberRange', metric: '实际消耗' },
     });
+  });
 
-    // 2) 仅传 bindings（包括空数组 []）不传 changes 时，只更新绑定不篡改声明
+  it('问题 07：三类筛选器显式传 bindings 或不兼容变更时精确生效', (): void => {
+    const updatedDoc = applyLocalFilterDeclarationUpdates(makeIntentRichBaseline());
+
+    // 仅传 bindings（包括空数组 []）不传 changes 时，只更新绑定不篡改声明
     const unbindSecondary = runMultislotOperation('page.edit.v2', {
       baseline: updatedDoc,
       resultRecords: {},
@@ -1686,7 +1722,7 @@ describe('Lane C: 双入口编辑意图保全与批量完成度解耦（问题 0
       'snapshot-date': { target: 'timePoint', queryField: '月份' },
     });
 
-    // 3) 不传 bindings 却把 timeRange 完整替换为 timePoint 导致既有无 window 的 time 绑定不兼容时，明确报错拒绝
+    // 不传 bindings 却把 timeRange 完整替换为 timePoint 导致既有无 window 的 time 绑定不兼容时，明确报错拒绝
     const incompatibleDateSwitch = runMultislotOperation('page.edit.v2', {
       baseline: updatedDoc,
       resultRecords: {},
@@ -1705,7 +1741,7 @@ describe('Lane C: 双入口编辑意图保全与批量完成度解耦（问题 0
     expect(incompatibleDateSwitch.diagnostics[0]?.code).toBe('DATE_WINDOW_REQUIRED');
   });
 
-  it('问题 03：五组批量操作对照——严格解耦任务完成度（status）与页面净差异（documentChanged）', (): void => {
+  it('问题 03：批量操作全部成功时严格区分 changed 与 unchanged', (): void => {
     const baseline = makeIntentRichBaseline();
 
     // 对照 1：全部步骤成功且页面变化 → top: 'ok', data.status: 'changed', documentChanged: true
@@ -1745,6 +1781,10 @@ describe('Lane C: 双入口编辑意图保全与批量完成度解耦（问题 0
     expect(allSucceededZeroDiff.data.documentChanged).toBe(false);
     expect(allSucceededZeroDiff.data.document).toBeNull();
     expect(allSucceededZeroDiff.diagnostics).toEqual([]);
+  });
+
+  it('问题 03：批量操作部分失败或全失败时严格解耦任务完成度与页面净差异', (): void => {
+    const baseline = makeIntentRichBaseline();
 
     // 对照 3：部分成功（页面已变化）+ 部分失败/跳过 → top: 'partial', data.status: 'partial', documentChanged: true
     const partialWithDiff = invokeMultislotOperation('page.edit.v2', {

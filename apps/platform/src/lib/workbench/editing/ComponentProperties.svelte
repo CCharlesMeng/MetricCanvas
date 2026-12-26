@@ -77,13 +77,12 @@
     if (hideMetricRows && control.target.kind === 'metric-row') {
       return true;
     }
-    if (
-      hideChartSeries &&
-      (control.target.kind === 'series-label' ||
-        control.target.kind === 'chart-series-add' ||
-        control.target.kind === 'chart-empty' ||
-        control.target.kind === 'chart-value')
-    ) {
+    const isChartSeriesControl =
+      control.target.kind === 'series-label' ||
+      control.target.kind === 'chart-series-add' ||
+      control.target.kind === 'chart-empty' ||
+      control.target.kind === 'chart-value';
+    if (hideChartSeries && isChartSeriesControl) {
       return true;
     }
     return false;
@@ -99,7 +98,9 @@
     if (key === 'binding') {
       return 'valueField';
     }
-    if (key === 'value' || key === 'format' || key === 'unit' || key === 'currency') {
+    const isDirectChartValueKey =
+      key === 'value' || key === 'format' || key === 'unit' || key === 'currency';
+    if (isDirectChartValueKey) {
       return key;
     }
     return null;

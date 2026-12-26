@@ -56,6 +56,93 @@ interface UnionReader {
   clear: () => void;
 }
 
+async function openUnionProgress(
+  plan: UnionPlan,
+  scope: string,
+  signal: AbortSignal,
+  execution: QueryRunner,
+): Promise<Progress> {
+  const cursors = await Promise.all(
+    plan.members.map(async (member): Promise<Cursor> => {
+      const cursor: Cursor = {
+        member,
+        rows: [],
+        index: 0,
+        offset: 0,
+        total: -1,
+        seen: new Map(),
+      };
+      await refill(plan, cursor, execution, scope, signal);
+      return cursor;
+    }),
+  );
+  const total = cursors.reduce((sum, cursor): number => sum + cursor.total, 0);
+  if (!Number.isSafeInteger(total)) {
+    throw unionError('合并总数不是安全整数');
+  }
+  return { cursors, position: 0, total };
+}
+
+async function readUnionOnce(
+  checkpoints: Map<string, Progress>,
+  plan: UnionPlan,
+  key: string,
+  scope: string,
+  signal: AbortSignal,
+  { complete, maxRows, execution }: ReadLimits,
+): ReturnType<UnionReader['read']> {
+  const requested = plan.view.pageIndex * plan.view.pageSize;
+  const saved = checkpoints.get(key);
+  let progress =
+    !complete && saved != null && saved.position <= requested
+      ? cloneProgress(saved)
+      : await openUnionProgress(plan, scope, signal, execution);
+  if (complete) {
+    assertCompleteRowLimit(progress.total, maxRows);
+  }
+  const pageIndex = Math.min(
+    plan.view.pageIndex,
+    Math.max(0, Math.ceil(progress.total / plan.view.pageSize) - 1),
+  );
+  const offset = complete ? 0 : pageIndex * plan.view.pageSize;
+  if (progress.position > offset) {
+    progress = await openUnionProgress(plan, scope, signal, execution);
+  }
+  const end = complete ? progress.total : Math.min(progress.total, offset + plan.view.pageSize);
+  if (!complete) {
+    assertScanSize(end);
+  }
+  const rows: Row[] = [];
+  while (progress.position < end) {
+    signal.throwIfAborted();
+    await Promise.all(
+      progress.cursors.map(
+        (memberCursor): Promise<void> => refill(plan, memberCursor, execution, scope, signal),
+      ),
+    );
+    const cursor = first(progress.cursors, plan);
+    if (!cursor) {
+      throw unionError('合并分页提前结束');
+    }
+    const row = cursor.rows[cursor.index++];
+    const position = progress.position;
+    progress.position = position + 1;
+    if (position >= offset) {
+      rows.push(row);
+    }
+  }
+  if (!complete) {
+    checkpoints.delete(key);
+    checkpoints.set(key, cloneProgress(progress));
+    trim(checkpoints, 4);
+  }
+  const snapshot = rawSnapshot(rows, progress.total);
+  return {
+    snapshot,
+    viewCorrection: pageIndex === plan.view.pageIndex ? undefined : { ...plan.view, pageIndex },
+  };
+}
+
 export function createUnionReader(runner: QueryRunner): UnionReader {
   const checkpoints = new Map<string, Progress>();
   let serial = 0;
@@ -68,7 +155,7 @@ export function createUnionReader(runner: QueryRunner): UnionReader {
   ): ReturnType<UnionReader['read']> {
     const operationScope = `${scope}:union:${++serial}`;
     try {
-      return await readOnce(plan, key, operationScope, signal, limits);
+      return await readUnionOnce(checkpoints, plan, key, operationScope, signal, limits);
     } catch (cause) {
       checkpoints.delete(key);
       if (signal.aborted) {
@@ -101,91 +188,12 @@ export function createUnionReader(runner: QueryRunner): UnionReader {
       return await readAttempt(plan, key, scope, signal, limits);
     }
   }
-  async function readOnce(
-    plan: UnionPlan,
-    key: string,
-    scope: string,
-    signal: AbortSignal,
-    { complete, maxRows, execution }: ReadLimits,
-  ): ReturnType<UnionReader['read']> {
-    const requested = plan.view.pageIndex * plan.view.pageSize;
-    const saved = checkpoints.get(key);
-    let progress =
-      !complete && saved != null && saved.position <= requested
-        ? cloneProgress(saved)
-        : await open(plan, scope, signal, execution);
-    if (complete) {
-      assertCompleteRowLimit(progress.total, maxRows);
-    }
-    const pageIndex = Math.min(
-      plan.view.pageIndex,
-      Math.max(0, Math.ceil(progress.total / plan.view.pageSize) - 1),
-    );
-    const offset = complete ? 0 : pageIndex * plan.view.pageSize;
-    if (progress.position > offset) {
-      progress = await open(plan, scope, signal, execution);
-    }
-    const end = complete ? progress.total : Math.min(progress.total, offset + plan.view.pageSize);
-    if (!complete) {
-      assertScanSize(end);
-    }
-    const rows: Row[] = [];
-    while (progress.position < end) {
-      signal.throwIfAborted();
-      await Promise.all(
-        progress.cursors.map((memberCursor): Promise<void> =>
-          refill(plan, memberCursor, execution, scope, signal),
-        ),
-      );
-      const cursor = first(progress.cursors, plan);
-      if (!cursor) {
-        throw unionError('合并分页提前结束');
-      }
-      const row = cursor.rows[cursor.index++];
-      const position = progress.position;
-      progress.position = position + 1;
-      if (position >= offset) {
-        rows.push(row);
-      }
-    }
-    if (!complete) {
-      checkpoints.delete(key);
-      checkpoints.set(key, cloneProgress(progress));
-      trim(checkpoints, 4);
-    }
-    const snapshot = rawSnapshot(rows, progress.total);
-    return {
-      snapshot,
-      viewCorrection: pageIndex === plan.view.pageIndex ? undefined : { ...plan.view, pageIndex },
-    };
-  }
   return {
     read,
     clear(): void {
       checkpoints.clear();
     },
   };
-  async function open(plan: UnionPlan, scope: string, signal: AbortSignal, execution: QueryRunner): Promise<Progress> {
-    const cursors = await Promise.all(
-      plan.members.map(async (member): Promise<Cursor> => {
-        const cursor: Cursor = {
-          member,
-          rows: [],
-          index: 0,
-          offset: 0,
-          total: -1,
-          seen: new Map(),
-        };
-        await refill(plan, cursor, execution, scope, signal);
-        return cursor;
-      }),
-    );
-    const total = cursors.reduce((sum, cursor): number => sum + cursor.total, 0);
-    if (!Number.isSafeInteger(total)) {
-      throw unionError('合并总数不是安全整数');
-    }
-    return { cursors, position: 0, total };
-  }
 }
 function trim<K, V>(map: Map<K, V>, size: number): void {
   for (const key of map.keys()) {
@@ -291,9 +299,9 @@ function validateRowOrder(plan: UnionPlan, cursor: Cursor, row: Row, rowNumber: 
     throw unionMemberError(
       plan,
       cursor.member,
-      `查询返回的第 ${rowNumber - 1} 条和第 ${rowNumber} 条记录顺序不符合表格要求。请检查查询是否按${
-        unionSortLabel(plan)
-      }返回，并把空值放在最后。\n排序定位：offset=${cursor.offset}，排序=${JSON.stringify(plan.view.sort)}`,
+      `查询返回的第 ${rowNumber - 1} 条和第 ${rowNumber} 条记录顺序不符合表格要求。请检查查询是否按${unionSortLabel(
+        plan,
+      )}返回，并把空值放在最后。\n排序定位：offset=${cursor.offset}，排序=${JSON.stringify(plan.view.sort)}`,
     );
   }
   cursor.previous = row;
@@ -338,7 +346,12 @@ function assertScanSize(end: number): void {
 function projectedRows(plan: UnionPlan, cursor: Cursor, raw: Row[]): Row[] {
   const member = cursor.member;
   const fields = Object.fromEntries(
-    Object.entries(member.input.fields).map(([id, field]): [string, QueryDataSourceFieldDefinition] => [id, queryResultFieldContract(field)]),
+    Object.entries(member.input.fields).map(
+      ([id, field]): [string, QueryDataSourceFieldDefinition] => [
+        id,
+        queryResultFieldContract(field),
+      ],
+    ),
   );
   const inputResult = validateContractRows(raw, fields);
   if (!inputResult.ok) {
@@ -355,7 +368,12 @@ function projectedRows(plan: UnionPlan, cursor: Cursor, raw: Row[]): Row[] {
   }
   const rows = raw.map((row, index): Row => unionRow(plan, member, row, cursor.offset + index + 1));
   const output = Object.fromEntries(
-    Object.entries(plan.data.fields).map(([id, field]): [string, ReturnType<typeof queryResultFieldContract>] => [id, queryResultFieldContract(field)]),
+    Object.entries(plan.data.fields).map(
+      ([id, field]): [string, ReturnType<typeof queryResultFieldContract>] => [
+        id,
+        queryResultFieldContract(field),
+      ],
+    ),
   );
   const outputResult = validateContractRows(rows, output);
   if (!outputResult.ok) {

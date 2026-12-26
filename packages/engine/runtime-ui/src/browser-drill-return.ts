@@ -68,37 +68,43 @@ function resolveBrowser(browser?: DrillReturnBrowser): DrillReturnBrowser | unde
   return browser ?? (typeof window === 'undefined' ? undefined : window);
 }
 
-/** Unsupported/opaque history fails closed; hosts may supply their own validated returnContext instead. */
-export function createBrowserDrillReturn(
-  pageIdentity: PageIdentity,
-  browser?: DrillReturnBrowser,
-): BrowserDrillReturn {
-  const activeBrowser = resolveBrowser(browser);
-  let revision = 0;
-  function identity(href: string): string | undefined {
-    if (!activeBrowser) {
-      return undefined;
-    }
-    const url = new URL(href, activeBrowser.location.href);
-    if (url.origin !== new URL(activeBrowser.location.href).origin) {
-      return undefined;
-    }
-    return pageIdentity(url);
+class BrowserDrillReturnController implements BrowserDrillReturn {
+  private readonly activeBrowser?: DrillReturnBrowser;
+  private revision = 0;
+
+  constructor(
+    private readonly pageIdentity: PageIdentity,
+    browser?: DrillReturnBrowser,
+  ) {
+    this.activeBrowser = resolveBrowser(browser);
   }
-  function valid(context: DrillReturnContext, pageId: string): boolean {
+
+  private identity(href: string): string | undefined {
+    if (!this.activeBrowser) {
+      return undefined;
+    }
+    const url = new URL(href, this.activeBrowser.location.href);
+    if (url.origin !== new URL(this.activeBrowser.location.href).origin) {
+      return undefined;
+    }
+    return this.pageIdentity(url);
+  }
+
+  private valid(context: DrillReturnContext, pageId: string): boolean {
     const source = new URL(context.sourceHref);
-    const entry = activeBrowser?.navigation
+    const entry = this.activeBrowser?.navigation
       ?.entries()
       .find((value): boolean => value.key === context.sourceEntryKey);
     return (
       context.targetPageId === pageId &&
       !!entry &&
-      !!identity(source.href) &&
-      identity(source.href) !== pageId
+      !!this.identity(source.href) &&
+      this.identity(source.href) !== pageId
     );
   }
-  function write(context?: DrillReturnContext): void {
-    const navigation = activeBrowser?.navigation;
+
+  private write(context?: DrillReturnContext): void {
+    const navigation = this.activeBrowser?.navigation;
     if (!navigation?.currentEntry) {
       return;
     }
@@ -119,105 +125,117 @@ export function createBrowserDrillReturn(
     }
     navigation.updateCurrentEntry({ state });
   }
-  function find(): DrillReturnContext | undefined {
-    const navigation = activeBrowser?.navigation;
-    if (!navigation?.currentEntry || !activeBrowser) {
+
+  private find(): DrillReturnContext | undefined {
+    const navigation = this.activeBrowser?.navigation;
+    if (!navigation?.currentEntry || !this.activeBrowser) {
       return undefined;
     }
-    const pageId = identity(activeBrowser.location.href);
+    const pageId = this.identity(this.activeBrowser.location.href);
     if (!pageId) {
       return undefined;
     }
     const entries = navigation.entries();
     for (let index = navigation.currentEntry.index; index >= 0; index--) {
       const entry = entries[index];
-      if (!entry?.url || identity(entry.url) !== pageId) {
+      if (!entry?.url || this.identity(entry.url) !== pageId) {
         return undefined;
       }
       const context = entryContext(entry);
       if (stateKey in object(entry.getState())) {
-        return context && valid(context, pageId) ? context : undefined;
+        return context && this.valid(context, pageId) ? context : undefined;
       }
     }
     return undefined;
   }
-  function current(): DrillReturnContext | undefined {
+
+  current(): DrillReturnContext | undefined {
     try {
-      return find();
+      return this.find();
     } catch {
       return undefined;
     }
   }
-  function capture(href: string, sourcePageId?: string): DrillReturnContext | undefined {
-    if (!activeBrowser?.navigation || !sourcePageId) {
+
+  private capture(href: string, sourcePageId?: string): DrillReturnContext | undefined {
+    if (!this.activeBrowser?.navigation || !sourcePageId) {
       return undefined;
     }
-    const targetPageId = identity(href);
+    const targetPageId = this.identity(href);
     if (
       !targetPageId ||
       targetPageId === sourcePageId ||
-      identity(activeBrowser.location.href) !== sourcePageId
+      this.identity(this.activeBrowser.location.href) !== sourcePageId
     ) {
       return undefined;
     }
-    restore(current());
+    this.restore(this.current());
     return {
       entryId: crypto.randomUUID(),
       targetPageId,
-      sourceHref: activeBrowser.location.href,
-      sourceEntryKey: activeBrowser.navigation.currentEntry?.key,
+      sourceHref: this.activeBrowser.location.href,
+      sourceEntryKey: this.activeBrowser.navigation.currentEntry?.key,
     };
   }
-  function restore(context?: DrillReturnContext): void {
+
+  restore(context?: DrillReturnContext): void {
     try {
-      write(context);
-    } catch { /* Unavailable history never creates return eligibility. */ }
+      this.write(context);
+    } catch {
+      /* Unavailable history never creates return eligibility. */
+    }
   }
-  async function navigate(href: string, sourcePageId?: string, visit?: Visit): Promise<boolean> {
+
+  async navigate(href: string, sourcePageId?: string, visit?: Visit): Promise<boolean> {
     if (!visit) {
       return false;
     }
-    const intent = ++revision;
+    const intent = ++this.revision;
     let context: DrillReturnContext | undefined;
     try {
-      context = capture(href, sourcePageId);
-    } catch { /* Navigation remains available without provenance. */ }
+      context = this.capture(href, sourcePageId);
+    } catch {
+      /* Navigation remains available without provenance. */
+    }
     const allowed = await visit(href);
-    if (allowed === false || intent !== revision) {
+    if (allowed === false || intent !== this.revision) {
       return false;
     }
     if (
-      activeBrowser &&
-      new URL(href, activeBrowser.location.href).href === activeBrowser.location.href
+      this.activeBrowser &&
+      new URL(href, this.activeBrowser.location.href).href === this.activeBrowser.location.href
     ) {
-      restore(context);
+      this.restore(context);
     }
     return true;
   }
-  function parent(context: DrillReturnContext): DrillReturnContext | undefined {
-    const entry = activeBrowser?.navigation
+
+  private parent(context: DrillReturnContext): DrillReturnContext | undefined {
+    const entry = this.activeBrowser?.navigation
       ?.entries()
       .find((value): boolean => value.key === context.sourceEntryKey);
     return entry ? entryContext(entry) : undefined;
   }
-  async function back(visit: Visit): Promise<boolean> {
-    const context = current();
+
+  async back(visit: Visit): Promise<boolean> {
+    const context = this.current();
     if (!context) {
       return false;
     }
-    const inherited = parent(context);
-    const intent = ++revision;
+    const inherited = this.parent(context);
+    const intent = ++this.revision;
     const allowed = await visit(context.sourceHref);
-    if (allowed === false || intent !== revision) {
+    if (allowed === false || intent !== this.revision) {
       return false;
     }
-    if (activeBrowser?.location.href === context.sourceHref) {
-      restore(inherited);
+    if (this.activeBrowser?.location.href === context.sourceHref) {
+      this.restore(inherited);
     }
     return true;
   }
-  function subscribe(listener: () => void): () => void {
-    const navigation = activeBrowser?.navigation;
+
+  subscribe(listener: () => void): () => void {
+    const navigation = this.activeBrowser?.navigation;
     let active = true;
     const notify = (): void =>
       queueMicrotask((): void => {
@@ -231,29 +249,39 @@ export function createBrowserDrillReturn(
       navigation?.removeEventListener?.('currententrychange', notify);
     };
   }
+}
+
+/** Unsupported/opaque history fails closed; hosts may supply their own validated returnContext instead. */
+export function createBrowserDrillReturn(
+  pageIdentity: PageIdentity,
+  browser?: DrillReturnBrowser,
+): BrowserDrillReturn {
+  const controller = new BrowserDrillReturnController(pageIdentity, browser);
   return {
-    current,
-    navigate,
-    back,
-    restore,
-    subscribe,
+    current: (): DrillReturnContext | undefined => controller.current(),
+    navigate: (href, sourcePageId, visit): Promise<boolean> =>
+      controller.navigate(href, sourcePageId, visit),
+    back: (visit): Promise<boolean> => controller.back(visit),
+    restore: (context): void => controller.restore(context),
+    subscribe: (listener): (() => void) => controller.subscribe(listener),
   };
 }
 /** history.replaceState replaces Navigation API state too; retain unrelated entry-owned data. */
-export function preserveNavigationEntry(
-  action: () => void,
-  browser?: DrillReturnBrowser,
-): void {
+export function preserveNavigationEntry(action: () => void, browser?: DrillReturnBrowser): void {
   const activeBrowser = resolveBrowser(browser);
   const navigation = activeBrowser?.navigation;
   let state: unknown;
   try {
     state = navigation?.currentEntry?.getState();
-  } catch { /* Opaque history. */ }
+  } catch {
+    /* Opaque history. */
+  }
   action();
   if (state !== undefined) {
     try {
       navigation?.updateCurrentEntry({ state });
-    } catch { /* Navigation itself still succeeds. */ }
+    } catch {
+      /* Navigation itself still succeeds. */
+    }
   }
 }

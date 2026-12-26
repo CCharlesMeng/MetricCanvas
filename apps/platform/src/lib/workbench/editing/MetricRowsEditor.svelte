@@ -56,7 +56,9 @@
               : `${prefix} ${c.target.index + 1}`,
           badge: prefix,
         });
-      } else if (c.target.field === 'label' && typeof c.value === 'string' && c.value) {
+        continue;
+      }
+      if (c.target.field === 'label' && typeof c.value === 'string' && c.value) {
         existing.title = c.value;
       }
     }

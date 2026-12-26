@@ -1,4 +1,10 @@
-import type { DataSnapshot, EffectiveQuery, JsonObject, QueryError, QueryRowNormalizationWarning } from '@metriccanvas/page/internal';
+import type {
+  DataSnapshot,
+  EffectiveQuery,
+  JsonObject,
+  QueryError,
+  QueryRowNormalizationWarning,
+} from '@metriccanvas/page/internal';
 import type { QueryDiagnosticContext } from '../ports';
 import { inspectShape, type ResponseShape } from './response-shape';
 import type { QueryRunner } from '../query-runner';
@@ -76,7 +82,11 @@ function declaredOutput(query: EffectiveQuery, names: unknown): string[] {
 }
 
 /** Compare encoded output names to the declared contract. Retain identifiers only. */
-export function recordRequest(observation: QueryObservation, query: EffectiveQuery, item: JsonObject): void {
+export function recordRequest(
+  observation: QueryObservation,
+  query: EffectiveQuery,
+  item: JsonObject,
+): void {
   try {
     collectRequest(observation, query, item);
   } catch {
@@ -84,57 +94,84 @@ export function recordRequest(observation: QueryObservation, query: EffectiveQue
   }
 }
 
-function collectRequest(observation: QueryObservation, query: EffectiveQuery, item: JsonObject): void {
+function collectRequest(
+  observation: QueryObservation,
+  query: EffectiveQuery,
+  item: JsonObject,
+): void {
   const metrics = declaredOutput(query, item.output_metrics);
   const dimensions = declaredOutput(query, item.output_dims);
   const filter = item.filter as JsonObject | undefined;
   const clauses = [filter?.dims, filter?.metrics].flatMap((group): JsonObject[] =>
-    Array.isArray(group) ? group as JsonObject[] : []);
-  const filteredFields = declaredOutput(query, clauses.map((clause) => clause?.dim_name ?? clause?.metric_name));
+    Array.isArray(group) ? (group as JsonObject[]) : [],
+  );
+  const filteredFields = declaredOutput(
+    query,
+    clauses.map((clause) => clause?.dim_name ?? clause?.metric_name),
+  );
   const ids = [...metrics, ...dimensions, ...filteredFields];
   observation.request = {
     metrics: metrics.slice(0, 32),
     dimensions: dimensions.slice(0, Math.max(0, 32 - metrics.length)),
     filteredFields: filteredFields.slice(0, Math.max(0, 32 - metrics.length - dimensions.length)),
-    time: Boolean(filter?.time), limit: query.pagination?.limit, omitted: Math.max(0, ids.length - 32),
+    time: Boolean(filter?.time),
+    limit: query.pagination?.limit,
+    omitted: Math.max(0, ids.length - 32),
   };
 }
 
 export function recordResponse(
-  context: QueryDiagnosticContext | undefined, item: unknown, query: EffectiveQuery, index: number,
+  item: unknown,
+  query: EffectiveQuery,
+  index: number,
+  context?: QueryDiagnosticContext,
 ): void {
   const observation = observationOf(context);
   if (!observation || !item || typeof item !== 'object') {
     return;
   }
   const { code, data, total_count: total } = item as Record<string, unknown>;
-  if (typeof code === 'string' && ['NO_MATCH', 'FILTER_NO_MATCH', 'NO_PERMISSION', 'ERROR', 'SUCCESS'].includes(code)) {
+  if (
+    typeof code === 'string' &&
+    ['NO_MATCH', 'FILTER_NO_MATCH', 'NO_PERMISSION', 'ERROR', 'SUCCESS'].includes(code)
+  ) {
     observation.upstreamCode = code;
   }
   const shape = inspectShape(data, query.fieldMappings, index);
   observation.shape = shape;
-  if (shape && typeof total === 'number' && Number.isSafeInteger(total) && total >= 0) {
+  const hasValidTotal = typeof total === 'number' && Number.isSafeInteger(total) && total >= 0;
+  if (shape && hasValidTotal) {
     shape.total = total;
   }
   if (Array.isArray(data)) {
     observation.rowCount = data.length;
     if (shape?.firstRowKind === 'object') {
-      observation.firstRowFields = shape.columns.filter((column): boolean => Boolean(column.first))
+      observation.firstRowFields = shape.columns
+        .filter((column): boolean => Boolean(column.first))
         .map((column): string => column.id);
     }
   }
 }
 
 export function observePreflightFailure(
-  observe: (fact: QueryObservation) => void, id: string, code: QueryError['code'],
+  observe: (fact: QueryObservation) => void,
+  id: string,
+  code: QueryError['code'],
 ): void {
   deliver(observe, {
-    sourceIds: [id], origin: 'local', startedAt: Date.now(), dispatch: 'not_sent',
-    stage: code === 'DQE_FILTER_BINDING_ERROR' ? 'binding' : 'config', errorCode: code,
+    sourceIds: [id],
+    origin: 'local',
+    startedAt: Date.now(),
+    dispatch: 'not_sent',
+    stage: code === 'DQE_FILTER_BINDING_ERROR' ? 'binding' : 'config',
+    errorCode: code,
   });
 }
 
-export function observeLocalIntersection(observe: (fact: QueryObservation) => void, id: string): void {
+export function observeLocalIntersection(
+  observe: (fact: QueryObservation) => void,
+  id: string,
+): void {
   deliver(observe, { sourceIds: [id], origin: 'intersection', startedAt: Date.now() });
 }
 
@@ -151,13 +188,23 @@ type Observer = ((fact: QueryObservation) => void) & {
 };
 const captures = new WeakMap<QueryObservation, NonNullable<Observer['captureFailure']>>();
 
-export function captureFailure(fact: QueryObservation | undefined, request: string, response: unknown): void {
-  if (fact && request) {
+export function captureFailure(fact: QueryObservation, request: string, response: unknown): void {
+  if (request) {
     try {
       captures.get(fact)?.(fact, request, response);
     } catch {
       // A private observer cannot change the original failure.
     }
+  }
+}
+
+function applySnapshotFact(fact: QueryObservation, snapshot: DataSnapshot): void {
+  if (snapshot.status === 'error') {
+    fact.errorCode = snapshot.error.code;
+    return;
+  }
+  if (snapshot.status !== 'loading') {
+    fact.rowCount ??= snapshot.status === 'ready' ? snapshot.rows.length : 0;
   }
 }
 
@@ -183,11 +230,7 @@ export function observedRunner(runner: QueryRunner, observe?: Observer): QueryRu
       const carrier: Carrier = { ...context, [inspection]: token };
       const snapshot = await runner.run(query, carrier, scope, signal, background);
       captures.delete(fact);
-      if (snapshot.status === 'error') {
-        fact.errorCode = snapshot.error.code;
-      } else if (snapshot.status !== 'loading') {
-        fact.rowCount ??= snapshot.status === 'ready' ? snapshot.rows.length : 0;
-      }
+      applySnapshotFact(fact, snapshot);
       fact.elapsedMs = Date.now() - fact.startedAt;
       deliver(observe, fact);
       return snapshot;
@@ -196,30 +239,44 @@ export function observedRunner(runner: QueryRunner, observe?: Observer): QueryRu
 }
 
 export function recordFieldWarnings(
-  context: QueryDiagnosticContext | undefined,
-  warnings: readonly QueryRowNormalizationWarning[] | undefined,
   mappings: object,
+  context?: QueryDiagnosticContext,
+  warnings?: readonly QueryRowNormalizationWarning[],
 ): void {
   const observation = observationOf(context);
   if (!observation || !Array.isArray(warnings) || !warnings.length) {
     return;
   }
-  const allowed = new Set(['MISSING_NUMERIC_QUERY_FIELD', 'INVALID_NUMERIC_VALUE',
-    'NUMERIC_NULL_NOT_ALLOWED', 'SCALAR_TYPE_MISMATCH', 'SCALAR_NULL_NOT_ALLOWED']);
-  const fields = warnings.slice(0, 32).filter(Boolean)
-    .filter(({ fieldId, code, count }): boolean =>
-      Object.hasOwn(mappings, fieldId) && allowed.has(code) && Number.isSafeInteger(count) && count > 0)
+  const allowed = new Set([
+    'MISSING_NUMERIC_QUERY_FIELD',
+    'INVALID_NUMERIC_VALUE',
+    'NUMERIC_NULL_NOT_ALLOWED',
+    'SCALAR_TYPE_MISMATCH',
+    'SCALAR_NULL_NOT_ALLOWED',
+  ]);
+  const fields = warnings
+    .slice(0, 32)
+    .filter(Boolean)
+    .filter(
+      ({ fieldId, code, count }): boolean =>
+        Object.hasOwn(mappings, fieldId) &&
+        allowed.has(code) &&
+        Number.isSafeInteger(count) &&
+        count > 0,
+    )
     .map(({ fieldId, count, code }) => ({ fieldId, count, code }));
   const combined = [...fields, ...(observation.fields ?? [])];
-  observation.omittedFields = (observation.omittedFields ?? 0) + Math.max(0, combined.length - 32)
-    + Math.max(0, warnings.length - 32);
+  observation.omittedFields =
+    (observation.omittedFields ?? 0) +
+    Math.max(0, combined.length - 32) +
+    Math.max(0, warnings.length - 32);
   observation.fields = combined.slice(0, 32);
 }
 
 export function shareObservation(
   context: QueryDiagnosticContext,
-  active: QueryDiagnosticContext | undefined,
   cached: boolean,
+  active?: QueryDiagnosticContext,
 ): void {
   const target = observationOf(context);
   if (!target) {
@@ -227,7 +284,9 @@ export function shareObservation(
   }
   if (cached) {
     target.origin = 'cache';
-  } else if (active) {
+    return;
+  }
+  if (active) {
     const original = observationOf(active);
     Object.assign(target, original, { sourceIds: target.sourceIds, shared: true });
   }

@@ -144,12 +144,10 @@
     },
   );
   const compositeChildren = $derived.by((): OutlineChildNode[] => {
-    if (
-      componentType !== 'compositeCard' ||
-      !dateDraft ||
-      !resolvedNode ||
-      resolvedNode.kind !== 'component'
-    ) {
+    if (componentType !== 'compositeCard' || !dateDraft) {
+      return [];
+    }
+    if (!resolvedNode || resolvedNode.kind !== 'component') {
       return [];
     }
     return outlineChildrenOf(dateDraft.canvasDocument, selected.sectionId, resolvedNode.component);

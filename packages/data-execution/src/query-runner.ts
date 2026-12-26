@@ -107,7 +107,10 @@ function normalizeFilterValues(
           ...value,
           values: [
             ...new Map(
-              value.values.map((item): [string, string | number] => [JSON.stringify([typeof item, item]), item]),
+              value.values.map((item): [string, string | number] => [
+                JSON.stringify([typeof item, item]),
+                item,
+              ]),
             ).entries(),
           ]
             .sort(([a], [b]): number => {
@@ -221,6 +224,169 @@ function prioritizeForeground(
   }
 }
 
+interface RunnerState {
+  gateway: DataGateway;
+  maxConcurrent: number;
+  slots: RequestSlots;
+  cache: Map<string, Result>;
+  disposed: boolean;
+}
+
+interface RunRequestOptions {
+  signal?: AbortSignal;
+  candidates?: ColumnCandidatesQuery;
+  background: boolean;
+  onProgress?: ColumnCandidateProgress;
+}
+
+async function executeRequest(gateway: DataGateway, request: Request): Promise<Result> {
+  if (request.query.matchNone === true) {
+    return request.candidates
+      ? { kind: 'values', candidates: [], totalCount: 0 }
+      : { status: 'empty', totalCount: 0 };
+  }
+  if (!request.candidates) {
+    return executeQuery(request.query, gateway, request.diagnostics, request.controller.signal);
+  }
+  const { candidates, diagnostics, controller } = request;
+  const progressive =
+    candidates.offset === 0 &&
+    [...request.consumers].some(
+      (consumer): ColumnCandidateProgress | undefined => consumer.onProgress,
+    );
+  const onProgress = progressive
+    ? (values: readonly ColumnCandidate[]): void => publishProgress(request, values)
+    : undefined;
+  const page = (await gateway.fetchColumnCandidates?.(
+    candidates,
+    diagnostics,
+    controller.signal,
+    onProgress,
+  )) ?? { kind: 'unavailable' as const };
+  const validated = validateCandidatePage(page, candidates.offset, candidates.limit);
+  validateFinalProgress(validated, request.progress);
+  return validated;
+}
+
+function pumpRunner(state: RunnerState): void {
+  const { slots, cache, gateway, maxConcurrent } = state;
+  const { running, queue } = slots;
+  while (!state.disposed && running.size < maxConcurrent && queue.length > 0) {
+    const foreground = queue.findIndex((queued): boolean => !queued.background);
+    // Preloads run serially, only after interactive data/candidate reads have settled.
+    if (foreground < 0 && running.size > 0) {
+      break;
+    }
+    const request = queue.splice(Math.max(0, foreground), 1)[0];
+    if (!request.consumers.size || request.controller.signal.aborted) {
+      continue;
+    }
+    running.add(request);
+    void executeRequest(gateway, request)
+      .then(
+        (result): void => {
+          if (!request.controller.signal.aborted && isCacheableResult(result)) {
+            remember(cache, request.key, result);
+          }
+          for (const consumer of Array.from(request.consumers)) {
+            consumer.detach();
+            consumer.resolve(result);
+          }
+        },
+        (cause: unknown): void => {
+          for (const consumer of Array.from(request.consumers)) {
+            consumer.detach();
+            consumer.reject(cause);
+          }
+        },
+      )
+      .finally((): void => {
+        if (release(slots, request)) {
+          pumpRunner(state);
+        }
+      });
+  }
+}
+
+function enqueueRequest(
+  state: RunnerState,
+  query: EffectiveQuery,
+  diagnostics: QueryDiagnosticContext,
+  scope: string,
+  { signal, candidates, background, onProgress }: RunRequestOptions,
+): Promise<Result> {
+  if (state.disposed || signal?.aborted === true) {
+    return Promise.resolve(cancelled());
+  }
+  const key = runnerCacheKey(scope, query, diagnostics, candidates);
+  const hit = state.cache.get(key);
+  if (hit) {
+    state.cache.delete(key);
+    state.cache.set(key, hit);
+    shareObservation(diagnostics, true);
+    return Promise.resolve(hit);
+  }
+  const shared = state.slots.pending.get(key);
+  let request = shared;
+  if (!request) {
+    request = {
+      key,
+      query,
+      ...(candidates ? { candidates: structuredClone(candidates) } : {}),
+      background,
+      diagnostics: { ...diagnostics },
+      controller: new AbortController(),
+      consumers: new Set(),
+    };
+    state.slots.pending.set(key, request);
+    state.slots.queue.push(request);
+  }
+  request.diagnostics.dataSourceIds = [
+    ...new Set([
+      ...(request.diagnostics.dataSourceIds ?? []),
+      ...(diagnostics.dataSourceIds ?? []),
+    ]),
+  ];
+  const current = request;
+  return new Promise((resolve, reject): void => {
+    const consumer: Consumer = {
+      resolve(value): void {
+        shareObservation(diagnostics, false, shared?.diagnostics);
+        resolve(value);
+      },
+      reject,
+      onProgress,
+      detach(): void {
+        signal?.removeEventListener('abort', abort);
+        current.consumers.delete(consumer);
+      },
+    };
+    const abort = (): void => {
+      consumer.detach();
+      resolve(cancelled());
+      if (!current.consumers.size) {
+        const freed = release(state.slots, current);
+        current.controller.abort();
+        // Finish dispatching a shared abort signal before starting another queued request.
+        if (freed && state.slots.queue.length > 0) {
+          queueMicrotask((): void => pumpRunner(state));
+        }
+      }
+    };
+    current.consumers.add(consumer);
+    signal?.addEventListener('abort', abort, { once: true });
+    // A preempted gateway can synchronously start another read from its abort listener.
+    if (!background) {
+      current.background = false;
+      prioritizeForeground(state.slots, current, candidates === undefined);
+    }
+    if (current.consumers.has(consumer)) {
+      notifyProgress(consumer, current.progress);
+    }
+    pumpRunner(state);
+  });
+}
+
 /** Ready foreground reads dispatch immediately by default; explicit limits and idle preloads remain supported. */
 export function createQueryRunner({
   gateway,
@@ -229,165 +395,16 @@ export function createQueryRunner({
   gateway: DataGateway;
   maxConcurrent?: number;
 }): QueryRunner {
-  const slots: RequestSlots = { pending: new Map(), running: new Set(), queue: [] };
-  const { pending, running, queue } = slots;
-  const cache = new Map<string, Result>();
-  let disposed = false;
-  async function execute(request: Request): Promise<Result> {
-    if (request.query.matchNone === true) {
-      return request.candidates
-        ? { kind: 'values', candidates: [], totalCount: 0 }
-        : { status: 'empty', totalCount: 0 };
-    }
-    if (!request.candidates) {
-      return executeQuery(request.query, gateway, request.diagnostics, request.controller.signal);
-    }
-    const { candidates, diagnostics, controller } = request;
-    const progressive =
-      candidates.offset === 0 &&
-      [...request.consumers].some(
-        (consumer): ColumnCandidateProgress | undefined => consumer.onProgress,
-      );
-    const onProgress = progressive
-      ? (values: readonly ColumnCandidate[]): void => publishProgress(request, values)
-      : undefined;
-    const page = (await gateway.fetchColumnCandidates?.(
-      candidates,
-      diagnostics,
-      controller.signal,
-      onProgress,
-    )) ?? { kind: 'unavailable' as const };
-    const validated = validateCandidatePage(page, candidates.offset, candidates.limit);
-    validateFinalProgress(validated, request.progress);
-    return validated;
-  }
-  function pump(): void {
-    while (!disposed && running.size < maxConcurrent && queue.length > 0) {
-      const foreground = queue.findIndex((queued): boolean => !queued.background);
-      // Preloads run serially, only after interactive data/candidate reads have settled.
-      if (foreground < 0 && running.size > 0) {
-        break;
-      }
-      const request = queue.splice(Math.max(0, foreground), 1)[0];
-      if (!request.consumers.size || request.controller.signal.aborted) {
-        continue;
-      }
-      running.add(request);
-      void execute(request)
-        .then(
-          (result): void => {
-            if (!request.controller.signal.aborted && isCacheableResult(result)) {
-              remember(cache, request.key, result);
-            }
-            for (const consumer of Array.from(request.consumers)) {
-              consumer.detach();
-              consumer.resolve(result);
-            }
-          },
-          (cause: unknown): void => {
-            for (const consumer of Array.from(request.consumers)) {
-              consumer.detach();
-              consumer.reject(cause);
-            }
-          },
-        )
-        .finally((): void => {
-          if (release(slots, request)) {
-            pump();
-          }
-        });
-    }
-  }
-  function run(
-    query: EffectiveQuery,
-    diagnostics: QueryDiagnosticContext,
-    scope: string,
-    {
-      signal,
-      candidates,
-      background,
-      onProgress,
-    }: {
-      signal?: AbortSignal;
-      candidates?: ColumnCandidatesQuery;
-      background: boolean;
-      onProgress?: ColumnCandidateProgress;
-    },
-  ): Promise<Result> {
-    if (disposed || signal?.aborted === true) {
-      return Promise.resolve(cancelled());
-    }
-    const key = runnerCacheKey(scope, query, diagnostics, candidates);
-    const hit = cache.get(key);
-    if (hit) {
-      cache.delete(key);
-      cache.set(key, hit);
-      shareObservation(diagnostics, undefined, true);
-      return Promise.resolve(hit);
-    }
-    const shared = pending.get(key);
-    let request = shared;
-    if (!request) {
-      request = {
-        key,
-        query,
-        ...(candidates ? { candidates: structuredClone(candidates) } : {}),
-        background,
-        diagnostics: { ...diagnostics },
-        controller: new AbortController(),
-        consumers: new Set(),
-      };
-      pending.set(key, request);
-      queue.push(request);
-    }
-    request.diagnostics.dataSourceIds = [
-      ...new Set([
-        ...(request.diagnostics.dataSourceIds ?? []),
-        ...(diagnostics.dataSourceIds ?? []),
-      ]),
-    ];
-    const current = request;
-    return new Promise((resolve, reject): void => {
-      const consumer: Consumer = {
-        resolve(value): void {
-          shareObservation(diagnostics, shared?.diagnostics, false);
-          resolve(value);
-        },
-        reject,
-        onProgress,
-        detach(): void {
-          signal?.removeEventListener('abort', abort);
-          current.consumers.delete(consumer);
-        },
-      };
-      const abort = (): void => {
-        consumer.detach();
-        resolve(cancelled());
-        if (!current.consumers.size) {
-          const freed = release(slots, current);
-          current.controller.abort();
-          // Finish dispatching a shared abort signal before starting another queued request.
-          if (freed && queue.length > 0) {
-            queueMicrotask(pump);
-          }
-        }
-      };
-      current.consumers.add(consumer);
-      signal?.addEventListener('abort', abort, { once: true });
-      // A preempted gateway can synchronously start another read from its abort listener.
-      if (!background) {
-        current.background = false;
-        prioritizeForeground(slots, current, candidates === undefined);
-      }
-      if (current.consumers.has(consumer)) {
-        notifyProgress(consumer, current.progress);
-      }
-      pump();
-    });
-  }
+  const state: RunnerState = {
+    gateway,
+    maxConcurrent,
+    slots: { pending: new Map(), running: new Set(), queue: [] },
+    cache: new Map<string, Result>(),
+    disposed: false,
+  };
   return {
     async run(query, diagnostics, scope, signal, background = false): Promise<DataSnapshot> {
-      const result = await run(query, diagnostics, scope, { signal, background });
+      const result = await enqueueRequest(state, query, diagnostics, scope, { signal, background });
       if ('status' in result) {
         return result;
       }
@@ -400,7 +417,7 @@ export function createQueryRunner({
       signal,
       { background = false, onProgress } = {},
     ): Promise<ColumnCandidatesPage> {
-      const result = await run(request.query, diagnostics, scope, {
+      const result = await enqueueRequest(state, request.query, diagnostics, scope, {
         signal,
         candidates: request,
         background,
@@ -412,25 +429,25 @@ export function createQueryRunner({
       throw Object.assign(new Error('候选读取已取消'), { code: 'DQE_CANCELLED' });
     },
     forgetScope(scope: string): void {
-      for (const key of cache.keys()) {
+      for (const key of state.cache.keys()) {
         if (key.startsWith(`${scope}:`)) {
-          cache.delete(key);
+          state.cache.delete(key);
         }
       }
     },
     dispose(): void {
-      disposed = true;
-      for (const request of pending.values()) {
+      state.disposed = true;
+      for (const request of state.slots.pending.values()) {
         request.controller.abort();
         for (const consumer of Array.from(request.consumers)) {
           consumer.detach();
           consumer.resolve(cancelled());
         }
       }
-      queue.length = 0;
-      running.clear();
-      pending.clear();
-      cache.clear();
+      state.slots.queue.length = 0;
+      state.slots.running.clear();
+      state.slots.pending.clear();
+      state.cache.clear();
     },
   };
 }

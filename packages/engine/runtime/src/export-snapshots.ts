@@ -96,7 +96,7 @@ export async function prepareExportSnapshots(
       views,
       pinnedViews: options.pinnedViews,
       purpose: 'complete',
-      onQuery: observeAuxiliary(sharedProgram, 'export'),
+      onQuery: observeAuxiliary('export', sharedProgram),
       ordinaryQueryBatchSize: options.ordinaryQueryBatchSize,
       completeReadMaxRows: options.completeReadMaxRows,
       completeReadTimeoutMs: EXPORT_PREPARATION_TIMEOUT_MS,
@@ -153,7 +153,8 @@ function exportFreshness(
   views?: ReadonlyMap<string, import('@metriccanvas/page/internal').TableQueryView>,
 ): 'reuse' | 'refresh' {
   const materialized = [...(views?.values() ?? [])].some(
-    (view): string | false | undefined => view.search?.data && view.search.data !== 'main' && view.search.query.trim(),
+    (view): string | false | undefined =>
+      view.search?.data && view.search.data !== 'main' && view.search.query.trim(),
   );
   return program != null && materialized ? 'reuse' : 'refresh';
 }

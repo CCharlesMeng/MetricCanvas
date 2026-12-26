@@ -127,10 +127,12 @@ function asMutableComponent(value: unknown): MutableComponentRecord | null {
 }
 
 export function catalogLabelOf(componentType: string): string {
-  return componentCatalog.find((entry): boolean => entry.type === componentType)?.label ?? componentType;
+  return (
+    componentCatalog.find((entry): boolean => entry.type === componentType)?.label ?? componentType
+  );
 }
 
-export function activeChildStep(locator: ChildAwareLocator | null | undefined): AuthoringChildStep | null {
+export function activeChildStep(locator?: ChildAwareLocator | null): AuthoringChildStep | null {
   const path = locator?.childPath;
   return path && path.length > 0 ? path[path.length - 1] : null;
 }
@@ -152,8 +154,8 @@ export function sameChildStep(a: AuthoringChildStep, b: AuthoringChildStep): boo
 }
 
 export function sameComponentLocator(
-  a: ChildAwareLocator | null | undefined,
-  b: ChildAwareLocator | null | undefined,
+  a?: ChildAwareLocator | null,
+  b?: ChildAwareLocator | null,
 ): boolean {
   if (!a || !b) {
     return a === b;
@@ -169,7 +171,7 @@ export function sameComponentLocator(
   return pathA.every((step, idx): boolean => sameChildStep(step, pathB[idx]));
 }
 
-export function locatorKey(locator: ChildAwareLocator | null | undefined): string {
+export function locatorKey(locator?: ChildAwareLocator | null): string {
   if (!locator) {
     return '';
   }
@@ -206,7 +208,7 @@ export function parentLocatorOf(locator: ChildAwareLocator): ChildAwareLocator |
 }
 
 /** Returns the target component ID for component-like selections, or null for header controls / tabs. */
-export function activeTargetComponentId(locator: ChildAwareLocator | null | undefined): string | null {
+export function activeTargetComponentId(locator?: ChildAwareLocator | null): string | null {
   if (!locator) {
     return null;
   }
@@ -316,14 +318,23 @@ function findTopSectionAndComponent(
   document: Record<string, unknown>,
   sectionId: string,
   componentId: string,
-): { section: Record<string, unknown>; component: MutableComponentRecord; index: number; count: number } | null {
-  const sections = Array.isArray(document.sections) ? (document.sections as readonly unknown[]) : [];
+): {
+  section: Record<string, unknown>;
+  component: MutableComponentRecord;
+  index: number;
+  count: number;
+} | null {
+  const sections = Array.isArray(document.sections)
+    ? (document.sections as readonly unknown[])
+    : [];
   for (const rawSection of sections) {
     const section = asObject(rawSection);
     if (!section || section.id !== sectionId || !Array.isArray(section.components)) {
       continue;
     }
-    const idx = section.components.findIndex((item: unknown): boolean => asObject(item)?.id === componentId);
+    const idx = section.components.findIndex(
+      (item: unknown): boolean => asObject(item)?.id === componentId,
+    );
     if (idx < 0) {
       return null;
     }
@@ -452,7 +463,8 @@ function resolveTabNode(
   if (!tab) {
     return null;
   }
-  const tabLabel = typeof tab.label === 'string' && tab.label.trim() ? tab.label.trim() : `页签 ${tabIndex + 1}`;
+  const tabLabel =
+    typeof tab.label === 'string' && tab.label.trim() ? tab.label.trim() : `页签 ${tabIndex + 1}`;
   if (step.kind === 'tab') {
     return {
       kind: 'tab',
@@ -487,7 +499,7 @@ function resolveTabNode(
 /** Resolves a top-level or child authoring locator against a document (or mutable clone). */
 export function resolveAuthoringNode(
   document: Record<string, unknown>,
-  locator: ChildAwareLocator | null | undefined,
+  locator?: ChildAwareLocator | null,
 ): ResolvedAuthoringNode | null {
   if (!locator) {
     return null;
@@ -514,7 +526,9 @@ export function locatorOfAnyComponent(
   document: Record<string, unknown>,
   componentId: string,
 ): ChildAwareLocator | null {
-  const sections = Array.isArray(document.sections) ? (document.sections as readonly unknown[]) : [];
+  const sections = Array.isArray(document.sections)
+    ? (document.sections as readonly unknown[])
+    : [];
   for (const rawSection of sections) {
     const section = asObject(rawSection);
     if (!section || typeof section.id !== 'string' || !Array.isArray(section.components)) {
@@ -556,7 +570,9 @@ function findInContainerChildren(
 ): ChildAwareLocator | null {
   const props = asObject(parent.props);
   if (parent.type === 'compositeCard' && Array.isArray(props?.components)) {
-    const hasChild = props.components.some((item: unknown): boolean => asObject(item)?.id === targetId);
+    const hasChild = props.components.some(
+      (item: unknown): boolean => asObject(item)?.id === targetId,
+    );
     if (hasChild) {
       return {
         sectionId,
@@ -589,7 +605,7 @@ function findInContainerChildren(
  */
 export function relocateComponentLocator(
   document: Record<string, unknown>,
-  previous: ChildAwareLocator | null | undefined,
+  previous?: ChildAwareLocator | null,
 ): ChildAwareLocator | null {
   if (!previous) {
     return null;
@@ -618,7 +634,7 @@ export function componentDisplayLabel(component: MutableComponentRecord): string
 /** Builds clickable breadcrumb segments from outline root to the active selection. */
 export function breadcrumbSegments(
   document: Record<string, unknown>,
-  locator: ChildAwareLocator | null | undefined,
+  locator?: ChildAwareLocator | null,
 ): BreadcrumbSegment[] {
   const resolved = resolveAuthoringNode(document, locator);
   if (!resolved || !locator) {
@@ -626,7 +642,10 @@ export function breadcrumbSegments(
   }
   const rootSegment: BreadcrumbSegment = { label: '全部组件', locator: null };
   if (resolved.kind === 'component') {
-    return [rootSegment, { label: componentDisplayLabel(resolved.component), locator: rootLocatorOf(locator) }];
+    return [
+      rootSegment,
+      { label: componentDisplayLabel(resolved.component), locator: rootLocatorOf(locator) },
+    ];
   }
   const parentSegment: BreadcrumbSegment = {
     label: componentDisplayLabel(resolved.parent),
@@ -636,7 +655,11 @@ export function breadcrumbSegments(
     return [rootSegment, parentSegment, { label: resolved.label, locator }];
   }
   if (resolved.kind === 'composite-child') {
-    return [rootSegment, parentSegment, { label: componentDisplayLabel(resolved.component), locator }];
+    return [
+      rootSegment,
+      parentSegment,
+      { label: componentDisplayLabel(resolved.component), locator },
+    ];
   }
   if (resolved.kind === 'tab') {
     return [rootSegment, parentSegment, { label: resolved.label, locator }];
@@ -655,16 +678,21 @@ export function breadcrumbSegments(
 }
 
 export function outlineChildrenMap(
-  document: Record<string, unknown> | null | undefined,
+  document?: Record<string, unknown> | null,
 ): Map<string, OutlineChildNode[]> {
   const result = new Map<string, OutlineChildNode[]>();
-  const sections = Array.isArray(document?.sections) ? (document.sections as readonly unknown[]) : [];
+  if (!document) {
+    return result;
+  }
+  const sections = Array.isArray(document.sections)
+    ? (document.sections as readonly unknown[])
+    : [];
   for (const rawSection of sections) {
     const section = asObject(rawSection);
     if (!section || typeof section.id !== 'string' || !Array.isArray(section.components)) {
       continue;
     }
-    collectSectionOutlineChildren(document!, section.id, section.components, result);
+    collectSectionOutlineChildren(document, section.id, section.components, result);
   }
   return result;
 }
@@ -818,7 +846,8 @@ function tabContainerOutlineChildren(
       return [];
     }
     const tabId = tab.id;
-    const tabLabel = typeof tab.label === 'string' && tab.label.trim() ? tab.label.trim() : `页签 ${tabIndex + 1}`;
+    const tabLabel =
+      typeof tab.label === 'string' && tab.label.trim() ? tab.label.trim() : `页签 ${tabIndex + 1}`;
     const tabLocator: ChildAwareLocator = {
       sectionId,
       componentId,

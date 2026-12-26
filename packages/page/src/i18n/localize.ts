@@ -413,7 +413,9 @@ export function formatPageI18n(
 
   const nextBundle: PageLocaleBundle = {
     ...(Object.keys(msgResult.nextMessages).length > 0 ? { messages: msgResult.nextMessages } : {}),
-    ...(Object.keys(ovrResult.nextOverrides).length > 0 ? { overrides: ovrResult.nextOverrides } : {}),
+    ...(Object.keys(ovrResult.nextOverrides).length > 0
+      ? { overrides: ovrResult.nextOverrides }
+      : {}),
   };
 
   let versionUpgraded = false;
@@ -490,6 +492,82 @@ function collectRenderResiduals(
   });
 }
 
+interface I18nCheckState {
+  locale: string;
+  bundle?: PageLocaleBundle;
+  builtin?: Readonly<Record<string, string>>;
+  seenSources: Set<string>;
+  seenOverrides: Set<string>;
+  issues: PageI18nCheckIssue[];
+}
+
+function checkLocalizableTextEntry(entry: LocalizableTextEntry, state: I18nCheckState): void {
+  state.seenOverrides.add(entry.overridePath);
+  if (!needsLocalization(entry.source, state.locale)) {
+    return;
+  }
+  state.seenSources.add(entry.source);
+  const translated = lookupTranslation(entry, state.bundle, state.builtin);
+  if (translated === undefined) {
+    state.issues.push({
+      kind: 'missing',
+      path: entry.jsonPath,
+      source: entry.source,
+      message: `缺少 ${state.locale} 译文: ${entry.source}`,
+    });
+    return;
+  }
+  const partsErr = validatePartsTemplateTranslation(entry.source, translated);
+  if (partsErr) {
+    state.issues.push({
+      kind: 'invalid-parts',
+      path: entry.jsonPath,
+      source: entry.source,
+      message: partsErr,
+    });
+  }
+  if (looksLikeHtml(entry.source) || looksLikeHtml(translated)) {
+    const htmlErr = validateSemanticHtmlTranslation(entry.source, translated);
+    if (htmlErr) {
+      state.issues.push({
+        kind: 'invalid-html',
+        path: entry.jsonPath,
+        source: entry.source,
+        message: htmlErr,
+      });
+    }
+  }
+}
+
+function checkLocalizableUnitEntry(
+  unitEntry: { unit: string; jsonPath: string; overridePath: string },
+  state: I18nCheckState,
+): void {
+  state.seenOverrides.add(unitEntry.overridePath);
+  if (!needsLocalization(unitEntry.unit, state.locale)) {
+    return;
+  }
+  const hasOverride = Boolean(
+    state.bundle?.overrides && Object.hasOwn(state.bundle.overrides, unitEntry.overridePath),
+  );
+  const hasMessage = Boolean(
+    state.bundle?.messages && Object.hasOwn(state.bundle.messages, unitEntry.unit),
+  );
+  if (hasMessage) {
+    state.seenSources.add(unitEntry.unit);
+  }
+  if (isEngineHandledUnit(unitEntry.unit) || hasOverride || hasMessage) {
+    return;
+  }
+  state.seenSources.add(unitEntry.unit);
+  state.issues.push({
+    kind: 'missing',
+    path: unitEntry.jsonPath,
+    source: unitEntry.unit,
+    message: `缺少自定义单位 ${state.locale} 译文: ${unitEntry.unit}`,
+  });
+}
+
 /**
  * 静态 + 可选物化冒烟门禁：检查漏翻、死词条、overrides 路径、占位符/HTML 安全及英文物化残留中文。
  */
@@ -498,81 +576,28 @@ export function checkPageI18n(
   options: { locale?: string; verifyRender?: boolean } = {},
 ): CheckPageI18nResult {
   const locale = normalizeLocale(options.locale ?? 'en-US');
-  const issues: PageI18nCheckIssue[] = [];
   const i18n = (document as { i18n?: PageI18n } | null)?.i18n;
-  const bundle = resolveLocaleBundle(i18n?.locales, locale);
-  const builtin = builtinGlossaryFor(locale);
-  const seenSources = new Set<string>();
-  const seenOverrides = new Set<string>();
+  const state: I18nCheckState = {
+    locale,
+    bundle: resolveLocaleBundle(i18n?.locales, locale),
+    builtin: builtinGlossaryFor(locale),
+    seenSources: new Set<string>(),
+    seenOverrides: new Set<string>(),
+    issues: [],
+  };
 
   walkLocalizableTexts(document, {
     onText(entry): void {
-      seenOverrides.add(entry.overridePath);
-      if (!needsLocalization(entry.source, locale)) {
-        return;
-      }
-      seenSources.add(entry.source);
-      const translated = lookupTranslation(entry, bundle, builtin);
-      if (translated === undefined) {
-        issues.push({
-          kind: 'missing',
-          path: entry.jsonPath,
-          source: entry.source,
-          message: `缺少 ${locale} 译文: ${entry.source}`,
-        });
-        return;
-      }
-      const partsErr = validatePartsTemplateTranslation(entry.source, translated);
-      if (partsErr) {
-        issues.push({
-          kind: 'invalid-parts',
-          path: entry.jsonPath,
-          source: entry.source,
-          message: partsErr,
-        });
-      }
-      if (looksLikeHtml(entry.source) || looksLikeHtml(translated)) {
-        const htmlErr = validateSemanticHtmlTranslation(entry.source, translated);
-        if (htmlErr) {
-          issues.push({
-            kind: 'invalid-html',
-            path: entry.jsonPath,
-            source: entry.source,
-            message: htmlErr,
-          });
-        }
-      }
+      checkLocalizableTextEntry(entry, state);
     },
     onUnit(unitEntry): void {
-      seenOverrides.add(unitEntry.overridePath);
-      if (!needsLocalization(unitEntry.unit, locale)) {
-        return;
-      }
-      const hasOverride = Boolean(
-        bundle?.overrides && Object.hasOwn(bundle.overrides, unitEntry.overridePath),
-      );
-      const hasMessage = Boolean(
-        bundle?.messages && Object.hasOwn(bundle.messages, unitEntry.unit),
-      );
-      if (hasMessage) {
-        seenSources.add(unitEntry.unit);
-      }
-      if (isEngineHandledUnit(unitEntry.unit) || hasOverride || hasMessage) {
-        return;
-      }
-      seenSources.add(unitEntry.unit);
-      issues.push({
-        kind: 'missing',
-        path: unitEntry.jsonPath,
-        source: unitEntry.unit,
-        message: `缺少自定义单位 ${locale} 译文: ${unitEntry.unit}`,
-      });
+      checkLocalizableUnitEntry(unitEntry, state);
     },
   });
 
-  for (const key of Object.keys(bundle?.messages ?? {})) {
-    if (!seenSources.has(key)) {
-      issues.push({
+  for (const key of Object.keys(state.bundle?.messages ?? {})) {
+    if (!state.seenSources.has(key)) {
+      state.issues.push({
         kind: 'stale',
         path: `/i18n/locales/${locale}/messages`,
         source: key,
@@ -580,9 +605,9 @@ export function checkPageI18n(
       });
     }
   }
-  for (const ovrPath of Object.keys(bundle?.overrides ?? {})) {
-    if (!seenOverrides.has(ovrPath)) {
-      issues.push({
+  for (const ovrPath of Object.keys(state.bundle?.overrides ?? {})) {
+    if (!state.seenOverrides.has(ovrPath)) {
+      state.issues.push({
         kind: 'invalid-override',
         path: `/i18n/locales/${locale}/overrides`,
         source: ovrPath,
@@ -591,9 +616,9 @@ export function checkPageI18n(
     }
   }
   if (options.verifyRender) {
-    collectRenderResiduals(document, locale, issues);
+    collectRenderResiduals(document, locale, state.issues);
   }
-  return { ok: issues.length === 0, locale, issues };
+  return { ok: state.issues.length === 0, locale, issues: state.issues };
 }
 
 export interface GlossaryMineCandidate {
@@ -631,13 +656,15 @@ export function mineGlossaryCandidates(
   }
   return [...map.entries()]
     .filter(([, pages]): boolean => pages.size >= minPages)
-    .map(([source, pages]): GlossaryMineCandidate => ({
-      source,
-      pageCount: pages.size,
-      pages: [...pages].sort(),
-      ...(BUILTIN_GLOSSARY_EN_US[source]
-        ? { builtinTranslation: BUILTIN_GLOSSARY_EN_US[source] }
-        : {}),
-    }))
+    .map(
+      ([source, pages]): GlossaryMineCandidate => ({
+        source,
+        pageCount: pages.size,
+        pages: [...pages].sort(),
+        ...(BUILTIN_GLOSSARY_EN_US[source]
+          ? { builtinTranslation: BUILTIN_GLOSSARY_EN_US[source] }
+          : {}),
+      }),
+    )
     .sort((a, b): number => b.pageCount - a.pageCount || a.source.localeCompare(b.source, 'zh-CN'));
 }

@@ -384,8 +384,13 @@ function composeSearch(
   search?: { fields: readonly string[]; query: string; match?: 'equals' },
 ): EffectiveQuery['search'] {
   const term = search?.query.trim();
-  const queryFields = search?.fields.map((field): string | undefined => mappedQueryField(dataSource, field));
-  if (term && (!queryFields?.length || queryFields.some((field): field is undefined => field === undefined))) {
+  const queryFields = search?.fields.map((field): string | undefined =>
+    mappedQueryField(dataSource, field),
+  );
+  if (
+    term &&
+    (!queryFields?.length || queryFields.some((field): field is undefined => field === undefined))
+  ) {
     throw new Error('表格搜索字段缺少查询字段映射');
   }
   if (!term || !queryFields) {
@@ -413,19 +418,24 @@ export async function executeQuery(
     if (combined.periodAggregation) {
       return await executePeriodAggregation(
         combined,
-        (monthly, bounded): Promise<DataSnapshot> => executeQuery(monthly, gateway, diagnosticContext, bounded),
+        (monthly, bounded): Promise<DataSnapshot> =>
+          executeQuery(monthly, gateway, diagnosticContext, bounded),
         signal,
       );
     }
     const result = await gateway.fetchData(combined, diagnosticContext, signal);
-    recordFieldWarnings(diagnosticContext, result.warnings, combined.fieldMappings);
+    recordFieldWarnings(combined.fieldMappings, diagnosticContext, result.warnings);
     if ((result.warnings?.length ?? 0) > 0) {
       debugWarn('[MetricCanvas][QUERY_VALUE_FALLBACK] 查询标量异常；保留可用数据', {
         ...diagnosticContext,
         warnings: result.warnings,
       });
     }
-    if (query.pagination != null && result.totalCount === undefined && query.resultPolicy !== 'display') {
+    if (
+      query.pagination != null &&
+      result.totalCount === undefined &&
+      query.resultPolicy !== 'display'
+    ) {
       throw Object.assign(new Error('查询分页结果缺少 totalCount'), {
         code: 'DQE_ROW_CONTRACT_ERROR',
       });
@@ -450,7 +460,9 @@ export function bindQueryResultValues(
     values.flatMap((value): string[] => (value.target === 'dimension' ? [value.queryField] : [])),
   );
   const bind = (current: EffectiveQuery['filterValues']): Predicates => [
-    ...current.filter((value): boolean => value.target !== 'dimension' || !targets.has(value.queryField)),
+    ...current.filter(
+      (value): boolean => value.target !== 'dimension' || !targets.has(value.queryField),
+    ),
     ...values,
   ];
   query.filterValues = bind(query.filterValues);
@@ -520,10 +532,7 @@ function validateBindingValue({ declaration, value, values, now }: BindingValida
   }
 }
 
-function unrestrictedDimension(
-  value?: FilterValue,
-  declaration?: FilterDeclaration,
-): boolean {
+function unrestrictedDimension(value?: FilterValue, declaration?: FilterDeclaration): boolean {
   if (value?.type === 'dimension' && !value.values.length) {
     return true;
   }

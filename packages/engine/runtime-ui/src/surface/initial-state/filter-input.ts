@@ -12,12 +12,16 @@ export function initialFilterInputIssue(
   if (page.strictURLInputs !== true) {
     return undefined;
   }
-  const privateIds = new Set((page.detailViews ?? []).flatMap((view): string[] => view.filters ?? []));
+  const privateIds = new Set(
+    (page.detailViews ?? []).flatMap((view): string[] => view.filters ?? []),
+  );
   const query = new URLSearchParams(search);
   const privateInput = (page.filters ?? []).some(
     (filter): boolean =>
       privateIds.has(filter.id) &&
-      Object.values(filterURLKeys(filter, usesIocRegion(page))).some((key): boolean => query.has(key)),
+      Object.values(filterURLKeys(filter, usesIocRegion(page))).some((key): boolean =>
+        query.has(key),
+      ),
   );
   return privateInput
     ? '详情私有筛选不能由页面URL写入'
@@ -36,8 +40,8 @@ function isEmptyDimensionValue(value?: FilterValue): boolean {
 
 function validLocalOptionValue(
   options: readonly string[],
-  value: FilterValue | undefined,
   optional: boolean,
+  value?: FilterValue,
 ): boolean {
   return (optional && isEmptyDimensionValue(value)) || singleOptionSelected(options, value);
 }
@@ -52,7 +56,7 @@ export function localFilterInitializationIssue(
   for (const [id, options] of optionsById) {
     const optional = optionalIds.has(id);
     const value = values.get(id);
-    if (value != null && !validLocalOptionValue(options, value, optional)) {
+    if (value != null && !validLocalOptionValue(options, optional, value)) {
       if (strict) {
         return {
           type: 'DATA_CONTEXT_ERROR',
@@ -62,7 +66,7 @@ export function localFilterInitializationIssue(
       }
       values.delete(id);
     }
-    if (bootstrap != null && !validLocalOptionValue(options, bootstrap.filters.get(id), optional)) {
+    if (bootstrap != null && !validLocalOptionValue(options, optional, bootstrap.filters.get(id))) {
       return {
         type: 'DATA_CONTEXT_ERROR',
         path: '/filters',

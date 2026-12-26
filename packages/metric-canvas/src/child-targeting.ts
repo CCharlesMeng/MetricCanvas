@@ -36,7 +36,7 @@ interface HeaderControlEntry {
 }
 
 export function activeChildStep(
-  locator: AuthoringComponentLocator | null | undefined,
+  locator?: AuthoringComponentLocator | null,
 ): AuthoringChildStep | null {
   const path = locator?.childPath;
   return path && path.length > 0 ? path[path.length - 1] : null;
@@ -56,8 +56,8 @@ export function sameChildStep(a: AuthoringChildStep, b: AuthoringChildStep): boo
 }
 
 export function sameAuthoringLocator(
-  a: AuthoringComponentLocator | null | undefined,
-  b: AuthoringComponentLocator | null | undefined,
+  a?: AuthoringComponentLocator | null,
+  b?: AuthoringComponentLocator | null,
 ): boolean {
   if (!a || !b) {
     return a === b;
@@ -87,7 +87,9 @@ export function parentAuthoringLocator(
   return { sectionId: locator.sectionId, componentId: locator.componentId };
 }
 
-function headerControlEntries(component: Extract<Component, { type: 'iocHeader' }>): HeaderControlEntry[] {
+function headerControlEntries(
+  component: Extract<Component, { type: 'iocHeader' }>,
+): HeaderControlEntry[] {
   const { components, filterIds } = component.props;
   if (Array.isArray(components)) {
     return components.map((ctrl): HeaderControlEntry => {
@@ -127,16 +129,20 @@ function headerControlEntries(component: Extract<Component, { type: 'iocHeader' 
     });
   }
   if (Array.isArray(filterIds)) {
-    return filterIds.map((fid): HeaderControlEntry => ({
-      id: fid,
-      filterId: fid,
-      label: fid,
-    }));
+    return filterIds.map(
+      (fid): HeaderControlEntry => ({
+        id: fid,
+        filterId: fid,
+        label: fid,
+      }),
+    );
   }
   return [];
 }
 
-function compositeToolbarBoundary(component: Extract<Component, { type: 'compositeCard' }>): number {
+function compositeToolbarBoundary(
+  component: Extract<Component, { type: 'compositeCard' }>,
+): number {
   if (component.props.filterLayout !== 'toolbar') {
     return 0;
   }
@@ -154,7 +160,11 @@ function readTitleOf(component: Component): string {
   if (component.type === 'iocHeader') {
     return component.props.identity?.title ?? component.id;
   }
-  if ('title' in component.props && typeof component.props.title === 'string' && component.props.title) {
+  if (
+    'title' in component.props &&
+    typeof component.props.title === 'string' &&
+    component.props.title
+  ) {
     return component.props.title;
   }
   return component.id;
@@ -187,7 +197,9 @@ export function resolveClickedChildStep(
       return null;
     }
     const filterId = filterEl.getAttribute('data-ioc-filter');
-    const matched = headerControlEntries(component).find((entry): boolean => entry.filterId === filterId);
+    const matched = headerControlEntries(component).find(
+      (entry): boolean => entry.filterId === filterId,
+    );
     return matched ? { kind: 'header-control', id: matched.id } : null;
   }
   if (component.type === 'compositeCard') {
@@ -268,13 +280,19 @@ export function routeAuthoringContainerClick(input: {
     return { action: 'intercept_and_select', locator: childLocator, changed: true };
   }
   return {
-    action: baseAction === 'passthrough_and_select' ? 'passthrough_and_select' : 'intercept_and_select',
+    action:
+      baseAction === 'passthrough_and_select' ? 'passthrough_and_select' : 'intercept_and_select',
     locator: childLocator,
     changed: false,
   };
 }
 
-function queryByAttr(root: ParentNode, selector: string, attr: string, expected: string): HTMLElement | null {
+function queryByAttr(
+  root: ParentNode,
+  selector: string,
+  attr: string,
+  expected: string,
+): HTMLElement | null {
   return (
     Array.from(root.querySelectorAll<HTMLElement>(selector)).find(
       (el): boolean => el.getAttribute(attr) === expected,
@@ -299,7 +317,11 @@ function findHeaderChildElement(
   );
 }
 
-function findTabChildElement(cell: HTMLElement, tabId: string, childId: string): HTMLElement | null {
+function findTabChildElement(
+  cell: HTMLElement,
+  tabId: string,
+  childId: string,
+): HTMLElement | null {
   const panel = queryByAttr(cell, '[data-tab-panel]', 'data-tab-panel', tabId);
   if (!panel || panel.hidden) {
     return null;
@@ -453,7 +475,11 @@ export function describeSelectedChild(
   if (!step) {
     return null;
   }
-  const locator: AuthoringComponentLocator = { sectionId, componentId: component.id, childPath: [step] };
+  const locator: AuthoringComponentLocator = {
+    sectionId,
+    componentId: component.id,
+    childPath: [step],
+  };
   const parentLocator = parentAuthoringLocator(locator);
   if (step.kind === 'header-control' && component.type === 'iocHeader') {
     return describeHeaderChild(component, step.id, parentLocator);
@@ -527,20 +553,29 @@ export function resolveChildDropPreview(
   }
   const hovered = siblings.find(({ element }): boolean => {
     const r = element.getBoundingClientRect();
-    return event.clientX >= r.left - 8 && event.clientX <= r.right + 8 && event.clientY >= r.top - 8 && event.clientY <= r.bottom + 8;
+    return (
+      event.clientX >= r.left - 8 &&
+      event.clientX <= r.right + 8 &&
+      event.clientY >= r.top - 8 &&
+      event.clientY <= r.bottom + 8
+    );
   });
   if (!hovered || hovered.index === info.index) {
     return null;
   }
   const rect = hovered.element.getBoundingClientRect();
-  const horizontal = step.kind === 'header-control' || step.kind === 'tab' || rect.width < cell.getBoundingClientRect().width * 0.75;
+  const horizontal =
+    step.kind === 'header-control' ||
+    step.kind === 'tab' ||
+    rect.width < cell.getBoundingClientRect().width * 0.75;
   const after = horizontal
     ? event.clientX >= rect.left + rect.width / 2
     : event.clientY >= rect.top + rect.height / 2;
   let toIndex = hovered.index;
   if (info.index < hovered.index && !after) {
     toIndex = Math.max(info.groupStart, hovered.index - 1);
-  } else if (info.index > hovered.index && after) {
+  }
+  if (info.index > hovered.index && after) {
     toIndex = Math.min(info.groupEnd - 1, hovered.index + 1);
   }
   if (toIndex === info.index) {

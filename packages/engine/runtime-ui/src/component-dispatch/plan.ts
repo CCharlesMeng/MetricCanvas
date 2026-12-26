@@ -64,7 +64,9 @@ export interface ComponentDispatchContext<K extends Component['type'] = Componen
   readonly runtime: ComponentDispatchRuntime;
 }
 
-function hostFor<K extends Component['type']>(ctx: ComponentDispatchContext<K>): WidgetHostEnvelope {
+function hostFor<K extends Component['type']>(
+  ctx: ComponentDispatchContext<K>,
+): WidgetHostEnvelope {
   return widgetHostEnvelope(ctx.component, ctx.entry, ctx.state, ctx.runtime);
 }
 
@@ -289,7 +291,7 @@ type FilterGroupPlan = DirectPlan<'filterGroup'> & {
     required: boolean;
     exportMode: boolean;
     disabled: boolean;
-    onchange: (value: string | undefined) => void;
+    onchange: (value?: string) => void;
   };
 };
 
@@ -348,7 +350,10 @@ interface WidgetPlan<K extends Component['type'], Events extends object = Record
   props: { data: MainDataSlots; props: ComponentOfType<K>['props'] } & Events;
 }
 
-type ChartPlan<K extends ChartDiagnosticContext['componentType'], Event extends string> = WidgetPlan<
+type ChartPlan<
+  K extends ChartDiagnosticContext['componentType'],
+  Event extends string,
+> = WidgetPlan<
   K,
   { diagnostic: ChartDiagnosticContext } & Record<Event, ReturnType<typeof rowClickAdapter>>
 >;
@@ -413,7 +418,11 @@ type AiSummaryPlan = DirectPlan<'aiSummary'> &
   );
 
 export const COMPONENT_DISPATCH = {
-  iocHeader: ({ component, entry, runtime }: ComponentDispatchContext<'iocHeader'>): HeaderPlan => ({
+  iocHeader: ({
+    component,
+    entry,
+    runtime,
+  }: ComponentDispatchContext<'iocHeader'>): HeaderPlan => ({
     type: 'iocHeader' as const,
     host: DIRECT_HOST,
     sticky: !runtime.exportMode,
@@ -445,12 +454,17 @@ export const COMPONENT_DISPATCH = {
         required: !(runtime.optionalFilterGroupIds?.has(component.props.filterId) ?? false),
         exportMode: runtime.exportMode,
         disabled: runtime.filterGroupReadOnly || state.gate?.enabled === false,
-        onchange: (value: string | undefined): void => runtime.onfiltergroup?.(component, value),
+        onchange: (value?: string): void => runtime.onfiltergroup?.(component, value),
       },
     };
   },
 
-  button: ({ component, entry, state, runtime }: ComponentDispatchContext<'button'>): ButtonPlan => ({
+  button: ({
+    component,
+    entry,
+    state,
+    runtime,
+  }: ComponentDispatchContext<'button'>): ButtonPlan => ({
     type: 'button' as const,
     host: DIRECT_HOST,
     buttonId: component.id,
@@ -462,7 +476,10 @@ export const COMPONENT_DISPATCH = {
     onclick: (): void => entry.onchartclick?.({}),
   }),
 
-  reportHeader: ({ component, runtime }: ComponentDispatchContext<'reportHeader'>): ReportHeaderPlan => ({
+  reportHeader: ({
+    component,
+    runtime,
+  }: ComponentDispatchContext<'reportHeader'>): ReportHeaderPlan => ({
     type: 'reportHeader' as const,
     host: DIRECT_HOST,
     props: {
@@ -480,7 +497,11 @@ export const COMPONENT_DISPATCH = {
     props: { props: component.props, links: entry.textLinks },
   }),
 
-  aiSummary: ({ component, entry, runtime }: ComponentDispatchContext<'aiSummary'>): AiSummaryPlan =>
+  aiSummary: ({
+    component,
+    entry,
+    runtime,
+  }: ComponentDispatchContext<'aiSummary'>): AiSummaryPlan =>
     runtime.exportMode
       ? {
           type: 'aiSummary' as const,
@@ -553,14 +574,18 @@ export const COMPONENT_DISPATCH = {
     const hasRowStaticDefinition = [
       ...(component.props.rows ?? []),
       ...(component.props.secondaryRows ?? []),
-    ].some((row): boolean => typeof row.definition === 'string' && row.definition.trim().length > 0);
+    ].some(
+      (row): boolean => typeof row.definition === 'string' && row.definition.trim().length > 0,
+    );
     return {
       type: 'metricCard' as const,
       host: hostFor(ctx),
       tipCode: component.props.tipCode,
       definition: component.props.definition,
       canShowDefinition: Boolean(interactiveTips && runtime.metricDefinitionTips?.available()),
-      canShowStaticDefinition: Boolean(interactiveTips && runtime.metricDefinitionTips !== undefined),
+      canShowStaticDefinition: Boolean(
+        interactiveTips && runtime.metricDefinitionTips !== undefined,
+      ),
       hasRowStaticDefinition,
       props: {
         loading: entry.snapshot.status === 'loading',
@@ -585,7 +610,9 @@ export const COMPONENT_DISPATCH = {
     },
   }),
 
-  lineChart: (ctx: ComponentDispatchContext<'lineChart'>): ChartPlan<'lineChart', 'onpointclick'> => ({
+  lineChart: (
+    ctx: ComponentDispatchContext<'lineChart'>,
+  ): ChartPlan<'lineChart', 'onpointclick'> => ({
     type: 'lineChart' as const,
     host: hostFor(ctx),
     props: {
@@ -607,7 +634,9 @@ export const COMPONENT_DISPATCH = {
     },
   }),
 
-  rankingCard: (ctx: ComponentDispatchContext<'rankingCard'>): WidgetPlan<'rankingCard', { onrowclick: RenderEntry['onchartclick'] }> => ({
+  rankingCard: (
+    ctx: ComponentDispatchContext<'rankingCard'>,
+  ): WidgetPlan<'rankingCard', { onrowclick: RenderEntry['onchartclick'] }> => ({
     type: 'rankingCard' as const,
     host: hostFor(ctx),
     props: {
@@ -617,7 +646,9 @@ export const COMPONENT_DISPATCH = {
     },
   }),
 
-  rankingDetailCard: (ctx: ComponentDispatchContext<'rankingDetailCard'>): WidgetPlan<'rankingDetailCard'> => ({
+  rankingDetailCard: (
+    ctx: ComponentDispatchContext<'rankingDetailCard'>,
+  ): WidgetPlan<'rankingDetailCard'> => ({
     type: 'rankingDetailCard' as const,
     host: hostFor(ctx),
     props: { data: ctx.state.mainData, props: ctx.component.props },
@@ -629,7 +660,9 @@ export const COMPONENT_DISPATCH = {
     props: { data: ctx.state.mainData, props: ctx.component.props },
   }),
 
-  categoryBreakdown: (ctx: ComponentDispatchContext<'categoryBreakdown'>): WidgetPlan<'categoryBreakdown'> => ({
+  categoryBreakdown: (
+    ctx: ComponentDispatchContext<'categoryBreakdown'>,
+  ): WidgetPlan<'categoryBreakdown'> => ({
     type: 'categoryBreakdown' as const,
     host: hostFor(ctx),
     props: { data: ctx.state.mainData, props: ctx.component.props },
@@ -641,7 +674,9 @@ export const COMPONENT_DISPATCH = {
     props: { data: ctx.state.mainData, props: ctx.component.props },
   }),
 
-  gauge: (ctx: ComponentDispatchContext<'gauge'>): WidgetPlan<'gauge', { onclick: ReturnType<typeof dispatchGaugeClick> }> => ({
+  gauge: (
+    ctx: ComponentDispatchContext<'gauge'>,
+  ): WidgetPlan<'gauge', { onclick: ReturnType<typeof dispatchGaugeClick> }> => ({
     type: 'gauge' as const,
     host: hostFor(ctx),
     props: {

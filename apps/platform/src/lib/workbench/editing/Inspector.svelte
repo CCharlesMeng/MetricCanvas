@@ -204,12 +204,9 @@
         const comps = Array.isArray(sec.components)
           ? (sec.components as Array<Record<string, unknown>>)
           : [];
-        if (
-          comps.length === 1 &&
-          comps[0]?.type === 'iocHeader' &&
-          sec.title === undefined &&
-          typeof sec.id === 'string'
-        ) {
+        const isHeaderOnlySection =
+          comps.length === 1 && comps[0]?.type === 'iocHeader' && sec.title === undefined;
+        if (isHeaderOnlySection && typeof sec.id === 'string') {
           headerOnlyIds.add(sec.id);
         }
       }

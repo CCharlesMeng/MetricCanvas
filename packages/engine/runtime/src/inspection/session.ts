@@ -1,4 +1,8 @@
-import { inspectShape, type SourceProgram, type QueryObservation } from '@metriccanvas/data-execution/runtime';
+import {
+  inspectShape,
+  type SourceProgram,
+  type QueryObservation,
+} from '@metriccanvas/data-execution/runtime';
 import {
   resultSourceIds,
   definitionSourceIds,
@@ -6,7 +10,14 @@ import {
   type Page,
 } from '@metriccanvas/page/internal';
 import { components, fieldLabels } from './component-index';
-import { safeIssue, type DataInspection, type DataInspector, type DataIssue, type SourceInspection, type InspectionRecord } from './model';
+import {
+  safeIssue,
+  type DataInspection,
+  type DataInspector,
+  type DataIssue,
+  type SourceInspection,
+  type InspectionRecord,
+} from './model';
 
 const sessions = new WeakMap<SourceProgram, InspectionSession>();
 
@@ -27,8 +38,12 @@ function describe(
   fact?: QueryObservation,
 ): SourceInspection {
   const next: SourceInspection = {
-    id: source.id, dependencies: source.dependencies, warnings: [],
-    origin, status: snapshot.status, fact,
+    id: source.id,
+    dependencies: source.dependencies,
+    warnings: [],
+    origin,
+    status: snapshot.status,
+    fact,
   };
   if (snapshot.status === 'error') {
     if (snapshot.error.code === 'DQE_CANCELLED') {
@@ -36,14 +51,22 @@ function describe(
     } else {
       next.error = safeIssue(source.id, snapshot.error, fact);
     }
-  } else if (snapshot.status !== 'loading') {
+    return next;
+  }
+  if (snapshot.status !== 'loading') {
     next.rows = snapshot.status === 'ready' ? snapshot.rows.length : 0;
     next.totalCount = snapshot.totalCount;
     if (Array.isArray(snapshot.warnings)) {
-      const safe = snapshot.warnings.filter((warning): boolean =>
-        warning?.code === 'TABLE_RESULT_RECOVERED' || warning?.code === 'COMPUTE_MISSING_KEY_ROWS');
+      const safe = snapshot.warnings.filter(
+        (warning): boolean =>
+          warning?.code === 'TABLE_RESULT_RECOVERED' ||
+          warning?.code === 'COMPUTE_MISSING_KEY_ROWS',
+      );
       next.warnings = [...new Set(safe.map((warning): string => warning.code))];
-      next.warningCount = safe.reduce((sum, w): number => sum + (Number.isSafeInteger(w.count) ? w.count : 0), 0);
+      next.warningCount = safe.reduce(
+        (sum, w): number => sum + (Number.isSafeInteger(w.count) ? w.count : 0),
+        0,
+      );
     }
   }
   return next;
@@ -81,9 +104,9 @@ class InspectionSession {
   private closed = false;
   constructor(
     page: Page,
-    readonly revisionId: string | undefined,
     readonly changed: () => void,
     readonly detach: () => void,
+    readonly revisionId?: string,
     readonly pageId = page.id,
   ) {
     this.labels = fieldLabels(page);
@@ -91,13 +114,17 @@ class InspectionSession {
     for (const [id, source] of Object.entries(page.dataSources)) {
       this.contracts.set(id, source.fields ?? {});
       if (source.source.type === 'query' && source.source.initial?.warnings) {
-        const fields = source.source.initial.warnings.slice(0, 32)
+        const fields = source.source.initial.warnings
+          .slice(0, 32)
           .filter((item): boolean => Object.hasOwn(source.fields, item.fieldId))
           .map(({ code, fieldId, count }) => ({ code, fieldId, count }));
         this.initialFields.set(id, fields);
       }
       this.sources.set(id, {
-        id, status: 'inactive', origin: 'unknown', warnings: [],
+        id,
+        status: 'inactive',
+        origin: 'unknown',
+        warnings: [],
         dependencies: [...new Set([...resultSourceIds(source), ...definitionSourceIds(source)])],
       });
     }
@@ -141,16 +168,23 @@ class InspectionSession {
     this.changed();
   }
 
-  auxiliary(purpose: Exclude<InspectionRecord['purpose'], 'screen'>): (fact: QueryObservation) => void {
+  auxiliary(
+    purpose: Exclude<InspectionRecord['purpose'], 'screen'>,
+  ): (fact: QueryObservation) => void {
     return (fact): void => {
       const disposition = fact.errorCode === 'DQE_CANCELLED' ? 'cancelled' : undefined;
-      this.append({ ...structuredClone(fact), purpose, disposition: fact.unavailable ? 'unavailable' : disposition });
+      this.append({
+        ...structuredClone(fact),
+        purpose,
+        disposition: fact.unavailable ? 'unavailable' : disposition,
+      });
     };
   }
 
   private track(root: string, fact: QueryObservation): void {
-    const related = fact.sourceIds.filter((id): boolean =>
-      id === root || Boolean(this.sources.get(root)?.dependencies.includes(id)));
+    const related = fact.sourceIds.filter(
+      (id): boolean => id === root || Boolean(this.sources.get(root)?.dependencies.includes(id)),
+    );
     if (!related.length) {
       return;
     }
@@ -164,17 +198,30 @@ class InspectionSession {
   }
 
   record(
-    root: string, fact: QueryObservation, active: boolean, generation?: number, trigger?: InspectionRecord['trigger'],
+    root: string,
+    fact: QueryObservation,
+    active: boolean,
+    generation?: number,
+    trigger?: InspectionRecord['trigger'],
   ): void {
     if (this.closed) {
       return;
     }
-    const previous = fact.shared && fact.executionId
-      ? this.history.find((item): boolean => item.purpose === 'screen' &&
-        item.executionId === fact.executionId && item.startedAt === fact.startedAt)
-      : undefined;
+    const previous =
+      fact.shared && fact.executionId
+        ? this.history.find(
+            (item): boolean =>
+              item.purpose === 'screen' &&
+              item.executionId === fact.executionId &&
+              item.startedAt === fact.startedAt,
+          )
+        : undefined;
     const record: InspectionRecord = previous ?? {
-      ...fact, purpose: 'screen', roots: [root], generation, trigger,
+      ...fact,
+      purpose: 'screen',
+      roots: [root],
+      generation,
+      trigger,
       disposition: fact.errorCode === 'DQE_CANCELLED' ? 'cancelled' : 'expired',
     };
     if (previous) {
@@ -206,7 +253,10 @@ class InspectionSession {
   private describeResult(source: SourceInspection, snapshot: DataSnapshot): SourceInspection {
     const failures = this.failures.get(source.id);
     const first = failures?.values().next().value;
-    const fact = snapshot.status === 'error' ? first ?? this.latest.get(source.id) : this.latest.get(source.id);
+    const fact =
+      snapshot.status === 'error'
+        ? (first ?? this.latest.get(source.id))
+        : this.latest.get(source.id);
     const origin = fact?.origin ?? this.initial.get(source.id) ?? 'unknown';
     const next = describe(source, snapshot, origin, fact);
     if (origin === 'initial' && !fact) {
@@ -218,14 +268,19 @@ class InspectionSession {
       if (recovered) {
         next.recoveredFrom = first?.errorCode;
       }
-      next.failedMembers = [...(failures?.keys() ?? [])].filter((key): boolean => key !== source.id);
+      next.failedMembers = [...(failures?.keys() ?? [])].filter(
+        (key): boolean => key !== source.id,
+      );
     }
     return next;
   }
 
   accept(
-    id: string, snapshot: DataSnapshot, raw: DataSnapshot | undefined,
-    active: boolean, gated: boolean,
+    id: string,
+    snapshot: DataSnapshot,
+    active: boolean,
+    gated: boolean,
+    raw?: DataSnapshot,
   ): void {
     const source = this.sources.get(id);
     if (!source || this.closed) {
@@ -235,8 +290,11 @@ class InspectionSession {
     if (!active || gated) {
       this.finish(id, 'expired');
       this.sources.set(id, {
-        id, dependencies: source.dependencies, origin: 'unknown',
-        status: active ? 'waiting' : 'inactive', warnings: [],
+        id,
+        dependencies: source.dependencies,
+        origin: 'unknown',
+        status: active ? 'waiting' : 'inactive',
+        warnings: [],
       });
       return;
     }
@@ -252,11 +310,18 @@ class InspectionSession {
 
   read(): DataInspection {
     return structuredClone({
-      fieldLabels: this.labels, pageId: this.pageId, revisionId: this.revisionId, components: this.index,
-      sources: [...this.sources.values()].map((source): SourceInspection => ({
-        ...source, blockedBy: source.error ? this.blockedBy(source) : undefined,
-      })),
-      history: this.history, dropped: this.dropped,
+      fieldLabels: this.labels,
+      pageId: this.pageId,
+      revisionId: this.revisionId,
+      components: this.index,
+      sources: [...this.sources.values()].map(
+        (source): SourceInspection => ({
+          ...source,
+          blockedBy: source.error ? this.blockedBy(source) : undefined,
+        }),
+      ),
+      history: this.history,
+      dropped: this.dropped,
     });
   }
 
@@ -337,41 +402,51 @@ export function createDataInspector(capture?: Capture): DataInspector {
     currentIssues: (): DataIssue[] | undefined => owner.current?.issues(),
     subscribe(listener): () => void {
       listeners.add(listener);
-      return (): void => { listeners.delete(listener); };
+      return (): void => {
+        listeners.delete(listener);
+      };
     },
   };
   owners.set(reader, owner);
   return reader;
 }
 
-export function updateInspector(reader: DataInspector | undefined, page: Page): void {
+export function updateInspector(page: Page, reader?: DataInspector): void {
   if (reader) {
     owners.get(reader)?.current?.update(page);
   }
 }
 
 export function attachInspector(
-  reader: DataInspector | undefined, page: Page, revisionId?: string,
+  page: Page,
+  reader?: DataInspector,
+  revisionId?: string,
 ): InspectionSession | undefined {
   const owner = reader && owners.get(reader);
   if (!owner || owner.current) {
     return undefined;
   }
-  owner.current = new InspectionSession(page, revisionId, owner.changed, (): void => {
-    owner.current = undefined;
-    owner.changed();
-  });
+  owner.current = new InspectionSession(
+    page,
+    owner.changed,
+    (): void => {
+      owner.current = undefined;
+      owner.changed();
+    },
+    revisionId,
+  );
   const capture = owner.capture;
   if (capture) {
-    owner.current.captureFailure = (fact, request, response): void => capture(tokenFor(fact), request, response);
+    owner.current.captureFailure = (fact, request, response): void =>
+      capture(tokenFor(fact), request, response);
   }
   owner.changed();
   return owner.current;
 }
 
 export function observeAuxiliary(
-  target: SourceProgram | DataInspector | undefined,
   purpose: Exclude<InspectionRecord['purpose'], 'screen'>,
+  target?: SourceProgram | DataInspector,
 ): ((fact: QueryObservation) => void) | undefined {
   if (!target) {
     return undefined;

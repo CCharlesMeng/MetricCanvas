@@ -27,7 +27,9 @@
   function open(node: HTMLButtonElement, keyboard: boolean): void {
     if (staticText !== undefined) {
       tips.open({ anchor: node, title, text: staticText, keyboard });
-    } else if (code !== undefined) {
+      return;
+    }
+    if (code !== undefined) {
       tips.open({ anchor: node, title, code, keyboard });
     }
   }

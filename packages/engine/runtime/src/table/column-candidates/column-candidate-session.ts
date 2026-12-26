@@ -93,46 +93,53 @@ interface ColumnCandidatesSession {
   dispose: () => void;
 }
 
-/** Candidate UI state is per consumer; business views stay in TableSession. */
-export function createColumnCandidatesSession(
-  read: (
-    field: string,
-    search: string,
-    offset: number,
-    signal: AbortSignal,
-    preload?: boolean,
-    onProgress?: ColumnCandidateProgress,
-  ) => Promise<ColumnCandidatesPage>,
-  contextKey: (field: string) => string,
-  changed: () => void,
-  options: { fields?: () => readonly string[]; schedule?: IdleSchedule; pageSize?: number } = {},
-): ColumnCandidatesSession {
-  const entries = new Map<string, Entry>();
-  let disposed = false;
-  const pageSize = options.pageSize ?? 50;
-  const preload = createCandidatePreload({
-    fields: options.fields ?? ((): never[] => []),
-    schedule: options.schedule,
-    needed: (field): boolean => {
-      const value = entry(field);
-      return value.key !== contextKey(field) || value.snapshot.status === 'idle';
-    },
-    load: (field): Promise<void> => {
-      const value = entry(field);
-      if (value.snapshot.status === 'loading' && value.key === contextKey(field)) {
-        return value.pending ?? Promise.resolve();
-      }
-      return start(field, false, true);
-    },
-    cancel: (field): void => {
-      const value = entry(field);
-      if (!value.open) {
-        cancel(value);
-      }
-    },
-  });
-  function cancel(value: Entry): void {
-    if (disposed) {
+type ReadColumnCandidates = (
+  field: string,
+  search: string,
+  offset: number,
+  signal: AbortSignal,
+  preload?: boolean,
+  onProgress?: ColumnCandidateProgress,
+) => Promise<ColumnCandidatesPage>;
+
+class ColumnCandidatesController implements ColumnCandidatesSession {
+  private readonly entries = new Map<string, Entry>();
+  private readonly pageSize: number;
+  private readonly preload: ReturnType<typeof createCandidatePreload>;
+  private disposed = false;
+
+  constructor(
+    private readonly read: ReadColumnCandidates,
+    private readonly contextKey: (field: string) => string,
+    private readonly changed: () => void,
+    options: { fields?: () => readonly string[]; schedule?: IdleSchedule; pageSize?: number },
+  ) {
+    this.pageSize = options.pageSize ?? 50;
+    this.preload = createCandidatePreload({
+      fields: options.fields ?? ((): never[] => []),
+      schedule: options.schedule,
+      needed: (field): boolean => {
+        const value = this.entry(field);
+        return value.key !== this.contextKey(field) || value.snapshot.status === 'idle';
+      },
+      load: (field): Promise<void> => {
+        const value = this.entry(field);
+        if (value.snapshot.status === 'loading' && value.key === this.contextKey(field)) {
+          return value.pending ?? Promise.resolve();
+        }
+        return this.start(field, false, true);
+      },
+      cancel: (field): void => {
+        const value = this.entry(field);
+        if (!value.open) {
+          this.cancel(value);
+        }
+      },
+    });
+  }
+
+  private cancel(value: Entry): void {
+    if (this.disposed) {
       return;
     }
     value.generation++;
@@ -140,11 +147,12 @@ export function createColumnCandidatesSession(
     if (value.snapshot.status === 'loading') {
       value.available = undefined;
       value.snapshot = { status: 'idle', candidates: [], search: value.snapshot.search };
-      changed();
+      this.changed();
     }
   }
-  function entry(field: string): Entry {
-    let value = entries.get(field);
+
+  private entry(field: string): Entry {
+    let value = this.entries.get(field);
     if (!value) {
       value = {
         key: '',
@@ -152,15 +160,16 @@ export function createColumnCandidatesSession(
         generation: 0,
         snapshot: { status: 'idle', candidates: [], search: '' },
       };
-      entries.set(field, value);
+      this.entries.set(field, value);
     }
     return value;
   }
-  function start(field: string, append = false, background = false): Promise<void> {
-    if (disposed) {
+
+  private start(field: string, append = false, background = false): Promise<void> {
+    if (this.disposed) {
       return Promise.resolve();
     }
-    const value = entry(field);
+    const value = this.entry(field);
     const offset = append ? value.snapshot.candidates.length : 0;
     value.controller?.abort();
     const controller = new AbortController();
@@ -168,25 +177,25 @@ export function createColumnCandidatesSession(
     const before = value.snapshot;
     value.controller = controller;
     value.available = undefined;
-    value.key = contextKey(field);
+    value.key = this.contextKey(field);
     value.snapshot = {
       status: 'loading',
       search: before.search,
       candidates: append ? before.candidates : [],
       ...(append ? { totalCount: before.totalCount } : {}),
     };
-    changed();
+    this.changed();
     const active = (): boolean =>
-      !disposed &&
+      !this.disposed &&
       generation === value.generation &&
       !controller.signal.aborted &&
-      value.key === contextKey(field);
+      value.key === this.contextKey(field);
     const onProgress: ColumnCandidateProgress = (available): void => {
       if (!active()) {
         return;
       }
       value.available = available;
-      const length = Math.min(pageSize, available.length);
+      const length = Math.min(this.pageSize, available.length);
       if (length === value.snapshot.candidates.length) {
         return;
       }
@@ -195,116 +204,155 @@ export function createColumnCandidatesSession(
         search: before.search,
         candidates: available.slice(0, length),
       };
-      changed();
+      this.changed();
     };
-    value.pending = read(field, before.search, offset, controller.signal, background, onProgress)
+    value.pending = this.read(
+      field,
+      before.search,
+      offset,
+      controller.signal,
+      background,
+      onProgress,
+    )
       .then((page): void => {
         if (!active()) {
           return;
         }
         value.snapshot = completePage(value, before, page, append);
-        changed();
+        this.changed();
       })
       .catch((cause: unknown): void => {
         if (!active()) {
           return;
         }
         value.snapshot = candidateFailure(value, cause);
-        changed();
+        this.changed();
       });
     return value.pending;
   }
-  return {
-    preloadVisible: preload.visible,
-    retain(fields: ReadonlySet<string>): void {
-      for (const [field, value] of entries) {
-        if (!fields.has(field)) {
-          value.generation++;
-          value.controller?.abort();
-          entries.delete(field);
-        }
-      }
-    },
-    snapshots(): Record<string, ColumnCandidatesSnapshot> {
-      return Object.fromEntries(
-        [...entries].map(([field, value]): [string, ColumnCandidatesSnapshot] => [
-          field,
-          value.snapshot,
-        ]),
-      );
-    },
-    open(field: string): void {
-      const value = entry(field);
-      value.open = true;
-      if (value.key !== contextKey(field) || ['idle', 'error'].includes(value.snapshot.status)) {
-        start(field);
-      }
-    },
-    close(field: string): void {
-      const value = entry(field);
-      value.open = false;
-      cancel(value);
-      if (!value.available) {
-        return;
-      }
-      value.available = sortColumnCandidates([...value.available]);
-      value.snapshot = {
-        ...value.snapshot,
-        candidates: value.available.slice(0, value.snapshot.candidates.length),
-      };
-      changed();
-    },
-    sync(): void {
-      for (const [field, value] of entries) {
-        if (value.key !== contextKey(field)) {
-          if (value.open) {
-            start(field);
-          } else {
-            value.generation++;
-            value.controller?.abort();
-            value.key = '';
-            value.available = undefined;
-            value.snapshot = { status: 'idle', candidates: [], search: value.snapshot.search };
-          }
-        }
-      }
-      preload.sync();
-    },
-    search(field: string, search: string): void {
-      const value = entry(field);
-      if (search === value.snapshot.search) {
-        return;
-      }
-      value.snapshot = { ...value.snapshot, search };
-      start(field);
-    },
-    more(field: string): void {
-      const value = entry(field);
-      const { status, totalCount, candidates } = value.snapshot;
-      if (status !== 'ready' || (totalCount !== undefined && totalCount <= candidates.length)) {
-        return;
-      }
-      if (!value.available) {
-        start(field, true);
-        return;
-      }
-      value.snapshot = {
-        ...value.snapshot,
-        candidates: value.available.slice(0, candidates.length + pageSize),
-      };
-      changed();
-    },
-    retry(field: string): void {
-      start(field);
-    },
-    dispose(): void {
-      disposed = true;
-      for (const value of entries.values()) {
+
+  preloadVisible(value: boolean): void {
+    this.preload.visible(value);
+  }
+
+  retain(fields: ReadonlySet<string>): void {
+    for (const [field, value] of this.entries) {
+      if (!fields.has(field)) {
         value.generation++;
         value.controller?.abort();
+        this.entries.delete(field);
       }
-      preload.dispose();
-      entries.clear();
-    },
+    }
+  }
+
+  snapshots(): Record<string, ColumnCandidatesSnapshot> {
+    return Object.fromEntries(
+      [...this.entries].map(([field, value]): [string, ColumnCandidatesSnapshot] => [
+        field,
+        value.snapshot,
+      ]),
+    );
+  }
+
+  open(field: string): void {
+    const value = this.entry(field);
+    value.open = true;
+    if (value.key !== this.contextKey(field) || ['idle', 'error'].includes(value.snapshot.status)) {
+      void this.start(field);
+    }
+  }
+
+  close(field: string): void {
+    const value = this.entry(field);
+    value.open = false;
+    this.cancel(value);
+    if (!value.available) {
+      return;
+    }
+    value.available = sortColumnCandidates([...value.available]);
+    value.snapshot = {
+      ...value.snapshot,
+      candidates: value.available.slice(0, value.snapshot.candidates.length),
+    };
+    this.changed();
+  }
+
+  sync(): void {
+    for (const [field, value] of this.entries) {
+      if (value.key !== this.contextKey(field)) {
+        if (value.open) {
+          void this.start(field);
+        } else {
+          value.generation++;
+          value.controller?.abort();
+          value.key = '';
+          value.available = undefined;
+          value.snapshot = { status: 'idle', candidates: [], search: value.snapshot.search };
+        }
+      }
+    }
+    this.preload.sync();
+  }
+
+  search(field: string, search: string): void {
+    const value = this.entry(field);
+    if (search === value.snapshot.search) {
+      return;
+    }
+    value.snapshot = { ...value.snapshot, search };
+    void this.start(field);
+  }
+
+  more(field: string): void {
+    const value = this.entry(field);
+    const { status, totalCount, candidates } = value.snapshot;
+    if (status !== 'ready' || (totalCount !== undefined && totalCount <= candidates.length)) {
+      return;
+    }
+    if (!value.available) {
+      void this.start(field, true);
+      return;
+    }
+    value.snapshot = {
+      ...value.snapshot,
+      candidates: value.available.slice(0, candidates.length + this.pageSize),
+    };
+    this.changed();
+  }
+
+  retry(field: string): void {
+    void this.start(field);
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    for (const value of this.entries.values()) {
+      value.generation++;
+      value.controller?.abort();
+    }
+    this.preload.dispose();
+    this.entries.clear();
+  }
+}
+
+/** Candidate UI state is per consumer; business views stay in TableSession. */
+export function createColumnCandidatesSession(
+  read: ReadColumnCandidates,
+  contextKey: (field: string) => string,
+  changed: () => void,
+  options: { fields?: () => readonly string[]; schedule?: IdleSchedule; pageSize?: number } = {},
+): ColumnCandidatesSession {
+  const controller = new ColumnCandidatesController(read, contextKey, changed, options);
+  return {
+    preloadVisible: (value): void => controller.preloadVisible(value),
+    retain: (fields): void => controller.retain(fields),
+    snapshots: (): Record<string, ColumnCandidatesSnapshot> => controller.snapshots(),
+    open: (field): void => controller.open(field),
+    close: (field): void => controller.close(field),
+    sync: (): void => controller.sync(),
+    search: (field, search): void => controller.search(field, search),
+    more: (field): void => controller.more(field),
+    retry: (field): void => controller.retry(field),
+    dispose: (): void => controller.dispose(),
   };
 }

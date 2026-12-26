@@ -41,13 +41,17 @@
   const all = $derived(data ? entries(data, view, ui, Boolean(locate && view === 'components')) : []);
   const counts = ['fail', 'pass', 'attention', 'pendingCheck', 'unbound'] as const;
   function links(row: Entry): string[] {
-    if (row.componentId) return [row.componentId];
+    if (row.componentId) {
+      return [row.componentId];
+    }
     return [...(row.related ?? []), ...(row.indirect ?? [])].map((item): string => item.id);
   }
   async function reveal(id: string): Promise<void> {
     const node = surface && anchor(surface, id);
     missing = node ? undefined : id;
-    if (!node) return;
+    if (!node) {
+      return;
+    }
     previousButton = document.activeElement as HTMLElement | null;
     peek = id;
     await tick();
@@ -60,33 +64,53 @@
     previousButton?.focus({ preventScroll: true });
   }
   $effect(() => {
-    if (!surface) return;
+    if (!surface) {
+      return;
+    }
     const layerOff = keepAboveTools(surface, panel, list);
     const pageOff = followPointer(surface, 'componentId', (id): void => { fromPage = id; fromPanel = undefined; });
     const listOff = followPointer(panel, 'link', (id): void => { fromPanel = id; fromPage = undefined; });
     return (): void => { pageOff(); listOff(); layerOff(); };
   });
   $effect(() => {
-    if (!surface || !frame || !highlight) return;
+    if (!surface || !frame || !highlight) {
+      return;
+    }
     const target = anchor(surface, highlight);
-    if (target) return watchBox(target, surface, frame);
+    if (target) {
+      return watchBox(target, surface, frame);
+    }
     frame.hidden = true;
   });
   $effect(() => {
-    if (!fromPage || peek) return;
+    if (!fromPage || peek) {
+      return;
+    }
     const item = list.querySelector('article.linked');
-    if (!item) return;
+    if (!item) {
+      return;
+    }
     const rect = item.getBoundingClientRect();
     const parent = list.getBoundingClientRect();
-    if (rect.top < parent.top || rect.bottom > parent.bottom) list.scrollTop += rect.top - parent.top;
+    if (rect.top < parent.top || rect.bottom > parent.bottom) {
+      list.scrollTop += rect.top - parent.top;
+    }
   });
   const tabs: View[] = ['components', 'sources', 'history'];
   const focused = $derived(view === 'components' ? pinned ?? (follow ? selected : null) : null);
   function visible(row: Entry): boolean {
-    if (status === 'failed') return ['attention', 'fail'].includes(verdict(row));
-    if (counts.some((tone): boolean => tone === status)) return verdict(row) === status;
-    if (status === 'zeros') return row.sections.some((section): boolean => section.tone === 'pass' && Boolean(section.zero));
-    if (status === 'idle') return row.sections.some((section): boolean => Boolean(section.idle));
+    if (status === 'failed') {
+      return ['attention', 'fail'].includes(verdict(row));
+    }
+    if (counts.some((tone): boolean => tone === status)) {
+      return verdict(row) === status;
+    }
+    if (status === 'zeros') {
+      return row.sections.some((section): boolean => section.tone === 'pass' && Boolean(section.zero));
+    }
+    if (status === 'idle') {
+      return row.sections.some((section): boolean => Boolean(section.idle));
+    }
     return true;
   }
   function showComponent(id?: string): void {
@@ -97,9 +121,15 @@
     follow = false;
   }
   const initialMessage = $derived.by((): string => {
-    if (!data) return ui.unavailable;
-    if (view === 'history' && !data.history.length) return ui.noHistory;
-    if (view === 'components' && !data.components.length) return ui.noBindings;
+    if (!data) {
+      return ui.unavailable;
+    }
+    if (view === 'history' && !data.history.length) {
+      return ui.noHistory;
+    }
+    if (view === 'components' && !data.components.length) {
+      return ui.noBindings;
+    }
     return ui.empty;
   });
   const matches = $derived.by((): Entry[] => {
@@ -127,19 +157,28 @@
   onMount(() => {
     const previous = document.activeElement;
     const handleEscape = (event: KeyboardEvent): void => {
-      if (event.target instanceof Element && event.target.closest('dialog[open]')) return;
-      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+      if (event.target instanceof Element && event.target.closest('dialog[open]')) {
+        return;
+      }
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) {
+        return;
+      }
       event.preventDefault();
       event.stopPropagation();
-      if (peek) void restore();
-      else onclose();
+      if (peek) {
+        void restore();
+      } else {
+        onclose();
+      }
     };
     panel.showPopover?.();
     panel.addEventListener('keydown', handleEscape);
     search.focus({ preventScroll: true });
     return (): void => {
       panel.removeEventListener('keydown', handleEscape);
-      if (previous instanceof HTMLElement) previous.focus({ preventScroll: true });
+      if (previous instanceof HTMLElement) {
+        previous.focus({ preventScroll: true });
+      }
     };
   });
 
@@ -147,9 +186,13 @@
     const current = data;
     try {
       await navigator.clipboard.writeText(text);
-      if (current === data) copied = text;
+      if (current === data) {
+        copied = text;
+      }
     } catch {
-      if (current === data) fallback = text;
+      if (current === data) {
+        fallback = text;
+      }
     }
   }
 </script>

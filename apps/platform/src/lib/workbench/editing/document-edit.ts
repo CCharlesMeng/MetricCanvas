@@ -7,7 +7,12 @@
  */
 import { resultShapeOfUnit, type ComponentInput } from './component-building';
 import { recommendComponents, type ComponentCandidate } from './component-selection';
-import { canonicalizeJson, normalizePageDocument, validate, versionPolicy } from '@metriccanvas/page';
+import {
+  canonicalizeJson,
+  normalizePageDocument,
+  validate,
+  versionPolicy,
+} from '@metriccanvas/page';
 import {
   convertDataComponentProps,
   isChartOptionError,
@@ -167,8 +172,7 @@ function conversionSourceOf(
     }
     const initial = recordOf(source.initial);
     const rows = Array.isArray(initial?.rows) ? initial.rows : undefined;
-    const rowCount =
-      typeof initial?.totalCount === 'number' ? initial.totalCount : rows?.length;
+    const rowCount = typeof initial?.totalCount === 'number' ? initial.totalCount : rows?.length;
     return {
       fields: fields as Record<string, ComponentConversionField>,
       ...(rowCount !== undefined ? { rowCount } : {}),
@@ -403,10 +407,9 @@ function applyComponentSpanEdit(
 }
 
 function reorderArrayItem(list: unknown[], fromIndex: number, toIndex: number): boolean {
-  if (fromIndex < 0 || fromIndex >= list.length || toIndex < 0 || toIndex >= list.length) {
-    return false;
-  }
-  if (fromIndex === toIndex) {
+  const validFrom = fromIndex >= 0 && fromIndex < list.length;
+  const validTo = toIndex >= 0 && toIndex < list.length;
+  if (!validFrom || !validTo || fromIndex === toIndex) {
     return false;
   }
   const [moved] = list.splice(fromIndex, 1);
@@ -732,7 +735,11 @@ export function findComponent(
   if (!resolved) {
     return null;
   }
-  if (resolved.kind === 'component' || resolved.kind === 'composite-child' || resolved.kind === 'tab-child') {
+  if (
+    resolved.kind === 'component' ||
+    resolved.kind === 'composite-child' ||
+    resolved.kind === 'tab-child'
+  ) {
     return resolved.component;
   }
   return null;
@@ -768,7 +775,9 @@ function clearBrokenMetricConnections(
 ): void {
   const neighbors = (document: Record<string, unknown>): Map<string, string> => {
     const result = new Map<string, string>();
-    for (const value of Array.isArray(document.sections) ? document.sections as readonly unknown[] : []) {
+    for (const value of Array.isArray(document.sections)
+      ? (document.sections as readonly unknown[])
+      : []) {
       const section = recordOf(value);
       const components = Array.isArray(section?.components) ? section.components.map(recordOf) : [];
       components.forEach((component, index): void => {

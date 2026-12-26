@@ -26,6 +26,7 @@ const pnpmCmd = (...args) =>
 
 export const FAST_CHECKS = [
   'lint',
+  'format',
   'hygiene',
   'architecture',
   'docs',
@@ -117,12 +118,8 @@ export const CHECKS = {
   format: {
     summary: 'Biome 变更文件格式检查',
     steps: [
-      binCmd(
-        'node_modules/@biomejs/biome/bin/biome',
-        'format',
-        '--changed',
-        '--no-errors-on-unmatched',
-      ),
+      nodeCmd('--test', 'tools/scripts/check-format-changed.test.mjs'),
+      nodeCmd('tools/scripts/check-format-changed.mjs', '--base', 'origin/main'),
     ],
   },
   'inspector-coverage': {

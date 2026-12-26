@@ -67,7 +67,7 @@ function chart(type, order, axis, grouped) {
 function toolbar(part, patch) {
   const doc = structuredClone(seed);
   const c = first(doc);
-  const name = 'toolbar-' + part + (patch ? '-patch' : '-replace');
+  const name = `toolbar-${part}${patch ? '-patch' : '-replace'}`;
   c.type = 'table';
   const prior = {
     search: { fields: ['region'], placeholder: '原搜索' },
@@ -144,7 +144,7 @@ for (const type of controls.directions) {
   ds.fields.budget = { ...ds.fields.tokens, queryField: '预算', label: '预算' };
   ds.source.query.body.dsl_list[0].output_metrics.push('预算');
   ds.source.initial.rows = ds.source.initial.rows.map((row) => ({ ...row, 预算: row.消耗量 + 1 }));
-  const name = 'subset-' + type;
+  const name = `subset-${type}`;
   const r = invoke(name, doc, [
     { id: 'change', type: 'change_component_type', componentId, componentType: type },
   ]);

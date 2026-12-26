@@ -88,7 +88,10 @@ export function relocateWorkbenchSelection(store: WorkbenchStore): void {
   store.relocateSelection();
 }
 
-export function applyWorkbenchDocumentEdit(store: WorkbenchStore, result: DocumentEditResult): void {
+export function applyWorkbenchDocumentEdit(
+  store: WorkbenchStore,
+  result: DocumentEditResult,
+): void {
   if (result.ok) {
     if (store.coordinator.replaceDraft(result.draft)) {
       store.relocateSelection();
@@ -173,11 +176,7 @@ function isPublishTargetStale(
 }
 
 function isPublishStateBlocked(store: WorkbenchStore): boolean {
-  return (
-    store.authoring.dirty ||
-    store.saveBlocked ||
-    store.authoring.sync?.phase === 'saving'
-  );
+  return store.authoring.dirty || store.saveBlocked || store.authoring.sync?.phase === 'saving';
 }
 
 export async function directPublishWorkbench(store: WorkbenchStore): Promise<void> {
@@ -302,7 +301,8 @@ export async function reloadWorkbenchPage(
   const resourceId = snapshot.ref?.resourceId ?? fallbackResourceId ?? undefined;
   const hasUnsettledSync =
     snapshot.sync?.protection === 'failed' || (snapshot.sync?.pending ?? 0) > 0;
-  if ((!pageId && !resourceId) || hasUnsettledSync || snapshot.save?.status === 'unknown') {
+  const missingIdentity = !pageId && !resourceId;
+  if (missingIdentity || hasUnsettledSync || snapshot.save?.status === 'unknown') {
     window.location.reload();
     return;
   }
@@ -346,7 +346,10 @@ export async function handleWorkbenchNoticeAction(
 }
 
 /** 画布创作意图分发:选中进检查器并自动展开配置栏,重排与标题/宽度编辑走本地文档改写。 */
-export function dispatchWorkbenchAuthoringIntent(store: WorkbenchStore, intent: AuthoringIntent): void {
+export function dispatchWorkbenchAuthoringIntent(
+  store: WorkbenchStore,
+  intent: AuthoringIntent,
+): void {
   if (intent.type === 'select_component') {
     store.selectedComponent = intent.locator;
     if (!store.previewOpen) {
@@ -422,24 +425,25 @@ export function selectWorkbenchLocator(
   }
 }
 
+function isChildMutationBlocked(store: WorkbenchStore): boolean {
+  return store.savePending || store.previewOpen || store.loading;
+}
+
 export function moveWorkbenchChild(
   store: WorkbenchStore,
   locator: ComponentLocator,
   toIndex: number,
 ): void {
   const draft = store.currentDraft;
-  if (!draft || store.savePending || store.previewOpen || store.loading) {
+  if (!draft || isChildMutationBlocked(store)) {
     return;
   }
   applyWorkbenchDocumentEdit(store, moveChildItem(draft, locator, toIndex));
 }
 
-export function deleteWorkbenchChild(
-  store: WorkbenchStore,
-  locator: ComponentLocator,
-): void {
+export function deleteWorkbenchChild(store: WorkbenchStore, locator: ComponentLocator): void {
   const draft = store.currentDraft;
-  if (!draft || store.savePending || store.previewOpen || store.loading) {
+  if (!draft || isChildMutationBlocked(store)) {
     return;
   }
   applyWorkbenchDocumentEdit(store, deleteChildItem(draft, locator));

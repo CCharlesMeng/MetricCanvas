@@ -163,7 +163,9 @@ export function flattenTableLeafColumns(nodes: unknown): Array<Record<string, un
     }
     if (node.kind === 'group') {
       leaves.push(...flattenTableLeafColumns(node.children));
-    } else if (node.field !== undefined) {
+      continue;
+    }
+    if (node.field !== undefined) {
       leaves.push(node);
     }
   }
@@ -186,11 +188,11 @@ function extractSeriesItem(item: Record<string, unknown>): ExtractedMeasureSlot 
       labelExplicit: hasLabel,
       barExtras,
     };
-    copyOptionalKeys(
-      item,
-      slot as unknown as Record<string, unknown>,
-      ['label', 'visibleWhen', ...CONSTANT_PRESENTATION_KEYS],
-    );
+    copyOptionalKeys(item, slot as unknown as Record<string, unknown>, [
+      'label',
+      'visibleWhen',
+      ...CONSTANT_PRESENTATION_KEYS,
+    ]);
     return slot;
   }
   if (item.field === undefined) {
@@ -202,11 +204,12 @@ function extractSeriesItem(item: Record<string, unknown>): ExtractedMeasureSlot 
     labelExplicit: hasLabel,
     barExtras,
   };
-  copyOptionalKeys(
-    item,
-    slot as unknown as Record<string, unknown>,
-    ['label', 'unit', 'visibleWhen', 'tooltip'],
-  );
+  copyOptionalKeys(item, slot as unknown as Record<string, unknown>, [
+    'label',
+    'unit',
+    'visibleWhen',
+    'tooltip',
+  ]);
   return slot;
 }
 
@@ -313,7 +316,9 @@ function extractPieSemantics(props: Record<string, unknown>): ExtractedComponent
   const single = extractSingleValueSlot(props);
   return {
     ...(props.categoryField !== undefined
-      ? { primaryDimension: { binding: cloneJson(props.categoryField), sourceKey: 'categoryField' } }
+      ? {
+          primaryDimension: { binding: cloneJson(props.categoryField), sourceKey: 'categoryField' },
+        }
       : {}),
     extraDimensions: [],
     measures: single.measures,

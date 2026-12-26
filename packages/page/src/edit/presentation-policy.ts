@@ -29,116 +29,161 @@ export interface PolicySite {
   path: string;
   fields?: Record<string, FieldDefinition>;
 }
+function addPolicySite(
+  sites: PolicySite[],
+  path: string,
+  node?: PolicyNode,
+  fields?: Record<string, FieldDefinition>,
+): void {
+  if (node) {
+    sites.push({ node, path, fields });
+  }
+}
+
+function addPolicyEntry(
+  sites: PolicySite[],
+  node: PolicyEntry,
+  path: string,
+  fields?: Record<string, FieldDefinition>,
+): void {
+  addPolicySite(sites, path, node, fields);
+  if (node.navigate) {
+    addPolicySite(sites, `${path}/navigate`, node.navigate, fields);
+  }
+  if (node.openDetail) {
+    addPolicySite(sites, `${path}/openDetail`, node.openDetail, fields);
+  }
+}
+
+function collectMetricCardChanges(
+  sites: PolicySite[],
+  node: Extract<Component, { type: 'metricCard' }>,
+  path: string,
+): void {
+  for (const key of ['rows', 'secondaryRows'] as const) {
+    node.props[key]?.forEach((row, rowIndex): void => {
+      row.changes?.forEach((change, changeIndex): void => {
+        addPolicySite(sites, `${path}/props/${key}/${rowIndex}/changes/${changeIndex}`, change);
+      });
+    });
+  }
+}
+
+function collectComponentPolicyEntries(
+  sites: PolicySite[],
+  props: Component['props'],
+  path: string,
+  fields?: Record<string, FieldDefinition>,
+): void {
+  if ('actions' in props) {
+    props.actions?.forEach((item, i): void =>
+      addPolicyEntry(sites, item, `${path}/props/actions/${i}`, fields),
+    );
+  }
+  if ('links' in props) {
+    props.links?.forEach((item, i): void =>
+      addPolicyEntry(sites, item, `${path}/props/links/${i}`, fields),
+    );
+  }
+  if ('action' in props && props.action) {
+    addPolicyEntry(sites, props.action, `${path}/props/action`);
+  }
+  if ('parts' in props) {
+    props.parts?.forEach((item, i): void => {
+      if (typeof item === 'object') {
+        addPolicySite(sites, `${path}/props/parts/${i}`, item);
+      }
+    });
+  }
+}
+
+function collectTablePolicies(
+  sites: PolicySite[],
+  node: Extract<Component, { type: 'table' }>,
+  path: string,
+  fields?: Record<string, FieldDefinition>,
+): void {
+  if (node.props.rowVisibleWhen) {
+    addPolicySite(sites, `${path}/props/row`, { visibleWhen: node.props.rowVisibleWhen }, fields);
+  }
+  visitTableColumns(node.props.columns, `${path}/props/columns`, (col, p): void => {
+    addPolicySite(sites, p, col);
+    if (col.kind !== 'group') {
+      for (const key of ['navigate', 'openDetail', 'selection'] as const) {
+        addPolicySite(sites, `${p}/${key}`, col[key], fields);
+      }
+      for (const [id, target] of Object.entries(col.navigateBySource?.cases ?? {})) {
+        addPolicySite(sites, `${p}/navigateBySource/cases/${id}`, target, fields);
+      }
+    }
+  });
+  for (const key of ['search', 'export'] as const) {
+    addPolicySite(sites, `${path}/props/toolbar/${key}`, node.props.toolbar?.[key]);
+  }
+}
+
+function collectComponentPolicies(
+  page: Page,
+  sites: PolicySite[],
+  node: Component,
+  path: string,
+): void {
+  addPolicySite(sites, path, node);
+  if (node.type === 'barChart' || node.type === 'lineChart') {
+    node.props.series.forEach((series, i): void =>
+      addPolicySite(sites, `${path}/props/series/${i}`, series),
+    );
+  }
+  if (node.type === 'metricCard') {
+    collectMetricCardChanges(sites, node, path);
+  }
+  const source = node.data?.main ? page.dataSources[node.data.main] : undefined;
+  const fields = source ? resolveDataSourceFields(source) : undefined;
+  collectComponentPolicyEntries(sites, node.props, path, fields);
+  if (node.type === 'tabContainer') {
+    node.props.tabs.forEach((tab, i): void => {
+      const p = `${path}/props/tabs/${i}`;
+      addPolicySite(sites, p, tab);
+      ('components' in tab ? tab.components : [tab.component]).forEach((child, j): void =>
+        collectComponentPolicies(
+          page,
+          sites,
+          child,
+          `${p}/${'components' in tab ? `components/${j}` : 'component'}`,
+        ),
+      );
+    });
+  }
+  if (node.type === 'compositeCard') {
+    node.props.components.forEach((child, i): void =>
+      collectComponentPolicies(page, sites, child, `${path}/props/components/${i}`),
+    );
+  }
+  if (node.type === 'table') {
+    collectTablePolicies(sites, node, path, fields);
+  }
+}
+
 /** Closed traversal: never interpret query bodies, raw rows or opaque presentation extensions. */
 export function presentationPolicies(page: Page): PolicySite[] {
   const sites: PolicySite[] = [];
-  const add = (
-    path: string,
-    node?: PolicyNode,
-    fields?: Record<string, FieldDefinition>,
-  ): void => {
-    if (node) {
-      sites.push({ node, path, fields });
-    }
-  };
-  function metricCardChanges(node: Extract<Component, { type: 'metricCard' }>, path: string): void {
-    for (const key of ['rows', 'secondaryRows'] as const) {
-      node.props[key]?.forEach((row, rowIndex): void => {
-        row.changes?.forEach((change, changeIndex): void => {
-          add(`${path}/props/${key}/${rowIndex}/changes/${changeIndex}`, change);
-        });
-      });
-    }
-  }
-  function componentEntries(
-    props: Component['props'],
-    path: string,
-    fields?: Record<string, FieldDefinition>,
-  ): void {
-    if ('actions' in props) {
-      props.actions?.forEach((item, i): void => entry(item, `${path}/props/actions/${i}`, fields));
-    }
-    if ('links' in props) {
-      props.links?.forEach((item, i): void => entry(item, `${path}/props/links/${i}`, fields));
-    }
-    if ('action' in props && props.action) {
-      entry(props.action, `${path}/props/action`);
-    }
-    if ('parts' in props) {
-      props.parts?.forEach((item, i): void => {
-        if (typeof item === 'object') {
-          add(`${path}/props/parts/${i}`, item);
-        }
-      });
-    }
-  }
-  function component(node: Component, path: string): void {
-    add(path, node);
-    if (node.type === 'barChart' || node.type === 'lineChart') {
-      node.props.series.forEach((series, i): void => add(`${path}/props/series/${i}`, series));
-    }
-    if (node.type === 'metricCard') {
-      metricCardChanges(node, path);
-    }
-    const source = node.data?.main ? page.dataSources[node.data.main] : undefined;
-    const fields = source ? resolveDataSourceFields(source) : undefined;
-    componentEntries(node.props, path, fields);
-    if (node.type === 'tabContainer') {
-      node.props.tabs.forEach((tab, i): void => {
-        const p = `${path}/props/tabs/${i}`;
-        add(p, tab);
-        ('components' in tab ? tab.components : [tab.component]).forEach((child, j): void =>
-          component(child, `${p}/${'components' in tab ? `components/${j}` : 'component'}`),
-        );
-      });
-    }
-    if (node.type === 'compositeCard') {
-      node.props.components.forEach((child, i): void =>
-        component(child, `${path}/props/components/${i}`),
-      );
-    }
-    if (node.type === 'table') {
-      if (node.props.rowVisibleWhen) {
-        add(`${path}/props/row`, { visibleWhen: node.props.rowVisibleWhen }, fields);
-      }
-      visitTableColumns(node.props.columns, `${path}/props/columns`, (col, p): void => {
-        add(p, col);
-        if (col.kind !== 'group') {
-          for (const key of ['navigate', 'openDetail', 'selection'] as const) {
-            add(`${p}/${key}`, col[key], fields);
-          }
-          for (const [id, target] of Object.entries(col.navigateBySource?.cases ?? {})) {
-            add(`${p}/navigateBySource/cases/${id}`, target, fields);
-          }
-        }
-      });
-      for (const key of ['search', 'export'] as const) {
-        add(`${path}/props/toolbar/${key}`, node.props.toolbar?.[key]);
-      }
-    }
-  }
-  function entry(node: PolicyEntry, path: string, fields?: Record<string, FieldDefinition>): void {
-    add(path, node, fields);
-    if (node.navigate) {
-      add(`${path}/navigate`, node.navigate, fields);
-    }
-    if (node.openDetail) {
-      add(`${path}/openDetail`, node.openDetail, fields);
-    }
-  }
-  page.filters?.forEach((node, i): void => add(`/filters/${i}`, node));
-  page.sectionGroups?.forEach((node, i): void => add(`/sectionGroups/${i}`, node));
+  page.filters?.forEach((node, i): void => addPolicySite(sites, `/filters/${i}`, node));
+  page.sectionGroups?.forEach((node, i): void => addPolicySite(sites, `/sectionGroups/${i}`, node));
   page.sections.forEach((section, i): void => {
-    add(`/sections/${i}`, section);
-    section.components.forEach((node, j): void => component(node, `/sections/${i}/components/${j}`));
+    addPolicySite(sites, `/sections/${i}`, section);
+    section.components.forEach((node, j): void =>
+      collectComponentPolicies(page, sites, node, `/sections/${i}/components/${j}`),
+    );
   });
   page.detailViews?.forEach((view, i): void =>
-    view.components.forEach((node, j): void => component(node, `/detailViews/${i}/components/${j}`)),
+    view.components.forEach((node, j): void =>
+      collectComponentPolicies(page, sites, node, `/detailViews/${i}/components/${j}`),
+    ),
   );
   for (const header of headerDeclarations(page)) {
     const identity = header.props
       .identity as import('../schema/ioc-header').IocHeaderDeclaration['identity'];
-    add(`${header.path}/identity/titleNavigate`, identity?.titleNavigate);
+    addPolicySite(sites, `${header.path}/identity/titleNavigate`, identity?.titleNavigate);
   }
   return sites;
 }
@@ -441,7 +486,9 @@ export function presentationPolicyErrors(page: Page): TypedError[] {
     ...policies.flatMap((site): string[] =>
       [site.node.visibleWhen, site.node.enabledWhen].flatMap((condition): string[] =>
         condition
-          ? conditionLeaves(condition).flatMap((leaf): string[] => ('filter' in leaf ? [leaf.filter] : []))
+          ? conditionLeaves(condition).flatMap((leaf): string[] =>
+              'filter' in leaf ? [leaf.filter] : [],
+            )
           : [],
       ),
     ),
@@ -499,7 +546,9 @@ export function filterHasPresentationConsumer(page: Page, id: string): boolean {
       [site.node.visibleWhen, site.node.enabledWhen].some(
         (condition): boolean | undefined =>
           condition &&
-          conditionLeaves(condition).some((leaf): boolean => 'filter' in leaf && leaf.filter === id),
+          conditionLeaves(condition).some(
+            (leaf): boolean => 'filter' in leaf && leaf.filter === id,
+          ),
       ),
     )
   );

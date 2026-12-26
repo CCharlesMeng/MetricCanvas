@@ -29,69 +29,70 @@ interface CandidatePaging {
   search: (term: string) => void;
 }
 
-/** One dependency context and at most one live window request. */
-export function candidatePaging(
-  publish: (page: CandidatePages) => void,
-  schedule: IdleSchedule = scheduleCandidateIdle,
-): CandidatePaging {
-  let reader: CandidatePageReader | undefined;
-  let snapshot = empty();
-  let open = false;
-  let search = '';
-  let inflight: AbortController | undefined;
-  let scheduled: (() => void) | undefined;
+class CandidatePager implements CandidatePaging {
+  private reader?: CandidatePageReader;
+  private snapshot = empty();
+  private open = false;
+  private searchTerm = '';
+  private inflight?: AbortController;
+  private scheduled?: () => void;
 
-  function update(next: CandidatePages): void {
-    snapshot = next;
-    publish(next);
+  constructor(
+    private readonly publish: (page: CandidatePages) => void,
+    private readonly schedule: IdleSchedule,
+  ) {}
+
+  private update(next: CandidatePages): void {
+    this.snapshot = next;
+    this.publish(next);
   }
 
-  function cancelScheduled(): void {
-    scheduled?.();
-    scheduled = undefined;
+  private cancelScheduled(): void {
+    this.scheduled?.();
+    this.scheduled = undefined;
   }
 
-  function cancel(): void {
-    cancelScheduled();
-    inflight?.abort();
-    inflight = undefined;
+  dispose(): void {
+    this.cancelScheduled();
+    this.inflight?.abort();
+    this.inflight = undefined;
   }
 
-  function reset(): void {
-    cancel();
-    update(empty());
-    if (open) {
-      more();
+  private reset(): void {
+    this.dispose();
+    this.update(empty());
+    if (this.open) {
+      this.more();
       return;
     }
-    if (reader?.preload) {
-      scheduled = schedule((): void => {
-        scheduled = undefined;
-        start(0);
+    if (this.reader?.preload) {
+      this.scheduled = this.schedule((): void => {
+        this.scheduled = undefined;
+        this.start(0);
       });
     }
   }
 
-  function merge(
+  private merge(
     result: FilterCandidatesResult,
     current: CandidatePageReader,
     offset: number,
   ): void {
     if (result.kind !== 'values' || result.totalCount === undefined) {
-      failedWindow(current, offset, '候选回执不可用');
+      this.failedWindow(current, offset, '候选回执不可用');
       return;
     }
-    const previous = snapshot.candidates;
-    if (snapshot.total !== undefined && snapshot.total !== result.totalCount) {
-      failedWindow(current, offset, '候选总数已变化');
+    const previous = this.snapshot.candidates;
+    if (this.snapshot.total !== undefined && this.snapshot.total !== result.totalCount) {
+      this.failedWindow(current, offset, '候选总数已变化');
       return;
     }
     const loaded = new Set(previous.map((item): string => item.value));
     if (result.candidates.some((item): boolean => loaded.has(item.value))) {
-      failedWindow(current, offset, '候选稳定值跨批重复');
+      this.failedWindow(current, offset, '候选稳定值跨批重复');
       return;
     }
-    update({
+    this.update({
       candidates: [...previous, ...result.candidates],
       total: result.totalCount,
       loading: false,
@@ -99,7 +100,7 @@ export function candidatePaging(
     });
   }
 
-  function failedWindow(current: CandidatePageReader, offset: number, reason: string): void {
+  private failedWindow(current: CandidatePageReader, offset: number, reason: string): void {
     debugWarn('[MetricCanvas][FILTER_CANDIDATE_WINDOW]', {
       filterId: current.filterId,
       dataSourceId: current.sourceId,
@@ -107,84 +108,97 @@ export function candidatePaging(
       limit: current.limit,
       reason,
     });
-    update({ ...snapshot, loading: false, error: true });
+    this.update({ ...this.snapshot, loading: false, error: true });
   }
 
-  async function load(
+  private async load(
     current: CandidatePageReader,
     request: AbortController,
     offset: number,
   ): Promise<void> {
     try {
-      const result = await current.read(offset, search, request.signal);
-      if (request === inflight) {
-        merge(result, current, offset);
+      const result = await current.read(offset, this.searchTerm, request.signal);
+      if (request === this.inflight) {
+        this.merge(result, current, offset);
       }
     } catch (cause) {
-      if (request === inflight) {
+      if (request === this.inflight) {
         const code = preservedQueryError(cause).code;
         if (code === 'DQE_CANCELLED') {
-          update({ ...snapshot, loading: false });
+          this.update({ ...this.snapshot, loading: false });
         } else {
-          failedWindow(current, offset, code);
+          this.failedWindow(current, offset, code);
         }
       }
     } finally {
-      if (inflight === request) {
-        inflight = undefined;
+      if (this.inflight === request) {
+        this.inflight = undefined;
       }
     }
   }
 
-  function more(): void {
-    const offset = snapshot.candidates.length;
-    if (!open || offset >= (snapshot.total ?? Infinity)) {
+  more(): void {
+    const offset = this.snapshot.candidates.length;
+    if (!this.open || offset >= (this.snapshot.total ?? Infinity)) {
       return;
     }
-    start(offset);
+    this.start(offset);
   }
 
-  function start(offset: number): void {
-    if (!reader || reader.waiting || inflight != null) {
+  private start(offset: number): void {
+    if (!this.reader || this.reader.waiting || this.inflight != null) {
       return;
     }
-    inflight = new AbortController();
-    update({ ...snapshot, loading: true, error: false });
-    void load(reader, inflight, offset);
+    this.inflight = new AbortController();
+    this.update({ ...this.snapshot, loading: true, error: false });
+    void this.load(this.reader, this.inflight, offset);
   }
 
+  configure(next?: CandidatePageReader): void {
+    const changed = this.reader?.key !== next?.key || this.reader?.preload !== next?.preload;
+    this.reader = next;
+    if (changed) {
+      this.reset();
+    }
+  }
+
+  setOpen(next: boolean): void {
+    if (next === this.open) {
+      return;
+    }
+    this.open = next;
+    if (!this.reader?.preload || this.searchTerm) {
+      this.searchTerm = '';
+      this.reset();
+      return;
+    }
+    this.cancelScheduled();
+    if (this.open && this.snapshot.total === undefined) {
+      this.more();
+    }
+  }
+
+  search(term: string): void {
+    const next = term.trim();
+    if (next === this.searchTerm) {
+      return;
+    }
+    this.searchTerm = next;
+    this.reset();
+  }
+}
+
+/** One dependency context and at most one live window request. */
+export function candidatePaging(
+  publish: (page: CandidatePages) => void,
+  schedule: IdleSchedule = scheduleCandidateIdle,
+): CandidatePaging {
+  const pager = new CandidatePager(publish, schedule);
   return {
-    configure(next?: CandidatePageReader): void {
-      const changed = reader?.key !== next?.key || reader?.preload !== next?.preload;
-      reader = next;
-      if (changed) {
-        reset();
-      }
-    },
-    setOpen(next: boolean): void {
-      if (next === open) {
-        return;
-      }
-      open = next;
-      if (!reader?.preload || search) {
-        search = '';
-        reset();
-        return;
-      }
-      cancelScheduled();
-      if (open && snapshot.total === undefined) {
-        more();
-      }
-    },
-    search(term: string): void {
-      const next = term.trim();
-      if (next === search) {
-        return;
-      }
-      search = next;
-      reset();
-    },
-    more,
-    dispose: cancel,
+    configure: (next): void => pager.configure(next),
+    setOpen: (next): void => pager.setOpen(next),
+    search: (term): void => pager.search(term),
+    more: (): void => pager.more(),
+    dispose: (): void => pager.dispose(),
   };
 }

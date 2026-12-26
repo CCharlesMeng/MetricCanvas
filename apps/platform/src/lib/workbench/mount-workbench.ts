@@ -1,5 +1,9 @@
 import { canonicalizeJson } from '@metriccanvas/page';
-import { type DialogueAdapter, type ReadSavedDraft, unavailableDraftReader } from '../dialogue/port';
+import {
+  type DialogueAdapter,
+  type ReadSavedDraft,
+  unavailableDraftReader,
+} from '../dialogue/port';
 import type { PlatformServices } from '../integration/services';
 import type { createAuthoringLanguage, LanguagePort } from './ai-bridge/authoring-language';
 import {
@@ -67,7 +71,8 @@ export function buildWorkbenchCoordinator(options: {
   const { taskUrl, readRuntimeConfig, authoringPort, readSavedDraft } = options;
   return createAuthoringCoordinator({
     manualSave: true,
-    localTaskId: taskUrl?.searchParams.get('sessionId') ?? taskUrl?.searchParams.get('task') ?? undefined,
+    localTaskId:
+      taskUrl?.searchParams.get('sessionId') ?? taskUrl?.searchParams.get('task') ?? undefined,
     storageTarget: (): string => {
       const config = readRuntimeConfig();
       return JSON.stringify([config?.pageMetadataBaseUrl, config?.dqeEndpoint]);
@@ -98,10 +103,11 @@ export function readRuntimeIdentity(
 
 function canRefreshActiveTask(
   currentPageId: string,
-  resourceId: string | undefined,
   snapshot: ReturnType<ReturnType<typeof createAuthoringCoordinator>['snapshot']>,
+  resourceId?: string,
 ): boolean {
-  if ((!currentPageId && !resourceId) || snapshot.loading || snapshot.dirty) {
+  const hasTarget = Boolean(currentPageId || resourceId);
+  if (!hasTarget || snapshot.loading || snapshot.dirty) {
     return false;
   }
   return !snapshot.languageLocked && !snapshot.sync?.pending;
@@ -116,7 +122,7 @@ function refreshActiveTaskIfIdle(
     snapshot.ref?.pageId ??
     String(snapshot.draft?.pageDocument.id ?? taskUrl?.searchParams.get('page') ?? '');
   const resourceId = snapshot.ref?.resourceId ?? taskUrl?.searchParams.get('resource') ?? undefined;
-  if (canRefreshActiveTask(currentPageId, resourceId, snapshot)) {
+  if (canRefreshActiveTask(currentPageId, snapshot, resourceId)) {
     void coordinator.load(currentPageId, {
       refreshCurrent: !!snapshot.draft,
       resourceId,
@@ -124,8 +130,18 @@ function refreshActiveTaskIfIdle(
   }
 }
 
-function setupRecoveryAndSync(ctx: WorkbenchMountContext, { isDisposed, defer }: WorkbenchLifetime): void {
-  const { store, services, taskUrl, stableSavePort, languageRecoveryPort, onLanguageRecoveryReady } = ctx;
+function setupRecoveryAndSync(
+  ctx: WorkbenchMountContext,
+  { isDisposed, defer }: WorkbenchLifetime,
+): void {
+  const {
+    store,
+    services,
+    taskUrl,
+    stableSavePort,
+    languageRecoveryPort,
+    onLanguageRecoveryReady,
+  } = ctx;
   const { coordinator } = store;
   const pageId = (taskUrl ?? services.navigation.current()).searchParams.get('page');
   let syncEnabled = false;
@@ -194,105 +210,122 @@ function setupRecoveryAndSync(ctx: WorkbenchMountContext, { isDisposed, defer }:
   });
 }
 
-function setupInstanceAndPublication(
+function setupParameterInstance(
   ctx: WorkbenchMountContext,
   { isDisposed, defer }: WorkbenchLifetime,
 ): void {
-  const {
-    store,
-    services,
-    parameterInstancePort,
-    parameterContextRef,
-    onParameterInstanceReady,
-    parameterSourcePort,
-    publicationPort,
-    humanConfirmation,
-  } = ctx;
+  const { store, services, parameterInstancePort, parameterContextRef, onParameterInstanceReady } =
+    ctx;
+  if (!parameterInstancePort || !parameterContextRef) {
+    return;
+  }
   const { coordinator } = store;
   const readConfig = services.session.readConfig;
-  const dataGateway = services.workbenchGateway;
-
-  if (parameterInstancePort && parameterContextRef) {
-    const api = createParameterInstanceSession({
-      port: parameterInstancePort,
-      scope: (): {
-        contextRef: string;
-        actorId: string;
-        workspaceId: string;
-        pageId: string;
-        sourceKey: string;
-      } => {
-        const config = readConfig();
-        const snapshot = coordinator.snapshot();
-        const instancePageId = snapshot.ref?.pageId ?? snapshot.draft?.pageDocument.id;
-        return {
-          contextRef: parameterContextRef(),
-          actorId: config?.operatorId ?? '',
-          workspaceId: config?.workspaceId ?? '',
-          pageId: typeof instancePageId === 'string' ? instancePageId : '',
-          sourceKey: canonicalizeJson({
-            scope: coordinator.scope(),
-            ref: snapshot.ref,
-            draft: snapshot.draft?.pageDocument,
-          }),
-        };
-      },
-    });
-    defer((): void => api.dispose());
-    store.parameterInstance = api;
-    defer(
-      api.subscribe((value): void => {
-        if (!isDisposed()) {
-          store.instanceState = value;
-        }
-      }),
-    );
-    onParameterInstanceReady?.(api);
-  }
-  if (publicationPort.available) {
-    const pub = createAuthoringPublication({
-      port: publicationPort,
-      human: humanConfirmation,
-      scope: coordinator.scope,
-      synchronizedRef: coordinator.requireSynchronizedRef,
-      identity: readRuntimeIdentity(readConfig),
-    });
-    defer((): void => pub.dispose());
-    store.publication = pub;
-    defer(
-      pub.subscribe((value): void => {
-        if (!isDisposed()) {
-          store.publicationBusy = value.phase === 'busy' || value.phase === 'unknown';
-        }
-      }),
-    );
-  }
-  if (parameterSourcePort) {
-    const review = createInlineParameterPublication({
-      readVerifiedSource: (baseline): Promise<VerifiedParameterSource> =>
-        parameterSourcePort.readVerifiedSource(baseline),
-      sourceKey: (): string =>
-        canonicalizeJson({
-          ref: coordinator.requireSynchronizedRef(),
+  const api = createParameterInstanceSession({
+    port: parameterInstancePort,
+    scope: (): {
+      contextRef: string;
+      actorId: string;
+      workspaceId: string;
+      pageId: string;
+      sourceKey: string;
+    } => {
+      const config = readConfig();
+      const snapshot = coordinator.snapshot();
+      const instancePageId = snapshot.ref?.pageId ?? snapshot.draft?.pageDocument.id;
+      return {
+        contextRef: parameterContextRef(),
+        actorId: config?.operatorId ?? '',
+        workspaceId: config?.workspaceId ?? '',
+        pageId: typeof instancePageId === 'string' ? instancePageId : '',
+        sourceKey: canonicalizeJson({
           scope: coordinator.scope(),
+          ref: snapshot.ref,
+          draft: snapshot.draft?.pageDocument,
         }),
-      preview: (document, signal): Promise<unknown> => {
-        if (!dataGateway) {
-          throw Error('查询网关尚未接入');
-        }
-        return previewParameterPage(document, dataGateway, signal);
-      },
-      save: async (document, key, selected): Promise<{ status: 'queued' }> => {
-        await coordinator.publishTemplate(document, key, selected);
-        return { status: 'queued' };
-      },
-    });
-    defer((): void => review.dispose());
-    store.parameterReview = review;
-  }
+      };
+    },
+  });
+  defer((): void => api.dispose());
+  store.parameterInstance = api;
   defer(
-    coordinator.subscribe((snapshot): void => {
-      if (isDisposed()) {
+    api.subscribe((value): void => {
+      if (!isDisposed()) {
+        store.instanceState = value;
+      }
+    }),
+  );
+  onParameterInstanceReady?.(api);
+}
+
+function setupPublication(
+  ctx: WorkbenchMountContext,
+  { isDisposed, defer }: WorkbenchLifetime,
+): void {
+  const { store, services, publicationPort, humanConfirmation } = ctx;
+  if (!publicationPort.available) {
+    return;
+  }
+  const { coordinator } = store;
+  const pub = createAuthoringPublication({
+    port: publicationPort,
+    human: humanConfirmation,
+    scope: coordinator.scope,
+    synchronizedRef: coordinator.requireSynchronizedRef,
+    identity: readRuntimeIdentity(services.session.readConfig),
+  });
+  defer((): void => pub.dispose());
+  store.publication = pub;
+  defer(
+    pub.subscribe((value): void => {
+      if (!isDisposed()) {
+        store.publicationBusy = value.phase === 'busy' || value.phase === 'unknown';
+      }
+    }),
+  );
+}
+
+function setupParameterReview(ctx: WorkbenchMountContext, { defer }: WorkbenchLifetime): void {
+  const { store, services, parameterSourcePort } = ctx;
+  if (!parameterSourcePort) {
+    return;
+  }
+  const { coordinator } = store;
+  const dataGateway = services.workbenchGateway;
+  const review = createInlineParameterPublication({
+    readVerifiedSource: (baseline): Promise<VerifiedParameterSource> =>
+      parameterSourcePort.readVerifiedSource(baseline),
+    sourceKey: (): string =>
+      canonicalizeJson({
+        ref: coordinator.requireSynchronizedRef(),
+        scope: coordinator.scope(),
+      }),
+    preview: (document, signal): Promise<unknown> => {
+      if (!dataGateway) {
+        throw Error('查询网关尚未接入');
+      }
+      return previewParameterPage(document, dataGateway, signal);
+    },
+    save: async (document, key, selected): Promise<{ status: 'queued' }> => {
+      await coordinator.publishTemplate(document, key, selected);
+      return { status: 'queued' };
+    },
+  });
+  defer((): void => review.dispose());
+  store.parameterReview = review;
+}
+
+function setupInstanceAndPublication(
+  ctx: WorkbenchMountContext,
+  lifetime: WorkbenchLifetime,
+): void {
+  setupParameterInstance(ctx, lifetime);
+  setupPublication(ctx, lifetime);
+  setupParameterReview(ctx, lifetime);
+  const { store } = ctx;
+  lifetime.defer(
+    store.coordinator.subscribe((snapshot): void => {
+      if (lifetime.isDisposed()) {
         return;
       }
       store.authoring = snapshot;
@@ -318,7 +351,11 @@ export function mountWorkbenchSession(ctx: WorkbenchMountContext): () => void {
     registerWorkbenchGuards(ctx, lifetime);
     setupRecoveryAndSync(ctx, lifetime);
     setupInstanceAndPublication(ctx, lifetime);
-    setupWorkbenchDialogueAndListeners(ctx, lifetime, readRuntimeIdentity(ctx.services.session.readConfig));
+    setupWorkbenchDialogueAndListeners(
+      ctx,
+      lifetime,
+      readRuntimeIdentity(ctx.services.session.readConfig),
+    );
     lifetime.defer(
       startWorkbenchAutoSave({
         store: ctx.store,

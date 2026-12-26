@@ -60,6 +60,73 @@ const HEADER_PRESET_ORDER: Readonly<Record<HeaderFilterPreset, number>> = {
   numberRange: 9,
 };
 
+function addTimeRangeFilterPreset(
+  ctx: ScaffoldBuildContext,
+  preset: 'monthRange' | 'timeModes',
+  headerComponents: Array<Record<string, unknown>>,
+): void {
+  if (preset === 'monthRange') {
+    ctx.filterIds.add('month-range');
+    ctx.timeDslPeriod = 'month';
+    ctx.filters.push({
+      id: 'month-range',
+      type: 'timeRange',
+      precision: 'month',
+      label: '统计月份区间',
+      disableFuture: true,
+      presets: [
+        {
+          id: 'last3m',
+          label: '近3个月',
+          range: { unit: 'month', range: { kind: 'lastN', n: 3 }, includeCurrent: false },
+        },
+        {
+          id: 'last6m',
+          label: '近6个月',
+          range: { unit: 'month', range: { kind: 'lastN', n: 6 }, includeCurrent: false },
+        },
+      ],
+      default: { from: '2026-06', to: '2026-08' },
+    });
+    headerComponents.push({
+      id: 'hdr-month-range',
+      type: 'filterControl',
+      props: { filterId: 'month-range' },
+    });
+    ctx.defaultFilterBindings['month-range'] = { target: 'time' };
+    return;
+  }
+  ctx.filterIds.add('time-modes');
+  ctx.filters.push({
+    id: 'time-modes',
+    type: 'timeRange',
+    display: 'modes',
+    label: '时间模式',
+    required: true,
+    defaultMode: 'day',
+    modes: [
+      {
+        id: 'day',
+        default: { unit: 'day', range: { kind: 'lastN', n: 7 }, includeCurrent: false },
+      },
+      {
+        id: 'isoWeek',
+        default: { unit: 'week', range: { kind: 'previousComplete' }, includeCurrent: false },
+      },
+      {
+        id: 'month',
+        default: { unit: 'month', range: { kind: 'lastN', n: 6 }, includeCurrent: false },
+      },
+    ],
+  });
+  headerComponents.push({
+    id: 'hdr-time-modes',
+    type: 'filterControl',
+    props: { filterId: 'time-modes' },
+  });
+  ctx.defaultFilterBindings['time-modes'] = { target: 'time' };
+}
+
 function addTimeFilterPreset(
   ctx: ScaffoldBuildContext,
   preset: HeaderFilterPreset,
@@ -81,42 +148,8 @@ function addTimeFilterPreset(
     ctx.defaultFilterBindings.mtime = { target: 'time' };
     return true;
   }
-  if (preset === 'monthRange') {
-    ctx.filterIds.add('month-range');
-    ctx.timeDslPeriod = 'month';
-    ctx.filters.push({
-      id: 'month-range',
-      type: 'timeRange',
-      precision: 'month',
-      label: '统计月份区间',
-      disableFuture: true,
-      presets: [
-        { id: 'last3m', label: '近3个月', range: { unit: 'month', range: { kind: 'lastN', n: 3 }, includeCurrent: false } },
-        { id: 'last6m', label: '近6个月', range: { unit: 'month', range: { kind: 'lastN', n: 6 }, includeCurrent: false } },
-      ],
-      default: { from: '2026-06', to: '2026-08' },
-    });
-    headerComponents.push({ id: 'hdr-month-range', type: 'filterControl', props: { filterId: 'month-range' } });
-    ctx.defaultFilterBindings['month-range'] = { target: 'time' };
-    return true;
-  }
-  if (preset === 'timeModes') {
-    ctx.filterIds.add('time-modes');
-    ctx.filters.push({
-      id: 'time-modes',
-      type: 'timeRange',
-      display: 'modes',
-      label: '时间模式',
-      required: true,
-      defaultMode: 'day',
-      modes: [
-        { id: 'day', default: { unit: 'day', range: { kind: 'lastN', n: 7 }, includeCurrent: false } },
-        { id: 'isoWeek', default: { unit: 'week', range: { kind: 'previousComplete' }, includeCurrent: false } },
-        { id: 'month', default: { unit: 'month', range: { kind: 'lastN', n: 6 }, includeCurrent: false } },
-      ],
-    });
-    headerComponents.push({ id: 'hdr-time-modes', type: 'filterControl', props: { filterId: 'time-modes' } });
-    ctx.defaultFilterBindings['time-modes'] = { target: 'time' };
+  if (preset === 'monthRange' || preset === 'timeModes') {
+    addTimeRangeFilterPreset(ctx, preset, headerComponents);
     return true;
   }
   if (preset === 'monthPoint' || preset === 'datePoint') {
@@ -133,7 +166,10 @@ function addTimeFilterPreset(
       default: isDate ? '2026-08-31' : '2026-08',
     });
     headerComponents.push({ id: `hdr-${fid}`, type: 'filterControl', props: { filterId: fid } });
-    ctx.defaultFilterBindings[fid] = { target: 'timePoint', queryField: isDate ? '统计日期' : '统计月份' };
+    ctx.defaultFilterBindings[fid] = {
+      target: 'timePoint',
+      queryField: isDate ? '统计日期' : '统计月份',
+    };
     return true;
   }
   return false;
@@ -142,8 +178,8 @@ function addTimeFilterPreset(
 function addNonTimeFilterPreset(
   ctx: ScaffoldBuildContext,
   preset: HeaderFilterPreset,
-  header: HeaderSpec | undefined,
   headerComponents: Array<Record<string, unknown>>,
+  header?: HeaderSpec,
 ): void {
   if (preset === 'keyOffice') {
     headerComponents.push({
@@ -173,7 +209,11 @@ function addNonTimeFilterPreset(
       ],
       default: ['CNY'],
     });
-    headerComponents.push({ id: 'hdr-currency', type: 'filterControl', props: { filterId: 'currency' } });
+    headerComponents.push({
+      id: 'hdr-currency',
+      type: 'filterControl',
+      props: { filterId: 'currency' },
+    });
     ctx.defaultFilterBindings.currency = { target: 'dimension', queryField: '币种' };
     return;
   }
@@ -216,21 +256,26 @@ function addNonTimeFilterPreset(
           }
         : {}),
     });
-    headerComponents.push({ id: 'hdr-amount-range', type: 'filterControl', props: { filterId: 'amount-range' } });
+    headerComponents.push({
+      id: 'hdr-amount-range',
+      type: 'filterControl',
+      props: { filterId: 'amount-range' },
+    });
   }
 }
 
 function appendDropdownFilters(
   ctx: ScaffoldBuildContext,
-  dropdowns: readonly HeaderDropdownSpec[] | undefined,
   headerComponents: Array<Record<string, unknown>>,
+  dropdowns?: readonly HeaderDropdownSpec[],
 ): void {
   if (!Array.isArray(dropdowns)) {
     return;
   }
   dropdowns.forEach((dd, idx): void => {
     const dim = typeof dd.dim === 'string' ? dd.dim.trim() : '';
-    const label = typeof dd.label === 'string' && dd.label.trim() ? dd.label.trim() : dim || `筛选${idx + 1}`;
+    const label =
+      typeof dd.label === 'string' && dd.label.trim() ? dd.label.trim() : dim || `筛选${idx + 1}`;
     if (!dim) {
       return;
     }
@@ -248,7 +293,14 @@ function appendDropdownFilters(
         query: {
           language: 'dqe',
           body: {
-            dsl_list: [{ output_dims: [dim], output_metrics: [], filter: { dims: [], metrics: [] }, order: {} }],
+            dsl_list: [
+              {
+                output_dims: [dim],
+                output_metrics: [],
+                filter: { dims: [], metrics: [] },
+                order: {},
+              },
+            ],
           },
         },
       },
@@ -274,7 +326,7 @@ export function buildScaffoldHeaderSection(
   archetype: string,
   title: string,
   rawPresets: readonly HeaderFilterPreset[],
-  header: HeaderSpec | undefined,
+  header?: HeaderSpec,
 ): Record<string, unknown> {
   const presets = [...new Set(rawPresets)].sort(
     (a, b): number => HEADER_PRESET_ORDER[a] - HEADER_PRESET_ORDER[b],
@@ -285,12 +337,12 @@ export function buildScaffoldHeaderSection(
       continue;
     }
     if (!addTimeFilterPreset(ctx, preset, headerComponents)) {
-      addNonTimeFilterPreset(ctx, preset, header, headerComponents);
+      addNonTimeFilterPreset(ctx, preset, headerComponents, header);
     }
   }
-  appendDropdownFilters(ctx, header?.dropdowns, headerComponents);
+  appendDropdownFilters(ctx, headerComponents, header?.dropdowns);
   if (presets.includes('numberRange')) {
-    addNonTimeFilterPreset(ctx, 'numberRange', header, headerComponents);
+    addNonTimeFilterPreset(ctx, 'numberRange', headerComponents, header);
   }
   const back = header?.back ?? (archetype === 'overview' ? false : 'auto');
   const headerId = nextUniqueId(ctx, 'ioc-header', 'page-header');

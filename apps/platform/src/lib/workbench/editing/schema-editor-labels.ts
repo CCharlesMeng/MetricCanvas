@@ -110,9 +110,7 @@ export const PROP_LABELS: Record<string, string> = {
 };
 
 /** 按组件定制的语义标签覆盖（优先用于可选单值特性开关与歧义键名）。 */
-export const COMPONENT_PROP_LABELS: Readonly<
-  Record<string, Readonly<Record<string, string>>>
-> = {
+export const COMPONENT_PROP_LABELS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   barChart: {
     variant: '报告预测图样式',
   },
@@ -226,15 +224,13 @@ export const ENUM_LABELS: Record<string, string> = {
 };
 
 /** 特定属性专属的枚举值中文词典（例如数值枚举 `keyValuePanel.columns`）。 */
-export const PROP_ENUM_LABELS: Readonly<
-  Record<string, Readonly<Record<string, string>>>
-> = {
+export const PROP_ENUM_LABELS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   columns: {
-    '1': '1 列',
-    '2': '2 列',
-    '3': '3 列',
-    '4': '4 列',
-    '6': '6 列',
+    1: '1 列',
+    2: '2 列',
+    3: '3 列',
+    4: '4 列',
+    6: '6 列',
   },
 };
 

@@ -11,7 +11,10 @@ import {
 } from '../tools/dqe-sim/src/server';
 
 const cleanup: Array<() => Promise<void>> = [];
-const platformDescriptor = requiredFixture(Object.getOwnPropertyDescriptor(process, 'platform'), 'process.platform descriptor');
+const platformDescriptor = requiredFixture(
+  Object.getOwnPropertyDescriptor(process, 'platform'),
+  'process.platform descriptor',
+);
 afterEach(async (): Promise<void> => {
   for (const close of cleanup.splice(0).reverse()) {
     await close();
@@ -132,23 +135,27 @@ it.each([
     }
   }
   expect(received).toEqual(
-    requests.map((item): { url: string; method: string; body: string; cftk: string; cookie: string } => ({
-      url: item.url,
-      method: item.method,
-      body: item.body,
-      cftk: 'test-config-cftk',
-      cookie: cookie || 'session=browser',
-    })),
+    requests.map(
+      (item): { url: string; method: string; body: string; cftk: string; cookie: string } => ({
+        url: item.url,
+        method: item.method,
+        body: item.body,
+        cftk: 'test-config-cftk',
+        cookie: cookie || 'session=browser',
+      }),
+    ),
   );
   if (app === 'platform') {
     expect(dqeProxy.secure).toBe(false);
     expect(log.mock.calls).toEqual(
-      requests.map((item): Array<string | { cftk: boolean; cookie: boolean }> => [
-        '[platform proxy]',
-        item.method,
-        item.url.split('?')[0],
-        { cftk: true, cookie: true },
-      ]),
+      requests.map(
+        (item): Array<string | { cftk: boolean; cookie: boolean }> => [
+          '[platform proxy]',
+          item.method,
+          item.url.split('?')[0],
+          { cftk: true, cookie: true },
+        ],
+      ),
     );
     expect(JSON.stringify(log.mock.calls)).not.toMatch(
       /test-config-cftk|session=|debug=|page=|browser-cftk/,
@@ -239,7 +246,7 @@ it('两个前端通过同源路径代理 DQE 和 SSE，平台远端目标使用�
         cookie: false,
       });
     }
-    const summary = await fetch(origin + AI_SUMMARY_CONVERSATIONS_PATH + 'ip-access/chat', {
+    const summary = await fetch(`${origin}${AI_SUMMARY_CONVERSATIONS_PATH}ip-access/chat`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ context_info: {} }),

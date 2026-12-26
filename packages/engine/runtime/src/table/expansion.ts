@@ -76,7 +76,8 @@ function checkedRows(snapshot: DataSnapshot, table: TableComponent): DataSnapsho
     return snapshot;
   }
   const keys = snapshot.rows.map((row): string | undefined => expansionRowKey(row[rowKey]));
-  return keys.some((key): key is undefined => key === undefined) || new Set(keys).size !== keys.length
+  return keys.some((key): key is undefined => key === undefined) ||
+    new Set(keys).size !== keys.length
     ? unavailable()
     : snapshot;
 }
@@ -134,8 +135,11 @@ function limitedGateway(gateway: DataGateway): DataGateway {
 
 function firstPageViews(stream?: PageSnapshotStream): Map<string, TableQueryView> | undefined {
   const views = stream?.captureViews();
-  return views && new Map(
-    [...views].map(([id, view]): [string, TableQueryView] => [id, { ...view, pageIndex: 0 }]),
+  return (
+    views &&
+    new Map(
+      [...views].map(([id, view]): [string, TableQueryView] => [id, { ...view, pageIndex: 0 }]),
+    )
   );
 }
 
@@ -182,53 +186,70 @@ interface RowExpansionContext {
   filterRevision?: number;
 }
 
-/** Each parent owns an isolated query session; successful folds can be resumed. */
-export function createRowExpansionController(
-  page: Page,
-  parent: TableComponent,
-  gateway: DataGateway,
-  initial: RowExpansionContext,
-): RowExpansionController {
-  const { changed } = initial;
-  let { filters, params, displaySnapshot, filterRevision } = initial;
-  let selection: HierarchySelection | undefined;
-  let presentationKey = JSON.stringify([displaySnapshot, filterRevision]);
-  const instances = new Map<string, RowTableInstance>();
-  const folded = createFoldedTableCache();
-  const foldContext = (): string =>
-    canonicalizeJson({
-      filters: [...filters],
-      params: [...params],
-      selection,
-      displaySnapshot,
-      filterRevision,
+class RowExpansionSessionController implements RowExpansionController {
+  private readonly changed: () => void;
+  private readonly instances = new Map<string, RowTableInstance>();
+  private readonly folded = createFoldedTableCache();
+  private readonly limited: ReturnType<typeof limitedGateway>;
+  private filters: FilterValues;
+  private params: PageParamValues;
+  private displaySnapshot?: DisplaySnapshot;
+  private filterRevision?: number;
+  private selection?: HierarchySelection;
+  private presentationKey: string;
+
+  constructor(
+    private readonly page: Page,
+    private readonly parent: TableComponent,
+    gateway: DataGateway,
+    initial: RowExpansionContext,
+  ) {
+    this.changed = initial.changed;
+    this.filters = initial.filters;
+    this.params = initial.params;
+    this.displaySnapshot = initial.displaySnapshot;
+    this.filterRevision = initial.filterRevision;
+    this.presentationKey = JSON.stringify([this.displaySnapshot, this.filterRevision]);
+    this.limited = limitedGateway(gateway);
+  }
+
+  private foldContext(): string {
+    return canonicalizeJson({
+      filters: [...this.filters],
+      params: [...this.params],
+      selection: this.selection,
+      displaySnapshot: this.displaySnapshot,
+      filterRevision: this.filterRevision,
     });
-  const limited = limitedGateway(gateway);
-  const keyOf = (row: Row): string | undefined => parentExpansionKey(parent, row);
-  function close(key: string, cache = false): void {
-    const instance = instances.get(key);
+  }
+
+  keyOf = (row: Row): string | undefined => parentExpansionKey(this.parent, row);
+
+  private close(key: string, cache = false): void {
+    const instance = this.instances.get(key);
     if (!instance) {
       return;
     }
-    instances.delete(key);
-    if (!cache || !folded.keep(instance, foldContext())) {
+    this.instances.delete(key);
+    if (!cache || !this.folded.keep(instance, this.foldContext())) {
       instance.dispose();
     }
   }
-  function open(row: Row, key: string, views?: ReadonlyMap<string, TableQueryView>): void {
-    const cached = folded.take(key, row, foldContext());
+
+  private open(row: Row, key: string, views?: ReadonlyMap<string, TableQueryView>): void {
+    const cached = this.folded.take(key, row, this.foldContext());
     if (cached) {
-      instances.set(key, cached);
-      changed();
+      this.instances.set(key, cached);
+      this.changed();
       return;
     }
-    const expansion = parent.props.rowExpansion;
+    const expansion = this.parent.props.rowExpansion;
     if (!expansion) {
       return;
     }
     let scope: ReturnType<typeof rowExpansionPage>;
     try {
-      scope = rowExpansionPage(page, parent);
+      scope = rowExpansionPage(this.page, this.parent);
     } catch {
       return;
     }
@@ -236,13 +257,13 @@ export function createRowExpansionController(
       ...scope,
       key,
       row,
-      filters,
-      displaySnapshot,
-      filterRevision,
+      filters: this.filters,
+      displaySnapshot: this.displaySnapshot,
+      filterRevision: this.filterRevision,
       snapshots: new Map(),
       dispose(): void {},
     };
-    instances.set(key, instance);
+    this.instances.set(key, instance);
     const sourceId = scope.table.data.main;
     try {
       if (expansion.data.type === 'recordList') {
@@ -254,30 +275,32 @@ export function createRowExpansionController(
             : unavailable();
         instance.snapshots = new Map([[sourceId, snapshot]]);
       } else {
-        startQuery(instance, views);
+        this.startQuery(instance, views);
       }
     } catch {
       instance.snapshots = new Map([[sourceId, unavailable()]]);
     }
-    changed();
+    this.changed();
   }
-  function startQuery(
+
+  private startQuery(
     instance: RowTableInstance,
     views?: ReadonlyMap<string, TableQueryView>,
   ): void {
-    const expansion = parent.props.rowExpansion;
+    const expansion = this.parent.props.rowExpansion;
     if (expansion?.data.type !== 'query') {
       return;
     }
     instance.filters = rowExpansionFilters(
-      page,
-      parent,
+      this.page,
+      this.parent,
       instance.row,
-      { filters, params },
-      selection,
+      { filters: this.filters, params: this.params },
+      this.selection,
     );
+    const limited = this.limited;
     const scopedGateway: DataGateway = {
-      ...(parent.props.rowExpansion?.selection ? limited : {}),
+      ...(this.parent.props.rowExpansion?.selection ? limited : {}),
       fetchData(query, context, signal): Promise<DataGatewayResult> {
         return limited.fetchData(stableRowQuery(query, expansion.table.rowKey), context, signal);
       },
@@ -291,25 +314,35 @@ export function createRowExpansionController(
       undefined,
       undefined,
       {
-        displayInputs: (): DisplaySnapshot | undefined => displaySnapshot,
-        filterRevision: (): number => filterRevision ?? 0,
+        displayInputs: (): DisplaySnapshot | undefined => this.displaySnapshot,
+        filterRevision: (): number => this.filterRevision ?? 0,
       },
       {},
       views,
     );
     instance.stream = stream;
     instance.dispose = stream.subscribe((snapshots): void => {
-      if (instances.get(instance.key) !== instance) {
+      if (this.instances.get(instance.key) !== instance) {
         return;
       }
       instance.snapshots = new Map(
-        [...snapshots].map(([id, snapshot]): [string, DataSnapshot] => [id, checkedRows(snapshot, instance.table)]),
+        [...snapshots].map(([id, snapshot]): [string, DataSnapshot] => [
+          id,
+          checkedRows(snapshot, instance.table),
+        ]),
       );
-      changed();
+      this.changed();
     });
   }
-  function refresh(instance: RowTableInstance, row: Row): void {
-    const values = rowExpansionFilters(page, parent, row, { filters, params }, selection);
+
+  private refresh(instance: RowTableInstance, row: Row): void {
+    const values = rowExpansionFilters(
+      this.page,
+      this.parent,
+      row,
+      { filters: this.filters, params: this.params },
+      this.selection,
+    );
     const ids = new Set(sourceFilterIds(instance.page.dataSources[instance.table.data.main]));
     const signature = (input: FilterValues): string =>
       JSON.stringify([...input].filter(([id]): boolean => ids.has(id)));
@@ -320,127 +353,157 @@ export function createRowExpansionController(
     const views = firstPageViews(instance.stream) ?? new Map<string, TableQueryView>();
     instance.dispose();
     instance.snapshots = new Map();
-    startQuery(instance, views);
+    this.startQuery(instance, views);
   }
+
+  sync(
+    rows: readonly Row[],
+    context: HierarchyContext,
+    next?: HierarchySelection,
+    defaultParent?: Row,
+  ): void {
+    const views = movedChildViews(this.instances, this.selection, next);
+    this.filters = context.filters;
+    this.params = context.params;
+    this.selection = next;
+    this.updatePresentation(context.displaySnapshot, context.filterRevision);
+    this.retain(rows);
+    if (!defaultParent || !rows.includes(defaultParent)) {
+      return;
+    }
+    const key = this.keyOf(defaultParent);
+    if (key !== undefined && !this.instances.has(key)) {
+      this.open(defaultParent, key, views);
+    }
+  }
+
+  updatePresentation(snapshot?: DisplaySnapshot, revision?: number): void {
+    const key = JSON.stringify([snapshot, revision]);
+    if (key === this.presentationKey) {
+      return;
+    }
+    this.presentationKey = key;
+    this.folded.clear();
+    this.displaySnapshot = snapshot;
+    this.filterRevision = revision;
+    for (const instance of this.instances.values()) {
+      instance.displaySnapshot = snapshot;
+      instance.filterRevision = revision;
+      instance.stream?.syncPresentation?.();
+    }
+    this.changed();
+  }
+
+  get(row: Row): RowTableInstance | undefined {
+    const key = this.keyOf(row);
+    return key === undefined ? undefined : this.instances.get(key);
+  }
+
+  toggle(row: Row): void {
+    const key = this.keyOf(row);
+    if (key === undefined) {
+      return;
+    }
+    if (this.instances.has(key)) {
+      this.close(key, true);
+      this.changed();
+      return;
+    }
+    if (this.parent.props.rowExpansion?.mode === 'single') {
+      for (const id of this.instances.keys()) {
+        this.close(id, true);
+      }
+    }
+    this.open(row, key);
+  }
+
+  retain(rows: readonly Row[]): void {
+    this.folded.retain(rows, this.keyOf, this.foldContext());
+    const counts = new Map<string, number>();
+    for (const row of rows) {
+      const key = this.keyOf(row);
+      if (key !== undefined) {
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
+    }
+    let removed = false;
+    const hasSelection = Boolean(this.parent.props.rowExpansion?.selection);
+    for (const [key, instance] of this.instances) {
+      const row = rows.find((candidate): boolean => this.keyOf(candidate) === key);
+      if (counts.get(key) !== 1 || !row) {
+        this.close(key);
+        removed = true;
+        continue;
+      }
+      if (!hasSelection && JSON.stringify(row) !== JSON.stringify(instance.row)) {
+        this.close(key);
+        removed = true;
+        continue;
+      }
+      if (hasSelection) {
+        try {
+          this.refresh(instance, row);
+        } catch {
+          instance.dispose();
+          instance.snapshots = new Map([[instance.table.data.main, unavailable()]]);
+        }
+      }
+    }
+    if (removed) {
+      this.changed();
+    }
+  }
+
+  invalidateCache(): void {
+    this.folded.clear();
+  }
+
+  clear(): void {
+    this.folded.clear();
+    const had = this.instances.size > 0;
+    for (const key of this.instances.keys()) {
+      this.close(key);
+    }
+    if (had) {
+      this.changed();
+    }
+  }
+
+  retry(row: Row): void {
+    const instance = this.get(row);
+    if (instance?.stream) {
+      instance.stream.refreshQuery(instance.table.data.main);
+    }
+  }
+
+  dispose(): void {
+    this.folded.clear();
+    for (const key of this.instances.keys()) {
+      this.close(key);
+    }
+  }
+}
+
+/** Each parent owns an isolated query session; successful folds can be resumed. */
+export function createRowExpansionController(
+  page: Page,
+  parent: TableComponent,
+  gateway: DataGateway,
+  initial: RowExpansionContext,
+): RowExpansionController {
+  const controller = new RowExpansionSessionController(page, parent, gateway, initial);
   return {
-    keyOf,
-    sync(
-      rows: readonly Row[],
-      context: HierarchyContext,
-      next?: HierarchySelection,
-      defaultParent?: Row,
-    ): void {
-      const views = movedChildViews(instances, selection, next);
-      filters = context.filters;
-      params = context.params;
-      selection = next;
-      this.updatePresentation(context.displaySnapshot, context.filterRevision);
-      this.retain(rows);
-      if (!defaultParent || !rows.includes(defaultParent)) {
-        return;
-      }
-      const key = keyOf(defaultParent);
-      if (key !== undefined && !instances.has(key)) {
-        open(defaultParent, key, views);
-      }
-    },
-    updatePresentation(snapshot: typeof displaySnapshot, revision: typeof filterRevision): void {
-      const key = JSON.stringify([snapshot, revision]);
-      if (key === presentationKey) {
-        return;
-      }
-      presentationKey = key;
-      folded.clear();
-      displaySnapshot = snapshot;
-      filterRevision = revision;
-      for (const instance of instances.values()) {
-        instance.displaySnapshot = snapshot;
-        instance.filterRevision = revision;
-        instance.stream?.syncPresentation?.();
-      }
-      changed();
-    },
-    get(row: Row): RowTableInstance | undefined {
-      const key = keyOf(row);
-      return key === undefined ? undefined : instances.get(key);
-    },
-    toggle(row: Row): void {
-      const key = keyOf(row);
-      if (key === undefined) {
-        return;
-      }
-      if (instances.has(key)) {
-        close(key, true);
-        changed();
-        return;
-      }
-      if (parent.props.rowExpansion?.mode === 'single') {
-        for (const id of instances.keys()) {
-          close(id, true);
-        }
-      }
-      open(row, key);
-    },
-    retain(rows: readonly Row[]): void {
-      folded.retain(rows, keyOf, foldContext());
-      const counts = new Map<string, number>();
-      for (const row of rows) {
-        const key = keyOf(row);
-        if (key !== undefined) {
-          counts.set(key, (counts.get(key) ?? 0) + 1);
-        }
-      }
-      let removed = false;
-      const hasSelection = Boolean(parent.props.rowExpansion?.selection);
-      for (const [key, instance] of instances) {
-        const row = rows.find((candidate): boolean => keyOf(candidate) === key);
-        if (counts.get(key) !== 1 || !row) {
-          close(key);
-          removed = true;
-          continue;
-        }
-        if (!hasSelection && JSON.stringify(row) !== JSON.stringify(instance.row)) {
-          close(key);
-          removed = true;
-          continue;
-        }
-        if (hasSelection) {
-          try {
-            refresh(instance, row);
-          } catch {
-            instance.dispose();
-            instance.snapshots = new Map([[instance.table.data.main, unavailable()]]);
-          }
-        }
-      }
-      if (removed) {
-        changed();
-      }
-    },
-    invalidateCache(): void {
-      folded.clear();
-    },
-    clear(): void {
-      folded.clear();
-      const had = instances.size > 0;
-      for (const key of instances.keys()) {
-        close(key);
-      }
-      if (had) {
-        changed();
-      }
-    },
-    retry(row: Row): void {
-      const instance = this.get(row);
-      if (instance?.stream) {
-        instance.stream.refreshQuery(instance.table.data.main);
-      }
-    },
-    dispose(): void {
-      folded.clear();
-      for (const key of instances.keys()) {
-        close(key);
-      }
-    },
+    keyOf: controller.keyOf,
+    sync: (rows, context, next, defaultParent): void =>
+      controller.sync(rows, context, next, defaultParent),
+    updatePresentation: (snapshot, revision): void =>
+      controller.updatePresentation(snapshot, revision),
+    get: (row): RowTableInstance | undefined => controller.get(row),
+    toggle: (row): void => controller.toggle(row),
+    retain: (rows): void => controller.retain(rows),
+    invalidateCache: (): void => controller.invalidateCache(),
+    clear: (): void => controller.clear(),
+    retry: (row): void => controller.retry(row),
+    dispose: (): void => controller.dispose(),
   };
 }

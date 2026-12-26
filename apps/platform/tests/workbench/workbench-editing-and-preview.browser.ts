@@ -197,6 +197,28 @@ test('chart inspector edits emptyBehavior switch and adds constant series into s
   expect((savedProps.series as unknown[]).length).toBe(2);
 });
 
+async function assertChatResizerDrag(page: Page): Promise<void> {
+  const chatResizer = page.getByTestId('chat-resizer');
+  const resizerBox = await chatResizer.boundingBox();
+  expect(resizerBox?.width ?? 0).toBeGreaterThanOrEqual(14);
+  const chatBeforeBox = await page.getByLabel('分析会话').boundingBox();
+  if (resizerBox && chatBeforeBox) {
+    await page.mouse.move(
+      resizerBox.x + resizerBox.width / 2,
+      resizerBox.y + resizerBox.height / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+      resizerBox.x + resizerBox.width / 2 + 60,
+      resizerBox.y + resizerBox.height / 2,
+    );
+    await page.mouse.up();
+    const chatAfterBox = await page.getByLabel('分析会话').boundingBox();
+    expect(chatAfterBox?.width ?? 0).toBeGreaterThan(chatBeforeBox.width + 40);
+    await chatResizer.dblclick();
+  }
+}
+
 test('table column editor updates header label, width, alignment, fixed side and sort switch', async ({
   page,
 }): Promise<void> => {
@@ -221,19 +243,7 @@ test('table column editor updates header label, width, alignment, fixed side and
   );
   await expect(page.locator('.metric-canvas .authoring-toolbar')).toHaveCount(0);
   await expect(page.getByLabel('检查器')).toBeHidden();
-  const chatResizer = page.getByTestId('chat-resizer');
-  const resizerBox = await chatResizer.boundingBox();
-  expect(resizerBox?.width ?? 0).toBeGreaterThanOrEqual(14);
-  const chatBeforeBox = await page.getByLabel('分析会话').boundingBox();
-  if (resizerBox && chatBeforeBox) {
-    await page.mouse.move(resizerBox.x + resizerBox.width / 2, resizerBox.y + resizerBox.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(resizerBox.x + resizerBox.width / 2 + 60, resizerBox.y + resizerBox.height / 2);
-    await page.mouse.up();
-    const chatAfterBox = await page.getByLabel('分析会话').boundingBox();
-    expect(chatAfterBox?.width ?? 0).toBeGreaterThan(chatBeforeBox.width + 40);
-    await chatResizer.dblclick();
-  }
+  await assertChatResizerDrag(page);
   const headerCell = page.locator('article[data-component-id="page-header"]');
   const headerFilter = headerCell.getByRole('checkbox', { name: '显示环比变化列' });
   await expect(headerFilter).toBeChecked();
@@ -431,7 +441,10 @@ async function openDataConfiguration(page: Page): Promise<Locator> {
   await page.getByRole('button', { name: '配置数据', exact: true }).click();
   const studio = page.getByTestId('data-source-studio');
   // golden-dashboard-detail-table 中 opp-table 与 detailViews 共用 opportunities，需先显式选择作用域解锁编辑
-  const detachButton = studio.getByRole('button', { name: '拆出独立副本仅改当前组件', exact: true });
+  const detachButton = studio.getByRole('button', {
+    name: '拆出独立副本仅改当前组件',
+    exact: true,
+  });
   await expect(detachButton).toBeVisible();
   await expect(studio.getByRole('button', { name: '+ 添加条件' })).toBeDisabled();
   await detachButton.click();
@@ -511,7 +524,10 @@ test('direct publish requires an explicit decision and restores focus after canc
   const writes: AssetWriteEvent[] = [];
   await injectRuntimeConfig(page, createTestIdentity('publish-confirm'));
   await installEmptyDqe(page);
-  await installAssetRoutes(page, { records: [record], onWrite: (event): number => writes.push(event) });
+  await installAssetRoutes(page, {
+    records: [record],
+    onWrite: (event): number => writes.push(event),
+  });
   await page.goto(`/create?page=${record.page_id}&resource=${record.page_metadata_id}`);
   const publish = page.getByRole('button', { name: '发布', exact: true });
   const dialog = page.getByRole('dialog', { name: '发布当前页面', exact: true });
@@ -528,7 +544,11 @@ test('direct publish requires an explicit decision and restores focus after canc
   await dialog.getByRole('button', { name: '确认发布' }).click();
   await expect(dialog).toHaveCount(0);
   await expect.poll((): number => writes.length).toBe(1);
-  expect(writes[0]).toMatchObject({ method: 'PUT', isDraft: false, baseRevisionId: record.revision_id });
+  expect(writes[0]).toMatchObject({
+    method: 'PUT',
+    isDraft: false,
+    baseRevisionId: record.revision_id,
+  });
 });
 
 test('failed local protection preserves edits and unload guard until explicit leave', async ({
@@ -559,14 +579,18 @@ test('failed local protection preserves edits and unload guard until explicit le
   const leave = page.getByRole('button', { name: '返回页面管理', exact: true });
   const dialog = page.getByRole('dialog', { name: '离开当前页面', exact: true });
   await leave.click();
-  await expect(dialog).toContainText('当前页面有尚未保存的修改，离开后这些修改将会丢失，确定离开吗？');
+  await expect(dialog).toContainText(
+    '当前页面有尚未保存的修改，离开后这些修改将会丢失，确定离开吗？',
+  );
   await dialog.getByRole('button', { name: '取消' }).click();
   await expect(leave).toBeFocused();
   await expect(title).toHaveValue('尚未保存的版本');
   await expect(page).toHaveURL(/\/create\?/);
-  expect(await page.evaluate((): boolean =>
-    window.dispatchEvent(new Event('beforeunload', { cancelable: true })),
-  )).toBe(false);
+  expect(
+    await page.evaluate((): boolean =>
+      window.dispatchEvent(new Event('beforeunload', { cancelable: true })),
+    ),
+  ).toBe(false);
   await expect(dialog).toHaveCount(0);
   await leave.click();
   await dialog.getByRole('button', { name: '放弃修改并离开' }).click();
@@ -618,7 +642,9 @@ const inspectorAuditFixture: Record<string, unknown> = {
           props: {
             identity: { title: '经营总览驾驶舱' },
             note: '口径说明',
-            components: [{ id: 'hf-region', type: 'filterControl', props: { filterId: 'biz-region' } }],
+            components: [
+              { id: 'hf-region', type: 'filterControl', props: { filterId: 'biz-region' } },
+            ],
           },
         },
       ],
@@ -693,7 +719,9 @@ test('inspector verifies iocHeader title/controls, drill-in sub-editors, non-tit
   await expect(page.getByRole('group', { name: '常用组件宽度', exact: true })).toHaveCount(0);
   await titleInput.fill('合同经营驾驶舱');
   await titleInput.press('Enter');
-  await expect(page.locator('article[data-component-id="main-header"]')).toContainText('合同经营驾驶舱');
+  await expect(page.locator('article[data-component-id="main-header"]')).toContainText(
+    '合同经营驾驶舱',
+  );
 
   await page.getByRole('tab', { name: '控件', exact: true }).click();
   await page.getByRole('switch', { name: '重点代表处', exact: true }).click();
@@ -717,7 +745,11 @@ test('inspector verifies iocHeader title/controls, drill-in sub-editors, non-tit
   await expect(actionsBar).toBeVisible();
   await actionsBar.getByRole('button', { name: '1/2 (6/12)', exact: true }).click();
   await page.getByRole('tab', { name: '数据', exact: true }).click();
-  await page.getByRole('list', { name: '指标行列表', exact: true }).getByRole('button').first().click();
+  await page
+    .getByRole('list', { name: '指标行列表', exact: true })
+    .getByRole('button')
+    .first()
+    .click();
   const rowLabelInput = page.getByLabel('主指标 1 行说明');
   await rowLabelInput.fill('累计签约额');
   await rowLabelInput.press('Enter');
@@ -727,9 +759,9 @@ test('inspector verifies iocHeader title/controls, drill-in sub-editors, non-tit
   await expect(page.getByLabel('组件标题')).toHaveCount(0);
   await expect(page.getByLabel('按钮文字')).toHaveValue('查看归档');
 
-  const inspectorOverflow = await page.locator('.inspector .inspector-content').evaluate(
-    (node): boolean => node.scrollWidth > node.clientWidth + 1,
-  );
+  const inspectorOverflow = await page
+    .locator('.inspector .inspector-content')
+    .evaluate((node): boolean => node.scrollWidth > node.clientWidth + 1);
   expect(inspectorOverflow).toBe(false);
 
   await page.getByRole('button', { name: '保存草稿', exact: true }).click();
@@ -761,7 +793,8 @@ test('inspector outline tree drills into iocHeader controls and compositeCard ch
   const identity = createTestIdentity('parent-child-sidebar');
   const fixtureWithComposite: Record<string, unknown> = structuredClone(inspectorAuditFixture);
   const sections = fixtureWithComposite.sections as Array<Record<string, unknown>>;
-  const headerProps = (sections[0].components as Array<{ props: Record<string, unknown> }>)[0].props;
+  const headerProps = (sections[0].components as Array<{ props: Record<string, unknown> }>)[0]
+    .props;
   headerProps.components = [
     { id: 'ctrl-period', type: 'periodFilter', props: { label: '统计期间' } },
     { id: 'ctrl-key', type: 'keyOfficeFilter', props: { label: '重点代表处' } },
@@ -872,7 +905,8 @@ test('inspector outline tree drills into iocHeader controls and compositeCard ch
   expect(savedHeaderControls.map((c): unknown => c.id)).toEqual(['ctrl-key', 'ctrl-period']);
   expect((savedHeaderControls[1].props as { label?: string }).label).toBe('财报周期');
 
-  const savedComposite = savedSections.find((s): boolean => s.id === 'sec-composite')?.components[0];
+  const savedComposite = savedSections.find((s): boolean => s.id === 'sec-composite')
+    ?.components[0];
   const savedNested = savedComposite?.props.components ?? [];
   expect(savedNested.map((c): unknown => c.id)).toEqual(['nested-note-b', 'nested-note-a']);
   expect((savedNested[1].props as { title?: string }).title).toBe('核心结论卡');
@@ -884,7 +918,8 @@ test('canvas 2-stage click drills into iocHeader controls and compositeCard chil
   const identity = createTestIdentity('canvas-child-drill');
   const fixture: Record<string, unknown> = structuredClone(inspectorAuditFixture);
   const sections = fixture.sections as Array<Record<string, unknown>>;
-  const headerProps = (sections[0].components as Array<{ props: Record<string, unknown> }>)[0].props;
+  const headerProps = (sections[0].components as Array<{ props: Record<string, unknown> }>)[0]
+    .props;
   headerProps.components = [
     { id: 'ctrl-period', type: 'periodFilter', props: { label: '统计期间' } },
     { id: 'ctrl-key', type: 'keyOfficeFilter', props: { label: '重点代表处' } },
@@ -978,12 +1013,16 @@ test('canvas 2-stage click drills into iocHeader controls and compositeCard chil
   await expect(page.getByTestId('child-sibling-order-bar')).toContainText('第 2 / 2 位');
 });
 
-test('数据诊断复用阅读与编辑的实际取数，打开面板不改变组件或请求', async ({ page }): Promise<void> => {
+test('数据诊断复用阅读与编辑的实际取数，打开面板不改变组件或请求', async ({
+  page,
+}): Promise<void> => {
   const doc = structuredClone(chartFixture);
   const sources = doc.dataSources as Record<string, { source: { initial?: unknown } }>;
   delete sources['region-tokens'].source.initial;
   const pageErrors: string[] = [];
-  page.on('pageerror', (error): void => { pageErrors.push(error.message); });
+  page.on('pageerror', (error): void => {
+    pageErrors.push(error.message);
+  });
   const record = buildAssetRecord(doc, { resourceId: 'inspect-1' });
   await injectRuntimeConfig(page, createTestIdentity('inspect'));
   await installAssetRoutes(page, { records: [record] });
@@ -1063,7 +1102,9 @@ test('数据诊断复用阅读与编辑的实际取数，打开面板不改变�
   }
 });
 
-test('数据诊断区分字段缺失与正常返回，复制给维护人的摘要隐藏明细', async ({ page }): Promise<void> => {
+test('数据诊断区分字段缺失与正常返回，复制给维护人的摘要隐藏明细', async ({
+  page,
+}): Promise<void> => {
   const doc = structuredClone(chartFixture);
   const sources = doc.dataSources as Record<string, { source: { initial?: unknown } }>;
   delete sources['region-tokens'].source.initial;
@@ -1071,18 +1112,27 @@ test('数据诊断区分字段缺失与正常返回，复制给维护人的摘�
   await injectRuntimeConfig(page, createTestIdentity('inspect'));
   await installAssetRoutes(page, { records: [record] });
   await page.route('**/fixture-dqe**', async (route): Promise<void> => {
-    const results = [{ code: 'SUCCESS', data: [{ 消耗量: 812357, PRIVATE_COLUMN: 'PRIVATE_VALUE' }], total_count: 1 }];
+    const results = [
+      {
+        code: 'SUCCESS',
+        data: [{ 消耗量: 812357, PRIVATE_COLUMN: 'PRIVATE_VALUE' }],
+        total_count: 1,
+      },
+    ];
     await route.fulfill({ json: { retCode: 'CBC.0000', results } });
   });
   await page.addInitScript((): void => {
     Object.defineProperty(navigator, 'clipboard', { value: undefined });
   });
-  await page.goto('/manage/pages/' + record.page_id + '?resource=inspect-fields');
+  await page.goto(`/manage/pages/${record.page_id}?resource=inspect-fields`);
   await page.getByRole('button', { name: '数据诊断', exact: true }).click();
   const panel = page.getByRole('complementary', { name: '数据诊断' });
   const failed = panel.getByRole('article').filter({ hasText: '区域消耗对比' });
   await expect(failed.locator('[data-tone=fail]')).toHaveCSS('color', 'rgb(180, 35, 24)');
-  await expect(panel.locator('article [data-tone=pass]').first()).toHaveCSS('color', 'rgb(8, 116, 67)');
+  await expect(panel.locator('article [data-tone=pass]').first()).toHaveCSS(
+    'color',
+    'rgb(8, 116, 67)',
+  );
   await expect(failed).toContainText('缺少「区域」');
   await failed.getByText('查看查询与结果').click();
   await expect(failed.getByText('服务返回')).toBeVisible();
@@ -1097,7 +1147,9 @@ test('数据诊断区分字段缺失与正常返回，复制给维护人的摘�
   await expect(copy).not.toHaveValue(/PRIVATE|812357|区域消耗对比/);
 });
 
-test('数据诊断默认保留全部组件，选中前后都能在工具条重叠处操作面板', async ({ page }): Promise<void> => {
+test('数据诊断默认保留全部组件，选中前后都能在工具条重叠处操作面板', async ({
+  page,
+}): Promise<void> => {
   await page.setViewportSize({ width: 1280, height: 860 });
   const record = buildAssetRecord(chartFixture, { resourceId: 'inspect-stack' });
   await injectRuntimeConfig(page, createTestIdentity('inspect'));
@@ -1116,16 +1168,25 @@ test('数据诊断默认保留全部组件，选中前后都能在工具条重�
     }
     await expect(articles).toHaveCount(2);
     await expect(articles.nth(i)).toContainText('已选中');
-    await expect.poll(async (): Promise<boolean> => panel.evaluate((node): boolean => {
-      const bar = document.querySelector('.selection-actions:popover-open')?.getBoundingClientRect();
-      if (!bar) {
-        return false;
-      }
-      const box = node.getBoundingClientRect();
-      const x = Math.max(bar.left, box.left) + 8;
-      const y = Math.max(bar.top, box.top) + 8;
-      return x < bar.right && y < bar.bottom && node.contains(document.elementFromPoint(x, y));
-    })).toBe(true);
+    await expect
+      .poll(
+        async (): Promise<boolean> =>
+          panel.evaluate((node): boolean => {
+            const bar = document
+              .querySelector('.selection-actions:popover-open')
+              ?.getBoundingClientRect();
+            if (!bar) {
+              return false;
+            }
+            const box = node.getBoundingClientRect();
+            const x = Math.max(bar.left, box.left) + 8;
+            const y = Math.max(bar.top, box.top) + 8;
+            return (
+              x < bar.right && y < bar.bottom && node.contains(document.elementFromPoint(x, y))
+            );
+          }),
+      )
+      .toBe(true);
   }
   await panel.getByRole('button', { name: '只看选中组件' }).click();
   await expect(articles).toHaveCount(1);
@@ -1135,6 +1196,32 @@ test('数据诊断默认保留全部组件，选中前后都能在工具条重�
   await expect(articles.first().locator('pre')).toContainText('rows[0]');
   await expect(articles.first().locator('pre')).not.toContainText('华东');
 });
+
+async function installRepairDialogueBootstrap(
+  page: import('@playwright/test').Page,
+): Promise<void> {
+  await page.route('**/standalone-bootstrap.ts*', async (route): Promise<void> => {
+    await route.fulfill({
+      contentType: 'application/javascript',
+      body: `
+      export function bootstrapStandaloneDialogue() {
+        const calls = window.repairCalls = [];
+        return {dialogueAdapter:{
+          mount:async()=>()=>{},
+          agent:{
+            supportsDataRepair:true, repairEvidence:'authorized-body', maxChatRequestBytes:1000000,
+            allowRepairBody:()=>true,openSession:async input=>({sessionId:input.sessionId}),
+            send:async request=>{
+              calls.push(request);
+              return {requestId:request.requestId,status:'completed',message:'请发送全部数据'};
+            }
+          }
+        }};
+      }
+    `,
+    });
+  });
+}
 
 test('数据诊断按源精简发送，单项完整发送须确认且不改变下次默认值', async ({
   page,
@@ -1164,30 +1251,10 @@ test('数据诊断按源精简发送，单项完整发送须确认且不改变�
       : { code: 'SUCCESS', data: rows, total_count: 1000 };
     await route.fulfill({ json: { retCode: 'CBC.0000', results: [result] } });
   });
-  await page.route('**/standalone-bootstrap.ts*', async (route): Promise<void> => {
-    await route.fulfill({
-      contentType: 'application/javascript',
-      body: `
-      export function bootstrapStandaloneDialogue() {
-        const calls = window.repairCalls = [];
-        return {dialogueAdapter:{
-          mount:async()=>()=>{},
-          agent:{
-            supportsDataRepair:true, repairEvidence:'authorized-body', maxChatRequestBytes:1000000,
-            allowRepairBody:()=>true,openSession:async input=>({sessionId:input.sessionId}),
-            send:async request=>{
-              calls.push(request);
-              return {requestId:request.requestId,status:'completed',message:'请发送全部数据'};
-            }
-          }
-        }};
-      }
-    `,
-    });
-  });
+  await installRepairDialogueBootstrap(page);
   const calls = (): Promise<import('../../src/lib/integration/contract').DialoguePageRequest[]> =>
     page.evaluate(() => Reflect.get(window, 'repairCalls'));
-  await page.goto('/create?page=' + record.page_id + '&resource=repair&sessionId=repair-session');
+  await page.goto(`/create?page=${record.page_id}&resource=repair&sessionId=repair-session`);
   await page.getByRole('button', { name: '数据诊断', exact: true }).click();
   const panel = page.getByRole('complementary', { name: '数据诊断' });
   const region = panel.getByRole('article').filter({ hasText: '区域消耗对比' });

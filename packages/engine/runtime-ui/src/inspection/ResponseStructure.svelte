@@ -11,16 +11,26 @@
   const remote = $derived(shape.resultIndex !== undefined);
   const path = $derived(remote ? 'results[' + shape.resultIndex + '].data' : 'rows');
   const sample = $derived.by((): string => {
-    if (shape.kind !== 'array') return path + ' = <' + shape.kind + '>';
-    if (!shape.rows) return path + ' = []';
-    if (shape.firstRowKind !== 'object') return path + '[0] = <' + shape.firstRowKind + '>';
+    if (shape.kind !== 'array') {
+      return `${path} = <${shape.kind}>`;
+    }
+    if (!shape.rows) {
+      return `${path} = []`;
+    }
+    if (shape.firstRowKind !== 'object') {
+      return `${path}[0] = <${shape.firstRowKind}>`;
+    }
     const fields = shape.columns.flatMap((column, i): string[] => {
-      if (!column.first) return [];
+      if (!column.first) {
+        return [];
+      }
       const key = remote ? names[i] : column.id;
-      return ['  ' + JSON.stringify(key) + ': <' + column.first + '>'];
+      return [`  ${JSON.stringify(key)}: <${column.first}>`];
     });
-    if (shape.extra || shape.omitted) fields.push('  …');
-    return path + '[0] = {\n' + fields.join(',\n') + '\n}';
+    if (shape.extra || shape.omitted) {
+      fields.push('  …');
+    }
+    return `${path}[0] = {\n${fields.join(',\n')}\n}`;
   });
   const valid = $derived(shape.checked - shape.invalidRows);
 </script>

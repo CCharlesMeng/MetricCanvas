@@ -33,7 +33,9 @@
   });
 
   $effect(() => {
-    if (!preview) return;
+    if (!preview) {
+      return;
+    }
     if (!targets.has(preview.id) || !preview.plan.current()) {
       dialog?.close();
       preview = undefined;
@@ -42,7 +44,9 @@
   });
 
   $effect(() => {
-    if (!preview) return;
+    if (!preview) {
+      return;
+    }
     const timer = setTimeout((): void => {
       dialog?.close();
       preview = undefined;
@@ -53,13 +57,18 @@
 
   function toggle(id:string, token:object): void {
     const next = new Map(chosen);
-    if (next.get(id) === token) next.delete(id);
-    else next.set(id,token);
+    if (next.get(id) === token) {
+      next.delete(id);
+    } else {
+      next.set(id,token);
+    }
     chosen = next;
   }
 
   async function submit(plan:RepairPlan, ids:string[]): Promise<void> {
-    if (!send || disabled) return;
+    if (!send || disabled) {
+      return;
+    }
     notice = '';
     if (!plan.current()) {
       notice = english ? 'Refresh the diagnostics first.' : '现场已失效，请重新检查。';
@@ -75,7 +84,9 @@
   }
 
   function concise(selection:Map<string,object>): void {
-    if (!context || !repair) return;
+    if (!context || !repair) {
+      return;
+    }
     const valid = new Map([...selection].filter(([id,token]): boolean => targets.get(id)?.token === token));
     if (valid.size !== selection.size) {
       chosen = valid;
@@ -86,7 +97,9 @@
   }
 
   async function showFull(id:string, target:RepairTarget): Promise<void> {
-    if (!context || !repair || disabled) return;
+    if (!context || !repair || disabled) {
+      return;
+    }
     notice = '';
     try {
       const issues = [complete(context,target)];
@@ -105,7 +118,9 @@
     const pending = preview;
     dialog?.close();
     preview = undefined;
-    if (pending) void submit(pending.plan,[pending.id]);
+    if (pending) {
+      void submit(pending.plan,[pending.id]);
+    }
   }
 </script>
 

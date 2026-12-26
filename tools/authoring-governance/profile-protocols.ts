@@ -29,11 +29,17 @@ const SCHEMA_GUIDANCE: Record<string, string> = {
 
 const PRECONDITIONS: Record<string, string> = {
   GATEWAY_MULTI_FIELD_OR_SEARCH_REQUIRED: '后端分页多字段 OR 搜索需要网关 encodeSearch。',
-  RECORD_JOIN_UNIQUE_KEY_VERIFICATION_REQUIRED: '对 pagedJoin.records 主表用真实数据验证 rowKey 逐行唯一。',
-  DQE_TOTAL_COUNT_AND_STABLE_ORDER_REQUIRED: '后端分页需要准确的 total_count 和稳定排序，抽查第二页及条件重置。',
+  RECORD_JOIN_UNIQUE_KEY_VERIFICATION_REQUIRED:
+    '对 pagedJoin.records 主表用真实数据验证 rowKey 逐行唯一。',
+  DQE_TOTAL_COUNT_AND_STABLE_ORDER_REQUIRED:
+    '后端分页需要准确的 total_count 和稳定排序，抽查第二页及条件重置。',
 };
 
-function errorCatalog(dir: string, profile: AuthoringProfile, operations: Record<string, unknown>): string {
+function errorCatalog(
+  dir: string,
+  profile: AuthoringProfile,
+  operations: Record<string, unknown>,
+): string {
   const errors: Record<string, CatalogEntry> = Object.create(null);
   function entry(code: string): CatalogEntry {
     errors[code] ??= { operations: [] };
@@ -44,7 +50,9 @@ function errorCatalog(dir: string, profile: AuthoringProfile, operations: Record
       entry(code).operations.push(name);
     }
   }
-  const rules: { invariants: Rule[] } = JSON.parse(readFileSync(join(dir, 'invariants.json'), 'utf8'));
+  const rules: { invariants: Rule[] } = JSON.parse(
+    readFileSync(join(dir, 'invariants.json'), 'utf8'),
+  );
   for (const rule of rules.invariants) {
     for (const code of rule.errorCodes ?? []) {
       const item = entry(code);
@@ -59,9 +67,18 @@ function errorCatalog(dir: string, profile: AuthoringProfile, operations: Record
     entry(code).guidance = [guide];
     entry(code).operations.push('page.lint');
   }
-  entry('QUERY_MAPPING_ERROR').guidance = ['普通查询检查 fields.<id>.queryField。分支映射值已确认时，按原名补齐该 case 的 DQE 输出。输出固定时按真实输出名或公式别名修正映射值。保留字段，不用字段 ID 替换指标名。'];
-  entry('QUERY_MODES_FIELD_MAPPING_MISMATCH').guidance = ['根字段只移除 queryField 属性，保留字段及类型。按分支补齐 fieldMappings，核对 output_dims、output_metrics 和公式别名。'];
-  return canonicalizeJson({ format: 'metriccanvas-error-catalog/1', profile, invariantSource: 'protocols/invariants.json', errors });
+  entry('QUERY_MAPPING_ERROR').guidance = [
+    '普通查询检查 fields.<id>.queryField。分支映射值已确认时，按原名补齐该 case 的 DQE 输出。输出固定时按真实输出名或公式别名修正映射值。保留字段，不用字段 ID 替换指标名。',
+  ];
+  entry('QUERY_MODES_FIELD_MAPPING_MISMATCH').guidance = [
+    '根字段只移除 queryField 属性，保留字段及类型。按分支补齐 fieldMappings，核对 output_dims、output_metrics 和公式别名。',
+  ];
+  return canonicalizeJson({
+    format: 'metriccanvas-error-catalog/1',
+    profile,
+    invariantSource: 'protocols/invariants.json',
+    errors,
+  });
 }
 
 interface RequiredFields {
@@ -71,20 +88,29 @@ interface RequiredFields {
 
 function componentRow(dir: string, file: string): string {
   const name = file.slice(0, -5);
-  const slice: { definitions: Record<string, RequiredFields & {
-    properties: { props: RequiredFields };
-  }> } = JSON.parse(readFileSync(join(dir, file), 'utf8'));
-  const component = slice.definitions[name + 'Component'];
+  const slice: {
+    definitions: Record<
+      string,
+      RequiredFields & {
+        properties: { props: RequiredFields };
+      }
+    >;
+  } = JSON.parse(readFileSync(join(dir, file), 'utf8'));
+  const component = slice.definitions[`${name}Component`];
   const props = component.properties.props;
   const requirements = (props.anyOf ?? [props])
-    .map((item): string => item.required?.join(', ') || '见组件规则')
+    .map((item): string =>
+      item.required && item.required.length > 0 ? item.required.join(', ') : '见组件规则',
+    )
     .join(' 或 ');
   return `| ${name} | ${component.required?.includes('data') ? '必填' : '非必填'} | ${requirements} | schemas/components/${name} |`;
 }
 
 function componentPreconditions(content: string, profile: AuthoringProfile): string {
   const dir = join(content, 'schemas/components');
-  const files = readdirSync(dir).filter((file): boolean => file.endsWith('.json')).sort();
+  const files = readdirSync(dir)
+    .filter((file): boolean => file.endsWith('.json'))
+    .sort();
   return [
     `# ${profile} 组件前置条件`,
     '',
@@ -103,7 +129,11 @@ function componentPreconditions(content: string, profile: AuthoringProfile): str
   ].join('\n');
 }
 
-export function writeProfileProtocols(content: string, profile: AuthoringProfile, operations: Record<string, unknown>): void {
+export function writeProfileProtocols(
+  content: string,
+  profile: AuthoringProfile,
+  operations: Record<string, unknown>,
+): void {
   const dir = join(content, 'protocols');
   writeFileSync(join(dir, 'error-catalog.json'), errorCatalog(dir, profile, operations));
   writeFileSync(join(dir, 'component-preconditions.md'), componentPreconditions(content, profile));

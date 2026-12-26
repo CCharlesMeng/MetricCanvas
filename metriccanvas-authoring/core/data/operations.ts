@@ -13,7 +13,6 @@ import {
   type QueryDataResult,
 } from './types';
 import { createValidationPolicy } from './validation-policy';
-import { DATA_SELF_TESTS } from './vectors';
 
 export { parseDataContext } from './data-context';
 export { buildQuerySource, deriveExecutableUnits, effectiveQuery } from './executable-units';
@@ -292,7 +291,9 @@ function isNullableObjectOneOf(error: ErrorObject): boolean {
   if (error.keyword !== 'oneOf' || !isRecord(error.data) || !Array.isArray(error.schema)) {
     return false;
   }
-  return error.schema.some((branch: unknown): boolean => isRecord(branch) && branch.type === 'null');
+  return error.schema.some(
+    (branch: unknown): boolean => isRecord(branch) && branch.type === 'null',
+  );
 }
 
 function unwrapNullableOneOf(error: ErrorObject, rawErrors: readonly ErrorObject[]): ErrorObject[] {
@@ -361,11 +362,13 @@ function formatQueryResult(queried: QueryDataResult, normalized: boolean): DataO
   const data: Record<string, unknown> = {
     execution: 'not-run',
     dataContextVersion: queried.dataContextVersion,
-    units: queried.units.map((unit): QueryUnitSummary => ({
-      dataSourceId: unit.dataSourceId,
-      query: effectiveQuery(unit),
-      fields: structuredClone(unit.fields),
-    })),
+    units: queried.units.map(
+      (unit): QueryUnitSummary => ({
+        dataSourceId: unit.dataSourceId,
+        query: effectiveQuery(unit),
+        fields: structuredClone(unit.fields),
+      }),
+    ),
   };
   if (normalized) {
     const sources: Record<string, unknown> = {};

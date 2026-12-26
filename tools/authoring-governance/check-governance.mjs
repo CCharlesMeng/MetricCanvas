@@ -376,10 +376,7 @@ function validateL1Coverage(entry, scan, violations) {
     violations.push(`CAPABILITY_MISSING_L1_COVERAGE(${cap}): report`);
     return;
   }
-  if (
-    entry.disposition === 'L1-shared' &&
-    (dashHits.length === 0 || reportHits.length === 0)
-  ) {
+  if (entry.disposition === 'L1-shared' && (dashHits.length === 0 || reportHits.length === 0)) {
     violations.push(`CAPABILITY_MISSING_L1_COVERAGE(${cap}): shared`);
   }
 }
@@ -580,7 +577,9 @@ function collectKnownDiagnosticCodes(repoRoot) {
       const abs = join(cur, entry.name);
       if (entry.isDirectory()) {
         stack.push(abs);
-      } else if (entry.isFile() && entry.name.endsWith('.ts')) {
+        continue;
+      }
+      if (entry.isFile() && entry.name.endsWith('.ts')) {
         const text = readFileSync(abs, 'utf8');
         for (const match of text.matchAll(/['"](?<code>[A-Z][A-Z0-9_]{3,})['"]/g)) {
           codes.add(match.groups.code);

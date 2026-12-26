@@ -35,9 +35,7 @@ function isInitialViewCompatible(
 ): boolean {
   if (source.source.type === 'pagedJoin' || source.source.type === 'pagedUnion') {
     return (
-      view != null &&
-      'view' in initial &&
-      canonicalizeJson(initial.view) === canonicalizeJson(view)
+      view != null && 'view' in initial && canonicalizeJson(initial.view) === canonicalizeJson(view)
     );
   }
   return view == null || !changedInitialView(view);
@@ -191,13 +189,94 @@ function appendChunkRows(target: Row[], items: readonly Row[]): void {
   }
 }
 
+interface CompletePageFailureContext {
+  strict: boolean;
+  allowPartial?: boolean;
+  rows: Row[];
+  diagnostics: QueryDiagnosticContext;
+  describeSource?: CompleteQueryOptions['describeSource'];
+  expected?: number;
+  offset: number;
+  limit: number;
+}
+
+function handleFailedCompletePage(
+  result: DataSnapshot,
+  ctx: CompletePageFailureContext,
+): DataSnapshot {
+  if (ctx.strict || !ctx.allowPartial || !ctx.rows.length) {
+    return result;
+  }
+  debugWarn(
+    '[MetricCanvas][EXPORT_PARTIAL_DATA] 后续分页取数失败；导出已取得的数据，完整性未确认',
+    {
+      code: 'EXPORT_PARTIAL_DATA',
+      ...ctx.diagnostics,
+      ...ctx.describeSource?.(),
+      accumulatedRowCount: ctx.rows.length,
+      expectedTotalCount: ctx.expected,
+      pagination: { offset: ctx.offset, limit: ctx.limit },
+      completeness: 'unverified',
+    },
+  );
+  return rawSnapshot(ctx.rows, ctx.rows.length);
+}
+
+interface ExcessRowsContext {
+  allowZeroTotal?: boolean;
+  strict: boolean;
+  rows: Row[];
+  expected?: number;
+  pageRowCount: number;
+  paged: boolean;
+  offset: number;
+  limit: number;
+  diagnostics: QueryDiagnosticContext;
+  describeSource?: CompleteQueryOptions['describeSource'];
+}
+
+function handleExcessCompleteRows(ctx: ExcessRowsContext): DataSnapshot {
+  // Screen reads retain the contradictory total; strict full reads still fail.
+  if (ctx.allowZeroTotal === true && ctx.expected === 0) {
+    return rawSnapshot(ctx.rows, ctx.expected);
+  }
+  if (ctx.strict) {
+    throw new SourceRangeError('EXPORT_INCOMPLETE_DATA', 'object 完整结果行数超过 totalCount');
+  }
+  const sourceDetails = ctx.describeSource?.();
+  const location = sourceDetails
+    ? ` [数据源 ${sourceDetails.dataSourceId}；组件 ${
+        sourceDetails.components
+          .map(
+            (component): string =>
+              `${component.componentTitle ?? component.componentType} (${component.componentId})`,
+          )
+          .join('、') || '无组件引用'
+      }]`
+    : '';
+  debugWarn(
+    `[MetricCanvas][EXPORT_TOTAL_COUNT_MISMATCH]${location} 导出行数超出结果总数；继续导出已取得的数据，完整性未确认`,
+    {
+      code: 'EXPORT_TOTAL_COUNT_MISMATCH',
+      pageId: ctx.diagnostics.pageId,
+      pageRevisionId: ctx.diagnostics.pageRevisionId,
+      dataSourceIds: ctx.diagnostics.dataSourceIds,
+      ...sourceDetails,
+      expectedTotalCount: ctx.expected,
+      accumulatedRowCount: ctx.rows.length,
+      pageRowCount: ctx.pageRowCount,
+      pagination: ctx.paged ? { offset: ctx.offset, limit: ctx.limit } : undefined,
+      completeness: 'unverified',
+    },
+  );
+  // The reported total cannot guide further reads. Retain received rows without
+  // truncating or guessing row identity, and stop before repeating more pages.
+  return rawSnapshot(ctx.rows, ctx.rows.length);
+}
+
 export async function fetchComplete(
   query: EffectiveQuery,
-  {
-    runner,
-    scope,
-    signal,
-  }: { runner: QueryRunner; scope: string; signal?: AbortSignal },
+  { runner, scope, signal }: { runner: QueryRunner; scope: string; signal?: AbortSignal },
   diagnostics: QueryDiagnosticContext,
   options: CompleteQueryOptions,
 ): Promise<DataSnapshot> {
@@ -220,7 +299,16 @@ export async function fetchComplete(
     );
     signal?.throwIfAborted();
     if (result.status === 'error' || result.status === 'loading') {
-      return failedPage(result);
+      return handleFailedCompletePage(result, {
+        strict,
+        allowPartial,
+        rows,
+        diagnostics,
+        describeSource,
+        expected,
+        offset,
+        limit,
+      });
     }
     const chunk = result.status === 'ready' ? result.rows : [];
     assertExportTotal(result.totalCount, expected, maxRows);
@@ -233,7 +321,18 @@ export async function fetchComplete(
     assertCompleteRowLimit(rows.length + chunk.length, maxRows);
     appendChunkRows(rows, chunk);
     if (expected !== undefined && rows.length > expected) {
-      return excessRows(chunk.length);
+      return handleExcessCompleteRows({
+        allowZeroTotal,
+        strict,
+        rows,
+        expected,
+        pageRowCount: chunk.length,
+        paged,
+        offset,
+        limit,
+        diagnostics,
+        describeSource,
+      });
     }
     assertExportCompleteness(paged, !!trustedComplete, expected);
     if (!paged || rows.length === expected) {
@@ -246,62 +345,6 @@ export async function fetchComplete(
     offset = rows.length;
   }
   return completed;
-  function failedPage(result: DataSnapshot): DataSnapshot {
-    if (strict || !allowPartial || !rows.length) {
-      return result;
-    }
-    debugWarn(
-      '[MetricCanvas][EXPORT_PARTIAL_DATA] 后续分页取数失败；导出已取得的数据，完整性未确认',
-      {
-        code: 'EXPORT_PARTIAL_DATA',
-        ...diagnostics,
-        ...describeSource?.(),
-        accumulatedRowCount: rows.length,
-        expectedTotalCount: expected,
-        pagination: { offset, limit },
-        completeness: 'unverified',
-      },
-    );
-    return rawSnapshot(rows, rows.length);
-  }
-  function excessRows(pageRowCount: number): DataSnapshot {
-    // Screen reads retain the contradictory total; strict full reads still fail.
-    if (allowZeroTotal === true && expected === 0) {
-      return rawSnapshot(rows, expected);
-    }
-    if (strict) {
-      throw new SourceRangeError('EXPORT_INCOMPLETE_DATA', 'object 完整结果行数超过 totalCount');
-    }
-    const sourceDetails = describeSource?.();
-    const location = sourceDetails
-      ? ` [数据源 ${sourceDetails.dataSourceId}；组件 ${
-          sourceDetails.components
-            .map(
-              (component): string =>
-                `${component.componentTitle ?? component.componentType} (${component.componentId})`,
-            )
-            .join('、') || '无组件引用'
-        }]`
-      : '';
-    debugWarn(
-      `[MetricCanvas][EXPORT_TOTAL_COUNT_MISMATCH]${location} 导出行数超出结果总数；继续导出已取得的数据，完整性未确认`,
-      {
-        code: 'EXPORT_TOTAL_COUNT_MISMATCH',
-        pageId: diagnostics.pageId,
-        pageRevisionId: diagnostics.pageRevisionId,
-        dataSourceIds: diagnostics.dataSourceIds,
-        ...sourceDetails,
-        expectedTotalCount: expected,
-        accumulatedRowCount: rows.length,
-        pageRowCount,
-        pagination: paged ? { offset, limit } : undefined,
-        completeness: 'unverified',
-      },
-    );
-    // The reported total cannot guide further reads. Retain received rows without
-    // truncating or guessing row identity, and stop before repeating more pages.
-    return rawSnapshot(rows, rows.length);
-  }
 }
 
 function changedInitialView(view: TableQueryView): boolean {
@@ -351,12 +394,7 @@ function assertExportTotal(total?: number, expected?: number, maxRows?: number):
 function requiresPagedRead(paged: boolean, count: number, expected?: number): boolean {
   return !paged && expected !== undefined && expected > count;
 }
-function assertExportChunk(
-  paged: boolean,
-  count: number,
-  limit: number,
-  expected?: number,
-): void {
+function assertExportChunk(paged: boolean, count: number, limit: number, expected?: number): void {
   if (paged && expected === undefined) {
     throw new SourceRangeError('EXPORT_INCOMPLETE_DATA', '完整导出分页需要 totalCount');
   }
@@ -395,7 +433,9 @@ function incompleteObjectSource(
     source.source.resultScope === 'complete' &&
     total !== undefined &&
     count !== total &&
-    queryLeaves(source.source.query).some((query): boolean => isObjectDqeItem(query.body.dsl_list[0]))
+    queryLeaves(source.source.query).some((query): boolean =>
+      isObjectDqeItem(query.body.dsl_list[0]),
+    )
   );
 }
 

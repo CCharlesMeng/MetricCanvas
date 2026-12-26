@@ -5,10 +5,7 @@ import {
   type ComponentType,
 } from '../../page-bridge';
 import { findPageFilter, resolveAuthoringNode } from './child-locator';
-import {
-  editorSpecOf,
-  hasLegacyRootHeader,
-} from './component-editor-registry';
+import { editorSpecOf, hasLegacyRootHeader } from './component-editor-registry';
 import {
   applyCompiledFieldEdit,
   extractDataFieldId,
@@ -54,7 +51,9 @@ export interface SchemaInspectionResult {
 type JsonSchemaNode = Record<string, unknown>;
 
 const asObject = (value: unknown): Record<string, unknown> | null =>
-  value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+  value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
 
 function resolveSchemaRef(
   node: JsonSchemaNode | null,
@@ -139,7 +138,10 @@ function classifyScalarSchema(
   if (!node) {
     return null;
   }
-  if (Array.isArray(node.enum) && node.enum.every((v: unknown): v is string => typeof v === 'string')) {
+  if (
+    Array.isArray(node.enum) &&
+    node.enum.every((v: unknown): v is string => typeof v === 'string')
+  ) {
     return {
       key,
       label: businessPropLabel(key),
@@ -203,13 +205,12 @@ function manifestEntryToScalar(
         key: entry.key,
         label,
         kind: 'choice',
-        value: currentValue === undefined || currentValue === null ? undefined : String(currentValue),
-        choices: (entry.enumValues ?? []).map(
-          (val): { value: string; label: string } => ({
-            value: String(val),
-            label: businessPropEnumLabel(entry.key, String(val)),
-          }),
-        ),
+        value:
+          currentValue === undefined || currentValue === null ? undefined : String(currentValue),
+        choices: (entry.enumValues ?? []).map((val): { value: string; label: string } => ({
+          value: String(val),
+          label: businessPropEnumLabel(entry.key, String(val)),
+        })),
       };
     case 'number.bounded':
       return {
@@ -250,7 +251,9 @@ function inspectFromManifestAndLedger(
     const currentValue = props?.[key];
     if (binding.kind === 'compiled') {
       scalars.push(manifestEntryToScalar(type, entry, currentValue));
-    } else if (binding.kind === 'protected') {
+      continue;
+    }
+    if (binding.kind === 'protected') {
       tier3SchemaKeys.push(key);
       if (currentValue !== undefined && currentValue !== null) {
         const info = complexFallbackSummary(key);
@@ -376,7 +379,10 @@ function resolveLeafColumn(columns: unknown, indices: number[]): Record<string, 
   return target && target.kind !== 'group' ? target : null;
 }
 
-function applyColumnClickMode(column: Record<string, unknown>, patch: TableColumnInteractionPatch): void {
+function applyColumnClickMode(
+  column: Record<string, unknown>,
+  patch: TableColumnInteractionPatch,
+): void {
   if (!patch.clickMode) {
     return;
   }
@@ -399,7 +405,9 @@ function applyColumnClickMode(column: Record<string, unknown>, patch: TableColum
   if (patch.clickMode === 'navigate' && patch.targetPageId) {
     delete column.selection;
     column.link = true;
-    const href = patch.targetPageId.startsWith('/') ? patch.targetPageId : `/pages/${patch.targetPageId}`;
+    const href = patch.targetPageId.startsWith('/')
+      ? patch.targetPageId
+      : `/pages/${patch.targetPageId}`;
     column.navigate = { href };
   }
 }
@@ -528,16 +536,21 @@ function headerControlsList(props: Record<string, unknown>): Record<string, unkn
   if (Array.isArray(props.filterIds)) {
     return props.filterIds
       .filter((item: unknown): item is string => typeof item === 'string')
-      .map((filterId): Record<string, unknown> => ({
-        id: `header-filter-${filterId}`,
-        type: 'filterControl',
-        props: { filterId },
-      }));
+      .map(
+        (filterId): Record<string, unknown> => ({
+          id: `header-filter-${filterId}`,
+          type: 'filterControl',
+          props: { filterId },
+        }),
+      );
   }
   return [];
 }
 
-function setHeaderComponents(props: Record<string, unknown>, next: Record<string, unknown>[]): void {
+function setHeaderComponents(
+  props: Record<string, unknown>,
+  next: Record<string, unknown>[],
+): void {
   delete props.filterIds;
   if (next.length > 0) {
     props.components = next;
@@ -546,10 +559,7 @@ function setHeaderComponents(props: Record<string, unknown>, next: Record<string
   }
 }
 
-function applyIocHeaderControls(
-  props: Record<string, unknown>,
-  patch: IocHeaderEditPatch,
-): void {
+function applyIocHeaderControls(props: Record<string, unknown>, patch: IocHeaderEditPatch): void {
   if (patch.filterIds !== undefined) {
     const existing = headerControlsList(props);
     const wanted = new Set(patch.filterIds);
@@ -717,10 +727,7 @@ function applyLinkedPageFilterPatch(
 }
 
 const BUILTIN_CONTROL_PATCHERS: Partial<
-  Record<
-    string,
-    (control: Record<string, unknown>, patch: IocHeaderControlEditPatch) => void
-  >
+  Record<string, (control: Record<string, unknown>, patch: IocHeaderControlEditPatch) => void>
 > = {
   periodFilter: applyPeriodControlPatch,
   keyOfficeFilter: applyKeyOfficeControlPatch,
@@ -738,7 +745,9 @@ export function editIocHeaderControl(
   if (!resolved || resolved.kind !== 'header-control') {
     return { ok: false, message: '目标不是有效的页头控件，未修改页面。' };
   }
-  const builtinPatcher = resolved.control ? BUILTIN_CONTROL_PATCHERS[resolved.controlType] : undefined;
+  const builtinPatcher = resolved.control
+    ? BUILTIN_CONTROL_PATCHERS[resolved.controlType]
+    : undefined;
   if (builtinPatcher && resolved.control) {
     builtinPatcher(resolved.control, patch);
   } else if (resolved.controlType === 'filterControl') {
@@ -831,10 +840,7 @@ export function projectInspectorScalars(
   const isLedgerBacked =
     schemaRoot === (pageSchema as unknown as JsonSchemaNode) && isComponentType(type);
   const spec = isLedgerBacked ? null : editorSpecOf(type);
-  const hidden = new Set([
-    ...(spec?.hiddenScalarKeys ?? []),
-    ...(spec?.specializedKeys ?? []),
-  ]);
+  const hidden = new Set([...(spec?.hiddenScalarKeys ?? []), ...(spec?.specializedKeys ?? [])]);
   const inspection = inspectComponentSchema(type, props, schemaRoot);
   return inspection.scalars.filter(
     (field): boolean =>
@@ -881,9 +887,7 @@ export function migrateLegacyHeaderInDraft(draft: CanvasAuthoringDraft): Documen
       const comps = Array.isArray(rec?.components) ? rec.components : [];
       return [
         ...(typeof rec?.id === 'string' ? [rec.id] : []),
-        ...comps
-          .map((item): string => String(asObject(item)?.id ?? ''))
-          .filter(Boolean),
+        ...comps.map((item): string => String(asObject(item)?.id ?? '')).filter(Boolean),
       ];
     }),
   );

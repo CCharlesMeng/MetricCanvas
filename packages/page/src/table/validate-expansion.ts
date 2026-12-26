@@ -156,12 +156,8 @@ function isValidExpansionFilter(declaration?: NonNullable<Page['filters']>[numbe
   return declaration.type !== 'dimension' || !declaration.hierarchy;
 }
 
-function isValidRowKeyField(
-  field?: ReturnType<typeof resolveDataSourceFields>[string],
-): boolean {
-  return Boolean(
-    field && field.role === 'dimension' && ['string', 'number'].includes(field.type),
-  );
+function isValidRowKeyField(field?: ReturnType<typeof resolveDataSourceFields>[string]): boolean {
+  return Boolean(field && field.role === 'dimension' && ['string', 'number'].includes(field.type));
 }
 
 function checkReadOnlyColumns({ expansion, path, errors }: ExpansionScope): void {
@@ -177,11 +173,101 @@ function checkReadOnlyColumns({ expansion, path, errors }: ExpansionScope): void
   }
 }
 
+type QueryExpansionData = Extract<ExpansionScope['expansion']['data'], { type: 'query' }>;
+
+function checkChildQuerySource(
+  scope: ExpansionScope,
+  input: QueryExpansionData,
+  owners: Map<string, string>,
+): DataSource | undefined {
+  const { page, expansion, path, errors } = scope;
+  if (owners.has(input.source)) {
+    errors.push(error(`${path}/data/source`, '子表格查询定义必须专属一个展开模板'));
+  }
+  owners.set(input.source, path);
+  const childSource = page.dataSources[input.source];
+  if (!isSupportedChildQuerySource(childSource)) {
+    errors.push(
+      error(
+        `${path}/data/source`,
+        '子表格要求普通分页 query，不能使用 complete、compute、结果绑定或组合查询源',
+      ),
+    );
+  }
+  if (childSource?.source.type === 'query') {
+    errors.push(
+      ...childDefaultSortErrors(
+        ordinaryQuery(childSource.source.query).body.dsl_list[0],
+        `${path}/data/source`,
+        expansion.table.rowKey !== undefined,
+      ),
+    );
+  }
+  return childSource;
+}
+
+function checkChildQueryFilters(
+  scope: ExpansionScope,
+  input: QueryExpansionData,
+  inputs: Map<string, string>,
+  source?: DataSource,
+): void {
+  const { page, path, errors } = scope;
+  for (const id of input.filters) {
+    if (inputs.has(id)) {
+      errors.push(error(`${path}/data/filters`, '子表格输入必须专属当前展开模板'));
+    }
+    inputs.set(id, input.source);
+    const declaration = page.filters?.find((filter): boolean => filter.id === id);
+    if (!isValidExpansionFilter(declaration)) {
+      errors.push(
+        error(
+          `${path}/data/filters`,
+          '子表格输入必须引用隐藏的非层级 dimension/timeRange/timePoint 筛选声明',
+        ),
+      );
+    }
+    if (source?.source.type === 'query' && !source.source.query.filterBindings?.[id]) {
+      errors.push(error(`${path}/data/filters`, '每个子表格输入必须被查询显式消费'));
+    }
+  }
+}
+
+function checkChildInputBindings(scope: ExpansionScope, input: QueryExpansionData): void {
+  const { page, fields, path, errors } = scope;
+  for (const binding of Object.values(input.bindings)) {
+    if (binding.source === 'row') {
+      const field = fields[binding.field];
+      if (
+        !field ||
+        field.role !== 'dimension' ||
+        !['string', 'number', 'date', 'datetime'].includes(field.type)
+      ) {
+        errors.push(error(`${path}/data/bindings`, '父行输入必须绑定已声明的标量维度字段'));
+      }
+      continue;
+    }
+    if (binding.source === 'filter') {
+      if (
+        !page.filters?.some((filter): boolean => filter.id === binding.id) ||
+        input.filters.includes(binding.id)
+      ) {
+        errors.push(error(`${path}/data/bindings`, '来源筛选不存在或引用了子表格私有输入'));
+      }
+      continue;
+    }
+    if (missingExpansionParam(page, binding)) {
+      errors.push(error(`${path}/data/bindings`, '来源页面参数不存在'));
+    }
+  }
+}
+
 function checkChildData(
-  { page, expansion, fields, path, errors }: ExpansionScope,
+  scope: ExpansionScope,
   owners: Map<string, string>,
   inputs: Map<string, string>,
 ): void {
+  const { expansion, fields, path, errors } = scope;
   if (expansion.data.type === 'recordList') {
     if (fields[expansion.data.field]?.type !== 'recordList') {
       errors.push(error(`${path}/data/field`, '子表格必须绑定父行的 recordList/detail 字段'));
@@ -189,96 +275,24 @@ function checkChildData(
     if (expansion.table.pagination?.mode === 'query') {
       errors.push(error(`${path}/table/pagination`, '父行嵌套明细仅支持本地分页'));
     }
-  } else {
-    const input = expansion.data;
-    const source = checkQuerySource();
-    if (expansion.table.pagination?.mode !== 'query') {
-      errors.push(error(`${path}/table/pagination`, '查询子表格必须显式声明 mode:query'));
-    }
-    if (
-      input.filters.some((id): boolean => !input.bindings[id]) ||
-      Object.keys(input.bindings).some((id): boolean => !input.filters.includes(id))
-    ) {
-      errors.push(error(`${path}/data/bindings`, '必须且只能绑定子表格声明的全部输入'));
-    }
-    if (!Object.values(input.bindings).some((binding): boolean => binding.source === 'row')) {
-      errors.push(error(`${path}/data/bindings`, '查询子表格至少显式绑定一个父行字段'));
-    }
-    checkQueryFilters();
-    checkInputBindings();
-    function checkQuerySource(): DataSource | undefined {
-      if (owners.has(input.source)) {
-        errors.push(error(`${path}/data/source`, '子表格查询定义必须专属一个展开模板'));
-      }
-      owners.set(input.source, path);
-      const childSource = page.dataSources[input.source];
-      if (!isSupportedChildQuerySource(childSource)) {
-        errors.push(
-          error(
-            `${path}/data/source`,
-            '子表格要求普通分页 query，不能使用 complete、compute、结果绑定或组合查询源',
-          ),
-        );
-      }
-      if (childSource?.source.type === 'query') {
-        errors.push(
-          ...childDefaultSortErrors(
-            ordinaryQuery(childSource.source.query).body.dsl_list[0],
-            `${path}/data/source`,
-            expansion.table.rowKey !== undefined,
-          ),
-        );
-      }
-      return childSource;
-    }
-    function checkQueryFilters(): void {
-      for (const id of input.filters) {
-        if (inputs.has(id)) {
-          errors.push(error(`${path}/data/filters`, '子表格输入必须专属当前展开模板'));
-        }
-        inputs.set(id, input.source);
-        const declaration = page.filters?.find((filter): boolean => filter.id === id);
-        if (!isValidExpansionFilter(declaration)) {
-          errors.push(
-            error(
-              `${path}/data/filters`,
-              '子表格输入必须引用隐藏的非层级 dimension/timeRange/timePoint 筛选声明',
-            ),
-          );
-        }
-        if (source?.source.type === 'query' && !source.source.query.filterBindings?.[id]) {
-          errors.push(error(`${path}/data/filters`, '每个子表格输入必须被查询显式消费'));
-        }
-      }
-    }
-    function checkInputBindings(): void {
-      for (const binding of Object.values(input.bindings)) {
-        if (binding.source === 'row') {
-          const field = fields[binding.field];
-          if (
-            !field ||
-            field.role !== 'dimension' ||
-            !['string', 'number', 'date', 'datetime'].includes(field.type)
-          ) {
-            errors.push(error(`${path}/data/bindings`, '父行输入必须绑定已声明的标量维度字段'));
-          }
-          continue;
-        }
-        if (binding.source === 'filter') {
-          if (
-            !page.filters?.some((filter): boolean => filter.id === binding.id) ||
-            input.filters.includes(binding.id)
-          ) {
-            errors.push(error(`${path}/data/bindings`, '来源筛选不存在或引用了子表格私有输入'));
-          }
-          continue;
-        }
-        if (missingExpansionParam(page, binding)) {
-          errors.push(error(`${path}/data/bindings`, '来源页面参数不存在'));
-        }
-      }
-    }
+    return;
   }
+  const input = expansion.data;
+  const source = checkChildQuerySource(scope, input, owners);
+  if (expansion.table.pagination?.mode !== 'query') {
+    errors.push(error(`${path}/table/pagination`, '查询子表格必须显式声明 mode:query'));
+  }
+  if (
+    input.filters.some((id): boolean => !input.bindings[id]) ||
+    Object.keys(input.bindings).some((id): boolean => !input.filters.includes(id))
+  ) {
+    errors.push(error(`${path}/data/bindings`, '必须且只能绑定子表格声明的全部输入'));
+  }
+  if (!Object.values(input.bindings).some((binding): boolean => binding.source === 'row')) {
+    errors.push(error(`${path}/data/bindings`, '查询子表格至少显式绑定一个父行字段'));
+  }
+  checkChildQueryFilters(scope, input, inputs, source);
+  checkChildInputBindings(scope, input);
 }
 
 function checkProjectedScope(

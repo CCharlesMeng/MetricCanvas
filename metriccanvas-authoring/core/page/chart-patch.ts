@@ -113,7 +113,14 @@ export interface ChartPatchReceipt {
 const UNSAFE_MERGE_KEYS = new Set(['__proto__', 'prototype', 'constructor']);
 const BOOLEAN_PROPS_BY_TYPE: Readonly<Record<ExtensibleChartType, readonly string[]>> = {
   barChart: ['stacked', 'horizontal', 'dualAxis', 'rounded', 'showValueLabels'],
-  lineChart: ['stacked', 'dualAxis', 'smooth', 'areaGradient', 'showValueLabels', 'showPointLabels'],
+  lineChart: [
+    'stacked',
+    'dualAxis',
+    'smooth',
+    'areaGradient',
+    'showValueLabels',
+    'showPointLabels',
+  ],
   pieChart: [],
 };
 
@@ -179,10 +186,18 @@ function applyBooleanProps(
       props[key] = patchRecord[key];
     }
   }
-  if (type === 'lineChart' && patch.showValueLabels === true && patch.showPointLabels === undefined) {
+  if (
+    type === 'lineChart' &&
+    patch.showValueLabels === true &&
+    patch.showPointLabels === undefined
+  ) {
     delete props.showPointLabels;
   }
-  if (type === 'lineChart' && patch.showPointLabels === true && patch.showValueLabels === undefined) {
+  if (
+    type === 'lineChart' &&
+    patch.showPointLabels === true &&
+    patch.showValueLabels === undefined
+  ) {
     delete props.showValueLabels;
   }
   if (type === 'barChart' && patch.showValueLabels === true) {
@@ -290,28 +305,37 @@ function clampRotate(value: number): number {
   return Math.max(-90, Math.min(90, value));
 }
 
-function applyCategoryLabelPatch(
-  props: Record<string, unknown>,
+function resolveCategoryLabelRotate(
   xAxis: ChartXAxisPatch,
-): void {
+  existingRotate: unknown,
+): number | undefined {
+  if (xAxis.labelRotate !== undefined) {
+    return clampRotate(xAxis.labelRotate);
+  }
+  if (xAxis.labelMode === 'rotate') {
+    return typeof existingRotate === 'number' ? clampRotate(existingRotate) : 30;
+  }
+  return typeof existingRotate === 'number' ? clampRotate(existingRotate) : undefined;
+}
+
+function applyCategoryLabelPatch(props: Record<string, unknown>, xAxis: ChartXAxisPatch): void {
   if (xAxis.labelMode === undefined && xAxis.labelRotate === undefined) {
     return;
   }
   const existing = isRecord(props.categoryLabels) ? props.categoryLabels : {};
   const existingMode = existing.mode === 'auto' || existing.mode === 'all' ? existing.mode : 'all';
-  let mode: 'auto' | 'all' = existingMode;
+  let mode: 'auto' | 'all';
   if (xAxis.labelMode === 'auto') {
     mode = 'auto';
   } else if (xAxis.labelMode !== undefined) {
     mode = 'all';
+  } else {
+    mode = existingMode;
   }
   const next: Record<string, unknown> = { mode };
-  if (xAxis.labelRotate !== undefined) {
-    next.rotate = clampRotate(xAxis.labelRotate);
-  } else if (xAxis.labelMode === 'rotate') {
-    next.rotate = typeof existing.rotate === 'number' ? clampRotate(existing.rotate) : 30;
-  } else if (typeof existing.rotate === 'number') {
-    next.rotate = clampRotate(existing.rotate);
+  const rotate = resolveCategoryLabelRotate(xAxis, existing.rotate);
+  if (rotate !== undefined) {
+    next.rotate = rotate;
   }
   props.categoryLabels = next;
 }
@@ -351,8 +375,8 @@ function toYAxisArray(raw: unknown): unknown[] {
 
 function assignYAxisEntry(
   option: Record<string, unknown>,
-  index: 0 | 1 | undefined,
   updates: Record<string, unknown>,
+  index?: 0 | 1,
 ): void {
   if (index === 1 || Array.isArray(option.yAxis)) {
     const arr = toYAxisArray(option.yAxis);
@@ -393,7 +417,7 @@ function applyYAxisPatch(
   if (Object.keys(updates).length === 0) {
     return;
   }
-  assignYAxisEntry(ensureEchartsOption(props), yAxis.index, updates);
+  assignYAxisEntry(ensureEchartsOption(props), updates, yAxis.index);
 }
 
 function seriesFieldName(seriesItem: Record<string, unknown>): string | undefined {
@@ -439,9 +463,13 @@ function applySeriesPropPatch(
   }
   if (typeof seriesItem.field === 'string') {
     seriesItem.field = { field: seriesItem.field, format: style.format };
-  } else if (isRecord(seriesItem.field) && typeof seriesItem.field.field === 'string') {
+    return;
+  }
+  if (isRecord(seriesItem.field) && typeof seriesItem.field.field === 'string') {
     seriesItem.field.format = style.format;
-  } else if ('value' in seriesItem) {
+    return;
+  }
+  if ('value' in seriesItem) {
     seriesItem.format = style.format;
   }
 }
@@ -512,7 +540,11 @@ function applySeriesVisualStyle(
   if (style.color !== undefined) {
     mergeRecordKey(optionSeries, 'itemStyle', { color: style.color });
   }
-  applySeriesLineVisualStyle(optionSeries, type === 'lineChart' || seriesItem.kind === 'line', style);
+  applySeriesLineVisualStyle(
+    optionSeries,
+    type === 'lineChart' || seriesItem.kind === 'line',
+    style,
+  );
   if (style.barWidth !== undefined) {
     optionSeries.barWidth = style.barWidth;
   }
@@ -567,7 +599,10 @@ function findPrimaryAxisUnit(
     return primary.unit;
   }
   const fieldName = seriesFieldName(primary);
-  const mainId = isRecord(component.data) && typeof component.data.main === 'string' ? component.data.main : undefined;
+  const mainId =
+    isRecord(component.data) && typeof component.data.main === 'string'
+      ? component.data.main
+      : undefined;
   if (!fieldName || !mainId || !isRecord(doc.dataSources)) {
     return undefined;
   }
@@ -580,7 +615,7 @@ function findPrimaryAxisUnit(
 function buildReferenceLineSeriesEntry(
   refLine: ChartReferenceLinePatch,
   isMixedBar: boolean,
-  primaryUnit: string | undefined,
+  primaryUnit?: string,
 ): Record<string, unknown> {
   const entry: Record<string, unknown> = { value: refLine.value };
   if (refLine.label !== undefined) {
@@ -739,7 +774,11 @@ export function applyChartPatch(input: Record<string, unknown>): ChartPatchRecei
     return errorReceipt('INVALID_REQUEST', '/document', 'Expected a page document object');
   }
   if (typeof input.componentId !== 'string' || input.componentId.trim().length === 0) {
-    return errorReceipt('INVALID_REQUEST', '/componentId', 'componentId must be a non-empty string');
+    return errorReceipt(
+      'INVALID_REQUEST',
+      '/componentId',
+      'componentId must be a non-empty string',
+    );
   }
   if (!isRecord(input.patch)) {
     return errorReceipt('INVALID_REQUEST', '/patch', 'Expected a patch object');
@@ -758,7 +797,11 @@ export function applyChartPatch(input: Record<string, unknown>): ChartPatchRecei
     );
   }
   if (!isRecord(target.component.props)) {
-    return errorReceipt('INVALID_COMPONENT_PROPS', `${target.path}/props`, '目标图表组件缺少 props 对象');
+    return errorReceipt(
+      'INVALID_COMPONENT_PROPS',
+      `${target.path}/props`,
+      '目标图表组件缺少 props 对象',
+    );
   }
 
   const patchAdjustments: PageAdjustment[] = [];

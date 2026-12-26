@@ -12,8 +12,10 @@ export interface PageDataSourcePreviewRequest extends PreviewRequest {
   dataInspector?: DataInspector;
 }
 
-export function previewPageDataSource(input: PageDataSourcePreviewRequest): Promise<PageDataSourcePreviewResult> {
-  const observe = observeAuxiliary(input.dataInspector, 'preview');
+export function previewPageDataSource(
+  input: PageDataSourcePreviewRequest,
+): Promise<PageDataSourcePreviewResult> {
+  const observe = observeAuxiliary('preview', input.dataInspector);
   if (!observe) {
     return preview(input);
   }
@@ -27,22 +29,36 @@ export function previewPageDataSource(input: PageDataSourcePreviewRequest): Prom
 }
 
 export async function readInspectedColumn(
-  program: SourceProgram, input: Parameters<SourceProgram['readColumnCandidates']>[0],
+  program: SourceProgram,
+  input: Parameters<SourceProgram['readColumnCandidates']>[0],
 ): Promise<ColumnCandidatesPage> {
-  const observe = observeAuxiliary(program, 'candidate');
+  const observe = observeAuxiliary('candidate', program);
   if (!observe) {
     return program.readColumnCandidates(input);
   }
   const startedAt = Date.now();
-  const base = { startedAt, sourceIds: [input.sourceId], fieldId: input.field, origin: 'gateway' as const };
+  const base = {
+    startedAt,
+    sourceIds: [input.sourceId],
+    fieldId: input.field,
+    origin: 'gateway' as const,
+  };
   try {
     const page = await program.readColumnCandidates(input);
-    observe({ ...base, elapsedMs: Date.now() - startedAt, unavailable: page.kind === 'unavailable',
+    observe({
+      ...base,
+      elapsedMs: Date.now() - startedAt,
+      unavailable: page.kind === 'unavailable',
       rowCount: page.kind === 'values' ? page.candidates.length : undefined,
-      errorCode: input.signal?.aborted ? 'DQE_CANCELLED' : undefined });
+      errorCode: input.signal?.aborted ? 'DQE_CANCELLED' : undefined,
+    });
     return page;
   } catch (cause) {
-    observe({ ...base, elapsedMs: Date.now() - startedAt, errorCode: preservedQueryError(cause).code });
+    observe({
+      ...base,
+      elapsedMs: Date.now() - startedAt,
+      errorCode: preservedQueryError(cause).code,
+    });
     throw cause;
   }
 }

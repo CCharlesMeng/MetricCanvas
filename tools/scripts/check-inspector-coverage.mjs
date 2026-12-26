@@ -181,14 +181,17 @@ function checkComponentMetrics(type, actual, violations) {
 
 function compareAgainstBaseline(type, actual, base, violations, tightenings) {
   if (!base) {
-    tightenings.push(`新增组件 ${type}（editableFields=${actual.editableFields}，editLevel=${actual.editLevel}）`);
+    tightenings.push(
+      `新增组件 ${type}（editableFields=${actual.editableFields}，editLevel=${actual.editLevel}）`,
+    );
     return;
   }
   if (actual.editableFields < base.editableFields) {
     violations.push(
       `组件 ${type} 可编辑字段数回退：基线 ${base.editableFields} -> 当前 ${actual.editableFields}`,
     );
-  } else if (actual.editableFields > base.editableFields) {
+  }
+  if (actual.editableFields > base.editableFields) {
     tightenings.push(
       `组件 ${type} 可编辑字段数提升：${base.editableFields} -> ${actual.editableFields}`,
     );
@@ -200,13 +203,15 @@ function compareAgainstBaseline(type, actual, base, violations, tightenings) {
     violations.push(
       `组件 ${type} 编辑等级回退：基线 ${base.editLevel} -> 当前 ${actual.editLevel}`,
     );
-  } else if (actualRank > baseRank) {
+  }
+  if (actualRank > baseRank) {
     tightenings.push(`组件 ${type} 编辑等级提升：${base.editLevel} -> ${actual.editLevel}`);
   }
 
   if (base.browserVerified === true && actual.browserVerified !== true) {
     violations.push(`组件 ${type} 浏览器覆盖状态回退：基线 true -> 当前 false`);
-  } else if (base.browserVerified !== true && actual.browserVerified === true) {
+  }
+  if (base.browserVerified !== true && actual.browserVerified === true) {
     tightenings.push(`组件 ${type} 浏览器覆盖状态提升：false -> true`);
   }
 }
@@ -334,7 +339,9 @@ function runCheck({ update, cwd }) {
     return;
   }
   for (const item of evaluation.tightenings) {
-    process.stdout.write(`  [可收紧] ${item}（可运行 tsx ${INSPECTOR_COVERAGE_RATCHET_PATH.replace('inspector-coverage-ratchet.json', 'check-inspector-coverage.mjs')} --update 锁定）\n`);
+    process.stdout.write(
+      `  [可收紧] ${item}（可运行 tsx ${INSPECTOR_COVERAGE_RATCHET_PATH.replace('inspector-coverage-ratchet.json', 'check-inspector-coverage.mjs')} --update 锁定）\n`,
+    );
   }
 }
 

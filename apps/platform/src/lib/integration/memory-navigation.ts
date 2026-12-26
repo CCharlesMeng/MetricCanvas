@@ -77,86 +77,86 @@ function isPlainPrimaryClick(event: MouseEvent): boolean {
   return !event.defaultPrevented && event.button === 0 && !hasModifierKey(event);
 }
 
-/**
- * In-memory navigation for embedded workbench instances.
- * Never mutates `window.history` or subscribes to `popstate`, avoiding collisions with host routers (e.g. Angular Router).
- */
-export function createMemoryPlatformNavigation(
-  container: HTMLElement,
-  routeBase: string,
-  initialPath?: string,
-): PlatformNavigation {
-  const base = normalizeRouteBase(routeBase);
-  const origin = resolveOrigin();
-  let url = resolveInitialMemoryUrl(base, origin, initialPath);
-  let destroyed = false;
-  let revision = 0;
-  let queue: Promise<unknown> = Promise.resolve();
-  const guards = new Map<LeaveGuard, () => boolean>();
-  const listeners = new Set<(next: URL) => void>();
+class MemoryPlatformNavigationController {
+  readonly base: string;
+  private readonly container: HTMLElement;
+  private url: URL;
+  private destroyed = false;
+  private revision = 0;
+  private queue: Promise<unknown> = Promise.resolve();
+  private readonly guards = new Map<LeaveGuard, () => boolean>();
+  private readonly listeners = new Set<(next: URL) => void>();
 
-  function canLeave(destination?: URL): boolean | Promise<boolean> {
-    return runLeaveGuards(guards.keys(), destination);
+  constructor(container: HTMLElement, routeBase: string, initialPath?: string) {
+    this.container = container;
+    this.base = normalizeRouteBase(routeBase);
+    this.url = resolveInitialMemoryUrl(this.base, resolveOrigin(), initialPath);
+    this.container.addEventListener('click', this.onClick);
+    window.addEventListener('beforeunload', this.onBeforeUnload);
   }
 
-  function publish(next: URL): void {
-    url = next;
-    for (const listener of listeners) {
-      listener(new URL(url));
+  canLeave = (destination?: URL): boolean | Promise<boolean> => {
+    return runLeaveGuards(this.guards.keys(), destination);
+  };
+
+  private publish(next: URL): void {
+    this.url = next;
+    for (const listener of this.listeners) {
+      listener(new URL(this.url));
     }
   }
 
-  function resolveTarget(target: string | URL): URL | null {
-    const input = new URL(target, url);
-    if (input.origin !== url.origin) {
+  private resolveTarget(target: string | URL): URL | null {
+    const input = new URL(target, this.url);
+    if (input.origin !== this.url.origin) {
       return null;
     }
-    if (!isPlatformPath(input.pathname, base)) {
+    if (!isPlatformPath(input.pathname, this.base)) {
       if (typeof target === 'string' && target.startsWith('/')) {
-        input.pathname = platformPath(base, input.pathname);
+        input.pathname = platformPath(this.base, input.pathname);
       } else {
         return null;
       }
     }
-    return navigationTarget(input, base);
+    return navigationTarget(input, this.base);
   }
 
-  function navigate(target: string | URL, options: NavigationOptions = {}): Promise<boolean> {
-    if (destroyed || options.signal?.aborted) {
+  navigate = (target: string | URL, options: NavigationOptions = {}): Promise<boolean> => {
+    if (this.destroyed || options.signal?.aborted) {
       return Promise.resolve(false);
     }
-    if (options.from && (options.from.href !== url.href || options.from.revision !== revision)) {
+    if (
+      options.from &&
+      (options.from.href !== this.url.href || options.from.revision !== this.revision)
+    ) {
       return Promise.resolve(false);
     }
-    const next = resolveTarget(target);
+    const next = this.resolveTarget(target);
     if (!next) {
       return Promise.resolve(false);
     }
-    const intent = ++revision;
+    const intent = ++this.revision;
     const isCurrent = (): boolean => {
-      if (destroyed || intent !== revision || options.signal?.aborted) {
+      if (this.destroyed || intent !== this.revision || options.signal?.aborted) {
         return false;
       }
-      return !options.from || options.from.href === url.href;
+      return !options.from || options.from.href === this.url.href;
     };
-    const result = queue.then(async (): Promise<boolean> => {
-      if (!isCurrent()) {
+    const result = this.queue.then(async (): Promise<boolean> => {
+      if (!isCurrent() || next.href === this.url.href) {
         return false;
       }
-      if (next.href === url.href) {
+      if ((!options.skipLeaveGuard && !(await this.canLeave(next))) || !isCurrent()) {
         return false;
       }
-      if ((!options.skipLeaveGuard && !(await canLeave(next))) || !isCurrent()) {
-        return false;
-      }
-      publish(next);
+      this.publish(next);
       return true;
     });
-    queue = result.catch((): void => {});
+    this.queue = result.catch((): void => {});
     return result;
-  }
+  };
 
-  const onClick = (event: MouseEvent): void => {
+  private readonly onClick = (event: MouseEvent): void => {
     if (!isPlainPrimaryClick(event)) {
       return;
     }
@@ -167,60 +167,86 @@ export function createMemoryPlatformNavigation(
     if (anchor.hasAttribute('download') || (anchor.target && anchor.target !== '_self')) {
       return;
     }
-    const next = new URL(anchor.href, url);
-    if (next.origin !== url.origin || !isPlatformPath(next.pathname, base)) {
+    const next = new URL(anchor.href, this.url);
+    if (next.origin !== this.url.origin || !isPlatformPath(next.pathname, this.base)) {
       return;
     }
     event.preventDefault();
-    void navigate(next).catch((): void => {});
+    void this.navigate(next).catch((): void => {});
   };
 
-  const onBeforeUnload = (event: BeforeUnloadEvent): void => {
-    if ([...guards.values()].some((dirty): boolean => dirty())) {
+  private readonly onBeforeUnload = (event: BeforeUnloadEvent): void => {
+    if ([...this.guards.values()].some((dirty): boolean => dirty())) {
       event.preventDefault();
       event.returnValue = '';
     }
   };
 
-  container.addEventListener('click', onClick);
-  window.addEventListener('beforeunload', onBeforeUnload);
+  resolve = (path: string, params?: { pageId: string }): string =>
+    platformPath(this.base, path, params);
 
+  replaceSearch = (search: string): void => {
+    if (this.destroyed) {
+      return;
+    }
+    const next = new URL(this.url);
+    next.search = search;
+    this.url = next;
+    this.revision++;
+  };
+
+  current = (): URL => new URL(this.url);
+
+  checkpoint = (): { href: string; revision: number } => ({
+    href: this.url.href,
+    revision: this.revision,
+  });
+
+  subscribe = (listener: (next: URL) => void): (() => void) => {
+    this.listeners.add(listener);
+    listener(new URL(this.url));
+    return (): void => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  registerGuard = (guard: LeaveGuard, dirty: () => boolean = (): true => true): (() => void) => {
+    this.guards.set(guard, dirty);
+    return (): void => {
+      this.guards.delete(guard);
+    };
+  };
+
+  destroy = (): void => {
+    this.destroyed = true;
+    this.revision++;
+    this.container.removeEventListener('click', this.onClick);
+    window.removeEventListener('beforeunload', this.onBeforeUnload);
+    this.listeners.clear();
+    this.guards.clear();
+  };
+}
+
+/**
+ * In-memory navigation for embedded workbench instances.
+ * Never mutates `window.history` or subscribes to `popstate`, avoiding collisions with host routers (e.g. Angular Router).
+ */
+export function createMemoryPlatformNavigation(
+  container: HTMLElement,
+  routeBase: string,
+  initialPath?: string,
+): PlatformNavigation {
+  const controller = new MemoryPlatformNavigationController(container, routeBase, initialPath);
   return {
-    base,
-    resolve: (path: string, params?: { pageId: string }): string => platformPath(base, path, params),
-    navigate,
-    canLeave,
-    replaceSearch(search: string): void {
-      if (destroyed) {
-        return;
-      }
-      const next = new URL(url);
-      next.search = search;
-      url = next;
-      revision++;
-    },
-    current: (): URL => new URL(url),
-    checkpoint: (): { href: string; revision: number } => ({ href: url.href, revision }),
-    subscribe(listener: (next: URL) => void): () => void {
-      listeners.add(listener);
-      listener(new URL(url));
-      return (): void => {
-        listeners.delete(listener);
-      };
-    },
-    registerGuard(guard: LeaveGuard, dirty: () => boolean = (): true => true): () => void {
-      guards.set(guard, dirty);
-      return (): void => {
-        guards.delete(guard);
-      };
-    },
-    destroy(): void {
-      destroyed = true;
-      revision++;
-      container.removeEventListener('click', onClick);
-      window.removeEventListener('beforeunload', onBeforeUnload);
-      listeners.clear();
-      guards.clear();
-    },
+    base: controller.base,
+    resolve: controller.resolve,
+    navigate: controller.navigate,
+    canLeave: controller.canLeave,
+    replaceSearch: controller.replaceSearch,
+    current: controller.current,
+    checkpoint: controller.checkpoint,
+    subscribe: controller.subscribe,
+    registerGuard: controller.registerGuard,
+    destroy: controller.destroy,
   };
 }

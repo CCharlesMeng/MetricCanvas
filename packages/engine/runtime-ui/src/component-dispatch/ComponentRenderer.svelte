@@ -74,7 +74,7 @@
     filterGroupReadOnly?: boolean;
     filterGroupValue?: (component: Component) => string | undefined;
     optionalFilterGroupIds?: ReadonlySet<string>;
-    onfiltergroup?: (component: Component, value: string | undefined) => void;
+    onfiltergroup?: (component: Component, value?: string) => void;
     headerControls?: Snippet<[string[]]>;
     headerPeriod?: (component: Extract<Component, { type: 'reportHeader' }>) => string | undefined;
     /** 已投影的数据槽:表格的 main 槽已按当前视图状态裁剪。 */

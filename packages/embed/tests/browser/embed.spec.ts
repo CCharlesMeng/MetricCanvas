@@ -167,7 +167,9 @@ for (const width of [1280, 390]) {
     const host = page.locator('[data-metriccanvas-runtime]');
     const table = host.getByRole('table');
     await expect(table.getByText('386,000', { exact: true })).toBeVisible();
-    await page.evaluate((): Promise<undefined> => document.fonts.ready.then((): undefined => undefined));
+    await page.evaluate(
+      (): Promise<undefined> => document.fonts.ready.then((): undefined => undefined),
+    );
     const cells = table.locator('thead th, tbody tr:first-child td');
     const measure = (): Promise<CellStyle[]> =>
       cells.evaluateAll((elements): CellStyle[] =>
@@ -249,12 +251,14 @@ test('query 页面缺少接入依赖时给出配置错误而非页面错误', as
   await expect(host.getByText('统一运行时接入配置不完整')).toBeVisible();
   await expect(host.getByText('DATA_GATEWAY_REQUIRED')).toBeVisible();
   await expect
-    .poll((): Promise<boolean> =>
-      page.evaluate((): boolean =>
-        window.queryEvents.some(
-          (event): boolean => event.type === 'configuration-error' && event.code === 'DATA_GATEWAY_REQUIRED',
+    .poll(
+      (): Promise<boolean> =>
+        page.evaluate((): boolean =>
+          window.queryEvents.some(
+            (event): boolean =>
+              event.type === 'configuration-error' && event.code === 'DATA_GATEWAY_REQUIRED',
+          ),
         ),
-      ),
     )
     .toBe(true);
 });
@@ -317,7 +321,8 @@ test('查询失败显示空表并打印诊断，仍上抛 data-error 嵌入事�
     await expect
       .poll((): boolean =>
         errors.some(
-          (message): boolean => message.includes(testCase.code) && message.includes(testCase.message),
+          (message): boolean =>
+            message.includes(testCase.code) && message.includes(testCase.message),
         ),
       )
       .toBe(true);
@@ -351,7 +356,9 @@ test('ESM 单文件产物可直接导入', async ({ page }): Promise<void> => {
   ).toBeVisible();
 });
 
-test('AI 总结通过异步生成接口渲染完整 semantic HTML 且只发送声明字段', async ({ page }): Promise<void> => {
+test('AI 总结通过异步生成接口渲染完整 semantic HTML 且只发送声明字段', async ({
+  page,
+}): Promise<void> => {
   await page.goto('/examples/ai-summary.html');
   const host = page.locator('[data-metriccanvas-runtime]');
   await expect(host.getByRole('heading', { name: '风险总结' })).toBeVisible();
@@ -373,13 +380,16 @@ test('独立读取两个嵌入实例的当前异常，销毁后立即失效', as
   const result = await page.evaluate(async () => {
     const source = structuredClone(window.queryPageDocument);
     delete source.dataSources.sales.source.initial;
-    const mounts = [true, false].map((fail) => {
+    const mounts = [];
+    for (const fail of [true, false]) {
       const dataInspector = MetricCanvas.createDataInspector();
       const container = document.body.appendChild(document.createElement('div'));
       const events: string[] = [];
       const ready = new Promise<void>((resolve): void => {
         const release = dataInspector.subscribe((): void => {
-          const status = dataInspector.read()?.sources.find((item): boolean => item.id === 'sales')?.status;
+          const status = dataInspector
+            .read()
+            ?.sources.find((item): boolean => item.id === 'sales')?.status;
           if (status === 'empty' || status === 'error') {
             release();
             resolve();
@@ -403,8 +413,8 @@ test('独立读取两个嵌入实例的当前异常，销毁后立即失效', as
           }
         },
       });
-      return { handle, dataInspector, ready, events };
-    });
+      mounts.push({ handle, dataInspector, ready, events });
+    }
     await Promise.all(mounts.map((mount) => mount.ready));
     const [a, b] = mounts;
     const issues = a.dataInspector.currentIssues();
@@ -417,7 +427,10 @@ test('独立读取两个嵌入实例的当前异常，销毁后立即失效', as
   });
   expect(result).toEqual({
     issues: [{ dataSourceId: 'sales', code: 'DQE_TIMEOUT', message: 'Query timed out' }],
-    safe: true, disconnected: true, other: [], events: ['DQE_TIMEOUT'],
+    safe: true,
+    disconnected: true,
+    other: [],
+    events: ['DQE_TIMEOUT'],
   });
 });
 
@@ -441,7 +454,11 @@ test('运行时移除诊断授权会释放旧读取器，保持已有查询结�
     };
     const ready = new Promise<void>((resolve): void => {
       const stop = dataInspector.subscribe((): void => {
-        if (dataInspector.read()?.sources.some((item): boolean => item.id === 'sales' && item.status === 'empty')) {
+        if (
+          dataInspector
+            .read()
+            ?.sources.some((item): boolean => item.id === 'sales' && item.status === 'empty')
+        ) {
           stop();
           resolve();
         }
@@ -451,7 +468,8 @@ test('运行时移除诊断授权会释放旧读取器，保持已有查询结�
     await ready;
     handle.update(input);
     await new Promise(requestAnimationFrame);
-    const released = dataInspector.read() === undefined && dataInspector.currentIssues() === undefined;
+    const released =
+      dataInspector.read() === undefined && dataInspector.currentIssues() === undefined;
     handle.destroy();
     return { released, calls };
   });
