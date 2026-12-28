@@ -13,7 +13,7 @@
   } from './workbench/editing/child-locator';
   import { componentDataSlots } from './workbench/data-studio/data-source-studio';
   import type { AuthoringIntegration } from './dialogue/authoring-integration';
-  import { onDestroy, onMount, tick, untrack } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import PanguDialogue from './dialogue/PanguDialogue.svelte';
   import { createHref } from './integration/routes';
   import { usePlatformServices } from './integration/services';
@@ -70,7 +70,6 @@
     taskUrl,
     active = true,
     showPageInfo = false,
-    onBusyChange,
     dialogueAdapter = services.dialogueAdapter,
     readSavedDraft,
     authoringPort = pageAuthoringPort,
@@ -160,7 +159,6 @@
     services.pageAssets,
     undefined,
     services.session.readConfig,
-    services.workSession.canMutate,
   );
 
   // Coordinator owns the working copy; UI only projects snapshots and forwards intents.
@@ -168,6 +166,7 @@
     mountWorkbenchSession({
       store,
       taskUrl,
+      getTaskUrl: (): URL | undefined => taskUrl,
       services,
       authoringPort,
       stableSavePort,
@@ -212,20 +211,55 @@
     }
     lastTelemetrySessionKey = key;
   });
+  function buildBoundTaskUrl(baseUrl: URL, pageId: string, resourceId?: string): URL {
+    const next = new URL(baseUrl);
+    if (resourceId) {
+      next.searchParams.set('resource', resourceId);
+      next.searchParams.delete('page');
+    } else {
+      next.searchParams.set('page', pageId);
+      next.searchParams.delete('resource');
+    }
+    next.searchParams.delete('info');
+    next.searchParams.sort();
+    return next;
+  }
+
+  function readTaskTarget(targetUrl?: URL): { resource: string; page: string; key: string } {
+    const resource = targetUrl?.searchParams.get('resource') ?? '';
+    const page = targetUrl?.searchParams.get('page') ?? '';
+    return { resource, page, key: `${resource}|${page}` };
+  }
+
+  function isTargetAlreadyLoaded(
+    snapshot: ReturnType<typeof coordinator.snapshot>,
+    resource: string,
+    page: string,
+  ): boolean {
+    if (resource) {
+      return (snapshot.ref?.resourceId ?? '') === resource;
+    }
+    return Boolean(page) && String(snapshot.draft?.pageDocument.id ?? '') === page;
+  }
+
+  let lastTaskTarget = untrack((): string => readTaskTarget(taskUrl).key);
   $effect((): void => {
-    if (!active) {
-      store.activated = false;
+    if (!active || !taskUrl) {
       return;
     }
-    if (store.activateTask) {
-      store.activateTask();
+    const target = readTaskTarget(taskUrl);
+    if (target.key === lastTaskTarget) {
+      return;
     }
-  });
-  $effect((): void => {
-    onBusyChange?.(store.hasBackgroundWork);
-  });
-  onDestroy((): void => {
-    onBusyChange?.(false);
+    lastTaskTarget = target.key;
+    if (!target.resource && !target.page) {
+      return;
+    }
+    const snapshot = untrack((): ReturnType<typeof coordinator.snapshot> => coordinator.snapshot());
+    const busy = snapshot.loading || snapshot.dirty || snapshot.languageLocked;
+    if (!busy && !isTargetAlreadyLoaded(snapshot, target.resource, target.page)) {
+      void coordinator.load(target.page, { resourceId: target.resource || undefined });
+    }
   });
   $effect((): void => {
     if (active && showPageInfo) {
@@ -238,35 +272,23 @@
     }
     return undefined;
   });
-  $effect((): (() => void) => {
-    let current = true;
-    if (taskUrl && store.authoring.draft) {
-      void services.workSession
-        .bind(
-          taskUrl,
-          String(store.authoring.draft.pageDocument.id),
-          store.authoring.ref?.resourceId,
-        )
-        .then((address): void => {
-          if (!current || !active || !address) {
-            return;
-          }
-          if (new URL(address, taskUrl).href !== services.navigation.current().href) {
-            void services.navigation.navigate(address, {
-              replaceState: true,
-              skipLeaveGuard: true,
-            });
-          }
-        })
-        .catch((error: unknown): void => {
-          if (current) {
-            store.editError = error instanceof Error ? error.message : String(error);
-          }
-        });
+  $effect((): void => {
+    if (!active || !taskUrl || !store.authoring.draft) {
+      return;
     }
-    return (): void => {
-      current = false;
-    };
+    const bound = buildBoundTaskUrl(
+      taskUrl,
+      String(store.authoring.draft.pageDocument.id),
+      store.authoring.ref?.resourceId,
+    );
+    services.workSession.rememberCreate(bound);
+    const current = services.navigation.current();
+    if (bound.href !== current.href) {
+      void services.navigation.navigate(bound, {
+        replaceState: true,
+        skipLeaveGuard: true,
+      });
+    }
   });
   const publishDisabled = $derived(
     !store.authoring.ref ||
@@ -552,7 +574,7 @@
   {/if}
 
   <aside class="chat" aria-label="分析会话" data-testid="workbench-track">
-    {#if active}<PanguDialogue
+    {#if active && (!dialogueAdapter.agent || store.dialogueContext)}<PanguDialogue
         adapter={dialogueAdapter}
         context={dialogueContextWithTelemetry}
         onCollapse={(): void => {

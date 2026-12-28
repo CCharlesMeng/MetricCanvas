@@ -51,7 +51,6 @@ export interface PageAuthoringWorkbenchProps {
   taskUrl?: URL;
   active?: boolean;
   showPageInfo?: boolean;
-  onBusyChange?: (busy: boolean) => void;
   languagePort?: LanguagePort;
   onLanguageReady?: (api: ReturnType<typeof createAuthoringLanguage>) => void;
   dialogueAdapter?: DialogueAdapter;
@@ -475,7 +474,7 @@ export async function manageWorkbenchPageRecord(
     }
     ctx.store.removed = true;
     coordinator.dispose();
-    await ctx.services.workSession.forgetAsset(ref);
+    ctx.services.workSession.forgetAsset(ref);
     await ctx.services.navigation.navigate(ctx.services.workSession.snapshot().directory);
     return;
   }

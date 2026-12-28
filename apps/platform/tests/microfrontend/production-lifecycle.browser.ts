@@ -373,9 +373,6 @@ async function verifyLeaveGuardAndIdentityInvalidation(
   await page.getByRole('button', { name: '保存草稿', exact: true }).click();
   await expect.poll((): number => state.writes).toBe(2);
 
-  const manage = page.getByRole('link', { name: '页面管理', exact: true });
-  await manage.click();
-  await expect(page).toHaveURL(/\/metrics\/manage$/);
   const leaving = page.evaluate((): Promise<boolean> =>
     (window as unknown as HostApi).go('/outside'),
   );
@@ -386,14 +383,20 @@ async function verifyLeaveGuardAndIdentityInvalidation(
   await dialog.getByRole('button', { name: '取消' }).click();
   expect(await leaving).toBe(false);
   await expect(dialog).toHaveCount(0);
-  await expect(page).toHaveURL(/\/metrics\/manage$/);
+  await expect(page).toHaveURL(/\/metrics\/create\?resource=metadata-1$/);
   await page.evaluate((): void => history.pushState({}, '', '/outside'));
   await expect(dialog).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
-  await expect(page).toHaveURL(/\/metrics\/manage$/);
+  await expect(page).toHaveURL(/\/metrics\/create\?resource=metadata-1$/);
   flushDelayedWrite(state);
 
+  await expect(page.getByTestId('workbench-save-status')).toContainText('已保存');
+  await expect(page.getByRole('button', { name: '保存草稿', exact: true })).toBeDisabled();
+
+  const manage = page.getByRole('link', { name: '页面管理', exact: true });
+  await manage.click();
+  await expect(page).toHaveURL(/\/metrics\/manage$/);
   await page.getByRole('link', { name: '创作', exact: true }).click();
   await expect(
     page

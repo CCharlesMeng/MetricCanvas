@@ -4,7 +4,6 @@
   import PrimaryAction from '../PrimaryAction.svelte';
   import ToolAction from '../ToolAction.svelte';
   import PageInfoForm from './PageInfoForm.svelte';
-  import { createHref } from '../integration/routes';
   import { usePlatformServices } from '../integration/services';
   import type { PageInfoRecord } from '../integration/contract';
   import { formatAssetViewError } from '../page-assets/error-guidance';
@@ -49,18 +48,6 @@
       services.toast.error(validationError);
       return;
     }
-    if (!services.workSession.canMutate(original)) {
-      const target = { resourceId: original.resourceId };
-      services.toast.warning('当前页面仍有未保存或正在执行的工作，请先在工作台处理。', {
-        action: {
-          label: '去工作台',
-          onclick: (): void => {
-            void services.navigation.navigate(createHref(services.navigation.base, target));
-          },
-        },
-      });
-      return;
-    }
     busy = true;
     try {
       await services.pageInfo.update(original, infoChanges(original, value, replace));
@@ -73,21 +60,46 @@
     }
   }
 </script>
-<section class="info-view"><header><ToolAction
-    icon="back"
-    disabled={busy}
-    onclick={(): Promise<boolean> => services.navigation.navigate(services.workSession.snapshot().directory)}
-  >返回</ToolAction><h1>编辑页面信息</h1></header>
-{#if loading}<p role="status">正在读取页面信息…</p>{:else if value}<form onsubmit={(event): void => { event.preventDefault(); void save(); }}><PageInfoForm
-    {value}
-    disabled={busy}
-    onchange={(next): PageInfoRecord => (value = next)}
-    onreplace={(next): boolean => (replace = next)}
-  /><div class="actions"><PrimaryAction disabled={busy} onclick={save}>{busy ? '保存中…' : '保存信息'}</PrimaryAction><Button
-    disabled={busy}
-    onclick={(): Promise<boolean> => services.navigation.navigate(services.workSession.snapshot().directory)}
-  >取消</Button></div></form>{/if}
-{#if error}<Alert type="error" role="alert">{error}</Alert>{/if}</section>
+
+<section class="info-view">
+  <header>
+    <ToolAction
+      icon="back"
+      disabled={busy}
+      onclick={(): Promise<boolean> =>
+        services.navigation.navigate(services.workSession.snapshot().directory)}
+    >
+      返回
+    </ToolAction>
+    <h1>编辑页面信息</h1>
+  </header>
+  {#if loading}<p role="status">正在读取页面信息…</p>{:else if value}<form
+      onsubmit={(event): void => {
+        event.preventDefault();
+        void save();
+      }}
+    >
+      <PageInfoForm
+        {value}
+        disabled={busy}
+        onchange={(next): PageInfoRecord => (value = next)}
+        onreplace={(next): boolean => (replace = next)}
+      />
+      <div class="actions">
+        <PrimaryAction disabled={busy} onclick={save}>
+          {busy ? '保存中…' : '保存信息'}
+        </PrimaryAction><Button
+          disabled={busy}
+          onclick={(): Promise<boolean> =>
+            services.navigation.navigate(services.workSession.snapshot().directory)}
+        >
+          取消
+        </Button>
+      </div>
+    </form>{/if}
+  {#if error}<Alert type="error" role="alert">{error}</Alert>{/if}
+</section>
+
 <style>
   .info-view {
     box-sizing: border-box;
@@ -99,8 +111,27 @@
     height: 100%;
     background: #f5f5f5;
   }
-  header { display: flex; align-items: center; gap: 24px; flex: none }
-  h1 { font-size: 20px; margin: 0 }
-  form { box-sizing: border-box; flex: 1; width: 100%; background: #fff; border-radius: 8px; padding: 24px }
-  .actions { display: flex; gap: 12px; margin-top: 24px }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    flex: none;
+  }
+  h1 {
+    font-size: 20px;
+    margin: 0;
+  }
+  form {
+    box-sizing: border-box;
+    flex: 1;
+    width: 100%;
+    background: #fff;
+    border-radius: 8px;
+    padding: 24px;
+  }
+  .actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 24px;
+  }
 </style>

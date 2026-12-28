@@ -210,8 +210,6 @@ export class WorkbenchStore {
   cloudAgent = $state.raw<ReturnType<typeof createWorkingCopyAgent> | null>(null);
   cloudState = $state.raw<WorkingAgentState | null>(null);
   dialogueContext = $state.raw<DialogueMountContext | undefined>(undefined);
-  activateTask = $state.raw<(() => void) | null>(null);
-  activated = false;
 
   language = $state.raw<ReturnType<typeof createAuthoringLanguage> | null>(null);
   languageState = $state.raw<LanguageSnapshot | null>(null);
