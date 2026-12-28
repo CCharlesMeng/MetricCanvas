@@ -61,6 +61,9 @@ describe('相邻同值合并', (): void => {
 });
 
 describe('表格默认两位小数与金额多语言自适应', (): void => {
+  const sampleRows: Row[] = [
+    { decimal: 12345.6789, integer: 50, code: '001234', cny: 125000000, usd: 125000000 },
+  ];
   const data: NamedDataSlots = {
     main: {
       fields: {
@@ -72,13 +75,11 @@ describe('表格默认两位小数与金额多语言自适应', (): void => {
       },
       snapshot: {
         status: 'ready',
-        rows: [
-          { decimal: 12345.6789, integer: 50, code: '001234', cny: 125000000, usd: 125000000 },
-        ],
+        rows: sampleRows,
       },
     },
   };
-  const [row] = rows(data.main.snapshot.rows);
+  const [row] = rows(sampleRows);
 
   it('未声明格式的数字默认最多保留两位小数并去尾零，显式 number 保留原精度', (): void => {
     expect(alignedCellText('decimal', data, row)).toBe('12,345.68');
