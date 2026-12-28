@@ -5,7 +5,11 @@ import { createCanvasAuthoringDraft, type CanvasAuthoringDraft } from '../editin
 import { validateHistoryPage, type RevisionHistoryPage } from './authoring-history';
 import { validateAuthoringRecord } from './authoring-recovery';
 import type { AuthoringStorage } from './authoring-storage';
-import { createAuthoringSync, type DurableAuthoringState, type StableSavePort } from './authoring-sync';
+import {
+  createAuthoringSync,
+  type DurableAuthoringState,
+  type StableSavePort,
+} from './authoring-sync';
 import {
   assertLegacyWorkResolved,
   type AuthoringCoordinatorOptions,
@@ -248,12 +252,11 @@ function shouldRestoreLocal(
   host: CoordinatorIoHost,
   stored: LocalWorkRecord | null,
   refresh: boolean,
-  localOnly?: boolean,
 ): stored is LocalWorkRecord {
   if (!stored || refresh) {
     return false;
   }
-  return !host.options.port.assets || !!localOnly || hasPendingLocalWork(stored);
+  return !host.options.port.assets || hasPendingLocalWork(stored);
 }
 
 async function readStoredWorkForLoad(
@@ -293,11 +296,12 @@ async function restoreLocalDraftIfPresent(
     pageId: string;
     resourceId?: string;
     refreshCurrent: boolean;
-    localOnly?: boolean;
     signal: AbortSignal;
     expected: string;
   },
-): Promise<{ status: 'stale' | 'restored' } | { status: 'continue'; resolved: ResolvedSyncRecord }> {
+): Promise<
+  { status: 'stale' | 'restored' } | { status: 'continue'; resolved: ResolvedSyncRecord }
+> {
   if (!host.syncConfig) {
     return { status: 'continue', resolved: { stored: null } };
   }
@@ -312,7 +316,7 @@ async function restoreLocalDraftIfPresent(
   if (loaded === 'stale') {
     return { status: 'stale' };
   }
-  if (shouldRestoreLocal(host, loaded.stored, input.refreshCurrent, input.localOnly)) {
+  if (shouldRestoreLocal(host, loaded.stored, input.refreshCurrent)) {
     await host.restoreLocalWork(loaded.stored, loaded.restoredVersion);
     return { status: 'restored' };
   }
@@ -322,7 +326,6 @@ async function restoreLocalDraftIfPresent(
 export interface CoordinatorLoadOptions {
   refreshCurrent?: boolean;
   resourceId?: string;
-  localOnly?: boolean;
   onRefreshApplied?: (scope: string) => void;
 }
 
@@ -333,9 +336,6 @@ async function loadByResourceOnly(
   signal: AbortSignal,
   expected: string,
 ): Promise<void> {
-  if (optionsForLoad.localOnly) {
-    return;
-  }
   const remoteRevision = await host.options.port.getLatest('', signal, resourceId);
   if (host.isLoadReadOutdated(signal, expected)) {
     return;
@@ -345,7 +345,6 @@ async function loadByResourceOnly(
     pageId: effectivePageId,
     resourceId,
     refreshCurrent: optionsForLoad.refreshCurrent === true,
-    localOnly: false,
     signal,
     expected,
   });
@@ -392,7 +391,6 @@ async function executeLoadBody(
       pageId,
       resourceId,
       refreshCurrent,
-      localOnly: optionsForLoad.localOnly,
       signal,
       expected,
     });
@@ -403,9 +401,6 @@ async function executeLoadBody(
   }
   if (resolveError !== undefined) {
     throw resolveError;
-  }
-  if (optionsForLoad.localOnly) {
-    return;
   }
   const revision = preferConfirmedRevision(
     resolved.stored,
@@ -446,7 +441,12 @@ export async function runCoordinatorPreview(
   ref: DraftRef,
   signal?: AbortSignal,
 ): Promise<PageRevision> {
-  const revision = await host.options.port.getRevision(ref.pageId, ref.revisionId, signal, ref.resourceId);
+  const revision = await host.options.port.getRevision(
+    ref.pageId,
+    ref.revisionId,
+    signal,
+    ref.resourceId,
+  );
   if (!sameCanonicalJson(refOf(revision), ref) || revision.document.id !== ref.pageId) {
     throw new Error('RESPONSE_MISMATCH：预览引用不匹配。');
   }

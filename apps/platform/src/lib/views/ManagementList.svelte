@@ -36,12 +36,7 @@
   const initialRoute = resolvePlatformRoute(initial, services.navigation.base).route;
   const pageNo = initialRoute.kind === 'management' ? initialRoute.page : 1;
   const status = initialRoute.kind === 'management' ? initialRoute.state : '';
-  const recordManager = createAssetManagement(
-    pageAssets,
-    undefined,
-    services.session.readConfig,
-    services.workSession.canMutate,
-  );
+  const recordManager = createAssetManagement(pageAssets, undefined, services.session.readConfig);
   let list: HTMLElement;
   let request = 0;
   const controller = new AbortController();
@@ -116,9 +111,9 @@
       list.scrollTop = old.scroll;
     });
     const stop = services.navigation.registerGuard(
-      async (): Promise<boolean> => {
+      (): boolean => {
         try {
-          await services.workSession.rememberDirectory(
+          services.workSession.rememberDirectory(
             services.navigation.current(),
             list.scrollTop,
             (document.activeElement as HTMLElement)?.dataset.assetFocus ?? null,
@@ -226,7 +221,7 @@
         { pageNo, currentPageCount: pages.length },
         {
           remove: (asset): ReturnType<typeof recordManager.remove> => recordManager.remove(asset),
-          forgetAsset: (asset): Promise<void> => services.workSession.forgetAsset(asset),
+          forgetAsset: async (asset): Promise<void> => services.workSession.forgetAsset(asset),
           goToPage: (nextPage): Promise<void> => change(nextPage, status),
           reload: load,
         },

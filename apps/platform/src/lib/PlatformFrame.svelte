@@ -6,7 +6,9 @@
 
   const { children, path }: { children: import('svelte').Snippet; path: string } = $props();
   let work = $state(
-    untrack((): ReturnType<typeof services.workSession.snapshot> => services.workSession.snapshot()),
+    untrack((): ReturnType<typeof services.workSession.snapshot> =>
+      services.workSession.snapshot(),
+    ),
   );
   onMount((): (() => void) => {
     const stopWork = services.workSession.subscribe((value): void => {
@@ -26,45 +28,49 @@
   }
 </script>
 
-
-
 <div class="platform-app" data-testid="platform-app">
-<aside class="global-rail" data-testid="global-rail" aria-label="Platform 全局导航">
-  <div class="brand" aria-label="MetricCanvas" title="MetricCanvas" data-contract-shell-label data-contract-critical>M</div>
-  <nav aria-label="主导航">
-    {#each NAV as item (item.href)}
-      <a
-        href={item.href === '/create'
-            ? (work.tasks.find((task): boolean => task.key === work.current)?.url ?? resolve('/create'))
-            : work.directory}
-        class="nav-link"
-        class:active={isActive(item.href)}
-        aria-current={isActive(item.href) ? 'page' : undefined}
-        aria-label={item.label}
-        title={item.label}
-        data-contract-shell-label
-        data-contract-critical
-      >
-        {#if item.href === '/create'}
-          <svg viewBox="0 0 20 20" aria-hidden="true">
-            <rect x="3.5" y="3.5" width="13" height="13" rx="2" />
-            <path d="M7 8.5h6M7 11.5h4" />
-          </svg>
-        {:else}
-          <svg viewBox="0 0 20 20" aria-hidden="true">
-            <rect x="4" y="4" width="5" height="5" rx="1" />
-            <rect x="11" y="4" width="5" height="5" rx="1" />
-            <rect x="4" y="11" width="5" height="5" rx="1" />
-            <rect x="11" y="11" width="5" height="5" rx="1" />
-          </svg>
-        {/if}
-        <span class="nav-label">{item.label}</span>
-      </a>
-    {/each}
-  </nav>
-</aside>
+  <aside class="global-rail" data-testid="global-rail" aria-label="Platform 全局导航">
+    <div
+      class="brand"
+      aria-label="MetricCanvas"
+      title="MetricCanvas"
+      data-contract-shell-label
+      data-contract-critical
+    >
+      M
+    </div>
+    <nav aria-label="主导航">
+      {#each NAV as item (item.href)}
+        <a
+          href={item.href === '/create' ? (work.currentUrl ?? resolve('/create')) : work.directory}
+          class="nav-link"
+          class:active={isActive(item.href)}
+          aria-current={isActive(item.href) ? 'page' : undefined}
+          aria-label={item.label}
+          title={item.label}
+          data-contract-shell-label
+          data-contract-critical
+        >
+          {#if item.href === '/create'}
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <rect x="3.5" y="3.5" width="13" height="13" rx="2" />
+              <path d="M7 8.5h6M7 11.5h4" />
+            </svg>
+          {:else}
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <rect x="4" y="4" width="5" height="5" rx="1" />
+              <rect x="11" y="4" width="5" height="5" rx="1" />
+              <rect x="4" y="11" width="5" height="5" rx="1" />
+              <rect x="11" y="11" width="5" height="5" rx="1" />
+            </svg>
+          {/if}
+          <span class="nav-label">{item.label}</span>
+        </a>
+      {/each}
+    </nav>
+  </aside>
 
-<main class="shell-main">{@render children()}</main>
+  <main class="shell-main">{@render children()}</main>
 </div>
 
 <style>
@@ -156,11 +162,10 @@
     color: var(--text);
     background: var(--bg);
     text-align: left;
-    font-family:
-      Helvetica, Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-    font-size:14px;
+    font-family: Helvetica, Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    font-size: 14px;
     font-weight: 400;
-    line-height:1.5;
+    line-height: 1.5;
     letter-spacing: normal;
     -webkit-font-smoothing: antialiased;
   }

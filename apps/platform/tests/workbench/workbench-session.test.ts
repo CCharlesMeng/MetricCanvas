@@ -165,7 +165,7 @@ interface MountFixture {
     guard: (destination?: URL) => boolean | Promise<boolean>;
     urgent?: () => boolean;
   }>;
-  workSessionUnregister: Mock;
+  invalidationUnregister: Mock;
   setActive: (next: boolean) => void;
   triggerInvalidate: () => void;
 }
@@ -211,7 +211,7 @@ function createMountFixture(options?: {
     urgent?: () => boolean;
   }> = [];
   const invalidationListeners = new Set<() => void>();
-  const workSessionUnregister = vi.fn();
+  const invalidationUnregister = vi.fn();
 
   const navigation: PlatformNavigation = options?.navigation ?? {
     base: '',
@@ -256,15 +256,21 @@ function createMountFixture(options?: {
         operatorId: 'tester',
         workspaceId: 'ws-1',
       }),
-      onInvalidate: (listener: () => void): (() => boolean) => {
+      onInvalidate: (listener: () => void): (() => void) => {
         invalidationListeners.add(listener);
-        return (): boolean => invalidationListeners.delete(listener);
+        return (): void => {
+          invalidationListeners.delete(listener);
+          invalidationUnregister();
+        };
       },
     },
     workSession: {
-      register: vi.fn((): Mock => workSessionUnregister),
-      forgetAsset: vi.fn(async (): Promise<void> => {}),
-      snapshot: (): { directory: string } => ({ directory: '/manage' }),
+      rememberCreate: vi.fn(),
+      forgetAsset: vi.fn(),
+      snapshot: (): { currentUrl: string | null; directory: string } => ({
+        currentUrl: null,
+        directory: '/manage',
+      }),
     },
     workbenchGateway: undefined,
   } as unknown as PlatformServices;
@@ -289,7 +295,7 @@ function createMountFixture(options?: {
     port,
     revision,
     guards,
-    workSessionUnregister,
+    invalidationUnregister,
     setActive: (next: boolean): void => {
       active = next;
     },
@@ -598,7 +604,7 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
       throw failure;
     });
     expect((): (() => void) => mountWorkbenchSession(fixture.ctx)).toThrow(failure);
-    expect(fixture.workSessionUnregister).toHaveBeenCalledTimes(1);
+    expect(fixture.invalidationUnregister).toHaveBeenCalledTimes(1);
     expect(dispose).toHaveBeenCalledTimes(1);
     fixture.triggerInvalidate();
     expect(dispose).toHaveBeenCalledTimes(1);
@@ -615,7 +621,7 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
       order.push('coordinator');
       dispose();
     });
-    fixture.workSessionUnregister.mockImplementation((): number => order.push('work'));
+    fixture.invalidationUnregister.mockImplementation((): number => order.push('invalidation'));
     fixture.ctx.languagePort = {
       prepare: vi.fn(),
       run: vi.fn(),
@@ -631,9 +637,8 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
       throw failure;
     };
     expect((): (() => void) => mountWorkbenchSession(fixture.ctx)).toThrow(failure);
-    expect(order).toEqual(['language', 'work', 'coordinator']);
+    expect(order).toEqual(['language', 'invalidation', 'coordinator']);
     expect(fixture.guards).toHaveLength(0);
-    expect(fixture.store.activateTask).toBeNull();
     setOnline.mockClear();
     windowStub.dispatchEvent(new Event('offline'));
     expect(setOnline).not.toHaveBeenCalled();
@@ -644,13 +649,13 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
     const fixture = createMountFixture();
     const failure = new Error('unregister failed');
     const dispose = vi.spyOn(fixture.coordinator, 'dispose');
-    fixture.workSessionUnregister.mockImplementation((): never => {
+    fixture.invalidationUnregister.mockImplementation((): never => {
       throw failure;
     });
     const cleanup = mountWorkbenchSession(fixture.ctx);
     expect(cleanup).toThrow(failure);
     cleanup();
-    expect(fixture.workSessionUnregister).toHaveBeenCalledTimes(1);
+    expect(fixture.invalidationUnregister).toHaveBeenCalledTimes(1);
     expect(dispose).toHaveBeenCalledTimes(1);
   });
 
@@ -663,7 +668,7 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
     vi.spyOn(fixture.ctx.services.navigation, 'registerGuard').mockImplementation((): never => {
       throw installError;
     });
-    fixture.workSessionUnregister.mockImplementation((): never => {
+    fixture.invalidationUnregister.mockImplementation((): never => {
       throw cleanupError;
     });
     const mount = (): void => {
@@ -726,7 +731,7 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
     resolveLateSave?.();
     await Promise.resolve();
     expect(firstFixture.store.saveError).toBe('');
-    expect(firstFixture.workSessionUnregister).toHaveBeenCalledTimes(1);
+    expect(firstFixture.invalidationUnregister).toHaveBeenCalledTimes(1);
 
     // 卸载后再派发键盘与网络事件不再触发第一次会话
     dispatchKeydown(windowStub, { key: 's', metaKey: true });

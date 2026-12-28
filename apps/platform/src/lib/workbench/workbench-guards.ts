@@ -12,6 +12,7 @@ export const UNSAVED_LEAVE_CONFIRM_MESSAGE =
 export interface WorkbenchGuardContext {
   store: WorkbenchStore;
   taskUrl?: URL;
+  getTaskUrl?: () => URL | undefined;
   services: PlatformServices;
   getActive?: () => boolean;
 }
@@ -30,34 +31,20 @@ export function hasUnsavedWorkbenchWork(
 }
 
 export function canNavigateDuringCloudAgent(ctx: WorkbenchGuardContext, destination: URL): boolean {
-  const { store, services, taskUrl } = ctx;
+  const { store, services } = ctx;
+  const activeTaskUrl = ctx.getTaskUrl?.() ?? ctx.taskUrl;
   const state = store.coordinator.snapshot();
   if (!store.cloudAgent || !state.languageLocked) {
     return true;
   }
   const route = resolvePlatformRoute(destination, services.navigation.base).route;
-  if (route.kind !== 'create' || route.sessionId !== taskUrl?.searchParams.get('sessionId')) {
+  if (route.kind !== 'create' || route.sessionId !== activeTaskUrl?.searchParams.get('sessionId')) {
     return false;
   }
   if (route.resourceId && state.ref?.resourceId) {
     return route.resourceId === state.ref.resourceId;
   }
   return route.pageId === String(state.draft?.pageDocument.id ?? '');
-}
-
-function readWorkSessionStatus(
-  store: WorkbenchStore,
-  taskUrl?: URL,
-): { pageId: string | null; resourceId: string | null; busy: boolean } {
-  const value = store.coordinator.snapshot();
-  const fallbackPageId = String(value.draft?.pageDocument.id ?? taskUrl?.searchParams.get('page') ?? '');
-  return {
-    pageId: value.ref?.pageId ?? (fallbackPageId || null),
-    resourceId: value.ref?.resourceId ?? taskUrl?.searchParams.get('resource') ?? null,
-    busy:
-      !store.removed &&
-      (value.loading || value.dirty || value.languageLocked || (value.sync?.pending ?? 0) > 0),
-  };
 }
 
 function createLeaveGuard(
@@ -81,7 +68,11 @@ function createLeaveGuard(
           return true;
         }
       }
-      const accepted = await store.confirmations.request(store, 'leave', UNSAVED_LEAVE_CONFIRM_MESSAGE);
+      const accepted = await store.confirmations.request(
+        store,
+        'leave',
+        UNSAVED_LEAVE_CONFIRM_MESSAGE,
+      );
       return accepted && !store.confirmationsClosed && coordinator.scope() === scope;
     } finally {
       checking = false;
@@ -114,14 +105,9 @@ export function registerWorkbenchGuards(
   ctx: WorkbenchGuardContext,
   { isDisposed, defer }: WorkbenchLifetime,
 ): void {
-  const { store, services, taskUrl } = ctx;
+  const { store, services } = ctx;
   const { coordinator } = store;
   defer((): void => store.closeConfirmations());
-  const stopWork = services.workSession.register(
-    taskUrl?.href ?? crypto.randomUUID(),
-    (): ReturnType<typeof readWorkSessionStatus> => readWorkSessionStatus(store, taskUrl),
-  );
-  defer(stopWork);
   const stopInvalidation = services.session.onInvalidate((): void => {
     if (!isDisposed()) {
       store.closeConfirmations();

@@ -20,6 +20,7 @@ export interface WorkbenchListenerContext {
   authoringPort: AuthoringPort;
   dialogueAdapter: DialogueAdapter;
   taskUrl?: URL;
+  getTaskUrl?: () => URL | undefined;
   eventTarget?: EventTarget;
   languagePort?: LanguagePort;
   onLanguageReady?: (api: ReturnType<typeof createAuthoringLanguage>) => void;
@@ -275,7 +276,7 @@ export function setupWorkbenchDialogueAndListeners(
 ): void {
   const getPageMetadataId = (): string | undefined =>
     ctx.store.coordinator.snapshot().ref?.resourceId ??
-    ctx.taskUrl?.searchParams.get('resource') ??
+    (ctx.getTaskUrl?.() ?? ctx.taskUrl)?.searchParams.get('resource') ??
     undefined;
   ctx.store.dialogueContext = {
     ...ctx.store.dialogueContext,

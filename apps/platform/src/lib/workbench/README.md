@@ -24,7 +24,7 @@
 
 [离开保护](workbench-guards.ts)先提交当前输入。无待处理工作时同步放行，站内导航先尝试本地保护，保护失败或集成应用直接询问能否离开时等待用户选择。浏览器卸载仍执行同步脏状态检查。集成应用必须等待 `canLeave()` 或注册守卫的布尔结果。
 
-[确认请求](workbench-confirmations.svelte.ts)按平台实例隔离。[对话框](WorkbenchConfirmationDialog.svelte)挂在平台根节点，让隐藏工作台的离开请求也可见。取消、关闭、销毁与身份失效均拒绝未决请求。保存草稿与发布均直接调用页面资产接口，发布前复核工作范围和修订。
+[确认请求](workbench-confirmations.svelte.ts)按平台实例隔离。[对话框](WorkbenchConfirmationDialog.svelte)挂在平台根节点，统一承载当前工作台的离开确认。取消、关闭、销毁与身份失效均拒绝未决请求。保存草稿与发布均直接调用页面资产接口，发布前复核工作范围和修订。
 
 ## 编辑与沉淀的实际入口
 
