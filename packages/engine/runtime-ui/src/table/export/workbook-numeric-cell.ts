@@ -55,7 +55,7 @@ function presentationSuffix(preset: string, displayUnit?: string, space = false)
 }
 
 function basicStyle(value: number, format?: ValueFormat): NumberStyle {
-  const preset = format ?? 'number';
+  const preset = format ?? 'number-2';
   const code = basicWorkbookNumberFormat(preset, value);
   const options = basicNumberFormat(preset);
   if (code === undefined || !options) {
@@ -113,7 +113,9 @@ export function workbookColumnUnit(
   const unit = resolvedUnit(field);
   const low = numericScale(field.format ?? null, 0, unit, false, locale);
   const high = numericScale(field.format ?? null, Number.MAX_VALUE, unit, false, locale);
-  const unsupported = [low, high].find((scale): boolean | undefined => scale && !scalableDivisors.has(scale.divisor));
+  const unsupported = [low, high].find(
+    (scale): boolean | undefined => scale && !scalableDivisors.has(scale.divisor),
+  );
   if (unsupported) {
     return { raw: true, unit: rawScaleUnit(field, unsupported, displayUnit, locale) };
   }
@@ -145,11 +147,7 @@ function scaledStyle(
   };
 }
 
-function ratioStyle(
-  value: number,
-  format?: ValueFormat,
-  locale?: string,
-): NumberStyle | undefined {
+function ratioStyle(value: number, format?: ValueFormat, locale?: string): NumberStyle | undefined {
   if (typeof format !== 'string') {
     return undefined;
   }

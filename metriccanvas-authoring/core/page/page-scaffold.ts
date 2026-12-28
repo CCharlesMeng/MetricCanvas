@@ -12,6 +12,7 @@ import { walkDocumentComponents } from '../../../packages/page/src/components/co
 import { lintPageTables } from '../../../packages/page/src/lint/table-linter';
 import { parsePage, versionPolicy } from '../../../packages/page/src/index';
 import type { PageIntentCheck } from './intent-lint';
+import { normalizePageCurrency, resolvePageCurrency, type PageCurrency } from './measure-semantics';
 import {
   ALLOWED_BODY_COMPONENT_TYPES,
   buildBodyComponent,
@@ -36,6 +37,7 @@ export interface PageScaffoldSpec {
   archetype: PageScaffoldArchetype;
   pageId: string;
   title: string;
+  currency?: PageCurrency;
   notice?: string;
   header?: HeaderSpec;
   slots?: {
@@ -131,6 +133,9 @@ export function validatePageScaffoldSpec(input: unknown): Array<{ path: string; 
   }
   if (typeof input.title !== 'string' || !input.title.trim()) {
     errors.push({ path: '/title', message: 'title 必须为非空字符串' });
+  }
+  if (input.currency !== undefined && !normalizePageCurrency(input.currency)) {
+    errors.push({ path: '/currency', message: 'currency 仅支持 CNY 或 USD' });
   }
   if (isRecord(input.header) && Array.isArray(input.header.filters)) {
     for (const f of input.header.filters) {
@@ -400,6 +405,7 @@ export function scaffoldDashboardPage(spec: PageScaffoldSpec): PageScaffoldResul
   const paramDim = trimmedParamDim.length > 0 ? trimmedParamDim : '__PENDING_PARAM_ID__';
   const hasParam = spec.archetype === 'profile' || trimmedParamDim.length > 0;
   const ctx: ScaffoldBuildContext = {
+    pageCurrency: resolvePageCurrency(spec.currency),
     dataSources: {},
     filters: [],
     filterIds: new Set<string>(),

@@ -63,7 +63,11 @@ describe('metric-card-model pure helpers', (): void => {
   });
 
   it('resolves static row definition only when enabled with non-blank label and text', (): void => {
-    const row: MetricCardRow = { label: '营收', valueField: 'revenue', definition: '不含税收入\n按月汇总' };
+    const row: MetricCardRow = {
+      label: '营收',
+      valueField: 'revenue',
+      definition: '不含税收入\n按月汇总',
+    };
     expect(resolveRowStaticDefinition(row, true)).toBe('不含税收入\n按月汇总');
     expect(resolveRowStaticDefinition(row, false)).toBeUndefined();
     expect(resolveRowStaticDefinition({ ...row, label: '   ' }, true)).toBeUndefined();
@@ -167,9 +171,7 @@ describe('MetricCard SSR variants and CSS injection', (): void => {
     }
   });
 
-  it(
-    'renders filterTable and combined selectTab+filterTable row actions as clickable buttons and disables when onaction is omitted',
-    async (): Promise<void> => {
+  it('renders filterTable and combined selectTab+filterTable row actions as clickable buttons and disables when onaction is omitted', async (): Promise<void> => {
     const MetricCard = await loadServerComponent('./components/metric-card/MetricCard.svelte');
     const filterAction: NonNullable<MetricCardRow['action']> = {
       on: 'click',
@@ -302,5 +304,45 @@ describe('MetricCard SSR variants and CSS injection', (): void => {
     expect(primaryDetailCss).toMatch(
       /\.primary-detail > \.metric-content :global\(\.change\)\s*\{[^}]*flex-wrap:\s*wrap;/s,
     );
+  });
+
+  it('defaults omitted numeric format to number-2 while keeping integers, strings, and explicit number intact', (): void => {
+    const data: MetricDataSlots = {
+      main: {
+        fields: {
+          decimal: { type: 'number', role: 'measure', label: '未配格式小数' },
+          integer: { type: 'number', role: 'measure', label: '整数次数' },
+          rawText: { type: 'string', role: 'dimension', label: '编码' },
+          amountCny: { type: 'money', role: 'measure', currency: 'CNY', label: '金额' },
+        },
+        snapshot: {
+          status: 'ready',
+          rows: [{ decimal: 12345.6789, integer: 1200, rawText: '001234', amountCny: 256000000 }],
+        },
+      },
+    };
+    expect(
+      resolveMetricValueDisplay({ label: '默认两位', valueField: 'decimal' }, data, false).text,
+    ).toBe('12,345.68');
+    expect(
+      resolveMetricValueDisplay(
+        { label: '显式原精度', valueField: { data: 'main', field: 'decimal', format: 'number' } },
+        data,
+        false,
+      ).text,
+    ).toBe('12,345.6789');
+    expect(
+      resolveMetricValueDisplay({ label: '整数去尾零', valueField: 'integer' }, data, false).text,
+    ).toBe('1,200');
+    expect(
+      resolveMetricValueDisplay({ label: '文本原样', valueField: 'rawText' }, data, false).text,
+    ).toBe('001234');
+    expect(
+      resolveMetricValueDisplay({ label: '人民币自适应', valueField: 'amountCny' }, data, false)
+        .text,
+    ).toBe('2.56亿');
+    expect(
+      resolveMetricChangeDisplay({ label: '变化量', field: 'decimal' }, data, false).text,
+    ).toBe('12,345.68');
   });
 });

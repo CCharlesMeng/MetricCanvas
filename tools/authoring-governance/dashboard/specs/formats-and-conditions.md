@@ -50,7 +50,8 @@
 
 ## 2. 数值格式与单位
 
-- **规范格式闭集（常用）**：`number-grouped`、`number-ungrouped`、`number-1`、`count-adaptive`、`cny-adaptive`、`usd-adaptive`、`percent-1`、`percent-adaptive-signed`、`points-1-signed`、`yoy-p-signed`。
+- **默认精度与规范闭集**：指标卡、表格与柱/线图对未声明格式的普通数字默认采用 `number-2`（最多保留两位小数、去尾零、千分位）；需要保留完整原始小数时显式声明 `number`（或 `number-ungrouped`）。常用规范格式：`number-2`、`number-grouped`、`number-ungrouped`、`number-1`、`count-adaptive`、`cny-adaptive`、`usd-adaptive`、`percent-1`、`percent-adaptive-signed`、`points-1-signed`、`yoy-p-signed`。
+- **金额类默认单位（万/亿与多语言自适应）**：基础货币单位（元/美元）的金额度量字段应声明 `type: "money"` 与 `currency`（按页面币种取值，未传币种默认 `"CNY"`），运行时自动启用 `cny-adaptive` / `usd-adaptive`，中文按量级展示 `元/万/亿`（或美元 `美元/K/M`），英文自动切换 `¥/$/K/M/B`；若字段已预缩放（如 `万元`/`亿元`），保留 `type: "number"` + `unit`，严禁二次缩放。
 - **高频反例**：禁止编造不存在的格式名（如 `percent-1-signed`、`yoy-p`、`currency`、`integer`）；双轴图表系列绑定的度量字段必须在结果字段契约声明 `unit`。
 - 币种切换依赖真实 CNY/USD 字段选择，不做前端汇率换算。
 - **动态列标题拼币种（`textValueComposition`）**：`title` 等 `TextValue` 支持 `{"parts":[...,{"filter":"<filterId>"},...]}` 动态拼入筛选器当前显示值（切币种自动刷新表头）：

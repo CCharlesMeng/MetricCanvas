@@ -6,6 +6,12 @@
  * and `sections` (with componentized `iocHeader` and zero deprecated keys).
  */
 import { versionPolicy } from '../../../packages/page/src/index';
+import {
+  normalizePageCurrency,
+  resolveMeasureMoneyCurrency,
+  resolvePageCurrency,
+  type PageCurrency,
+} from './measure-semantics';
 
 export type TableScaffoldKind =
   | 'multi-metric-paged-join'
@@ -18,6 +24,7 @@ export interface TableScaffoldColumn {
   title: string;
   queryField: string;
   type?: 'string' | 'number' | 'money';
+  currency?: PageCurrency;
   role?: 'dimension' | 'measure';
   member?: 'main' | 'supplement';
   sortable?: boolean;
@@ -30,6 +37,7 @@ export interface TableScaffoldIntent {
   kind: TableScaffoldKind;
   pageId: string;
   title: string;
+  currency?: PageCurrency;
   mainObjectType?: string;
   supplementObjectType?: string;
   joinKey?: { field: string; queryField: string; label?: string };
@@ -126,22 +134,56 @@ function buildObjectQuerySource(
   return { fields, source: { type: 'query', resultScope: 'complete', query } };
 }
 
-function normalizeScaffoldColumn(col: TableScaffoldColumn, idx: number): TableScaffoldColumn {
-  const field = typeof col.field === 'string' && col.field.trim() ? col.field.trim() : `col-${idx + 1}`;
+function resolveColumnTypeAndCurrency(
+  col: TableScaffoldColumn,
+  queryField: string,
+  title: string,
+  pageCurrency: PageCurrency,
+): { type: 'string' | 'number' | 'money'; currency?: PageCurrency } {
+  const explicitType =
+    col.type === 'number' || col.type === 'money' || col.type === 'string' ? col.type : undefined;
+  if (explicitType === 'string') {
+    return { type: 'string' };
+  }
+  const inferred = resolveMeasureMoneyCurrency(queryField || title, pageCurrency, {
+    type: explicitType === 'money' ? 'money' : undefined,
+    currency: col.currency,
+  });
+  const useMoney =
+    inferred !== undefined &&
+    (explicitType === undefined || explicitType === 'money' || col.role === 'measure');
+  if (useMoney) {
+    return {
+      type: 'money',
+      currency: normalizePageCurrency(col.currency) ?? inferred ?? pageCurrency,
+    };
+  }
+  return { type: explicitType ?? 'string' };
+}
+
+function resolveColumnRole(
+  col: TableScaffoldColumn,
+  type: 'string' | 'number' | 'money',
+): 'dimension' | 'measure' {
+  if (col.role === 'measure' || col.role === 'dimension') {
+    return col.role;
+  }
+  return type === 'number' || type === 'money' ? 'measure' : 'dimension';
+}
+
+function normalizeScaffoldColumn(
+  col: TableScaffoldColumn,
+  idx: number,
+  pageCurrency: PageCurrency,
+): TableScaffoldColumn {
+  const field =
+    typeof col.field === 'string' && col.field.trim() ? col.field.trim() : `col-${idx + 1}`;
   const title = typeof col.title === 'string' && col.title.trim() ? col.title.trim() : field;
   const queryField =
     typeof col.queryField === 'string' && col.queryField.trim() ? col.queryField.trim() : title;
-  const type =
-    col.type === 'number' || col.type === 'money' || col.type === 'string' ? col.type : 'string';
-  let role: 'dimension' | 'measure';
-  if (col.role === 'measure' || col.role === 'dimension') {
-    role = col.role;
-  } else if (type === 'number' || type === 'money') {
-    role = 'measure';
-  } else {
-    role = 'dimension';
-  }
-  return { ...col, field, title, queryField, type, role };
+  const { type, currency } = resolveColumnTypeAndCurrency(col, queryField, title, pageCurrency);
+  const role = resolveColumnRole(col, type);
+  return { ...col, field, title, queryField, type, currency, role };
 }
 
 function buildFieldSpec(
@@ -156,7 +198,7 @@ function buildFieldSpec(
     nullable,
   };
   if (col.type === 'money') {
-    spec.currency = 'CNY';
+    spec.currency = col.currency ?? 'CNY';
   }
   if (includeQueryField) {
     spec.queryField = col.queryField;
@@ -319,9 +361,12 @@ function scaffoldPagedJoin(
   intent: TableScaffoldIntent,
   isRecords: boolean,
 ): Record<string, unknown> {
+  const pageCurrency = resolvePageCurrency(intent.currency);
   const rawCols =
     intent.columns != null && intent.columns.length > 0 ? intent.columns : defaultJoinColumns();
-  const cols = rawCols.map(normalizeScaffoldColumn);
+  const cols = rawCols.map((col, idx): TableScaffoldColumn =>
+    normalizeScaffoldColumn(col, idx, pageCurrency),
+  );
   const joinKey = intent.joinKey ?? { field: 'biz-id', queryField: '业务ID', label: '业务ID' };
   const recordKey = intent.recordKey ?? {
     field: 'record-id',
@@ -385,8 +430,8 @@ function scaffoldPagedJoin(
               fit: 'content',
               pagination: { mode: 'query' },
               rowNumber: { title: '序号', width: 60, fixed: 'left' },
-              columns: cols.map(
-                (col): Record<string, unknown> => buildTableColumn(col, acc.sortableAllowed),
+              columns: cols.map((col): Record<string, unknown> =>
+                buildTableColumn(col, acc.sortableAllowed),
               ),
               toolbar: {
                 search: { fields: [searchField], placeholder: '输入关键词搜索' },
@@ -557,7 +602,7 @@ function scaffoldPagedUnion(intent: TableScaffoldIntent): Record<string, unknown
   };
 }
 
-function pinnedDataSources(pageSize: number): Record<string, unknown> {
+function pinnedDataSources(pageSize: number, pageCurrency: PageCurrency): Record<string, unknown> {
   return {
     details: {
       fields: {
@@ -579,7 +624,7 @@ function pinnedDataSources(pageSize: number): Record<string, unknown> {
           queryField: 'amount',
           type: 'money',
           role: 'measure',
-          currency: 'CNY',
+          currency: pageCurrency,
           label: '金额',
         },
       },
@@ -614,7 +659,7 @@ function pinnedDataSources(pageSize: number): Record<string, unknown> {
           queryField: 'summary_amount',
           type: 'money',
           role: 'measure',
-          currency: 'CNY',
+          currency: pageCurrency,
           label: '汇总金额',
         },
       },
@@ -641,13 +686,15 @@ function pinnedDataSources(pageSize: number): Record<string, unknown> {
 }
 
 function scaffoldPinnedSummary(intent: TableScaffoldIntent): Record<string, unknown> {
+  const pageCurrency = resolvePageCurrency(intent.currency);
+  const moneyFormat = pageCurrency === 'USD' ? 'usd-adaptive' : 'cny-adaptive';
   return {
     schemaVersion: versionPolicy.current,
     id: intent.pageId,
     layout: 'dashboard',
     meta: { title: intent.title },
     filters: [buildPeriodFilter()],
-    dataSources: pinnedDataSources(intent.pageSize ?? 10),
+    dataSources: pinnedDataSources(intent.pageSize ?? 10, pageCurrency),
     sections: [
       {
         id: 'main',
@@ -680,7 +727,7 @@ function scaffoldPinnedSummary(intent: TableScaffoldIntent): Record<string, unkn
                   pinnedTop: { field: { data: 'summary', field: 'scope-name' } },
                 },
                 {
-                  field: { data: 'main', field: 'amount', format: 'cny-adaptive' },
+                  field: { data: 'main', field: 'amount', format: moneyFormat },
                   title: '金额',
                   sortable: true,
                   pinnedTop: { field: { data: 'summary', field: 'summary-amount' } },

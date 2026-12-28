@@ -190,6 +190,101 @@ function runLayoutLintProbe(
   };
 }
 
+function findFieldByQueryName(
+  doc: Record<string, unknown>,
+  queryField: string,
+): Record<string, unknown> | undefined {
+  const sources = (doc.dataSources ?? {}) as Record<string, Record<string, unknown>>;
+  for (const ds of Object.values(sources)) {
+    const fields = (ds.fields ?? {}) as Record<string, Record<string, unknown>>;
+    for (const field of Object.values(fields)) {
+      if (field.queryField === queryField) {
+        return field;
+      }
+    }
+  }
+  return undefined;
+}
+
+function isMoneyField(currency: 'CNY' | 'USD', field?: Record<string, unknown>): boolean {
+  return field?.type === 'money' && field.currency === currency;
+}
+
+function isPlainNumberField(field?: Record<string, unknown>): boolean {
+  return field?.type === 'number';
+}
+
+function runMoneySemanticsProbe(cliPath: string): ScriptedProbeResult {
+  const cnyRes = runCli(cliPath, ['invoke', 'page.scaffold'], {
+    archetype: 'overview',
+    pageId: 'money-default-cny',
+    title: '金额默认人民币探针',
+    slots: {
+      kpiStrip: [
+        { type: 'metricCard', title: '签约金额', metric: '签约金额', yoyMetric: '签约金额同比' },
+        { type: 'metricCard', title: '签约笔数', metric: '签约笔数' },
+      ],
+      tables: [
+        {
+          type: 'table',
+          title: '区域明细',
+          dims: ['地区部'],
+          metrics: ['签约金额', '合同金额(万元)'],
+        },
+      ],
+    },
+  });
+  const usdRes = runCli(cliPath, ['invoke', 'page.scaffold'], {
+    archetype: 'overview',
+    pageId: 'money-explicit-usd',
+    title: '金额显式美元探针',
+    currency: 'USD',
+    slots: {
+      kpiStrip: [{ type: 'metricCard', title: '合同金额', metric: '合同金额' }],
+    },
+  });
+  const dsRes = runCli(cliPath, ['invoke', 'dataSource.build'], {
+    dataSourceId: 'money-probe',
+    dsl: {
+      output_dims: ['区域'],
+      output_metrics: ['签约金额', '合同金额(万元)'],
+      filter: { dims: [], metrics: [] },
+    },
+  });
+  const cnyDoc = ((cnyRes.parsed.data as Record<string, unknown> | undefined)?.document ??
+    {}) as Record<string, unknown>;
+  const usdDoc = ((usdRes.parsed.data as Record<string, unknown> | undefined)?.document ??
+    {}) as Record<string, unknown>;
+  const dsSources = ((dsRes.parsed.data as Record<string, unknown> | undefined)?.sources ??
+    {}) as Record<string, Record<string, unknown>>;
+  const cnyAmt = findFieldByQueryName(cnyDoc, '签约金额');
+  const preScaled = findFieldByQueryName(cnyDoc, '合同金额(万元)');
+  const usdAmt = findFieldByQueryName(usdDoc, '合同金额');
+  const dsFields = Object.values(
+    (dsSources['money-probe']?.fields ?? {}) as Record<string, Record<string, unknown>>,
+  );
+  const dsAmt = dsFields.find((f): boolean => f.queryField === '签约金额');
+  const dsPreScaled = dsFields.find((f): boolean => f.queryField === '合同金额(万元)');
+  const checks = [
+    cnyRes.parsed.status === 'ok',
+    usdRes.parsed.status === 'ok',
+    dsRes.parsed.status === 'ok',
+    isMoneyField('CNY', cnyAmt),
+    isPlainNumberField(findFieldByQueryName(cnyDoc, '签约金额同比')),
+    isPlainNumberField(findFieldByQueryName(cnyDoc, '签约笔数')),
+    isPlainNumberField(preScaled),
+    isMoneyField('USD', usdAmt),
+    isMoneyField('CNY', dsAmt),
+    isPlainNumberField(dsPreScaled),
+  ];
+  return {
+    name: 'page.scaffold & dataSource.build page-currency money semantics',
+    passed: checks.every(Boolean),
+    durationMs: cnyRes.durationMs + usdRes.durationMs + dsRes.durationMs,
+    detail: `cny=${String(cnyAmt?.type)}/${String(cnyAmt?.currency)} usd=${String(usdAmt?.type)}/${String(usdAmt?.currency)} prescaled=${String(preScaled?.type)} ds=${String(dsAmt?.type)}/${String(dsAmt?.currency)}`,
+  };
+}
+
 function runOperatorProbes(cliPath: string): ScriptedProbeResult[] {
   const probes: ScriptedProbeResult[] = [];
   const editCase = requireValue('RELAY_EVAL_CASES[1]', RELAY_EVAL_CASES[1]);
@@ -276,6 +371,7 @@ function runOperatorProbes(cliPath: string): ScriptedProbeResult[] {
   });
 
   probes.push(runLayoutLintProbe(cliPath, seedPage));
+  probes.push(runMoneySemanticsProbe(cliPath));
 
   return probes;
 }
@@ -293,8 +389,8 @@ export function runScriptedEval(packLabel: string, packPath: string): ScriptedPa
     const cr = runCli(cliPath, ['check-release']);
     const st = runCli(cliPath, ['self-test']);
     const checks = asArray(st.parsed.checks);
-    const passedChecks = checks.filter(
-      (c): boolean => Boolean(c && typeof c === 'object' && (c as Record<string, unknown>).passed),
+    const passedChecks = checks.filter((c): boolean =>
+      Boolean(c && typeof c === 'object' && (c as Record<string, unknown>).passed),
     ).length;
     const { maxBytes, overLimit } = scanCardSizes(join(workDir, 'mc-content'));
     const probes = runOperatorProbes(cliPath);

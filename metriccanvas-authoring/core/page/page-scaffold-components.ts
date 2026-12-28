@@ -10,6 +10,15 @@
  * - Multi-card `kpiStrip` rows automatically merge into a single shared KPI DQE source (`ds-kpi-strip`).
  */
 
+import {
+  currencyBaseUnit,
+  inferFallbackMeasureUnit,
+  inferMeasureRateFormat,
+  normalizePageCurrency,
+  resolveMeasureMoneyCurrency,
+  type PageCurrency,
+} from './measure-semantics';
+
 export type ScaffoldBodyComponentType =
   | 'metricCard'
   | 'barChart'
@@ -51,6 +60,8 @@ export const FORBIDDEN_DASHBOARD_COMPONENT_TYPES: ReadonlySet<string> = new Set(
 export interface ExtraMetricSpec {
   label: string;
   metric: string;
+  type?: 'number' | 'money';
+  currency?: PageCurrency;
   unit?: string;
   format?: string;
 }
@@ -58,6 +69,8 @@ export interface ExtraMetricSpec {
 export interface ChartMetricSpec {
   label?: string;
   metric: string;
+  type?: 'number' | 'money';
+  currency?: PageCurrency;
   kind?: 'bar' | 'line';
   axis?: 'primary' | 'secondary';
   unit?: string;
@@ -97,6 +110,8 @@ export interface ComponentSlotSpec {
   metrics?: Array<string | ChartMetricSpec>;
   progressMetric?: string;
   extraMetrics?: ExtraMetricSpec[];
+  measureType?: 'number' | 'money';
+  currency?: PageCurrency;
   unit?: string;
   format?: string;
   tabs?: Array<{ id?: string; label: string; components: ComponentSlotSpec[] }>;
@@ -112,6 +127,7 @@ export interface PendingSlotDescriptor {
 }
 
 export interface ScaffoldBuildContext {
+  pageCurrency: PageCurrency;
   dataSources: Record<string, Record<string, unknown>>;
   filters: Array<Record<string, unknown>>;
   filterIds: Set<string>;
@@ -135,6 +151,8 @@ interface CompiledMeasureField {
   id: string;
   label: string;
   queryField?: string;
+  type?: 'number' | 'money';
+  currency?: PageCurrency;
   format?: string;
   unit?: string;
   metricCode?: string;
@@ -151,9 +169,6 @@ interface CompiledSourceConfig {
   aggregateTime?: boolean;
 }
 
-const PERCENT_RATE_RE = /(?:率|占比|比例)$/;
-const SIGNED_RATE_RE = /(?:同比|环比|增速|增长率|变动率)/;
-
 function cleanStr(value: unknown): string | undefined {
   if (typeof value !== 'string') {
     return undefined;
@@ -167,20 +182,11 @@ function isObjectRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function inferMeasureFormat(queryField: string, explicitFormat?: string): string | undefined {
-  if (explicitFormat) {
-    return explicitFormat;
-  }
-  if (SIGNED_RATE_RE.test(queryField)) {
-    return 'percent-adaptive-signed';
-  }
-  if (PERCENT_RATE_RE.test(queryField)) {
-    return 'percent-1';
-  }
-  return undefined;
+  return inferMeasureRateFormat(queryField, explicitFormat);
 }
 
-function inferFallbackUnit(queryField: string): string {
-  return PERCENT_RATE_RE.test(queryField) ? '%' : '数值';
+function cleanMeasureType(value: unknown): 'number' | 'money' | undefined {
+  return value === 'number' || value === 'money' ? value : undefined;
 }
 
 function resolveSpan(span: unknown, defaultSpan: number): number {
@@ -223,10 +229,37 @@ function appendUniqueString(target: string[], value: string): void {
   }
 }
 
+function buildMeasureContract(
+  m: CompiledMeasureField,
+  qf: string,
+  pageCurrency: PageCurrency,
+): Record<string, unknown> {
+  const moneyCurrency =
+    m.queryField || m.type === 'money' || m.currency !== undefined
+      ? resolveMeasureMoneyCurrency(m.queryField ?? m.label, pageCurrency, {
+          type: m.type,
+          currency: m.currency,
+          unit: m.unit,
+          format: m.format,
+        })
+      : undefined;
+  return {
+    type: moneyCurrency ? 'money' : 'number',
+    role: 'measure',
+    ...(moneyCurrency ? { currency: moneyCurrency } : {}),
+    label: m.label,
+    queryField: qf,
+    ...(m.format ? { defaultFormat: m.format } : {}),
+    ...(m.unit ? { unit: m.unit } : {}),
+    ...(m.metricCode ? { metricCode: m.metricCode } : {}),
+  };
+}
+
 function populateSourceFields(
   sourceId: string,
   dims: readonly CompiledDimField[],
   measures: readonly CompiledMeasureField[],
+  pageCurrency: PageCurrency,
 ): {
   fields: Record<string, Record<string, unknown>>;
   outputDims: string[];
@@ -257,15 +290,7 @@ function populateSourceFields(
       pendingFieldIds.push(m.id);
     }
     appendUniqueString(outputMetrics, qf);
-    fields[m.id] = {
-      type: 'number',
-      role: 'measure',
-      label: m.label,
-      queryField: qf,
-      ...(m.format ? { defaultFormat: m.format } : {}),
-      ...(m.unit ? { unit: m.unit } : {}),
-      ...(m.metricCode ? { metricCode: m.metricCode } : {}),
-    };
+    fields[m.id] = buildMeasureContract(m, qf, pageCurrency);
   }
   return { fields, outputDims, outputMetrics, pendingFieldIds };
 }
@@ -321,6 +346,7 @@ function registerCompiledDataSource(ctx: ScaffoldBuildContext, cfg: CompiledSour
     sourceId,
     cfg.dims,
     cfg.measures,
+    ctx.pageCurrency,
   );
   const hasTimeBinding = Object.values(ctx.defaultFilterBindings).some(
     (b): boolean => b.target === 'time',
@@ -442,6 +468,8 @@ function buildMetricCardExtras(
         id: fieldId(`extra-${idx + 1}`),
         label: emLabel,
         queryField: emQf,
+        type: cleanMeasureType(em.type),
+        currency: normalizePageCurrency(em.currency),
         format: inferMeasureFormat(emQf ?? emLabel, cleanStr(em.format)),
         unit: cleanStr(em.unit),
       });
@@ -548,6 +576,8 @@ function planMetricCard(
     id: prefix ? `${prefix}-val` : 'value',
     label: title,
     queryField: mainQf,
+    type: cleanMeasureType(spec.measureType),
+    currency: normalizePageCurrency(spec.currency),
     format: inferMeasureFormat(mainQf ?? title, cleanStr(spec.format)),
     unit: cleanStr(spec.unit),
     ...(spec.definitionTip ? { metricCode: mainIdCode(title, prefix) } : {}),
@@ -676,6 +706,8 @@ function parseChartMetricEntry(raw: unknown): ChartMetricSpec | undefined {
   return {
     metric: m,
     label: cleanStr(raw.label),
+    type: cleanMeasureType(raw.type),
+    currency: normalizePageCurrency(raw.currency),
     kind: raw.kind === 'bar' || raw.kind === 'line' ? raw.kind : undefined,
     axis: raw.axis === 'primary' || raw.axis === 'secondary' ? raw.axis : undefined,
     unit: cleanStr(raw.unit),
@@ -698,25 +730,56 @@ function normalizeChartMetrics(spec: ComponentSlotSpec): ChartMetricSpec[] | nul
   }
   const single = cleanStr(spec.metric);
   if (single) {
-    return [{ metric: single, unit: cleanStr(spec.unit), format: cleanStr(spec.format) }];
+    return [
+      {
+        metric: single,
+        type: cleanMeasureType(spec.measureType),
+        currency: normalizePageCurrency(spec.currency),
+        unit: cleanStr(spec.unit),
+        format: cleanStr(spec.format),
+      },
+    ];
   }
   return null;
+}
+
+function resolveAxisMoneySignature(
+  items: readonly ChartMetricSpec[],
+  axes: readonly ('primary' | 'secondary')[],
+  target: 'primary' | 'secondary',
+  pageCurrency: PageCurrency,
+): { unit: string; currency?: PageCurrency } {
+  const targetItems = items.filter((_item, i): boolean => axes[i] === target);
+  if (targetItems.length === 0) {
+    return { unit: '数值' };
+  }
+  const currencies = targetItems.map((item): PageCurrency | undefined =>
+    resolveMeasureMoneyCurrency(item.metric, pageCurrency, item),
+  );
+  const firstCurrency = currencies[0];
+  const uniformMoney =
+    firstCurrency !== undefined && currencies.every((c): boolean => c === firstCurrency)
+      ? firstCurrency
+      : undefined;
+  const explicitUnit = targetItems.find((item): boolean => Boolean(item.unit))?.unit;
+  return {
+    unit: explicitUnit ?? inferFallbackMeasureUnit(targetItems[0].metric, uniformMoney),
+    currency: uniformMoney,
+  };
 }
 
 function resolveAxisCanonicalUnits(
   items: readonly ChartMetricSpec[],
   axes: readonly ('primary' | 'secondary')[],
-): { primaryUnit: string; secondaryUnit: string } {
-  const findUnit = (target: 'primary' | 'secondary'): string => {
-    for (let i = 0; i < items.length; i++) {
-      if (axes[i] === target && items[i].unit) {
-        return items[i].unit as string;
-      }
-    }
-    const firstIdx = axes.indexOf(target);
-    return firstIdx >= 0 ? inferFallbackUnit(items[firstIdx].metric) : '数值';
+  pageCurrency: PageCurrency,
+): {
+  primary: { unit: string; currency?: PageCurrency };
+  secondary: { unit: string; currency?: PageCurrency };
+} {
+  return {
+    primary: resolveAxisMoneySignature(items, axes, 'primary', pageCurrency),
+    secondary: resolveAxisMoneySignature(items, axes, 'secondary', pageCurrency),
   };
-  return { primaryUnit: findUnit('primary'), secondaryUnit: findUnit('secondary') };
 }
 
 function resolveBarAxes(
@@ -763,6 +826,7 @@ function buildPlaceholderChartPlan(
 }
 
 function buildChartSeriesPlan(
+  pageCurrency: PageCurrency,
   chartKind: 'barChart' | 'lineChart',
   spec: ComponentSlotSpec,
 ): { measures: CompiledMeasureField[]; series: Array<Record<string, unknown>>; dualAxis: boolean } {
@@ -777,25 +841,35 @@ function buildChartSeriesPlan(
   const dualAxis = allowDual && (Boolean(spec.dualAxis) || hasSecondary);
   const explicitBarMixed = isBar && allowDual && (dualAxis || hasMixedAttr);
   const axes = explicitBarMixed ? resolveBarAxes(items, dualAxis) : [];
-  const axisUnits = explicitBarMixed ? resolveAxisCanonicalUnits(items, axes) : undefined;
+  const axisUnits = explicitBarMixed
+    ? resolveAxisCanonicalUnits(items, axes, pageCurrency)
+    : undefined;
   const measures: CompiledMeasureField[] = [];
   const series: Array<Record<string, unknown>> = [];
   const fieldByQf = new Map<string, string>();
   items.forEach((item, idx): void => {
     const label = item.label ?? item.metric;
     const format = inferMeasureFormat(item.metric, item.format);
+    const axisSig = explicitBarMixed && axisUnits ? axisUnits[axes[idx]] : undefined;
+    const itemMoney = resolveMeasureMoneyCurrency(item.metric, pageCurrency, item);
     let unit = item.unit;
     if (!unit) {
-      if (explicitBarMixed && axisUnits) {
-        unit = axes[idx] === 'secondary' ? axisUnits.secondaryUnit : axisUnits.primaryUnit;
+      if (axisSig) {
+        unit = axisSig.unit;
       } else {
-        unit = dualAxis ? inferFallbackUnit(item.metric) : undefined;
+        unit = dualAxis ? inferFallbackMeasureUnit(item.metric, itemMoney) : undefined;
       }
+    }
+    let measureType: 'number' | 'money' | undefined = item.type;
+    if (axisSig) {
+      measureType = axisSig.currency ? 'money' : 'number';
     }
     const fieldId = registerMeasure(measures, fieldByQf, {
       id: items.length === 1 ? 'value' : `m${idx + 1}`,
       label,
       queryField: item.metric,
+      type: measureType,
+      currency: axisSig ? axisSig.currency : item.currency,
       format,
       unit,
     });
@@ -814,6 +888,48 @@ function buildChartSeriesPlan(
   return { measures, series, dualAxis };
 }
 
+function buildBarReferenceLineSeries(
+  ctx: ScaffoldBuildContext,
+  referenceLine: ComponentSlotSpec['referenceLine'],
+  plan: {
+    measures: CompiledMeasureField[];
+    series: Array<Record<string, unknown>>;
+    dualAxis: boolean;
+  },
+): Record<string, unknown> | undefined {
+  if (
+    !isObjectRecord(referenceLine) ||
+    typeof referenceLine.value !== 'number' ||
+    !Number.isFinite(referenceLine.value)
+  ) {
+    return undefined;
+  }
+  const refAxis = referenceLine.axis ?? (plan.dualAxis ? 'secondary' : undefined);
+  const matchingSeries = plan.series.find((s): boolean => (refAxis ? s.axis === refAxis : true));
+  const matchingMeasure = matchingSeries
+    ? plan.measures.find((m): boolean => m.id === matchingSeries.field)
+    : plan.measures[0];
+  const matchingCurrency = matchingMeasure
+    ? resolveMeasureMoneyCurrency(
+        matchingMeasure.queryField ?? matchingMeasure.label,
+        ctx.pageCurrency,
+        matchingMeasure,
+      )
+    : undefined;
+  const fallbackRefUnit = refAxis === 'secondary' ? '%' : '数值';
+  const refUnit =
+    matchingMeasure?.unit ??
+    (matchingCurrency ? currencyBaseUnit(matchingCurrency) : fallbackRefUnit);
+  return {
+    value: referenceLine.value,
+    label: cleanStr(referenceLine.label) ?? '达标红线',
+    kind: 'line',
+    unit: refUnit,
+    ...(matchingCurrency ? { currency: matchingCurrency } : {}),
+    ...(refAxis ? { axis: refAxis } : {}),
+  };
+}
+
 function buildBarChart(
   ctx: ScaffoldBuildContext,
   spec: ComponentSlotSpec,
@@ -821,7 +937,7 @@ function buildBarChart(
   span: number,
 ): Record<string, unknown> {
   const dimQf = cleanStr(spec.dim);
-  const plan = buildChartSeriesPlan('barChart', spec);
+  const plan = buildChartSeriesPlan(ctx.pageCurrency, 'barChart', spec);
   const sourceId = registerCompiledDataSource(ctx, {
     componentId: id,
     componentType: 'barChart',
@@ -830,24 +946,8 @@ function buildBarChart(
     resultScope: 'complete',
   });
   const series = [...plan.series];
-  if (
-    isObjectRecord(spec.referenceLine) &&
-    typeof spec.referenceLine.value === 'number' &&
-    Number.isFinite(spec.referenceLine.value)
-  ) {
-    const refAxis = spec.referenceLine.axis ?? (plan.dualAxis ? 'secondary' : undefined);
-    const matchingSeries = series.find((s): boolean => (refAxis ? s.axis === refAxis : true));
-    const matchingMeasure = matchingSeries
-      ? plan.measures.find((m): boolean => m.id === matchingSeries.field)
-      : plan.measures[0];
-    const refUnit = matchingMeasure?.unit ?? (refAxis === 'secondary' ? '%' : '数值');
-    const refEntry: Record<string, unknown> = {
-      value: spec.referenceLine.value,
-      label: cleanStr(spec.referenceLine.label) ?? '达标红线',
-      kind: 'line',
-      unit: refUnit,
-      ...(refAxis ? { axis: refAxis } : {}),
-    };
+  const refEntry = buildBarReferenceLineSeries(ctx, spec.referenceLine, plan);
+  if (refEntry) {
     series.push(refEntry);
   }
   const props: Record<string, unknown> = {
@@ -867,7 +967,7 @@ function buildLineChart(
   span: number,
 ): Record<string, unknown> {
   const dimQf = cleanStr(spec.dim);
-  const plan = buildChartSeriesPlan('lineChart', spec);
+  const plan = buildChartSeriesPlan(ctx.pageCurrency, 'lineChart', spec);
   const sourceId = registerCompiledDataSource(ctx, {
     componentId: id,
     componentType: 'lineChart',
@@ -1023,6 +1123,8 @@ function buildTable(
         id: `m${i + 1}`,
         label: m.label ?? m.metric,
         queryField: m.metric,
+        type: m.type,
+        currency: m.currency,
         format: inferMeasureFormat(m.metric, m.format),
         unit: m.unit,
       }))

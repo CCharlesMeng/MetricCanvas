@@ -19,9 +19,10 @@ test('defaults to grouping and explicitly opts out across table, metric, chart, 
   await expect(page.getByText('默认千分位（合成数据）年份 2026', { exact: true })).toBeVisible();
   const rows = section.locator('table').first().locator('tbody tr');
   await expect(rows).toHaveCount(5);
+  // @test-governance-allow-assertion-change: user approved default number-2 for omitted table format while explicit number stays full precision.
   await expect(rows.first().locator('td')).toHaveText([
     '正数',
-    '12,345.6789012345',
+    '12,345.68',
     '12,345.6789012345',
     '12,346',
     '12,345.68',
@@ -62,7 +63,7 @@ test('defaults to grouping and explicitly opts out across table, metric, chart, 
   await section.getByRole('button', { name: '导出', exact: true }).first().click();
   const download = await pending;
   const book = new ExcelJS.Workbook();
-  await book.xlsx.readFile((await download.path()));
+  await book.xlsx.readFile(await download.path());
   const sheet = book.worksheets[0];
   for (let column = 2; column <= 14; column++) {
     expect(sheet.getCell(2, column).type).toBe(ExcelJS.ValueType.Number);
@@ -74,7 +75,9 @@ test('defaults to grouping and explicitly opts out across table, metric, chart, 
   await page.screenshot({ path: testInfo.outputPath('number-grouping.png'), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect
-    .poll((): Promise<boolean> => page.evaluate((): boolean => document.documentElement.scrollWidth <= window.innerWidth))
+    .poll((): Promise<boolean> =>
+      page.evaluate((): boolean => document.documentElement.scrollWidth <= window.innerWidth),
+    )
     .toBe(true);
   await expect(rows.first().locator('td').nth(10)).toHaveText('12345.68');
   await page.screenshot({

@@ -9,6 +9,12 @@ import { type TypedError, parsePage, versionPolicy } from '../../../packages/pag
 import { enrichSemanticDiagnostics } from '../../../packages/page/src/validate/semantic-diagnostic-enrichment';
 import { formatParseErrorDiagnostics, type PageAdjustment } from './authoring-tolerance';
 import { collectDqeDslFilterErrors } from './dqe-filter-guards';
+import {
+  inferMeasureRateFormat,
+  resolveMeasureMoneyCurrency,
+  resolvePageCurrency,
+  type PageCurrency,
+} from './measure-semantics';
 
 export interface FieldHint {
   id?: string;
@@ -30,6 +36,7 @@ export interface DataSourceBuildInput {
   paginationMode?: 'none' | 'local' | 'query';
   pageSize?: number;
   resultScope?: 'complete';
+  currency?: PageCurrency;
   fieldHints?: Record<string, FieldHint>;
 }
 
@@ -46,8 +53,6 @@ interface DeclaredQueryField {
 
 const VALID_ID_RE = /^[a-z0-9][a-z0-9-]*$/;
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}(?:[T\s]\d{2}:\d{2}:\d{2})?/;
-const PERCENT_RATE_RE = /(?:率|占比|比例)$/;
-const SIGNED_RATE_RE = /(?:同比|环比|增速|增长率|变动率)/;
 
 function unwrapSingleDsl(
   rawDsl: Record<string, unknown>,
@@ -196,32 +201,73 @@ function resolveDefaultFormat(
   if (role !== 'measure' || type !== 'number') {
     return undefined;
   }
-  if (SIGNED_RATE_RE.test(queryField)) {
-    return 'percent-adaptive-signed';
+  return inferMeasureRateFormat(queryField);
+}
+
+function resolveContractNullable(
+  queryField: string,
+  sampleRows: readonly Record<string, unknown>[],
+  hint?: FieldHint,
+): boolean | undefined {
+  if (hint?.nullable !== undefined) {
+    return hint.nullable;
   }
-  if (PERCENT_RATE_RE.test(queryField)) {
-    return 'percent-1';
+  return sampleRows.length > 0 && hasNullInSample(queryField, sampleRows) ? true : undefined;
+}
+
+function resolveContractTypeAndCurrency({
+  queryField,
+  role,
+  sampleType,
+  pageCurrency,
+  hint,
+}: {
+  queryField: string;
+  role: 'dimension' | 'measure' | 'detail';
+  sampleType?: string;
+  pageCurrency: PageCurrency;
+  hint?: FieldHint;
+}): { type: string; currency?: PageCurrency } {
+  const defaultType = role === 'measure' ? 'number' : 'string';
+  const canInferMoney = role === 'measure' && (sampleType === undefined || sampleType === 'number');
+  const moneyCurrency = canInferMoney
+    ? resolveMeasureMoneyCurrency(queryField, pageCurrency, {
+        type: hint?.type,
+        currency: hint?.currency,
+        unit: hint?.unit,
+        format: hint?.format,
+      })
+    : undefined;
+  if (moneyCurrency) {
+    return { type: 'money', currency: moneyCurrency };
   }
-  return undefined;
+  const type = hint?.type ?? sampleType ?? defaultType;
+  return type === 'money' ? { type, currency: hint?.currency ?? pageCurrency } : { type };
 }
 
 function buildFieldContract(
   item: DeclaredQueryField,
   sampleRows: readonly Record<string, unknown>[],
+  pageCurrency: PageCurrency,
   hint?: FieldHint,
 ): Record<string, unknown> {
   const role = hint?.role ?? item.inferredRole;
   const sampleType = inferSampleValueType(item.queryField, sampleRows);
-  const defaultType = role === 'measure' ? 'number' : 'string';
-  const type = hint?.type ?? (hint?.currency ? 'money' : (sampleType ?? defaultType));
+  const { type, currency } = resolveContractTypeAndCurrency({
+    queryField: item.queryField,
+    role,
+    sampleType,
+    pageCurrency,
+    hint,
+  });
   const contract: Record<string, unknown> = {
     type,
     role,
     label: hint?.label ?? item.queryField,
     queryField: item.queryField,
   };
-  if (type === 'money') {
-    contract.currency = hint?.currency ?? 'CNY';
+  if (currency) {
+    contract.currency = currency;
   }
   if (hint?.unit) {
     contract.unit = hint.unit;
@@ -230,14 +276,7 @@ function buildFieldContract(
   if (defaultFormat) {
     contract.defaultFormat = defaultFormat;
   }
-  let nullable: boolean | undefined;
-  if (hint?.nullable !== undefined) {
-    nullable = hint.nullable;
-  } else if (sampleRows.length > 0 && hasNullInSample(item.queryField, sampleRows)) {
-    nullable = true;
-  } else {
-    nullable = undefined;
-  }
+  const nullable = resolveContractNullable(item.queryField, sampleRows, hint);
   if (nullable !== undefined) {
     contract.nullable = nullable;
   }
@@ -443,6 +482,7 @@ function validateConstructedSource(
 function buildFieldsAndMap(
   declared: readonly DeclaredQueryField[],
   sampleRows: readonly Record<string, unknown>[],
+  pageCurrency: PageCurrency,
   fieldHints?: Record<string, FieldHint>,
 ): { fields: Record<string, unknown>; fieldMap: Record<string, string> } {
   const fields = new Map<string, Record<string, unknown>>();
@@ -450,9 +490,10 @@ function buildFieldsAndMap(
   const usedIds = new Set<string>();
   const counters = { dim: 0, metric: 0, detail: 0 };
   for (const item of declared) {
-    const hint = fieldHints && Object.hasOwn(fieldHints, item.queryField)
-      ? fieldHints[item.queryField]
-      : undefined;
+    const hint =
+      fieldHints && Object.hasOwn(fieldHints, item.queryField)
+        ? fieldHints[item.queryField]
+        : undefined;
     const fieldId = slugifyFieldId(
       item.queryField,
       hint?.role ?? item.inferredRole,
@@ -460,7 +501,7 @@ function buildFieldsAndMap(
       counters,
       hint?.id,
     );
-    fields.set(fieldId, buildFieldContract(item, sampleRows, hint));
+    fields.set(fieldId, buildFieldContract(item, sampleRows, pageCurrency, hint));
     fieldMap.set(item.queryField, fieldId);
   }
   return { fields: Object.fromEntries(fields), fieldMap: Object.fromEntries(fieldMap) };
@@ -595,7 +636,13 @@ export function buildDashboardDataSource(input: DataSourceBuildInput): DataSourc
     };
   }
 
-  const { fields, fieldMap } = buildFieldsAndMap(declared, sampleRows, input.fieldHints);
+  const pageCurrency = resolvePageCurrency(input.currency);
+  const { fields, fieldMap } = buildFieldsAndMap(
+    declared,
+    sampleRows,
+    pageCurrency,
+    input.fieldHints,
+  );
   const paginationMode = input.paginationMode ?? 'none';
   const { resultScope, tableHints } = applyPaginationToDsl(
     dsl,
