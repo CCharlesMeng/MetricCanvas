@@ -134,8 +134,11 @@ function hasInteractiveColumnFeature(
   column: ReturnType<typeof rowExpansionColumns>[number],
 ): boolean {
   return (
-    Boolean(column.selection || column.link || column.navigate) ||
-    Boolean(column.openDetail || column.filterable)
+    Boolean(column.selection) ||
+    Boolean(column.link) ||
+    Boolean(column.navigate) ||
+    Boolean(column.openDetail) ||
+    Boolean(column.filterable)
   );
 }
 

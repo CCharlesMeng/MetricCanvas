@@ -30,7 +30,7 @@ const rules = (file, text) => analyze(file, text).map((r) => r.rule);
 const fresh = (before, after, file = 'a.tsx') =>
   newFindings(analyze(file, before), analyze(file, after));
 
-test('每条硬规则都有反例命中、正例放行（覆盖 Svelte 与未纳入 Biome 的 TSX/JSX）', () => {
+test('每条硬规则都有反例命中、正例放行（覆盖未纳入 ESLint 的 TSX/JSX 及 R10 专属 Svelte 规则）', () => {
   assert.equal(RULES.length, 20);
   for (const rule of RULES) {
     assert.equal(rule.level, 'hard');
@@ -38,32 +38,37 @@ test('每条硬规则都有反例命中、正例放行（覆盖 Svelte 与未纳
     const uncoveredFile = 'packages/x/src/probe.tsx';
     const inSvelte = (body) =>
       rules('packages/x/src/Probe.svelte', `<script lang="ts">\n${body}\n</script>`);
-    // with 在 Svelte 的严格模式脚本中本身就是解析错误（失败即关闭）。
     assert.ok(rules(uncoveredFile, rule.bad).includes(rule.id), `${rule.id} 反例未命中`);
-    if (rule.id !== 'no-with') {
+    if (rule.owner !== 'eslint' && rule.owner !== 'shared') {
       assert.ok(inSvelte(rule.bad).includes(rule.id), `${rule.id} Svelte 未命中`);
     }
     assert.ok(!rules(uncoveredFile, rule.good).includes(rule.id), `${rule.id} 正例被误报`);
   }
 });
 
-test('Biome 与 R10 分工：9 条原生规则在普通 JS/TS 由 Biome 接管，其余缺口与 TS 包装由 R10 补齐', (t) => {
+test('ESLint 与 R10 分工：12 条原生规则在 JS/TS/Svelte 由 ESLint 接管，R10 补齐专属条款与 TS 断言包装', (t) => {
   const covered = 'packages/x/src/a.ts';
-  // Biome 接管的 8 条纯 owner:'biome' 规则不在普通 TS 重复报告（含 metriccanvas-authoring/core）
-  const biomeOnlySample =
-    'var a = 1; const x = 1, y = 2; if (a == 1) a = 2; const z = a ? (x ? 1 : 2) : 3; debugger; enum E { A }';
-  assert.deepEqual(rules(covered, biomeOnlySample), []);
-  assert.deepEqual(rules('metriccanvas-authoring/core/sample.ts', biomeOnlySample), []);
-  // R10 全范围硬规则在普通 TS 全量拦截
+  // ESLint 接管的 12 条 owner:'eslint' 规则不在普通 TS 与 Svelte 重复报告（含 metriccanvas-authoring/core）
+  const eslintOnlySample = [
+    'var a = 1;',
+    'const x = 1, y = 2;',
+    'export const p = 1, q = 2;',
+    'if (a == 1) a = 2;',
+    'const z = a ? (x ? 1 : 2) : 3;',
+    'let c = (a = 3);',
+    'const d = new Date;',
+    "const s = 'a\\\nb';",
+    'debugger;',
+    'enum E { A, B = source.id }',
+  ].join('\n');
+  assert.deepEqual(rules(covered, eslintOnlySample), []);
+  assert.deepEqual(rules('metriccanvas-authoring/core/sample.ts', eslintOnlySample), []);
+  // R10 专属硬规则在普通 TS 全量拦截
   assert.deepEqual(
     rules(
       covered,
       [
         'const r = .5;',
-        'let a = b = 1;',
-        'new Date;',
-        "const s = 'a\\\nb';",
-        'enum E { A = source.id }',
         'if (a && b && c && d) { run(); } else if (e) { run(); }',
         'function f(v: string | undefined): void { void v; }',
         "const map = { '1': '一列' };",
@@ -74,10 +79,6 @@ test('Biome 与 R10 分工：9 条原生规则在普通 JS/TS 由 Biome 接管�
     ),
     [
       'decimal-zero',
-      'no-chained-assignment',
-      'new-parentheses',
-      'no-string-continuation',
-      'enum-literal',
       'if-condition-expressions',
       'else-if-require-else',
       'no-undefined-optional',
@@ -85,67 +86,76 @@ test('Biome 与 R10 分工：9 条原生规则在普通 JS/TS 由 Biome 接管�
       'detached-comment',
     ],
   );
-  // no-prototype-builtins 与 single-declarator: 普通写法交 Biome，TS 断言包装与 export 多声明由 R10 补齐
+  // no-prototype-builtins: 普通写法交 ESLint，TS 断言包装由 R10 补齐
   assert.deepEqual(rules(covered, 'obj.hasOwnProperty(key); obj["isPrototypeOf"](key);'), []);
   assert.deepEqual(
-    rules(
-      covered,
-      '(obj.hasOwnProperty as Fn)(key); obj["isPrototypeOf" as const](key); export const p = 1, q = 2;',
-    ),
-    ['no-prototype-builtins', 'no-prototype-builtins', 'single-declarator'],
+    rules(covered, '(obj.hasOwnProperty as Fn)(key); obj["isPrototypeOf" as const](key);'),
+    ['no-prototype-builtins', 'no-prototype-builtins'],
   );
-  // 用仓内真实 biome.json 复验 Biome 确实会拦下全部原生门禁规则
-  const dir = mkdtempSync(join(tmpdir(), 'biome-parity-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const sample = join(dir, 'sample.ts');
+});
+
+test('仓内真实 eslint.config.mjs 复验全部原生门禁规则与 G.AST.02-TS', (t) => {
+  const sample = join(ROOT, 'apps/platform/src/lib/__eslint_parity_probe__.ts');
+  t.after(() => rmSync(sample, { force: true }));
   writeFileSync(
     sample,
     [
       'var a = 1;',
       'const x = 1, y = 2;',
+      'export const p = 1, q = 2;',
       'export const eq = a == x;',
       'export const tern = eq ? (x ? 1 : 2) : 3;',
-      'export enum E { A }',
+      'export enum E { A, B = x }',
       'export const has = ({}).hasOwnProperty("a");',
       'if (eq) a = 2;',
       'export const msg = "v=" + a;',
       'export const val = (a as number | undefined)!;',
       'export type Obj = { run(): void };',
+      'let c = 0;',
+      'c = a = 3;',
+      'export const d = new Date;',
+      "export const multi = 'a\\\nb';",
+      'export const rx = /(foo)/;',
+      'export function nullish(url: URL): boolean {',
+      '  return Boolean(url.searchParams.get("a") || url.searchParams.get("b"));',
+      '}',
       'debugger;',
-      'export { y };',
+      'export { y, c };',
     ].join('\n'),
   );
-  const res = spawnSync(
-    join(ROOT, 'node_modules/.bin/biome'),
-    ['lint', '--config-path', ROOT, sample],
-    {
-      cwd: ROOT,
-      encoding: 'utf8',
-    },
-  );
+  const res = spawnSync(join(ROOT, 'node_modules/.bin/eslint'), ['--no-cache', sample], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  });
   assert.equal(res.status, 1);
   for (const ruleName of [
-    'lint/suspicious/noVar',
-    'lint/style/useSingleVarDeclarator',
-    'lint/suspicious/noDoubleEquals',
-    'lint/style/noNestedTernary',
-    'lint/style/useEnumInitializers',
-    'lint/suspicious/noPrototypeBuiltins',
-    'lint/suspicious/noDebugger',
-    'lint/style/useBlockStatements',
-    'lint/style/useTemplate',
-    'lint/style/noNonNullAssertion',
-    'lint/style/useConsistentMethodSignatures',
-    'lint/style/useConsistentTypeDefinitions',
+    'no-var',
+    'one-var',
+    'eqeqeq',
+    'no-nested-ternary',
+    '@typescript-eslint/prefer-enum-initializers',
+    '@typescript-eslint/prefer-literal-enum-member',
+    'no-prototype-builtins',
+    'no-debugger',
+    'curly',
+    'prefer-template',
+    '@typescript-eslint/no-non-null-assertion',
+    '@typescript-eslint/method-signature-style',
+    '@typescript-eslint/consistent-type-definitions',
+    'no-multi-assign',
+    'new-parens',
+    'no-multi-str',
+    'prefer-named-capture-group',
+    '@typescript-eslint/prefer-nullish-coalescing',
   ]) {
     assert.ok(
       res.stdout.includes(ruleName) || res.stderr.includes(ruleName),
-      `Biome 未命中 ${ruleName}`,
+      `ESLint 未命中 ${ruleName}\n${res.stdout}\n${res.stderr}`,
     );
   }
 });
 
-test('r10-v35 新增边界：条件项数、else-if 尾分支、undefined 可选、数字键引号、悬空注释与超长函数', () => {
+test('r10-v36 新增边界：条件项数、else-if 尾分支、undefined 可选、数字键引号、悬空注释与超长函数', () => {
   const f = 'packages/x/src/edge.ts';
   assert.deepEqual(rules(f, 'if (a && b && c) { run(); }'), []);
   assert.deepEqual(rules(f, 'if ((a || b) && (c || d)) { run(); }'), ['if-condition-expressions']);
@@ -219,28 +229,26 @@ test('声明、比较、三元、构造、字符串续行与枚举边界', () =>
   ]);
 });
 
-test('Svelte：module/instance 脚本、模板表达式、BOM 与非产品组件 debugger 边界', () => {
+test('Svelte：module/instance 脚本、模板表达式、BOM 与 R10 专属规则定位', () => {
   const text = [
     '\uFEFF<script module lang="ts">const m = .5;</script>',
-    '<script lang="ts">var x = 0;</script>',
-    '{#if x == 1}',
+    '<script lang="ts">const map = { "1": "一列" };</script>',
+    '{#if a && b && c && d}',
     '  <button title="值 {.5}" onclick={() => {',
-    '    debugger;',
-    '  }}>{item.hasOwnProperty(key)}</button>',
+    '    if (a && b && c && d) { run(); }',
+    '  }}>{(item.hasOwnProperty as Fn)(key)}</button>',
     '{/if}',
   ].join('\r\n');
   assert.deepEqual(
     analyze('apps/p/src/P.svelte', text).map((r) => [r.rule, r.line, r.col]),
     [
       ['decimal-zero', 1, 37],
-      ['no-var', 2, 19],
-      ['no-double-equals', 3, 6],
+      ['unnecessary-property-quote', 2, 33],
       ['decimal-zero', 4, 21],
-      ['no-debugger', 5, 5],
+      ['if-condition-expressions', 5, 5],
       ['no-prototype-builtins', 6, 7],
     ],
   );
-  assert.ok(!rules('tests/P.svelte', text).includes('no-debugger'));
   assert.deepEqual(rules('P.svelte', '{#if ok}{ @const { x = .5 } = get(.2) }{/if}'), [
     'decimal-zero',
     'decimal-zero',
@@ -314,8 +322,8 @@ test('增量对比：偏移/重排/格式/注释/唯一迁移抵扣；替换/复
 });
 
 test('格式化幂等与解析失败即关闭', () => {
-  const messy = 'const   r = .5 ; const   d = new   Date ; enum E { A = source.id }\n';
-  const formatted = spawnSync('node_modules/.bin/biome', ['format', '--stdin-file-path=probe.ts'], {
+  const messy = "const   r = .5 ; const   map = { '1': '一列' };\n";
+  const formatted = spawnSync('node_modules/.bin/prettier', ['--stdin-filepath=probe.ts'], {
     cwd: ROOT,
     input: messy,
     encoding: 'utf8',

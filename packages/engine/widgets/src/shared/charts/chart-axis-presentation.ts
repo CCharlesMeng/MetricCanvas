@@ -53,7 +53,9 @@ function sharedFormat(fields: AxisField[]): ValueFormat | undefined {
   const first = fields[0]?.format;
   if (
     fields.length > 0 &&
-    fields.every((field): boolean => typeof field.format === 'string' && field.format.startsWith('percent-'))
+    fields.every(
+      (field): boolean => typeof field.format === 'string' && field.format.startsWith('percent-'),
+    )
   ) {
     return fields.every((field): boolean => field.format === first) ? first : 'percent-adaptive';
   }
@@ -77,11 +79,7 @@ function englishAxisUnit(scale: NumericScale, unit?: string): string | undefined
   return scale.unit || unit;
 }
 
-function chineseAxisUnit(
-  field: AxisField,
-  scale: NumericScale,
-  unit?: string,
-): string | undefined {
+function chineseAxisUnit(field: AxisField, scale: NumericScale, unit?: string): string | undefined {
   const format = typeof field.format === 'string' ? field.format : '';
   if (format.startsWith('compact-')) {
     return joinScaleUnit(scale.unit, unit);
@@ -98,18 +96,17 @@ function chineseAxisUnit(
   return scale.unit || unit;
 }
 
-function axisUnit(
-  field: AxisField,
-  locale: string,
-  scale?: NumericScale,
-): string | undefined {
+function axisUnit(field: AxisField, locale: string, scale?: NumericScale): string | undefined {
   if (field.displayUnit === '') {
     return undefined;
   }
   const english = isEnglishLocale(locale);
   const rawUnit = field.displayUnit ?? field.unit;
   const localizedRaw = rawUnit ? localizeDisplayUnit(rawUnit, locale) : undefined;
-  const unit = localizedRaw || inferredUnit(english, field.format);
+  const unit =
+    localizedRaw !== undefined && localizedRaw !== ''
+      ? localizedRaw
+      : inferredUnit(english, field.format);
   if (!scale) {
     return unit;
   }
@@ -188,13 +185,22 @@ interface NumericAxisPresentation {
 }
 
 /** Percent units follow each tick; other units belong to the axis heading. */
-export function numericAxisPresentation(fields: AxisField[], locale?: string): NumericAxisPresentation {
+export function numericAxisPresentation(
+  fields: AxisField[],
+  locale?: string,
+): NumericAxisPresentation {
   const activeLocale = currentWidgetLocale(locale);
   const english = isEnglishLocale(activeLocale);
   const format = sharedFormat(fields);
   const magnitude = fields.reduce((max, field): number => Math.max(max, field.magnitude ?? 0), 0);
   const sourceUnit = fields[0]?.unit ?? fields[0]?.displayUnit;
-  const scale = numericScale(format ?? null, magnitude, sourceUnit, mobilePresentation(), activeLocale);
+  const scale = numericScale(
+    format ?? null,
+    magnitude,
+    sourceUnit,
+    mobilePresentation(),
+    activeLocale,
+  );
   const units = fields.map((field): string | undefined =>
     axisUnit(
       { ...field, format },

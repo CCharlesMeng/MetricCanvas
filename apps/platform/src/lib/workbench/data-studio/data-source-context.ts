@@ -113,8 +113,13 @@ function mergeCandidates(
         continue;
       }
       const existing = byQueryField.get(key);
+      const trimmedLabel = item.label?.trim() ?? '';
       if (!existing) {
-        byQueryField.set(key, { ...item, queryField: key, label: item.label?.trim() || key });
+        byQueryField.set(key, {
+          ...item,
+          queryField: key,
+          label: trimmedLabel.length > 0 ? trimmedLabel : key,
+        });
         continue;
       }
       if (!existing.label || existing.label === existing.queryField) {
@@ -122,7 +127,7 @@ function mergeCandidates(
           ...existing,
           ...item,
           queryField: key,
-          label: item.label?.trim() || existing.label,
+          label: trimmedLabel.length > 0 ? trimmedLabel : existing.label,
           currency: item.currency ?? existing.currency,
         });
         continue;

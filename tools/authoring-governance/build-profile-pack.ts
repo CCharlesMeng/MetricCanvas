@@ -198,7 +198,10 @@ function preserveSchemaNode(raw: unknown): Record<string, unknown> {
   preserveAdditionalProperties(raw, out);
   if (isRecord(raw.properties)) {
     out.properties = Object.fromEntries(
-      Object.entries(raw.properties).map(([k, v]): [string, Record<string, unknown>] => [k, preserveSchemaNode(v)]),
+      Object.entries(raw.properties).map(([k, v]): [string, Record<string, unknown>] => [
+        k,
+        preserveSchemaNode(v),
+      ]),
     );
   }
   for (const key of SUBSCHEMA_KEYS) {
@@ -219,9 +222,7 @@ function preserveInputSchema(raw: unknown): Record<string, unknown> {
     return { type: 'object' };
   }
   const preserved = preserveSchemaNode(raw);
-  if (!preserved.type) {
-    preserved.type = 'object';
-  }
+  preserved.type ??= 'object';
   if (preserved.additionalProperties === undefined) {
     preserved.additionalProperties = false;
   }
@@ -312,8 +313,10 @@ const OPERATOR_GUIDE_MAP: Readonly<Record<string, OperatorGuideEntry>> = {
     commonErrors: '`INPUT_INVALID`、`EDIT_TARGET_MISSING`',
   },
   'page.scaffold': {
-    purpose: '一站式看板页面编译器：直填业务字段一步编译完整 DQE 页（同排 kpiStrip 自动合源为 ds-kpi-strip、0 占位槽），缺省退化为占位槽（Dashboard）',
-    keyInputs: '`archetype`、`pageId`、`title`、`header.filters`、`slots`（含 `dim`/`dims`/`metric`/`metrics`/`progressMetric`/`extraMetrics`）或 `sections`',
+    purpose:
+      '一站式看板页面编译器：直填业务字段一步编译完整 DQE 页（同排 kpiStrip 自动合源为 ds-kpi-strip、0 占位槽），缺省退化为占位槽（Dashboard）',
+    keyInputs:
+      '`archetype`、`pageId`、`title`、`header.filters`、`slots`（含 `dim`/`dims`/`metric`/`metrics`/`progressMetric`/`extraMetrics`）或 `sections`',
     keyOutputs: '`document`、`pendingSlots`（填满业务字段为 `[]`）、`intentSummary`、`warnings`',
     commonErrors: '`INVALID_REQUEST`、`SCAFFOLD_VALIDATION_FAILED`',
   },
@@ -380,7 +383,8 @@ const OPERATOR_GUIDE_MAP: Readonly<Record<string, OperatorGuideEntry>> = {
       '写入前一步预检：内存预演 RFC 6902 `patch`，合并 `validate` + `lint` + 可选地图样本行命中率核验（Report 走 `compose.v2`/`edit.v2` 时免重复调）',
     keyInputs:
       '`document`、可选 `patch[]`/`expectedLayout`/`evaluation`/`sampleRowsBySource`/`includeNormalizedPreview`',
-    keyOutputs: '`ok`、`summary`、`findings[]`（含 `scope`/`relatedPaths`/`fixOptions`/`invariantId`）、`mapCoverage`',
+    keyOutputs:
+      '`ok`、`summary`、`findings[]`（含 `scope`/`relatedPaths`/`fixOptions`/`invariantId`）、`mapCoverage`',
     commonErrors: '`PATCH_APPLY_FAILED`、`PERIOD_POLICY_TIME_CONFLICT`、`MAP_REGION_UNRESOLVED`',
   },
   'page.upgrade': {
@@ -412,13 +416,15 @@ const OPERATOR_GUIDE_MAP: Readonly<Record<string, OperatorGuideEntry>> = {
   },
   'chart.patch': {
     purpose: '按组件ID应用高频调图意图并内置归一+校验+Lint，返回 ok:true 可直接交付',
-    keyInputs: '`document`、`componentId`、`patch`（`stacked`/`dualAxis`/`palette`/`legend`/`seriesStyles:[{match,color,lineType,barWidth,axis,kind}]`/`referenceLines:[{value,label,color,lineType}]`/`pie:{radius,center}`/`xAxis`/`yAxis`/`grid`/`rawEchartsOption`）',
+    keyInputs:
+      '`document`、`componentId`、`patch`（`stacked`/`dualAxis`/`palette`/`legend`/`seriesStyles:[{match,color,lineType,barWidth,axis,kind}]`/`referenceLines:[{value,label,color,lineType}]`/`pie:{radius,center}`/`xAxis`/`yAxis`/`grid`/`rawEchartsOption`）',
     keyOutputs: '`ok`、`document`、`adjustments[]`、`errors[]`、`warnings[]`',
     commonErrors: '`CHART_TARGET_NOT_FOUND`、`CHART_UNSUPPORTED_COMPONENT`',
   },
   'turn.policy': {
     purpose: '无状态轮次策略判定（按意图/错误数/修复轮次输出放行/修复/熔断与允许算子集）',
-    keyInputs: '`profile`、`intentKind`（`create`|`data_edit`|`style_edit`|`repair`）、可选 `errorCount`/`repairRound`',
+    keyInputs:
+      '`profile`、`intentKind`（`create`|`data_edit`|`style_edit`|`repair`）、可选 `errorCount`/`repairRound`',
     keyOutputs: '`action`、`allowedOperations[]`、`recommendedDocs[]`',
     commonErrors: '`INVALID_REQUEST`',
   },
@@ -665,7 +671,10 @@ function compactExportedMarkdown(text: string): string {
         /> 由 `deriveProfileAuthoringSchema`（`[^`]+` 档位）自动派生；完整嵌套定义见 `content\.read\(topic="schemas", key="(?<key>[^"]+)"\)`。/g,
         '> 见`schemas/$<key>`',
       )
-      .replaceAll('（共 58 项，全表见 specs/formats-and-conditions 或 schemas/shared）', '(58项,见schemas/shared)')
+      .replaceAll(
+        '（共 58 项，全表见 specs/formats-and-conditions 或 schemas/shared）',
+        '(58项,见schemas/shared)',
+      )
       .replaceAll('FieldBinding (string \\| { field, format?, ... })', 'FieldBinding')
       .replaceAll('TextValue (string \\| ref)', 'TextValue')
       .replaceAll('## Schema 真源速查（', '## Schema（')
@@ -720,7 +729,12 @@ function compactExportedJson(dir: string): void {
   }
 }
 
-function writeLeanContent(repoRoot: string, profile: AuthoringProfile, outputDir: string, operations: Record<string, unknown>): void {
+function writeLeanContent(
+  repoRoot: string,
+  profile: AuthoringProfile,
+  outputDir: string,
+  operations: Record<string, unknown>,
+): void {
   const sourceDir = resolve(repoRoot, 'tools/authoring-governance', profile);
   const contentDir = join(outputDir, 'mc-content');
   mkdirSync(join(contentDir, 'protocols'), { recursive: true });
@@ -750,7 +764,9 @@ function writeLeanContent(repoRoot: string, profile: AuthoringProfile, outputDir
       invariants: Array<{ profiles?: string[] } & Record<string, unknown>>;
     };
     const filtered = rawInvariants.invariants
-      .filter((entry): boolean => !Array.isArray(entry.profiles) || entry.profiles.includes(profile))
+      .filter(
+        (entry): boolean => !Array.isArray(entry.profiles) || entry.profiles.includes(profile),
+      )
       .map(({ profiles: _profiles, ...rest }): Record<string, unknown> => rest);
     writeFileSync(
       join(contentDir, 'protocols/invariants.json'),
@@ -899,12 +915,14 @@ export function buildProfilePack(
   mkdirSync(toolsDir, { recursive: true });
 
   const toolInterface = buildInterface(profile, interfaceVersion);
-  writeLeanContent(repoRoot, profile, outputDir, toolInterface.operations as Record<string, unknown>);
-  bundleProfileCli(repoRoot, profile, toolsDir);
-  writeFileSync(
-    join(toolsDir, 'interface.json'),
-    canonicalLine(toolInterface),
+  writeLeanContent(
+    repoRoot,
+    profile,
+    outputDir,
+    toolInterface.operations as Record<string, unknown>,
   );
+  bundleProfileCli(repoRoot, profile, toolsDir);
+  writeFileSync(join(toolsDir, 'interface.json'), canonicalLine(toolInterface));
   writeFileSync(join(outputDir, 'mc-tools.md'), buildToolsGuide(profile, interfaceVersion));
 
   const files: string[] = [];

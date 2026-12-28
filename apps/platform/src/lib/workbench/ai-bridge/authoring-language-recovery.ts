@@ -18,7 +18,14 @@ import {
 
 type AuthoringLanguageRecovery = Pick<
   AuthoringLanguageRecoveryController,
-  'snapshot' | 'subscribe' | 'check' | 'recover' | 'cancel' | 'retryOriginal' | 'openSaved' | 'dispose'
+  | 'snapshot'
+  | 'subscribe'
+  | 'check'
+  | 'recover'
+  | 'cancel'
+  | 'retryOriginal'
+  | 'openSaved'
+  | 'dispose'
 >;
 
 export {
@@ -67,12 +74,14 @@ class AuthoringLanguageRecoveryController {
   }
 
   private lock(pageId: string | null): void {
-    if (!this.lease) {
-      this.lease = this.options.coordinator.beginLanguage(pageId ?? undefined);
-    }
+    this.lease ??= this.options.coordinator.beginLanguage(pageId ?? undefined);
   }
 
-  private async consume(summary: RecoverySummary, signal: AbortSignal, version: number): Promise<void> {
+  private async consume(
+    summary: RecoverySummary,
+    signal: AbortSignal,
+    version: number,
+  ): Promise<void> {
     validateRecoverySummary(summary, this.expected, this.state.summary);
     this.expected.pageId = summary.pageId;
     this.emit({
@@ -188,7 +197,9 @@ class AuthoringLanguageRecoveryController {
     if (!this.expected) {
       return false;
     }
-    return Boolean(this.options.currentPageId && this.options.currentPageId() !== this.requestedPageId);
+    return Boolean(
+      this.options.currentPageId && this.options.currentPageId() !== this.requestedPageId,
+    );
   }
 
   snapshot(): LanguageRecoverySnapshot {
@@ -276,7 +287,11 @@ class AuthoringLanguageRecoveryController {
       if (!this.isCurrent(signal, version)) {
         return;
       }
-      const draft = await this.options.port.readVerified(summary.recoveryRef, structuredClone(ref), signal);
+      const draft = await this.options.port.readVerified(
+        summary.recoveryRef,
+        structuredClone(ref),
+        signal,
+      );
       if (!this.isCurrent(signal, version)) {
         return;
       }

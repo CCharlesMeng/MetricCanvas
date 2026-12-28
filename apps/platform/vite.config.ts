@@ -3,7 +3,13 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import basicSsl from '@vitejs/plugin-basic-ssl';
-import { defineConfig, type BuildOptions, type Plugin, type ServerOptions, type UserConfig } from 'vite';
+import {
+  defineConfig,
+  type BuildOptions,
+  type Plugin,
+  type ServerOptions,
+  type UserConfig,
+} from 'vite';
 import {
   createCloudIocDevProxy,
   createDqeDevProxy,
@@ -176,7 +182,14 @@ export default defineConfig(async (config): Promise<UserConfig> => {
     cloudIoc,
     proxy: defaultServer.proxy ?? {},
   });
-  const plugins = resolvePlugins(micro, embed, localPreview, Boolean(localOverride?.disableBasicSsl));
+  const plugins = resolvePlugins(
+    micro,
+    embed,
+    localPreview,
+    Boolean(localOverride?.disableBasicSsl),
+  );
+  const envBasePath = process.env.METRICCANVAS_BASE_PATH ?? '';
+  const defaultBase = envBasePath.length > 0 ? envBasePath : '/';
   return {
     // Library mode intentionally leaves NODE_ENV untouched unless explicitly defined.
     define: libraryBuild
@@ -193,7 +206,7 @@ export default defineConfig(async (config): Promise<UserConfig> => {
         $fixtures: resolve(appRoot, '../../docs/examples'),
       },
     },
-    base: libraryBuild ? './' : process.env.METRICCANVAS_BASE_PATH || '/',
+    base: libraryBuild ? './' : defaultBase,
     build: resolveBuildConfig(mode),
     server: localOverride?.server ?? defaultServer,
   };

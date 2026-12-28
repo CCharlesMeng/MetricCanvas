@@ -68,7 +68,9 @@ function isSingleRequiredEnumDimension(
   if (filter?.type !== 'dimension') {
     return false;
   }
-  return Boolean(filter.selection?.mode === 'single' && filter.selection.required && filter.options);
+  return Boolean(
+    filter.selection?.mode === 'single' && filter.selection.required && filter.options,
+  );
 }
 
 export function enumSelector(
@@ -87,17 +89,16 @@ export function exhaustiveCases(
   if (!selector?.options) {
     return false;
   }
-  const options = selector.options.filter((item): boolean => !item.disabled).map((item): string => item.value);
+  const options = selector.options
+    .filter((item): boolean => !item.disabled)
+    .map((item): string => item.value);
   return (
     options.length > 0 &&
     options.length === Object.keys(cases).length &&
     options.every((value): boolean => Object.hasOwn(cases, value))
   );
 }
-function isSingleCaseKey(
-  cases: Record<string, unknown>,
-  selected: unknown,
-): selected is [string] {
+function isSingleCaseKey(cases: Record<string, unknown>, selected: unknown): selected is [string] {
   if (!Array.isArray(selected) || selected.length !== 1) {
     return false;
   }
@@ -121,7 +122,9 @@ export function queryFilterIds(
   const definition = { language: 'dqe' as const, ...query };
   const leaves =
     selection && values ? appliedQueryLeaves(definition, values) : queryLeaves(definition);
-  const bindings = leaves.flatMap((leaf): [string, DqeFilterBinding][] => Object.entries(leaf.filterBindings ?? {}));
+  const bindings = leaves.flatMap((leaf): [string, DqeFilterBinding][] =>
+    Object.entries(leaf.filterBindings ?? {}),
+  );
   return [
     ...new Set([
       ...(selection ? [selection.filterId] : []),
@@ -175,6 +178,6 @@ export function appliedAmountRange(
   if (from === undefined && to === undefined) {
     return ui.all;
   }
-  const lower = from === undefined ? ui.unlimited : from;
-  return `${lower}${ui.rangeDash}${to === undefined ? ui.unlimited : to}${unit?.label ?? ''}`;
+  const lower = from ?? ui.unlimited;
+  return `${lower}${ui.rangeDash}${to ?? ui.unlimited}${unit?.label ?? ''}`;
 }

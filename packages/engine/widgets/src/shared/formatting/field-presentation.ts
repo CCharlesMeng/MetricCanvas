@@ -29,7 +29,7 @@ export function rowFieldRawValue(
   field: string,
 ): FieldValue | undefined {
   const value = ownEntry(row, field);
-  return value != null ? value : rowCellFallback(row, field)?.raw;
+  return value ?? rowCellFallback(row, field)?.raw;
 }
 
 export function formatFieldValue(

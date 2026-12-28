@@ -249,8 +249,7 @@ export class SurfaceExportController {
       this.deps.getLocalizedPage?.() ?? localizePageDocument(page, frozenLocale);
     const localizedComponent =
       (flattenPageComponents(localizedPage).find((item): boolean => item.id === projected.id) as
-        | TableComponent
-        | undefined) ?? component;
+        TableComponent | undefined) ?? component;
     const exportedComponent = tableController?.project(localizedComponent) ?? projected;
     if (!exportedComponent.props.columns.length) {
       return null;
@@ -417,7 +416,9 @@ export class SurfaceExportController {
     const header = page.sections
       .flatMap((section): Component[] => section.components)
       .find((component): component is ReportHeaderComponent => component.type === 'reportHeader');
-    const title = header?.props.title || page.meta?.title || '';
+    const headerTitle = header?.props.title ?? '';
+    const pageTitle = page.meta?.title ?? '';
+    const title = headerTitle || pageTitle;
     const scale: 2 | 3 | 4 = options?.scale === 3 || options?.scale === 4 ? options.scale : 2;
     const completeData = options?.completeData === true;
     await this.runReportDownload(
@@ -493,7 +494,8 @@ export class SurfaceExportController {
         view.target,
         view.signal,
         filename,
-        (done, total): void => updateMessage(formatUiMessage(ui.generatingPdfProgress, done, total)),
+        (done, total): void =>
+          updateMessage(formatUiMessage(ui.generatingPdfProgress, done, total)),
         scale,
       );
       return;

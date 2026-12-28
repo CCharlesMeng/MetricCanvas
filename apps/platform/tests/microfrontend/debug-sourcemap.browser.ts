@@ -114,7 +114,8 @@ function resolveBreakpointTargets(
     },
     {
       suffix: '/PlatformRoot.svelte',
-      statement: /^[ \t]*untrack\s*\(\s*\(\s*\)\s*:\s*PlatformServices\s*=>\s*setContext\s*\(\s*PLATFORM_CONTEXT\s*,\s*services\s*\)/gm,
+      statement:
+        /^[ \t]*untrack\s*\(\s*\(\s*\)\s*:\s*PlatformServices\s*=>\s*setContext\s*\(\s*PLATFORM_CONTEXT\s*,\s*services\s*\)/gm,
     },
   ];
   return specs.map(
@@ -227,7 +228,9 @@ function readComposedPrefixFile(
 }
 
 function readQiankunUmdBuffer(): Buffer {
-  const path = process.env.QIANKUN_DIST || platformRequire.resolve('qiankun/dist/index.umd.js');
+  const qiankunDist = process.env.QIANKUN_DIST ?? '';
+  const path =
+    qiankunDist.length > 0 ? qiankunDist : platformRequire.resolve('qiankun/dist/index.umd.js');
   return readFileSync(path);
 }
 
@@ -358,7 +361,9 @@ async function verifyPrefixMountAndMap({
   // The qiankun loader prefixes its wrapper on line 1 while compiled app mappings stay line-aligned.
   expect(sourceResult.scriptSource.split('\n').length).toBeGreaterThan(1000);
 
-  await page.evaluate((): Promise<void> => (window as unknown as { stop: () => Promise<void> }).stop());
+  await page.evaluate((): Promise<void> =>
+    (window as unknown as { stop: () => Promise<void> }).stop(),
+  );
   await expect(page.getByTestId('platform-app')).toHaveCount(0);
 }
 

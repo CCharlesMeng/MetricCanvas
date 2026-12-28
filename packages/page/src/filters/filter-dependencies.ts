@@ -88,7 +88,7 @@ function hasDynamicOrHierarchyConfig(filter: DimensionFilterDeclaration): boolea
   if (filter.dependsOn || filter.candidateContext) {
     return true;
   }
-  return Boolean(filter.hierarchy || filter.treeSelection);
+  return Boolean(filter.hierarchy) || Boolean(filter.treeSelection);
 }
 
 function validateDimensionOptionsAndDefaults(
@@ -151,13 +151,10 @@ export function filterExtensionErrors(filters: readonly FilterDeclaration[]): Ty
   const byId = new Map(filters.map((filter): [string, FilterDeclaration] => [filter.id, filter]));
   const error: ErrorReporter = (path: string, message: string): number =>
     errors.push({ type: 'SCHEMA_ERROR', path, message });
-  type DependencyTrigger =
-    | false
-    | FilterDeclaration['clearOnChangeOf']
-    | DimensionFilterDeclaration['candidateContext'];
   const mergedGraph = filters.some(
-    (filter): DependencyTrigger =>
-      filter.clearOnChangeOf || (filter.type === 'dimension' && filter.candidateContext),
+    (filter): boolean =>
+      Boolean(filter.clearOnChangeOf) ||
+      (filter.type === 'dimension' && Boolean(filter.candidateContext)),
   );
   const visiting = new Set<string>();
   const cycles = new Map<string, boolean>();

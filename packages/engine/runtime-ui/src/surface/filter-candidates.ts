@@ -204,12 +204,11 @@ export function loadDimensionCandidates(input: LoadDimensionCandidatesInput): vo
   }
   const context = cascadeContext(declaration, declarations, values, candidateContext);
   const levels = declaration.hierarchy?.map((level): string => level.id) ?? [undefined];
-  const usesFilterLoader = Boolean(
-    declaration.candidates ||
-      declaration.candidateContext ||
-      declaration.treeSelection === 'level' ||
-      declaration.candidateWindow,
-  );
+  const usesFilterLoader =
+    Boolean(declaration.candidates) ||
+    Boolean(declaration.candidateContext) ||
+    declaration.treeSelection === 'level' ||
+    Boolean(declaration.candidateWindow);
   if (usesFilterLoader) {
     const read = {
       loader,
@@ -253,7 +252,8 @@ function loadFilterLevelCandidates(
   context: string,
   level?: string,
 ): void {
-  const { loader, declaration, declarations, values, candidateContext, candidateSession, force } = input;
+  const { loader, declaration, declarations, values, candidateContext, candidateSession, force } =
+    input;
   let request: ReturnType<typeof filterCandidatesRequest>;
   try {
     request = withSourceCandidateSelection(
@@ -269,7 +269,8 @@ function loadFilterLevelCandidates(
       cause,
     });
     const dimension =
-      declaration.hierarchy?.find((item): boolean => item.id === level)?.dimension ?? declaration.dimension;
+      declaration.hierarchy?.find((item): boolean => item.id === level)?.dimension ??
+      declaration.dimension;
     loader.unavailable(dimension, { filterId: declaration.id, level, context });
     return;
   }
@@ -284,7 +285,10 @@ function loadFilterLevelCandidates(
 }
 
 export function publishCandidateReceipts(
-  input: Pick<LoadSessionCandidatesInput, 'declarations' | 'localOptions' | 'values' | 'candidateContext'>,
+  input: Pick<
+    LoadSessionCandidatesInput,
+    'declarations' | 'localOptions' | 'values' | 'candidateContext'
+  >,
   next: DimensionValuesSnapshots,
   state: RuntimeFilterState,
 ): void {
@@ -303,7 +307,8 @@ export function publishCandidateReceipts(
         ? value.level
         : (declaration.defaultLevel ?? declaration.hierarchy?.[0]?.id);
     const dimension =
-      declaration.hierarchy?.find((item): boolean => item.id === level)?.dimension ?? declaration.dimension;
+      declaration.hierarchy?.find((item): boolean => item.id === level)?.dimension ??
+      declaration.dimension;
     const context = cascadeContext(declaration, declarations, filterValues, candidateContext);
     const receipt = next.get(candidateScopeKey(declaration.id, dimension, level, context));
     if (!receipt || receipt.status === 'idle') {

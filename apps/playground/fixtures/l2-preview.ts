@@ -514,7 +514,7 @@ function buildTableJoinsGateway(opts: L2PreviewOptions): RuntimeDataGateway {
     failure,
   }).dataGateway;
   const slowBatchDemo =
-    opts.sourceTimeout ||
+    Boolean(opts.sourceTimeout) ||
     (typeof location !== 'undefined' && location.hash === '#record-join-batch-timeout');
   const batchDelay = slowBatchDemo ? 60_000 : 0;
   const rjbt = createRejectionPreview({

@@ -139,25 +139,32 @@ function assertFlowComponentInventoryAndVariants(components: Component[]): void 
     components.filter((component): component is BarChartComponent => component.type === 'barChart'),
   ).toHaveLength(2);
   expect(
-    components.filter((component): component is MetricCardComponent => component.type === 'metricCard'),
+    components.filter(
+      (component): component is MetricCardComponent => component.type === 'metricCard',
+    ),
   ).toHaveLength(7);
   expect(
     components.filter(
-      (component): component is RankingDetailCardComponent => component.type === 'rankingDetailCard',
+      (component): component is RankingDetailCardComponent =>
+        component.type === 'rankingDetailCard',
     ),
   ).toHaveLength(2);
-  expect(components.filter((component): component is TableComponent => component.type === 'table')).toHaveLength(
-    4,
-  );
   expect(
-    components.filter((component): component is AiSummaryComponent => component.type === 'aiSummary'),
+    components.filter((component): component is TableComponent => component.type === 'table'),
+  ).toHaveLength(4);
+  expect(
+    components.filter(
+      (component): component is AiSummaryComponent => component.type === 'aiSummary',
+    ),
   ).toHaveLength(0);
 
   const overviewCards = components.filter(
-    (component): boolean => component.type === 'metricCard' && component.props.variant === 'compactSummary',
+    (component): boolean =>
+      component.type === 'metricCard' && component.props.variant === 'compactSummary',
   );
   const regionCards = components.filter(
-    (component): boolean => component.type === 'metricCard' && component.props.variant === 'dualSummary',
+    (component): boolean =>
+      component.type === 'metricCard' && component.props.variant === 'dualSummary',
   );
   expect(overviewCards).toHaveLength(3);
   expect(regionCards).toHaveLength(4);
@@ -184,7 +191,8 @@ function assertFlowComponentInventoryAndVariants(components: Component[]): void 
   ).toHaveLength(1);
   expect(
     components.filter(
-      (component): boolean => component.type === 'barChart' && component.props.variant === 'reportForecast',
+      (component): boolean =>
+        component.type === 'barChart' && component.props.variant === 'reportForecast',
     ),
   ).toHaveLength(2);
   expect(
@@ -197,12 +205,14 @@ function assertFlowComponentInventoryAndVariants(components: Component[]): void 
   ).toHaveLength(3);
   expect(
     components.filter(
-      (component): boolean => component.type === 'rankingDetailCard' && component.props.variant === 'report',
+      (component): boolean =>
+        component.type === 'rankingDetailCard' && component.props.variant === 'report',
     ),
   ).toHaveLength(2);
   expect(
     components.filter(
-      (component): boolean => component.type === 'table' && component.props.variant === 'reportCompact',
+      (component): boolean =>
+        component.type === 'table' && component.props.variant === 'reportCompact',
     ),
   ).toHaveLength(4);
 }
@@ -252,7 +262,7 @@ describe('流水分析报告页面文档', (): void => {
           output_metrics: queryFixture.output_metrics,
           filter: {
             time: queryFixture.time,
-            ...(queryFixture.filter ? queryFixture.filter : { dims: [], metrics: [] }),
+            ...(queryFixture.filter ?? { dims: [], metrics: [] }),
           },
           order: queryFixture.order ?? {},
         },
@@ -268,7 +278,11 @@ describe('流水分析报告页面文档', (): void => {
         ['core-actual', 'communication-actual'],
         ['core-forecast', 'communication-forecast'],
       ],
-      ['region-monthly-trend', ['stable-actual', 'one-off-actual'], ['stable-forecast', 'one-off-forecast']],
+      [
+        'region-monthly-trend',
+        ['stable-actual', 'one-off-actual'],
+        ['stable-forecast', 'one-off-forecast'],
+      ],
     ] as const) {
       const initial = sources[id].source.initial;
       if (!initial) {
@@ -316,9 +330,12 @@ describe('流水分析报告页面文档', (): void => {
     const metrics = components.filter(
       (component): component is MetricCardComponent => component.type === 'metricCard',
     );
-    const charts = components.filter((component): component is BarChartComponent => component.type === 'barChart');
+    const charts = components.filter(
+      (component): component is BarChartComponent => component.type === 'barChart',
+    );
     const customerTableColumns = components.flatMap((component): TableColumnNode[] =>
-      component.type === 'table' && (component.id === 'yoy-drop-table' || component.id === 'risk-table')
+      component.type === 'table' &&
+      (component.id === 'yoy-drop-table' || component.id === 'risk-table')
         ? component.props.columns
         : [],
     );
@@ -327,9 +344,8 @@ describe('流水分析报告页面文档', (): void => {
     expect(charts.every((chart): boolean => chart.props.showSegmentLabels === true)).toBe(true);
     expect(charts.every((chart): boolean => chart.props.showStackTotalLabels === true)).toBe(true);
     expect(
-      charts.map(
-        (chart): Array<number | undefined> =>
-          chart.props.series.map((series): number | undefined => series.stackOrder),
+      charts.map((chart): Array<number | undefined> =>
+        chart.props.series.map((series): number | undefined => series.stackOrder),
       ),
     ).toEqual([
       [2, 1, 2, 1],
@@ -425,10 +441,16 @@ describe('流水分析报告页面文档', (): void => {
       visual: 'signed',
     });
     expect(
-      risk.props.columns.map((column): number | undefined => (column.kind === 'group' ? undefined : column.width)),
+      risk.props.columns.map((column): number | undefined =>
+        column.kind === 'group' ? undefined : column.width,
+      ),
     ).toEqual([145, 180, 80, 80, 80]);
-    expect(parsed.page.dataSources['customer-yoy-drop-top']?.fields['drop-difference']).toBeUndefined();
-    expect(parsed.page.dataSources['customer-yoy-drop-top']?.fields['monthly-average']).toBeUndefined();
+    expect(
+      parsed.page.dataSources['customer-yoy-drop-top']?.fields['drop-difference'],
+    ).toBeUndefined();
+    expect(
+      parsed.page.dataSources['customer-yoy-drop-top']?.fields['monthly-average'],
+    ).toBeUndefined();
     expect(
       yoy.props.columns.map((column): string | undefined => {
         if (column.kind === 'group') {
@@ -444,14 +466,19 @@ describe('流水分析报告页面文档', (): void => {
       }),
     ).toEqual(['customer-name', 'reason']);
     expect(
-      yoy.props.columns.map((column): number | undefined => (column.kind === 'group' ? undefined : column.width)),
+      yoy.props.columns.map((column): number | undefined =>
+        column.kind === 'group' ? undefined : column.width,
+      ),
     ).toEqual([160, 410]);
 
     const rows =
-      (flowReportPageJson.dataSources['customer-yoy-drop-top'] as RawQuerySource).source.initial?.rows ?? [];
+      (flowReportPageJson.dataSources['customer-yoy-drop-top'] as RawQuerySource).source.initial
+        ?.rows ?? [];
     expect(rows.every((row): boolean => !('drop-difference' in row))).toBe(true);
     expect(rows.every((row): boolean => !('monthly-average' in row))).toBe(true);
-    expect(rows.every((row): boolean => String(row.reason).match(/<data>/gu)?.length === 2)).toBe(true);
+    expect(rows.every((row): boolean => String(row.reason).match(/<data>/gu)?.length === 2)).toBe(
+      true,
+    );
   });
 
   it('三个摘要由页面文档直接返回受控语义 HTML text 正文，不声明 SSE AI 总结', (): void => {
@@ -471,21 +498,37 @@ describe('流水分析报告页面文档', (): void => {
         return component;
       });
 
-    expect(components.some((component): component is AiSummaryComponent => component.type === 'aiSummary')).toBe(
-      false,
+    expect(
+      components.some(
+        (component): component is AiSummaryComponent => component.type === 'aiSummary',
+      ),
+    ).toBe(false);
+    expect(summaries.every((summary): boolean => summary.props.variant === 'reportInline')).toBe(
+      true,
     );
-    expect(summaries.every((summary): boolean => summary.props.variant === 'reportInline')).toBe(true);
     expect(summaries.every((summary): boolean => summary.props.title === undefined)).toBe(true);
-    expect(summaries.every((summary): boolean => summary.props.bodyFormat === 'semanticHtml')).toBe(true);
-    expect(summaries.every((summary): boolean => typeof summary.props.body === 'string')).toBe(true);
-    expect(summaries.every((summary): boolean | undefined => summary.props.body?.includes('tone-positive'))).toBe(
+    expect(summaries.every((summary): boolean => summary.props.bodyFormat === 'semanticHtml')).toBe(
       true,
     );
-    expect(summaries.every((summary): boolean | undefined => summary.props.body?.includes('tone-negative'))).toBe(
+    expect(summaries.every((summary): boolean => typeof summary.props.body === 'string')).toBe(
       true,
     );
-    expect(summaries.every((summary): boolean | undefined => summary.props.body?.startsWith('<span>'))).toBe(true);
-    expect(summaries.every((summary): boolean | undefined => summary.props.body?.endsWith('</span>'))).toBe(true);
+    expect(
+      summaries.every((summary): boolean | undefined =>
+        summary.props.body?.includes('tone-positive'),
+      ),
+    ).toBe(true);
+    expect(
+      summaries.every((summary): boolean | undefined =>
+        summary.props.body?.includes('tone-negative'),
+      ),
+    ).toBe(true);
+    expect(
+      summaries.every((summary): boolean | undefined => summary.props.body?.startsWith('<span>')),
+    ).toBe(true);
+    expect(
+      summaries.every((summary): boolean | undefined => summary.props.body?.endsWith('</span>')),
+    ).toBe(true);
     expect(summaries.every((summary): boolean => !summary.props.body?.includes('<p>'))).toBe(true);
   });
 });

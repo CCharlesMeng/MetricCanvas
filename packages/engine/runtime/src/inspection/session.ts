@@ -263,7 +263,8 @@ class InspectionSession {
       next.initialFields = this.initialFields.get(source.id);
     }
     if (snapshot.status !== 'loading') {
-      const recovered = !next.error && (first || next.warnings.includes('TABLE_RESULT_RECOVERED'));
+      const recovered =
+        !next.error && (Boolean(first) || next.warnings.includes('TABLE_RESULT_RECOVERED'));
       this.finish(source.id, recovered ? 'recovered' : 'adopted');
       if (recovered) {
         next.recoveredFrom = first?.errorCode;
@@ -314,12 +315,10 @@ class InspectionSession {
       pageId: this.pageId,
       revisionId: this.revisionId,
       components: this.index,
-      sources: [...this.sources.values()].map(
-        (source): SourceInspection => ({
-          ...source,
-          blockedBy: source.error ? this.blockedBy(source) : undefined,
-        }),
-      ),
+      sources: [...this.sources.values()].map((source): SourceInspection => ({
+        ...source,
+        blockedBy: source.error ? this.blockedBy(source) : undefined,
+      })),
       history: this.history,
       dropped: this.dropped,
     });

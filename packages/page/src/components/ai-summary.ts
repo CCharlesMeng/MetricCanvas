@@ -47,7 +47,9 @@ export function aiSummaryRelatedData(
   const sections =
     props.scope === 'container'
       ? regionSections(page, componentId)
-      : page.sections.filter((section): boolean | undefined => props.relatedSections?.includes(section.id));
+      : page.sections.filter((section): boolean | undefined =>
+          props.relatedSections?.includes(section.id),
+        );
   const ids = new Set(
     activePageComponents({ ...page, sections, detailViews: undefined }, selections).flatMap(
       (component): string[] => Object.values(component.data ?? {}),
@@ -70,7 +72,10 @@ function relatedSources(page: Page, ids: string[]): NonNullable<AiSummaryProps['
       }
       const fields = Object.entries(resolveDataSourceFields(source))
         .filter(([, field]): boolean => field.role !== 'detail')
-        .map(([field, definition]): { field: string; term: string } => ({ field, term: definition.label ?? field }));
+        .map(([field, definition]): { field: string; term: string } => ({
+          field,
+          term: definition.label ?? field,
+        }));
       return [[id, { source: id, description: id, fields }]];
     }),
   );
@@ -108,11 +113,11 @@ export function aiSummaryErrors(page: Page): TypedError[] {
 }
 
 function hasExplicitAiSummaryData(props: AiSummaryProps): boolean {
-  return Boolean(aiSummarySourceReferences(props) || props.relatedData);
+  return Boolean(aiSummarySourceReferences(props)) || Boolean(props.relatedData);
 }
 
 function hasAiSummaryScope(props: AiSummaryProps): boolean {
-  return hasExplicitAiSummaryData(props) || Boolean(props.relatedSections || props.scope);
+  return hasExplicitAiSummaryData(props) || Boolean(props.relatedSections) || Boolean(props.scope);
 }
 
 function containerScopeErrors(
@@ -158,12 +163,7 @@ function sourceErrors(page: Page, props: AiSummaryProps, path: string, error: Er
     error(`${path}/props/${key}`, '数据源引用不能重复');
   }
 }
-function sectionErrors(
-  page: Page,
-  path: string,
-  error: ErrorReporter,
-  ids?: string[],
-): void {
+function sectionErrors(page: Page, path: string, error: ErrorReporter, ids?: string[]): void {
   if (!ids) {
     return;
   }

@@ -140,7 +140,8 @@ function readMaxScrollTop(scroller: HTMLElement | Window): number {
   const docEl = typeof document !== 'undefined' ? document.documentElement : undefined;
   const body = typeof document !== 'undefined' ? document.body : undefined;
   const scrollHeight = Math.max(docEl?.scrollHeight ?? 0, body?.scrollHeight ?? 0);
-  const clientHeight = scroller.innerHeight || docEl?.clientHeight || 0;
+  const fallbackClientHeight = docEl?.clientHeight ?? 0;
+  const clientHeight = scroller.innerHeight || fallbackClientHeight;
   return Math.max(0, scrollHeight - clientHeight);
 }
 

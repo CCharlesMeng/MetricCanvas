@@ -70,14 +70,17 @@ function sourceIssues(before?: SourceDeclaration, record?: ResultRecord): Analys
   }
   const queries = [before.source.query, record.source.source.query].filter(Boolean);
   if (
-    queries.some(
-      (query): boolean =>
-        !isRecord(query) ||
-        query.language !== 'dqe' ||
-        Boolean(
-          query.queryModes || query.timeModes || query.periodComparison || query.periodPolicy,
-        ),
-    )
+    queries.some((query): boolean => {
+      if (!isRecord(query) || query.language !== 'dqe') {
+        return true;
+      }
+      return (
+        Boolean(query.queryModes) ||
+        Boolean(query.timeModes) ||
+        Boolean(query.periodComparison) ||
+        Boolean(query.periodPolicy)
+      );
+    })
   ) {
     return [
       issue(
@@ -128,12 +131,7 @@ function fieldMapIssues(
   return issues;
 }
 
-function oneFieldIssues(
-  id: string,
-  before: Json,
-  after?: Json,
-  mapped?: string,
-): AnalysisIssue[] {
+function oneFieldIssues(id: string, before: Json, after?: Json, mapped?: string): AnalysisIssue[] {
   const path = `/fieldMap/${id.replaceAll('~', '~0').replaceAll('/', '~1')}`;
   if (!mapped || !after) {
     return [
@@ -158,9 +156,8 @@ function oneFieldIssues(
       (key): boolean =>
         canonicalizeJson(before[key] ?? null) !== canonicalizeJson(after[key] ?? null),
     )
-    .map(
-      (key): AnalysisIssue =>
-        issue('REBIND_FIELD_CONTRACT_MISMATCH', path, `Replacement changes preserved ${key}`),
+    .map((key): AnalysisIssue =>
+      issue('REBIND_FIELD_CONTRACT_MISMATCH', path, `Replacement changes preserved ${key}`),
     );
 }
 
@@ -172,13 +169,12 @@ function bindingIssues(before: SourceDeclaration, after: SourceDeclaration): Ana
       (key): boolean =>
         canonicalizeJson(oldQuery[key] ?? null) !== canonicalizeJson(newQuery[key] ?? null),
     )
-    .map(
-      (key): AnalysisIssue =>
-        issue(
-          'REBIND_BINDING_MISMATCH',
-          `/resultRef/${key}`,
-          'Replacing a source cannot silently change its filter, parameter or result dependencies',
-        ),
+    .map((key): AnalysisIssue =>
+      issue(
+        'REBIND_BINDING_MISMATCH',
+        `/resultRef/${key}`,
+        'Replacing a source cannot silently change its filter, parameter or result dependencies',
+      ),
     );
   if (
     canonicalizeJson(before.source.resultScope ?? null) !==
@@ -229,7 +225,10 @@ function mapFields(
 }
 
 function expandedSource(source: SourceDeclaration): SourceDeclaration {
-  return { ...source, fields: projectDataSources({ selected: source }).sources.selected.fields ?? {} };
+  return {
+    ...source,
+    fields: projectDataSources({ selected: source }).sources.selected.fields ?? {},
+  };
 }
 
 function impact(document: AnalysisDocument, schema: Json, sourceId: string): Json {
@@ -260,13 +259,12 @@ function dependentSourceIssues(document: Page, sourceId: string): AnalysisIssue[
         !['inline', 'query'].includes(document.dataSources[id].source.type) ||
         document.dataSources[id].compute?.length,
     )
-    .map(
-      (id): AnalysisIssue =>
-        issue(
-          'REBIND_DEPENDENT_UNSUPPORTED',
-          `/dataSources/${id}`,
-          'A paged/member/computed consumer requires its own materialized contract evidence; the complete closure is not ignored',
-        ),
+    .map((id): AnalysisIssue =>
+      issue(
+        'REBIND_DEPENDENT_UNSUPPORTED',
+        `/dataSources/${id}`,
+        'A paged/member/computed consumer requires its own materialized contract evidence; the complete closure is not ignored',
+      ),
     );
 }
 
@@ -351,7 +349,10 @@ export function rebindPageSource(input: RebindInput): {
   }
   const parsed = parsePage(document, { evaluation: input.evaluation });
   if (!parsed.ok) {
-    return failed(parsed.errors.map((error): Json => ({ ...error })), affected);
+    return failed(
+      parsed.errors.map((error): Json => ({ ...error })),
+      affected,
+    );
   }
   return {
     document,

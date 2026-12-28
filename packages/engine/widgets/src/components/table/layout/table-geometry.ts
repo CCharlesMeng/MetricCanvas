@@ -118,9 +118,7 @@ export function tableGeometry(
       measureTableGeometry(root, table, scroll, resize, observed);
     }
     function schedule(): void {
-      if (frame === undefined) {
-        frame = win.requestAnimationFrame(measure);
-      }
+      frame ??= win.requestAnimationFrame(measure);
     }
     const mutation = new MutationObserver(schedule);
     mutation.observe(table, { childList: true, characterData: true, subtree: true });

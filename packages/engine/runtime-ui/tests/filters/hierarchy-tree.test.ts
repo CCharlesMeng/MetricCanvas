@@ -1,7 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { pageFilesById } from '../../../../../tools/scripts/page-files.mjs';
-import { iocHeaderDeclaration, type FilterHierarchyLevel, type Page } from '@metriccanvas/page/internal';
+import {
+  iocHeaderDeclaration,
+  type FilterHierarchyLevel,
+  type Page,
+} from '@metriccanvas/page/internal';
 import type { DimensionValuesSnapshot } from '../../../runtime/src';
 import {
   hierarchyTreeOptions,
@@ -36,11 +40,13 @@ it('all actual IOC Header region defaults use one single tree; map-owned explici
     const document: Page = JSON.parse(readFileSync(file, 'utf8'));
     const header = iocHeaderDeclaration(document);
     const ownsRegion =
-      header?.filterIds?.includes('region') ||
-      header?.components?.some(
-        (component): boolean =>
-          component.type === 'regionFilter' ||
-          (component.type === 'filterControl' && component.props.filterId === 'region'),
+      Boolean(header?.filterIds?.includes('region')) ||
+      Boolean(
+        header?.components?.some(
+          (component): boolean =>
+            component.type === 'regionFilter' ||
+            (component.type === 'filterControl' && component.props.filterId === 'region'),
+        ),
       );
     if (!ownsRegion && !document.dashboardToolbar) {
       continue;

@@ -70,7 +70,8 @@ export function check(
 
 export function relayRun(sample: CaseEvalResult, trial: number): Attempt {
   const q = sample.quality;
-  const id = sample.conversationId || `${sample.caseId}/${trial}`;
+  const conversationId = sample.conversationId ?? '';
+  const id = conversationId.length > 0 ? conversationId : `${sample.caseId}/${trial}`;
   const checks = [
     check('delivery', 'stability', q.outputPresent, 'quality.outputPresent'),
     check('schema', 'visual', q.outputPresent ? q.schemaValid : undefined, 'quality.schemaValid'),
@@ -267,7 +268,10 @@ function coverage(plan: Plan, runs: Attempt[]): DimensionCoverage[] {
       : ratings.length;
     return {
       dimension,
-      hard: ratio(hard.filter((c): string | false => c.status === 'pass' && c.evidence).length, hard.length),
+      hard: ratio(
+        hard.filter((c): string | false => c.status === 'pass' && c.evidence).length,
+        hard.length,
+      ),
       soft: ratio(ratings.length, applicable),
       score: ratio(
         ratings.reduce((n, r): number => n + r.score, 0),
@@ -331,7 +335,11 @@ export function evaluate(plan: Plan, input: Attempt[]): EvaluationReport {
     (c): boolean => c.checkId === 'schema' && ['pass', 'fail'].includes(c.status),
   );
   const passAll3 = passThree(plan, runs);
-  if (gaps.some((g): boolean => g.startsWith('not-independent:') || g.endsWith(':independent-session'))) {
+  if (
+    gaps.some(
+      (g): boolean => g.startsWith('not-independent:') || g.endsWith(':independent-session'),
+    )
+  ) {
     passAll3.rate = null;
   }
   const passAt1 = ratio(passed, started);

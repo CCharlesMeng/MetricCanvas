@@ -36,7 +36,9 @@ function captions(value: unknown): unknown[] {
   if (!Array.isArray(value)) {
     return [];
   }
-  return value.map((item: unknown): unknown => (typeof item === 'string' ? item : alias(item))).sort();
+  return value
+    .map((item: unknown): unknown => (typeof item === 'string' ? item : alias(item)))
+    .sort();
 }
 function alias(value: unknown): unknown {
   return value && typeof value === 'object' && 'alias' in value ? value.alias : null;
@@ -143,7 +145,10 @@ function shapeErrors(page: Page, query: DqeQueryDefinition, path: string): Typed
   return errors;
 }
 function hasRootBindings(query: DqeQueryDefinition): boolean {
-  return !!querySelection(query) && !!(query.body || query.filterBindings || query.paramBindings);
+  return (
+    Boolean(querySelection(query)) &&
+    (Boolean(query.body) || Boolean(query.filterBindings) || Boolean(query.paramBindings))
+  );
 }
 function boundTimeModes(page: Page, query: DqeQueryDefinition): boolean {
   // timeModes cannot be nested inside a dimension-selected branch in the first release.

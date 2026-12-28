@@ -296,8 +296,9 @@ let portalServer: StaticTestServer;
 
 test.beforeAll(async (): Promise<void> => {
   const embedDist = resolve(repoRoot, 'apps/platform/dist/workbench-embed');
+  const qiankunDist = process.env.QIANKUN_DIST ?? '';
   const qiankunBundle = readFileSync(
-    process.env.QIANKUN_DIST || require.resolve('qiankun/dist/index.umd.js'),
+    qiankunDist.length > 0 ? qiankunDist : require.resolve('qiankun/dist/index.umd.js'),
   );
   cdnServer = await startStaticTestServer(embedDist);
   const portalHtml = buildOuterPortalHtml(cdnServer.origin);
@@ -342,7 +343,9 @@ test('embedded cancel and discard stay scoped to this instance and resolve on te
   await expect(title).toBeEditable();
   const canLeave = (): Promise<boolean> =>
     page.evaluate((): Promise<boolean> =>
-      (window as unknown as { __omSubAppBridge: QiankunOmBridge }).__omSubAppBridge.canLeaveWorkbench(),
+      (
+        window as unknown as { __omSubAppBridge: QiankunOmBridge }
+      ).__omSubAppBridge.canLeaveWorkbench(),
     );
   await title.focus();
   expect(await canLeave()).toBe(true);
@@ -448,11 +451,10 @@ test('qiankun sub-app remotely loads ESM workbench SDK, preserves portal router/
   await expect(page.getByRole('link', { name: /OM 经营看板|om-dashboard/ })).toBeVisible();
   expect(await page.evaluate((): string => location.pathname)).toBe('/om/apps/ioc/studio');
 
-  await page.evaluate(
-    (): Promise<boolean> =>
-      (
-        window as unknown as { __omSubAppBridge: QiankunOmBridge }
-      ).__omSubAppBridge.navigateWorkbench('/create?page=om-dashboard&resource=metadata-1'),
+  await page.evaluate((): Promise<boolean> =>
+    (window as unknown as { __omSubAppBridge: QiankunOmBridge }).__omSubAppBridge.navigateWorkbench(
+      '/create?page=om-dashboard&resource=metadata-1',
+    ),
   );
   await expect(page.getByTestId('workbench')).toBeVisible();
   await expect(page.getByText('中国区-A', { exact: true })).toBeVisible();
@@ -488,11 +490,10 @@ test('qiankun sub-app remotely loads ESM workbench SDK, preserves portal router/
   expect(afterHotUpdate.hasAppBFetch).toBe(true);
 
   expect(
-    await page.evaluate(
-      (): Promise<boolean> =>
-        (
-          window as unknown as { __omSubAppBridge: QiankunOmBridge }
-        ).__omSubAppBridge.canLeaveWorkbench(),
+    await page.evaluate((): Promise<boolean> =>
+      (
+        window as unknown as { __omSubAppBridge: QiankunOmBridge }
+      ).__omSubAppBridge.canLeaveWorkbench(),
     ),
   ).toBe(true);
 

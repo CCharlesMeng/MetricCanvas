@@ -115,9 +115,9 @@ export async function authoringDocumentHash(document: unknown): Promise<string> 
     'SHA-256',
     new TextEncoder().encode(canonicalizeJson(document)),
   );
-  return Array.from(new Uint8Array(digest), (value): string => value.toString(16).padStart(2, '0')).join(
-    '',
-  );
+  return Array.from(new Uint8Array(digest), (value): string =>
+    value.toString(16).padStart(2, '0'),
+  ).join('');
 }
 
 export function sameDraftRef(a: DraftRef | null, b: DraftRef | null): boolean {
@@ -134,7 +134,9 @@ export function sameLanguageBinding(a: LanguageContext, b: LanguageContext): boo
   if (a.operationId !== b.operationId || a.retainDimensionValues !== b.retainDimensionValues) {
     return false;
   }
-  return canonicalizeJson(a.binding) === canonicalizeJson(b.binding) && sameDraftRef(a.base, b.base);
+  return (
+    canonicalizeJson(a.binding) === canonicalizeJson(b.binding) && sameDraftRef(a.base, b.base)
+  );
 }
 
 export function formatLanguageError(error: unknown): string {
@@ -157,10 +159,12 @@ export function resolveSelectedComponentId(
 export function buildPrepareLanguageRequest(
   identity: { actorId: string; workspaceId: string },
   nextId: () => string,
-  { mode, latest, access, selectedComponentId }: Pick<
-    PrepareLanguageRequest,
-    'mode' | 'latest' | 'access' | 'selectedComponentId'
-  >,
+  {
+    mode,
+    latest,
+    access,
+    selectedComponentId,
+  }: Pick<PrepareLanguageRequest, 'mode' | 'latest' | 'access' | 'selectedComponentId'>,
 ): PrepareLanguageRequest {
   return {
     ...identity,
@@ -223,7 +227,10 @@ export function assertPreparedContext(
   if (!bindingActive) {
     throw Error('RESPONSE_MISMATCH：本轮上下文绑定不匹配。');
   }
-  if (!matchesPreparedRequest(binding, request, hash, selected) || !matchesPreparedSource(binding, latest)) {
+  if (
+    !matchesPreparedRequest(binding, request, hash, selected) ||
+    !matchesPreparedSource(binding, latest)
+  ) {
     throw Error('RESPONSE_MISMATCH：本轮上下文绑定不匹配。');
   }
 }
@@ -258,7 +265,10 @@ export function validateLanguageDelivery(
   if (identityMismatch) {
     throw Error('RESPONSE_MISMATCH：通知不属于当前可信操作，保留当前页面。');
   }
-  if (validate(result.draft.document).length > 0 || result.draft.document.id !== result.draft.ref.pageId) {
+  if (
+    validate(result.draft.document).length > 0 ||
+    result.draft.document.id !== result.draft.ref.pageId
+  ) {
     throw Error('RESPONSE_MISMATCH：通知不属于当前可信操作，保留当前页面。');
   }
   return result.draft;
@@ -270,7 +280,8 @@ export function syncWaitFailure(state: AuthoringSnapshot): string | null {
   );
   const failedSave = state.save?.status === 'rejected' || state.save?.status === 'unknown';
   if (state.sync?.protection === 'failed' || failedPhase || failedSave) {
-    return state.sync?.message || '同步失败，保留当前工作。';
+    const message = state.sync?.message ?? '';
+    return message.length > 0 ? message : '同步失败，保留当前工作。';
   }
   return null;
 }

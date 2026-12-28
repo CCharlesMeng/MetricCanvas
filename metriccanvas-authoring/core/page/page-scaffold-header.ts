@@ -274,12 +274,14 @@ function appendDropdownFilters(
   }
   dropdowns.forEach((dd, idx): void => {
     const dim = typeof dd.dim === 'string' ? dd.dim.trim() : '';
-    const label =
-      typeof dd.label === 'string' && dd.label.trim() ? dd.label.trim() : dim || `筛选${idx + 1}`;
     if (!dim) {
       return;
     }
-    const baseId = (dd.id?.trim() || `dd-${idx + 1}`).toLowerCase().replace(/[^a-z0-9-]+/g, '-');
+    const trimmedLabel = typeof dd.label === 'string' ? dd.label.trim() : '';
+    const label = trimmedLabel.length > 0 ? trimmedLabel : dim;
+    const trimmedId = dd.id?.trim() ?? '';
+    const rawId = trimmedId.length > 0 ? trimmedId : `dd-${idx + 1}`;
+    const baseId = rawId.toLowerCase().replace(/[^a-z0-9-]+/g, '-');
     const fid = ctx.filterIds.has(baseId) ? `${baseId}-${idx + 1}` : baseId;
     const candSourceId = `ds-cand-${fid}`;
     ctx.filterIds.add(fid);

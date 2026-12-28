@@ -175,9 +175,7 @@ export function initializeSessionSnapshots(ctx: OrchestratorSessionContext): voi
     if (initial?.status === 'loading') {
       initial = undefined;
     }
-    if (!initial) {
-      initial = inlineInitialSnapshot(source);
-    }
+    initial ??= inlineInitialSnapshot(source);
     const protectedSource = isProtectedInitialSource(ctx.page, id, ctx.values);
     const receipt = acceptExecutionReceipt(ctx, id, source, protectedSource);
     if (receipt) {

@@ -210,7 +210,7 @@ export function buildDataComponent(
   execution: ExecutionEvidence,
   unitIndex: number,
 ): Component {
-  const rowCount = execution.totalCount !== null ? execution.totalCount : execution.rows.length;
+  const rowCount = execution.totalCount ?? execution.rows.length;
   const candidates = recommendComponents(unit.fields, {
     rowCount,
     intent: unit.intent,
@@ -522,19 +522,18 @@ export function presentMetricSummary(
     };
     const rawChanges = item.changes ?? [];
     if (rawChanges.length > 0) {
-      row.changes = rawChanges.map(
-        (ch, ci): JsonRecord =>
-          verifyAndBuildChange(ch, {
-            metricIndex: mi,
-            changeIndex: ci,
-            primary,
-            fields,
-            allowed,
-            consumed,
-            relations,
-            match,
-            matchId,
-          }),
+      row.changes = rawChanges.map((ch, ci): JsonRecord =>
+        verifyAndBuildChange(ch, {
+          metricIndex: mi,
+          changeIndex: ci,
+          primary,
+          fields,
+          allowed,
+          consumed,
+          relations,
+          match,
+          matchId,
+        }),
       );
     }
     metrics.push(row);
@@ -545,13 +544,11 @@ export function presentMetricSummary(
   const recipe = PATTERNS.presentations[presentation.kind];
   const result = clone(component);
   result.props = { variant: presentation.variant ?? recipe.variant, rows: metrics };
-  if (
-    !(
-      metrics.length === 1 &&
-      metrics[0].label === block.title &&
-      !('label' in presentation.metrics[0])
-    )
-  ) {
+  if (!(
+    metrics.length === 1 &&
+    metrics[0].label === block.title &&
+    !('label' in presentation.metrics[0])
+  )) {
     result.props.title = block.title;
   }
   return result;
@@ -738,7 +735,7 @@ function resolveRuleChartComponent(
     return PRESENTATION_COMPONENTS[block.presentation.kind];
   }
   const candidates = recommendComponents(fields, {
-    rowCount: count !== null ? count : rows.length,
+    rowCount: count ?? rows.length,
     intent: block.intent ?? purposeIntent(purpose),
     pinned: null,
     rows,

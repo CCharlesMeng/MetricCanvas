@@ -12,7 +12,9 @@ import { applyWorkbookPrecision, limitWorkbookFormats } from './workbook-number-
 
 export function tableExportFilename(component: TableComponent, locale?: string): string {
   const fallback = engineUiMessages(locale).defaultTableFilename;
-  const name = component.props.toolbar?.export?.filename || component.props.title || fallback;
+  const configured = component.props.toolbar?.export?.filename ?? '';
+  const title = component.props.title ?? '';
+  const name = configured || title || fallback;
   return `${
     name
       .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_')
