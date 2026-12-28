@@ -784,3 +784,143 @@ describe('page.scaffold 4-archetype compiler and page.lint(intentCheck)', (): vo
     expect((dry.data.document as { meta?: { title?: string } })?.meta?.title).toBe('已修补标题');
   });
 });
+
+function findFieldByQueryField(
+  doc: Record<string, unknown>,
+  queryField: string,
+): Record<string, unknown> | undefined {
+  const sources = (doc.dataSources ?? {}) as Record<string, Record<string, unknown>>;
+  for (const ds of Object.values(sources)) {
+    const fields = (ds.fields ?? {}) as Record<string, Record<string, unknown>>;
+    for (const field of Object.values(fields)) {
+      if (field.queryField === queryField) {
+        return field;
+      }
+    }
+  }
+  return undefined;
+}
+
+describe('page-currency money semantics across scaffolds and dataSource.build', (): void => {
+  it('infers page.scaffold money fields (CNY default, USD explicit) without double-scaling', (): void => {
+    const cnyPage = assertCleanScaffold({
+      archetype: 'overview',
+      pageId: 'money-default-cny-test',
+      title: '金额默认人民币',
+      slots: {
+        kpiStrip: [
+          { type: 'metricCard', title: '签约金额', metric: '签约金额', yoyMetric: '签约金额同比' },
+          { type: 'metricCard', title: '签约笔数', metric: '签约笔数' },
+        ],
+        charts: [
+          {
+            type: 'barChart',
+            title: '区域签约额与达标率',
+            dim: '地区部',
+            dualAxis: true,
+            metrics: [
+              { metric: '签约金额', axis: 'primary', kind: 'bar' },
+              { metric: '达标率', axis: 'secondary', kind: 'line' },
+            ],
+            referenceLine: { value: 1000000, label: '目标线', axis: 'primary' },
+          },
+        ],
+        tables: [
+          {
+            type: 'table',
+            title: '明细',
+            dims: ['地区部'],
+            metrics: ['签约金额', '合同金额(万元)', '收入占比'],
+          },
+        ],
+      },
+    });
+    expect(findFieldByQueryField(cnyPage.document, '签约金额')).toMatchObject({
+      type: 'money',
+      currency: 'CNY',
+    });
+    expect(findFieldByQueryField(cnyPage.document, '签约金额同比')).toMatchObject({
+      type: 'number',
+      defaultFormat: 'percent-adaptive-signed',
+    });
+    expect(findFieldByQueryField(cnyPage.document, '签约笔数')?.type).toBe('number');
+    expect(findFieldByQueryField(cnyPage.document, '合同金额(万元)')?.type).toBe('number');
+    expect(findFieldByQueryField(cnyPage.document, '收入占比')).toMatchObject({
+      type: 'number',
+      defaultFormat: 'percent-1',
+    });
+
+    const usdPage = assertCleanScaffold({
+      archetype: 'overview',
+      pageId: 'money-explicit-usd-test',
+      title: '海外收入概览',
+      currency: 'USD',
+      slots: {
+        kpiStrip: [{ type: 'metricCard', title: '合同金额', metric: '合同金额' }],
+      },
+    });
+    expect(findFieldByQueryField(usdPage.document, '合同金额')).toMatchObject({
+      type: 'money',
+      currency: 'USD',
+    });
+  });
+});
+
+describe('page-currency money semantics in dataSource.build and table.scaffold', (): void => {
+  it('infers money fields in dataSource.build and table.scaffold with page currency', (): void => {
+    const builtDefault = runGovernanceOperation('dataSource.build', {
+      dataSourceId: 'money-cny',
+      dsl: {
+        output_dims: ['区域'],
+        output_metrics: ['签约金额', '合同金额(万元)'],
+        filter: { dims: [], metrics: [] },
+      },
+    });
+    expect(builtDefault.status).toBe('ok');
+    const cnyFields = Object.values(
+      (
+        builtDefault.data.sources as Record<
+          string,
+          { fields: Record<string, Record<string, unknown>> }
+        >
+      )['money-cny'].fields,
+    );
+    expect(cnyFields.find((f): boolean => f.queryField === '签约金额')).toMatchObject({
+      type: 'money',
+      currency: 'CNY',
+    });
+    expect(cnyFields.find((f): boolean => f.queryField === '合同金额(万元)')?.type).toBe('number');
+
+    const builtUsd = runGovernanceOperation('dataSource.build', {
+      dataSourceId: 'money-usd',
+      currency: 'USD',
+      dsl: {
+        output_dims: ['Region'],
+        output_metrics: ['Contract Revenue'],
+        filter: { dims: [], metrics: [] },
+      },
+    });
+    expect(builtUsd.status).toBe('ok');
+    const usdFields = Object.values(
+      (
+        builtUsd.data.sources as Record<string, { fields: Record<string, Record<string, unknown>> }>
+      )['money-usd'].fields,
+    );
+    expect(usdFields.find((f): boolean => f.queryField === 'Contract Revenue')).toMatchObject({
+      type: 'money',
+      currency: 'USD',
+    });
+
+    const pinnedUsd = scaffoldTablePage({
+      kind: 'pinned-summary',
+      pageId: 'pinned-usd-test',
+      title: '美元置顶汇总',
+      currency: 'USD',
+    });
+    expect(parsePage(pinnedUsd).ok).toBe(true);
+    expect(findFieldByQueryField(pinnedUsd, 'amount')).toMatchObject({
+      type: 'money',
+      currency: 'USD',
+    });
+  });
+});

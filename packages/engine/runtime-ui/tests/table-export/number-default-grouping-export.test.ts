@@ -53,7 +53,9 @@ it('keeps full precision, tiny numbers, ungrouped defaults and original numeric 
     expect(sheet.getCell(6, column).value).toBe(0.000001234567890123456);
     expect(sheet.getCell(2, column).type).toBe(ExcelJS.ValueType.Number);
   }
-  expect(sheet.getCell('A2').numFmt).toBe(
+  // @test-governance-allow-assertion-change: user approved default number-2 for omitted table format while explicit number preserves full precision.
+  expect(sheet.getCell('A2').numFmt).toBe('#,##0.##;-#,##0.##;0');
+  expect(sheet.getCell('B2').numFmt).toBe(
     '#,##0.##############################;-#,##0.##############################;0',
   );
   expect(sheet.getCell('B3').numFmt).toBe('0.################E+00;-0.################E+00;0');

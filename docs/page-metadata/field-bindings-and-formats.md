@@ -70,7 +70,7 @@ text不执行HTML，日期格式只格式化日期值。语义HTML须用专用�
 
 ## 显式数值格式与精度
 
-6.123 起普通数值默认使用英文逗号千分位：未声明格式的真实数字、`number`、`number-0/1/2/3/4/5` 及已有 `-signed` 格式均分组。`number` 只分组，不引入精度截断，科学计数文本保持；其他格式保留原最大精度、去尾零、半值远离零与舍入零规则。`number-grouped` / `number-grouped-signed` 兼容原有最多三位小数规则，不作为其他格式的替代。
+6.123 起普通数值默认使用英文逗号千分位：未声明格式的真实数字、`number`、`number-0/1/2/3/4/5` 及已有 `-signed` 格式均分组。指标卡（`metricCard`）、表格（`table` 及表格 XLSX 展示格式）与柱/线图对未声明 `format` / `defaultFormat` 且未命中语义格式的普通数字统一默认采用 `number-2`（最多保留两位小数、去尾零、千分位；整数与文本原样保持，XLSX 单元格保留完整原始数值）；需要保留完整原始小数位时显式声明 `number`（或 `number-ungrouped`）。`number` 只分组，不引入精度截断，科学计数文本保持；其他格式保留原最大精度、去尾零、半值远离零与舍入零规则。`number-grouped` / `number-grouped-signed` 兼容原有最多三位小数规则，不作为其他格式的替代。
 
 显式关闭复用 format/defaultFormat：`number-ungrouped`、`number-0/1/2/3/4/5-ungrouped`；带符号版本为 `number-ungrouped-signed`、`number-1/2/3/4/5-ungrouped-signed`，没有 `number-0-ungrouped-signed`。例如 `{"data":"main","field":"amount","format":"number-2-ungrouped"}` 显示 `12345.68`，同值 `number-2` 显示 `12,345.68`。字段默认、组件绑定、组件常量、数字参数与筛选文本引用共用这些预设；新预设要求 Schema6.123，旧版本不得声明。未声明格式的字符串不转为数字，显式 text 保持原文；percent-*、百分点、日期、期间、金额及数量缩放仍沿用各自规则。年份和数字编号需要原样显示时应显式采用 ungrouped。
 

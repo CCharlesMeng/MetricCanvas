@@ -4,7 +4,9 @@
 
 ## 1. 数值格式与单位
 
-- 常用规范格式：`number-grouped`、`number-ungrouped`、`number-1`、`count-adaptive`、`cny-adaptive`、`usd-adaptive`、`percent-1`、`percent-adaptive-signed`、`points-1-signed`、`yoy-p-signed`。
+- 指标卡、表格与柱/线图对未声明格式的普通数字默认采用 `number-2`（最多两位小数、去尾零、千分位）；需原样小数时显式声明 `number`。
+- 基础货币单位的金额类度量应声明 `type: "money"` 与 `currency`（跟随页面币种，未传默认 `"CNY"`），运行时自动按中英文切换 `元/万/亿` 与 `¥/$/K/M/B`；已预缩放（`万元`/`亿元`）保留 `type: "number"` + `unit`，禁止二次缩放。
+- 常用规范格式：`number-2`、`number-grouped`、`number-ungrouped`、`number-1`、`count-adaptive`、`cny-adaptive`、`usd-adaptive`、`percent-1`、`percent-adaptive-signed`、`points-1-signed`、`yoy-p-signed`。
 - 禁止编造 `percent-1-signed`、`yoy-p`、`currency` 等不存在格式；双轴图表系列的结果字段必须声明 `unit`。
 
 ## 2. 条件显隐（`visibleWhen`）真值表

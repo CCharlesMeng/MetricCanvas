@@ -12,6 +12,7 @@ import type { MetricDataSlots } from '../../shared/component-data';
 import { fieldRow, fieldValue, resolveField } from '../../shared/component-data';
 import { currentWidgetLocale } from '../../shared/contexts/locale-context';
 import {
+  defaultComponentNumberFormat,
   fieldUnitText,
   formatChangeValue,
   formatFieldValue,
@@ -93,8 +94,10 @@ export function formatMetricFieldText(
   data: MetricDataSlots,
   unit?: string,
 ): string {
+  const raw = fieldValue(field, data);
   const resolved = resolveField(field, data);
-  return formatFieldValue(fieldValue(field, data), resolved, unit);
+  const effective = { ...resolved, format: defaultComponentNumberFormat(raw, resolved) };
+  return formatFieldValue(raw, effective, unit);
 }
 
 export function resolveMetricRowRecord(
@@ -111,11 +114,13 @@ export function resolveMetricValueDisplay(
 ): MetricValueDisplay {
   const raw = fieldValue(row.valueField, data);
   const field = resolveField(row.valueField, data);
+  const effectiveFormat = defaultComponentNumberFormat(raw, field);
+  const effectiveField = { ...field, format: effectiveFormat };
   const pending = isFieldLoading(row.valueField, data, loading);
   const color =
-    !pending && row.colorRule != null ? valueColor(raw, row.colorRule, field.format) : undefined;
-  const text = formatFieldValue(raw, field, row.unit);
-  const unit = hasDisplayValue(raw) ? fieldUnitText(row.unit, field.format, text) : undefined;
+    !pending && row.colorRule != null ? valueColor(raw, row.colorRule, effectiveFormat) : undefined;
+  const text = formatFieldValue(raw, effectiveField, row.unit);
+  const unit = hasDisplayValue(raw) ? fieldUnitText(row.unit, effectiveFormat, text) : undefined;
   return {
     raw,
     pending,
@@ -152,12 +157,14 @@ export function resolveMetricChangeDisplay(
   const pending = isFieldLoading(change.field, data, loading);
   const value = pending ? undefined : fieldValue(change.field, data);
   const field = resolveField(change.field, data);
-  const text = formatChangeValue(value, field, change.tone === 'positive', change.unit);
-  const color = changeValueColor(value, change, field.format);
-  const direction = resolveChangeDirection(change, color, value, field.format);
+  const effectiveFormat = defaultComponentNumberFormat(value, field);
+  const effectiveField = { ...field, format: effectiveFormat };
+  const text = formatChangeValue(value, effectiveField, change.tone === 'positive', change.unit);
+  const color = changeValueColor(value, change, effectiveFormat);
+  const direction = resolveChangeDirection(change, color, value, effectiveFormat);
   const canShowTrend = !pending && Boolean(showTrendArrows);
   const showTrendArrow =
-    canShowTrend && direction !== 'neutral' && !isPercentFormat(field.format);
+    canShowTrend && direction !== 'neutral' && !isPercentFormat(effectiveFormat);
   const unit = hasDisplayValue(value) ? fieldUnitText(change.unit, field.format, text) : undefined;
   return {
     raw: value,

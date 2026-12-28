@@ -32,6 +32,21 @@ export function rowFieldRawValue(
   return value ?? rowCellFallback(row, field)?.raw;
 }
 
+export function defaultComponentNumberFormat(
+  value?: FieldValue,
+  field?: Pick<ResolvedField, 'format' | 'definition'>,
+): ValueFormat | undefined {
+  if (field?.format !== undefined) {
+    return field.format;
+  }
+  if (typeof value === 'number') {
+    return 'number-2';
+  }
+  return field?.definition?.type === 'number' && finiteNumber(value) !== undefined
+    ? 'number-2'
+    : undefined;
+}
+
 export function formatFieldValue(
   value: OptionalFieldInput['value'],
   field: ResolvedField,

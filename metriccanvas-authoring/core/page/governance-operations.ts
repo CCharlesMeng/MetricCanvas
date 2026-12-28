@@ -121,6 +121,10 @@ export const GOVERNANCE_OPERATIONS = {
         },
         pageId: { type: 'string', minLength: 1, description: '小写字母数字连字符页面ID' },
         title: { type: 'string', minLength: 1, description: '页面标题' },
+        currency: {
+          enum: ['CNY', 'USD'],
+          description: '可选页面默认币种（金额类度量默认采用此币种，未传默认 CNY）',
+        },
         notice: { type: 'string', description: '可选顶部口径说明文字' },
         header: {
           type: 'object',
@@ -220,6 +224,10 @@ export const GOVERNANCE_OPERATIONS = {
         },
         pageId: { type: 'string', minLength: 1 },
         title: { type: 'string', minLength: 1 },
+        currency: {
+          enum: ['CNY', 'USD'],
+          description: '可选页面默认币种（金额类列默认采用此币种，未传默认 CNY）',
+        },
         mainObjectType: { type: 'string', minLength: 1 },
         supplementObjectType: { type: 'string', minLength: 1 },
         joinKey: {
@@ -368,6 +376,10 @@ export const GOVERNANCE_OPERATIONS = {
         paginationMode: { enum: ['none', 'local', 'query'] },
         pageSize: { type: 'integer', minimum: 1 },
         resultScope: { const: 'complete' },
+        currency: {
+          enum: ['CNY', 'USD'],
+          description: '可选页面默认币种（金额类度量默认采用此币种，未传默认 CNY）',
+        },
         fieldHints: { type: 'object', additionalProperties: { type: 'object' } },
       },
       required: ['dataSourceId', 'dsl'],

@@ -1,4 +1,7 @@
-import { resolvedUnit } from '../../../shared/formatting/field-presentation';
+import {
+  defaultComponentNumberFormat,
+  resolvedUnit,
+} from '../../../shared/formatting/field-presentation';
 import { absoluteDisplayText } from '../../../shared/formatting/absolute-display-limit';
 import { appendDisplayUnit } from '../../../shared/formatting/display-unit';
 import {
@@ -412,7 +415,10 @@ export function alignedCellLoading(
   return slot.sourceStatus === 'loading';
 }
 
-function isSlotFieldUnavailable(field: string, slot?: NonNullable<NamedDataSlots[string]>): boolean {
+function isSlotFieldUnavailable(
+  field: string,
+  slot?: NonNullable<NamedDataSlots[string]>,
+): boolean {
   if (!slot) {
     return false;
   }
@@ -461,14 +467,15 @@ export function alignedCellText(
   if (limited !== undefined) {
     return appendDisplayUnit(limited, value, unit, undefined, locale);
   }
-  const text = formatTableCell(value, resolved.format, resolved.missingText, {
+  const format = defaultComponentNumberFormat(value, resolved);
+  const text = formatTableCell(value, format, resolved.missingText, {
     unit: resolvedUnit(resolved),
     displayUnit: unit,
     absoluteDisplayLimit,
     locale,
     displayDictionaries: slot?.displayDictionaries,
   });
-  return appendDisplayUnit(text, value, unit, resolved.format, locale);
+  return appendDisplayUnit(text, value, unit, format, locale);
 }
 
 /** Sign selects the authored mapping; fixed arrows include zero like fixed colors. */
