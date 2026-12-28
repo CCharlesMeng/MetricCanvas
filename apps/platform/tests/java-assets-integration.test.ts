@@ -1,4 +1,3 @@
-import type { ActionRecord } from '../src/lib/page-assets/management';
 import type { PageRevision } from '../src/lib/page-assets/contract';
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -11,8 +10,6 @@ import {
 } from '../src/lib/workbench/session/authoring-sync';
 import { createCanvasAuthoringDraft } from '../src/lib/workbench/editing/document-edit';
 import type { PageDocument } from '@metriccanvas/page';
-import { extractPageParams, applyPageParamSelection, canonicalizeJson } from '@metriccanvas/page';
-import tokensSource from '../../../packages/page/fixtures/parameter-extraction/tokens-parameter-source.json';
 import {
   createAuthoringCoordinator,
   confirmedPageAssetCapabilities,
@@ -50,125 +47,73 @@ const receipt = {
 const asset = { resourceId: 'resource/1', pageId: document.id };
 afterEach((): void => installRuntimeConfig(null));
 
-it('publishes an extracted 6.5 template through the actual coordinator and single-save Java adapter', async (): Promise<void> => {
-  installRuntimeConfig(config);
-  const writes: Record<string, unknown>[] = [];
-  const api = createPageAssetsClient({
-    fetchImpl: async (_url, init): Promise<Response> => {
-      if (init?.method === 'PUT') {
-        const body: Record<string, unknown> = JSON.parse(String(init.body));
-        writes.push(body);
-        return Response.json({
-          ...receipt,
-          page_id: tokensSource.id,
-          is_draft: false,
-          page_metadata_definition: body.page_metadata_definition,
-        });
-      }
-      return Response.json({
-        ...receipt,
-        page_id: tokensSource.id,
-        revision_id: 'r1',
-        revision_number: 1,
-        page_metadata_definition: JSON.stringify(tokensSource),
-      });
-    },
-  });
-  const coordinator = createAuthoringCoordinator({
-    port: {
-      capabilities: confirmedPageAssetCapabilities,
-      assets: api,
-      getLatest: async (): Promise<PageRevision> => api.read({ ...asset, pageId: tokensSource.id }),
-      getRevision: async (): Promise<PageRevision> =>
-        api.read({ ...asset, pageId: tokensSource.id }),
-      saveRevision: async (): Promise<never> => {
-        throw Error('legacy save must not be called');
-      },
-    },
-    identity: (): { actorId: string; workspaceId: string } => ({
-      actorId: 'user',
-      workspaceId: 'ws',
-    }),
-  });
-  let stored: DurableAuthoringState | undefined;
-  let version = 0;
-  coordinator.enableAutoSync({
-    storage: {
-      read: async (): Promise<{ version: number; value: DurableAuthoringState } | null> =>
-        stored ? { version, value: structuredClone(stored) } : null,
-      write: async (_scope, _version, value): Promise<number> => {
-        stored = structuredClone(value);
-        return ++version;
-      },
-    },
-    port: createSingleSavePort(api),
-  });
-  await coordinator.load(tokensSource.id, { resourceId: asset.resourceId });
-  expect(coordinator.snapshot().error).toBe('');
-  await vi.waitFor((): void => expect(coordinator.snapshot().sync?.protection).toBe('protected'));
-  const baseline = canonicalizeJson({
-    ref: coordinator.requireSynchronizedRef(),
-    scope: coordinator.scope(),
-  });
-  const e = extractPageParams(tokensSource, {
-    baseline,
-    dimensionIdentities: Object.fromEntries(
-      Object.keys(tokensSource.dataSources).map((id): [string, { 区域: string }] => [
-        id,
-        { 区域: 'region' },
-      ]),
-    ),
-  });
-  if (!e.ok) {
-    throw Error('fixture');
-  }
-  const selected = applyPageParamSelection(
-    e,
-    e.candidates.map((c): string => c.id),
-  );
-  if (!selected.ok) {
-    throw Error('fixture');
-  }
-  await expect(
-    coordinator.publishTemplate(selected.document, 'stale', ['region', 'report-period']),
-  ).rejects.toThrow('来源');
-  expect(writes).toHaveLength(0);
-  await coordinator.publishTemplate(selected.document, baseline, ['region', 'report-period']);
-  await vi.waitFor((): void =>
-    expect(coordinator.snapshot().sync?.lastSaved?.revision?.isDraft).toBe(false),
-  );
-  expect(writes).toHaveLength(1);
-  expect(writes[0].is_draft).toBe(false);
-  expect(writes[0].layout).toBe('dashboard');
-  const { layout: _selectedLayout, ...expectedWireDefinition } = selected.document;
-  expect(writes[0].page_metadata_definition).toEqual(expectedWireDefinition);
-  expect('layout' in (writes[0].page_metadata_definition as Record<string, unknown>)).toBe(false);
-  await coordinator.retrySync();
-  expect(writes).toHaveLength(1);
-  coordinator.dispose();
-});
-
 describe('Java YAML assets boundary', (): void => {
+  it('supports includeDefinition=true in a single list request to project titles and page URLs while tolerating malformed definitions', async (): Promise<void> => {
+    installRuntimeConfig(config);
+    const fetchImpl = vi.fn(async (_input: RequestInfo | URL): Promise<Response> =>
+      Response.json({
+        retCode: 'CBC.0000',
+        total: 3,
+        page_metadata_list: [
+          {
+            ...receipt,
+            page_url: '/overview',
+            description: '',
+            page_metadata_definition: JSON.stringify({
+              ...document,
+              meta: { title: '总览看板', description: '定义里的说明' },
+            }),
+          },
+          {
+            ...receipt,
+            page_metadata_id: 'bound-title',
+            page_metadata_definition: JSON.stringify({
+              ...document,
+              meta: { title: { dataSource: 's', field: 'f' } },
+            }),
+          },
+          {
+            ...receipt,
+            page_metadata_id: 'bad-def',
+            page_metadata_definition: '{broken-json',
+          },
+        ],
+      }),
+    );
+    const result = await createPageAssetsClient({ fetchImpl }).list({
+      page: 1,
+      pageSize: 20,
+      includeDefinition: true,
+    });
+    expect(String(fetchImpl.mock.calls[0][0])).toContain('needDefinition=true');
+    expect(result.items[0]).toMatchObject({
+      title: '总览看板',
+      description: '定义里的说明',
+      pageUrl: '/overview',
+    });
+    expect(result.items[1]).toMatchObject({ titleIsBound: true });
+    expect(result.items[1].title).toBeUndefined();
+    expect(result.items[2].title).toBeUndefined();
+  });
   it('projects YAML directory metadata without requesting definitions and tolerates missing or malformed field summaries', async (): Promise<void> => {
     installRuntimeConfig(config);
-    const fetchImpl = vi.fn(
-      async (_input: RequestInfo | URL): Promise<Response> =>
-        Response.json({
-          retCode: 'CBC.0000',
-          total: 3,
-          page_metadata_list: [
-            {
-              ...receipt,
-              created_at: '2026-10-01T00:00:00Z',
-              supported_fields: JSON.stringify({
-                metrics: ['营业额', '营业额', { label: '订单数' }],
-                dimensions: [{ name: '地区' }],
-              }),
-            },
-            { ...receipt, page_metadata_id: 'no-summary' },
-            { ...receipt, page_metadata_id: 'bad-summary', supported_fields: '{broken' },
-          ],
-        }),
+    const fetchImpl = vi.fn(async (_input: RequestInfo | URL): Promise<Response> =>
+      Response.json({
+        retCode: 'CBC.0000',
+        total: 3,
+        page_metadata_list: [
+          {
+            ...receipt,
+            created_at: '2026-10-01T00:00:00Z',
+            supported_fields: JSON.stringify({
+              metrics: ['营业额', '营业额', { label: '订单数' }],
+              dimensions: [{ name: '地区' }],
+            }),
+          },
+          { ...receipt, page_metadata_id: 'no-summary' },
+          { ...receipt, page_metadata_id: 'bad-summary', supported_fields: '{broken' },
+        ],
+      }),
     );
     const result = await createPageAssetsClient({ fetchImpl }).list({ page: 1, pageSize: 20 });
     expect(result.items[0]).toMatchObject({
@@ -371,7 +316,9 @@ describe('Java YAML assets boundary', (): void => {
     sync.start();
     await vi.waitFor((): void => expect(sync.snapshot().protection).toBe('protected'));
     await sync.commit();
-    await vi.waitFor((): void => expect(sync.snapshot().lastSaved?.ref.revisionId).toBe('rev-real-1'));
+    await vi.waitFor((): void =>
+      expect(sync.snapshot().lastSaved?.ref.revisionId).toBe('rev-real-1'),
+    );
     expect(sync.snapshot().phase).toBe('idle');
     expect(sync.snapshot().lastSaved?.revisionNumber).toBe(0);
     expect(sync.snapshot().lastSaved?.revision?.document).toEqual(document);
@@ -379,7 +326,7 @@ describe('Java YAML assets boundary', (): void => {
   });
 });
 
-it('persists a single-attempt write and does not resend after reconnect, retry or restart', async (): Promise<void> => {
+it('does not auto-resend on reconnect after unknown, but allows explicit manual retry', async (): Promise<void> => {
   installRuntimeConfig(config);
   const fetchImpl = vi.fn<typeof fetch>(async (): Promise<never> => {
     throw Error('connection lost');
@@ -424,9 +371,11 @@ it('persists a single-attempt write and does not resend after reconnect, retry o
   await vi.waitFor((): void => expect(sync.snapshot().protection).toBe('protected'));
   await sync.enqueue(draft.draft, 'publish', true, { forceOperation: true, intent: 'publish' });
   await vi.waitFor((): void => expect(sync.snapshot().phase).toBe('unknown'));
-  await sync.retry();
   sync.setOnline(false);
   sync.setOnline(true);
+  expect(fetchImpl).toHaveBeenCalledTimes(1);
+  await sync.retry();
+  await vi.waitFor((): void => expect(fetchImpl).toHaveBeenCalledTimes(2));
   sync.dispose();
   const reopened = createAuthoringSync({
     initial: requireFixtureValue(stored, '持久化工作副本'),
@@ -439,9 +388,9 @@ it('persists a single-attempt write and does not resend after reconnect, retry o
     }),
   });
   reopened.start();
+  expect(fetchImpl).toHaveBeenCalledTimes(2);
   await reopened.retry();
-  expect(fetchImpl).toHaveBeenCalledTimes(1);
-  expect(reopened.snapshot().phase).toBe('unknown');
+  await vi.waitFor((): void => expect(fetchImpl).toHaveBeenCalledTimes(3));
   reopened.dispose();
 });
 
@@ -449,9 +398,7 @@ const wireVectors: {
   successCodes: string[];
   unknownHttp: number[];
   rejectedHttp: Array<{ status: number; code: string }>;
-} = JSON.parse(
-  readFileSync('apps/platform/tests/fixtures/java-page-assets.json', 'utf8'),
-);
+} = JSON.parse(readFileSync('apps/platform/tests/fixtures/java-page-assets.json', 'utf8'));
 it.each(wireVectors.successCodes)(
   'accepts shared Java success vector %s',
   async (retCode): Promise<void> => {
@@ -497,46 +444,30 @@ it('never replaces injected asset-only configuration with local development defa
   expect(readPageAssetsRuntimeConfig()).toEqual(config);
 });
 
-it('keeps uncertain restore operations stopped across a new controller', async (): Promise<void> => {
+it('allows retrying restore directly after an uncertain network timeout without local lock', async (): Promise<void> => {
   const { createAssetManagement } = await import('../src/lib/page-assets/management');
-  type Action = import('../src/lib/page-assets/management').ActionRecord;
   installRuntimeConfig(config);
-  let saved: Action | undefined;
-  let version = 0;
-  const records = {
-    read: async (): Promise<{ version: number; value: ActionRecord } | null> =>
-      saved ? { version, value: saved } : null,
-    write: async (_scope: unknown, _v: number, value: Action): Promise<number> => {
-      saved = value;
-      return ++version;
-    },
-  };
   const drafts = { read: async (): Promise<null> => null, write: async (): Promise<number> => 1 };
+  let attempt = 0;
   const api = createPageAssetsClient({
-    fetchImpl: async (): Promise<never> => {
-      throw Error('timeout');
+    fetchImpl: async (): Promise<Response> => {
+      attempt += 1;
+      if (attempt === 1) {
+        throw Error('timeout');
+      }
+      return Response.json({ ...receipt, revision_id: 'restored-2', revision_number: 1 });
     },
   });
   const restore = vi.spyOn(api, 'restore');
-  expect((await createAssetManagement(api, records, drafts).restore(asset, 1)).status).toBe('unknown');
-  expect((await createAssetManagement(api, records, drafts).restore(asset, 1)).status).toBe('unknown');
-  expect(restore).toHaveBeenCalledTimes(1);
+  expect((await createAssetManagement(api, drafts).restore(asset, 1)).status).toBe('unknown');
+  expect((await createAssetManagement(api, drafts).restore(asset, 1)).status).toBe('confirmed');
+  expect(restore).toHaveBeenCalledTimes(2);
 });
 
-it('allows direct page removal despite dirty drafts, busy workbench, or prior unknown records, and clears local storage on confirmation', async (): Promise<void> => {
+it('allows direct page removal despite dirty drafts or busy workbench, and clears local storage on confirmation', async (): Promise<void> => {
   const { createAssetManagement } = await import('../src/lib/page-assets/management');
-  type Action = import('../src/lib/page-assets/management').ActionRecord;
   installRuntimeConfig(config);
-  const removeRecord = vi.fn(async (): Promise<void> => {});
   const removeDraft = vi.fn(async (): Promise<void> => {});
-  const records = {
-    read: async (): Promise<{ version: number; value: Action }> => ({
-      version: 1,
-      value: { status: 'unknown', action: 'remove' },
-    }),
-    write: vi.fn(async (): Promise<number> => 2),
-    remove: removeRecord,
-  };
   const drafts = {
     read: async (): Promise<{ version: number; value: DurableAuthoringState }> => ({
       version: 1,
@@ -564,46 +495,28 @@ it('allows direct page removal despite dirty drafts, busy workbench, or prior un
   });
   const remove = vi.spyOn(api, 'remove');
   const blockedWorkSession = (): boolean => false;
-  const first = await createAssetManagement(
-    api,
-    records,
-    drafts,
-    undefined,
-    blockedWorkSession,
-  ).remove(asset);
+  const first = await createAssetManagement(api, drafts, undefined, blockedWorkSession).remove(
+    asset,
+  );
   expect(first.status).toBe('unknown');
   expect(removeDraft).not.toHaveBeenCalled();
-  expect(removeRecord).not.toHaveBeenCalled();
 
-  const second = await createAssetManagement(
-    api,
-    records,
-    drafts,
-    undefined,
-    blockedWorkSession,
-  ).remove(asset);
+  const second = await createAssetManagement(api, drafts, undefined, blockedWorkSession).remove(
+    asset,
+  );
   expect(second).toMatchObject({ status: 'confirmed' });
   expect(remove).toHaveBeenCalledTimes(2);
   expect(removeDraft).toHaveBeenCalledWith(expect.objectContaining(asset));
-  expect(removeRecord).toHaveBeenCalledWith(
-    expect.objectContaining({ ...asset, channel: 'management' }),
-  );
-  expect(records.write).not.toHaveBeenCalled();
 });
 
 it('executes management requests without frontend identity pre-check when pageMetadataBaseUrl is present', async (): Promise<void> => {
   const { createAssetManagement } = await import('../src/lib/page-assets/management');
   installRuntimeConfig({ pageMetadataBaseUrl: config.pageMetadataBaseUrl, dqeEndpoint: '' });
-  let version = 0;
-  const records = {
-    read: async (): Promise<null> => null,
-    write: async (): Promise<number> => ++version,
-  };
   const api = createPageAssetsClient({
     fetchImpl: async (): Promise<Response> => new Response(null, { status: 204 }),
   });
   const remove = vi.spyOn(api, 'remove');
-  const result = await createAssetManagement(api, records, {
+  const result = await createAssetManagement(api, {
     read: async (): Promise<null> => null,
     write: async (): Promise<number> => 1,
   }).remove(asset);
@@ -637,11 +550,10 @@ it('replaces the local confirmed projection after rollback even when revision nu
       Response.json({ ...receipt, revision_id: 'restored', revision_number: 1 }),
   });
   const write = vi.fn(async (): Promise<number> => 1);
-  const result = await createAssetManagement(
-    api,
-    { read: async (): Promise<null> => null, write: async (): Promise<number> => 1 },
-    { read: async (): Promise<null> => null, write },
-  ).restore(asset, 1);
+  const result = await createAssetManagement(api, {
+    read: async (): Promise<null> => null,
+    write,
+  }).restore(asset, 1);
   expect(result.status).toBe('confirmed');
   expect(write).toHaveBeenCalledWith(
     expect.objectContaining(asset),

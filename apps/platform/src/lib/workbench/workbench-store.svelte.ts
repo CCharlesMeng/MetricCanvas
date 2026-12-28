@@ -2,7 +2,6 @@ import type { PageRevision } from '../page-assets/contract';
 import { WorkbenchPreview } from './workbench-preview.svelte';
 import { WorkbenchSaveFeedback } from './workbench-save-feedback.svelte';
 import { WorkbenchConfirmations } from './workbench-confirmations.svelte';
-import type { PageDocument } from '@metriccanvas/page';
 import type { DialogueMountContext } from '../dialogue/port';
 import type { createWorkingCopyAgent, WorkingAgentState } from './ai-bridge/working-copy-agent';
 import type {
@@ -11,11 +10,6 @@ import type {
   DraftRef,
 } from './session/authoring-coordinator';
 import type { createAuthoringLanguage, LanguageSnapshot } from './ai-bridge/authoring-language';
-import type {
-  createAuthoringLanguageRecovery,
-  LanguageRecoverySnapshot,
-} from './ai-bridge/authoring-language-recovery';
-import type { createAuthoringPublication } from './publishing/authoring-publication';
 import type { ComponentDataSlotInfo } from './data-studio/data-source-studio';
 import {
   catalogLabelOf,
@@ -30,8 +24,6 @@ import {
   componentCandidatesFor,
 } from './editing/document-edit';
 import { propertyControls } from './editing/property-edit';
-import type { createInlineParameterPublication } from './publishing/inline-parameter-publication';
-import type { createParameterInstanceSession } from './publishing/parameter-instance';
 import { type PageComponentView, workbenchPageViewModel } from './transient-page';
 
 export interface SelectedFieldRow {
@@ -39,12 +31,6 @@ export interface SelectedFieldRow {
   label: string;
   role: string;
   type: string;
-}
-
-export interface ParameterInstanceViewState {
-  document: PageDocument | null;
-  error: string;
-  loading: boolean;
 }
 
 const INITIAL_AUTHORING_SNAPSHOT: AuthoringSnapshot = {
@@ -126,7 +112,9 @@ export function readSelectedColumnCount(
   const sections = Array.isArray(canvasDocument.sections)
     ? (canvasDocument.sections as Array<Record<string, unknown>>)
     : [];
-  const section = sections.find((candidate): boolean => candidate.id === selectedComponent.sectionId);
+  const section = sections.find(
+    (candidate): boolean => candidate.id === selectedComponent.sectionId,
+  );
   return Array.isArray(section?.columnTracks) ? section.columnTracks.length : 12;
 }
 
@@ -225,23 +213,8 @@ export class WorkbenchStore {
   activateTask = $state.raw<(() => void) | null>(null);
   activated = false;
 
-  publication = $state.raw<ReturnType<typeof createAuthoringPublication> | null>(null);
-  publicationOpen = $state(false);
-  publicationBusy = $state(false);
-
-  parameterReview = $state.raw<ReturnType<typeof createInlineParameterPublication> | null>(null);
-  parameterReviewOpen = $state(false);
-  parameterInstance = $state.raw<ReturnType<typeof createParameterInstanceSession> | null>(null);
-  instanceState = $state.raw<ParameterInstanceViewState>({
-    document: null,
-    error: '',
-    loading: false,
-  });
-
   language = $state.raw<ReturnType<typeof createAuthoringLanguage> | null>(null);
   languageState = $state.raw<LanguageSnapshot | null>(null);
-  languageRecovery = $state.raw<ReturnType<typeof createAuthoringLanguageRecovery> | null>(null);
-  recoveryState = $state.raw<LanguageRecoverySnapshot | null>(null);
 
   editError = $state('');
   retainDimensionValues = $state(true);
@@ -268,8 +241,7 @@ export class WorkbenchStore {
   readonly savePending = $derived(
     this.cloudState?.phase === 'preparing' ||
       this.authoring.save?.status === 'pending' ||
-      this.authoring.languageLocked ||
-      this.publicationBusy,
+      this.authoring.languageLocked,
   );
   readonly hasBackgroundWork = $derived(
     this.authoring.dirty ||
@@ -279,11 +251,13 @@ export class WorkbenchStore {
       this.savePending,
   );
   readonly saveBlocked = $derived(
-    this.authoring.sync?.phase === 'unknown' ||
+    (this.authoring.sync?.phase === 'unknown' && (this.authoring.sync?.pending ?? 0) > 0) ||
       this.authoring.sync?.phase === 'identity-changed' ||
       this.savePending ||
-      this.authoring.save?.status === 'unknown' ||
-      (this.authoring.save?.status === 'rejected' && this.authoring.save.code === 'REVISION_CONFLICT'),
+      (this.authoring.save?.status === 'rejected' &&
+        this.authoring.save.code === 'REVISION_CONFLICT') ||
+      (this.authoring.sync?.phase === 'rejected' &&
+        this.authoring.sync.code === 'REVISION_CONFLICT'),
   );
   readonly loading = $derived(this.authoring.loading);
   readonly saveNotice = $derived(
@@ -295,7 +269,9 @@ export class WorkbenchStore {
   readonly displayTitle = $derived(readDisplayTitle(this.currentDraft));
   readonly currentDocument = $derived(this.currentDraft?.pageDocument ?? null);
   readonly canvasDocument = $derived(this.currentDraft?.canvasDocument ?? null);
-  readonly pageModel = $derived(this.currentDocument ? workbenchPageViewModel(this.currentDocument) : null);
+  readonly pageModel = $derived(
+    this.currentDocument ? workbenchPageViewModel(this.currentDocument) : null,
+  );
   readonly selectedNode = $derived(
     this.canvasDocument && this.selectedComponent
       ? resolveAuthoringNode(this.canvasDocument, this.selectedComponent)
@@ -311,8 +287,12 @@ export class WorkbenchStore {
   readonly selectedColumnCount = $derived(
     readSelectedColumnCount(this.canvasDocument, this.selectedComponent),
   );
-  readonly selectedFieldRows = $derived(readSelectedFieldRows(this.currentDocument, this.selectedView));
-  readonly inspectorProperties = $derived(propertyControls(this.currentDraft, this.selectedComponent));
+  readonly selectedFieldRows = $derived(
+    readSelectedFieldRows(this.currentDocument, this.selectedView),
+  );
+  readonly inspectorProperties = $derived(
+    propertyControls(this.currentDraft, this.selectedComponent),
+  );
 
   constructor(
     coordinator: ReturnType<typeof createAuthoringCoordinator>,
@@ -376,7 +356,11 @@ export class WorkbenchStore {
     return this.#preview.info?.status;
   }
 
-  readSavedPreview(pageId: string, revisionId: string, signal?: AbortSignal): Promise<PageRevision> {
+  readSavedPreview(
+    pageId: string,
+    revisionId: string,
+    signal?: AbortSignal,
+  ): Promise<PageRevision> {
     return this.#preview.read(this.coordinator, pageId, revisionId, signal);
   }
 

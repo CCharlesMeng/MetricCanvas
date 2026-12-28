@@ -186,25 +186,49 @@ const ACTION_BY_KIND: Partial<
     scene === 'load'
       ? { label: '重新加载', kind: 'reload-latest', primary: true }
       : { label: '重试保存', kind: 'save', primary: true },
-  'config-missing': (): NoticeAction => ({ label: '刷新页面', kind: 'refresh-window', primary: true }),
+  'config-missing': (): NoticeAction => ({
+    label: '刷新页面',
+    kind: 'refresh-window',
+    primary: true,
+  }),
   'network-timeout': (scene): NoticeAction =>
     scene === 'load'
       ? { label: '重新加载', kind: 'reload-latest', primary: true }
       : { label: '重试保存', kind: 'save', primary: true },
   forbidden: (scene): NoticeAction | undefined =>
     scene === 'load' ? { label: '返回页面管理', kind: 'go-manage', primary: true } : undefined,
-  'ambiguous-resource': (): NoticeAction => ({ label: '返回页面管理', kind: 'go-manage', primary: true }),
+  'ambiguous-resource': (): NoticeAction => ({
+    label: '返回页面管理',
+    kind: 'go-manage',
+    primary: true,
+  }),
   conflict: (): NoticeAction => ({ label: '加载最新版本', kind: 'reload-latest', primary: true }),
   'revision-not-found': (): NoticeAction => ({
     label: '加载最新版本',
     kind: 'reload-latest',
     primary: true,
   }),
-  'page-not-found': (): NoticeAction => ({ label: '返回页面管理', kind: 'go-manage', primary: true }),
-  'response-mismatch': (): NoticeAction => ({ label: '重新加载', kind: 'reload-latest', primary: true }),
+  'page-not-found': (): NoticeAction => ({
+    label: '返回页面管理',
+    kind: 'go-manage',
+    primary: true,
+  }),
+  'response-mismatch': (): NoticeAction => ({
+    label: '重新加载',
+    kind: 'reload-latest',
+    primary: true,
+  }),
   'unsaved-blocker': (): NoticeAction => ({ label: '立即保存', kind: 'save', primary: true }),
-  'identity-changed': (): NoticeAction => ({ label: '刷新页面', kind: 'refresh-window', primary: true }),
-  'auth-expired': (): NoticeAction => ({ label: '刷新页面', kind: 'refresh-window', primary: true }),
+  'identity-changed': (): NoticeAction => ({
+    label: '刷新页面',
+    kind: 'refresh-window',
+    primary: true,
+  }),
+  'auth-expired': (): NoticeAction => ({
+    label: '刷新页面',
+    kind: 'refresh-window',
+    primary: true,
+  }),
   other: (scene): NoticeAction | undefined =>
     scene === 'load' ? { label: '重新加载', kind: 'reload-latest', primary: true } : undefined,
 };
@@ -238,7 +262,7 @@ function unknownSaveMessage(rawMessage: string, canLookup: boolean): string {
   const reason = unknownSaveReason(rawMessage);
   return canLookup
     ? `保存结果未确认（${reason}），为避免重复提交已暂停写入。请先点击「检查保存状态」核实服务器是否已保存成功。`
-    : `保存结果未确认（${reason}），当前修改仍保留在页面中。请点击「刷新核对」查看服务器最新内容后再继续。`;
+    : `保存结果未确认（${reason}），当前修改仍保留在页面中。可点击「重试保存」再次提交，或点击「刷新核对」查看服务器最新内容。`;
 }
 
 function buildSyncFailureNotice(
@@ -292,7 +316,8 @@ function buildSyncFailureNotice(
       message: unknownSaveMessage(sync.message, canLookup),
       action: canLookup
         ? { label: '检查保存状态', kind: 'retry-sync', primary: true }
-        : { label: '刷新核对', kind: 'refresh-window', primary: true },
+        : { label: '重试保存', kind: 'save', primary: true },
+      ...(canLookup ? {} : { secondaryAction: { label: '刷新核对', kind: 'refresh-window' } }),
     };
   }
   if (sync.phase === 'rejected') {
@@ -410,15 +435,21 @@ function buildLoadErrorNotice(authoring: AuthoringSnapshot): WorkbenchNotice | n
   const hasUnsavedWork = hasLocalPendingWork(authoring);
   const primaryAction = actionForError(authoring.error, 'load');
   const secondaryAction =
-    primaryAction?.kind === 'go-manage' ? { label: '重新加载', kind: 'reload-latest' as const } : undefined;
+    primaryAction?.kind === 'go-manage'
+      ? { label: '重新加载', kind: 'reload-latest' as const }
+      : undefined;
   return {
     id: 'load-error',
     type: 'error',
     role: 'alert',
-    message: humanizeWorkbenchMessage(authoring.error, '页面加载未成功，请点击「重新加载」稍后重试。', {
-      scene: 'load',
-      hasUnsavedWork,
-    }),
+    message: humanizeWorkbenchMessage(
+      authoring.error,
+      '页面加载未成功，请点击「重新加载」稍后重试。',
+      {
+        scene: 'load',
+        hasUnsavedWork,
+      },
+    ),
     action: primaryAction,
     secondaryAction,
   };

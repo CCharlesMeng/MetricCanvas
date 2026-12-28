@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Dialog } from '@metriccanvas/ui';
   import ToolAction from '../ToolAction.svelte';
-  import type { AuthoringPort, AuthoringSnapshot } from './session/authoring-coordinator';
+  import type { AuthoringSnapshot } from './session/authoring-coordinator';
   import type { StableSavePort } from './session/authoring-sync';
   import AuthoringHistory from './session/AuthoringHistory.svelte';
   import PageAssetInfo from './PageAssetInfo.svelte';
@@ -11,12 +11,6 @@
     open,
     onClose,
     onNewPage,
-    hasParameterReview,
-    onToggleParameterReview,
-    hasCloudAgent,
-    onCloudPublish,
-    publicationAvailable,
-    onTogglePublication,
     onDirectPublish,
     hasAssetsPort,
     hasHistoryCapability = false,
@@ -40,12 +34,6 @@
     open: boolean;
     onClose: () => void;
     onNewPage: () => void;
-    hasParameterReview: boolean;
-    onToggleParameterReview: () => void;
-    hasCloudAgent: boolean;
-    onCloudPublish: () => void;
-    publicationAvailable: boolean;
-    onTogglePublication: () => void;
     onDirectPublish: () => void;
     hasAssetsPort: boolean;
     hasHistoryCapability?: boolean;
@@ -88,26 +76,16 @@
   <h2 class="settings-heading">创作与发布</h2>
   <div class="settings-actions">
     <ToolAction onclick={onNewPage}>新建页面</ToolAction>
-    {#if hasParameterReview}
-      <ToolAction disabled={saveBlocked || authoring.dirty} onclick={onToggleParameterReview}>
-        参数模板评审
-      </ToolAction>
-    {/if}
-    {#if hasCloudAgent}
-      <ToolAction disabled={saveBlocked} onclick={onCloudPublish}>发布页面</ToolAction>
-    {:else if publicationAvailable}
-      <ToolAction disabled={!authoring.ref || authoring.languageLocked} onclick={onTogglePublication}>
-        发布评审
-      </ToolAction>
-    {:else}
-      <ToolAction
-        disabled={!authoring.ref || authoring.dirty || saveBlocked || authoring.sync?.phase === 'saving'}
-        onclick={onDirectPublish}
-      >
-        发布页面
-      </ToolAction>
-    {/if}
-    {#if !hasCloudAgent && !hasAssetsPort && hasHistoryCapability}
+    <ToolAction
+      disabled={!authoring.ref ||
+        authoring.dirty ||
+        saveBlocked ||
+        authoring.sync?.phase === 'saving'}
+      onclick={onDirectPublish}
+    >
+      发布页面
+    </ToolAction>
+    {#if !hasAssetsPort && hasHistoryCapability}
       <ToolAction disabled={!authoring.ref} onclick={onToggleHistory}>页面历史</ToolAction>
     {/if}
   </div>
@@ -135,7 +113,6 @@
     {#key authoring.ref.revisionId}
       <PageAssetInfo
         asset={authoring.ref}
-        allowMutation={!hasCloudAgent}
         disabled={authoring.dirty || saveBlocked || loading}
         removeDisabled={loading}
         onaction={onManagePageRecord}

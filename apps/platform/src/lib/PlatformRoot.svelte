@@ -20,7 +20,10 @@
   import PageAuthoringWorkbench from './PageAuthoringWorkbench.svelte';
   import WorkbenchConfirmationDialog from './workbench/WorkbenchConfirmationDialog.svelte';
   import ToastViewport from './toast/ToastViewport.svelte';
-  import { setWorkbenchConfirmations, WorkbenchConfirmations } from './workbench/workbench-confirmations.svelte';
+  import {
+    setWorkbenchConfirmations,
+    WorkbenchConfirmations,
+  } from './workbench/workbench-confirmations.svelte';
   interface LabModule {
     default: import('svelte').Component;
   }
@@ -30,7 +33,9 @@
   let url = $state(untrack((): URL => services.navigation.current()));
   let active = $state(untrack((): boolean => services.session.isActive()));
   let work = $state(
-    untrack((): ReturnType<typeof services.workSession.snapshot> => services.workSession.snapshot()),
+    untrack((): ReturnType<typeof services.workSession.snapshot> =>
+      services.workSession.snapshot(),
+    ),
   );
   let restored = $state(false);
   let opening = $state(false);
@@ -64,7 +69,9 @@
     busyTaskKeys = next;
   }
   function formatWorkErrorNotice(message: string): string {
-    return /原(?:恢复)?记录已保留|原工作已保留/.test(message) ? message : `${message} 原恢复记录已保留。`;
+    return /原(?:恢复)?记录已保留|原工作已保留/.test(message)
+      ? message
+      : `${message} 原恢复记录已保留。`;
   }
   function isBoundCurrentTask(
     currentRoute: Extract<ReturnType<typeof resolvePlatformRoute>['route'], { kind: 'create' }>,
@@ -206,9 +213,6 @@
     const labs: Record<string, () => Promise<LabModule>> = {
       '/dialogue': (): Promise<LabModule> => import('./views/labs/DialogueLab.svelte'),
       '/language': (): Promise<LabModule> => import('./views/labs/LanguageLab.svelte'),
-      '/language-recovery': (): Promise<LabModule> =>
-        import('./views/labs/LanguageRecoveryLab.svelte'),
-      '/publication': (): Promise<LabModule> => import('./views/labs/PublicationLab.svelte'),
       '/apply-page': (): Promise<LabModule> => import('./views/labs/ApplyPageLab.svelte'),
     };
     let cancelled = false;
@@ -224,9 +228,14 @@
     };
   });
 </script>
+
 <PlatformFrame {path}>
   <ToastViewport toast={services.toast} />
-  {#if !active}<div class="route-alert"><Alert type="error" role="alert">身份或服务目标已变化，请重新打开平台。原恢复记录已保留。</Alert></div>
+  {#if !active}<div class="route-alert">
+      <Alert type="error" role="alert">
+        身份或服务目标已变化，请重新打开平台。原恢复记录已保留。
+      </Alert>
+    </div>
   {:else}
     <WorkbenchConfirmationDialog />
     {#if workError}
@@ -237,18 +246,26 @@
         {/if}
       </div>
     {/if}
-    {#if creating &&
-        services.dialogueSessions &&
-        (opening || workError) &&
-        route.kind === 'create' &&
-        (route.pageId || route.resourceId)}<PageReading pageId={route.pageId ?? ''} resourceId={route.resourceId} editable={false}/>{/if}
+    {#if creating && services.dialogueSessions && (opening || workError) && route.kind === 'create' && (route.pageId || route.resourceId)}<PageReading
+        pageId={route.pageId ?? ''}
+        resourceId={route.resourceId}
+        editable={false}
+      />{/if}
     {#if restored}
-      <div class="work-stack" class:work-stack-hidden={!creating || !work.current || !!DevView || opening || !!workError}>
-        {#each mountedTasks as task(task.key)}
-          <div class="work-task" hidden={work.current !== task.key || !!DevView || opening || !!workError}>
+      <div
+        class="work-stack"
+        class:work-stack-hidden={!creating || !work.current || !!DevView || opening || !!workError}
+      >
+        {#each mountedTasks as task (task.key)}
+          <div
+            class="work-task"
+            hidden={work.current !== task.key || !!DevView || opening || !!workError}
+          >
             <PageAuthoringWorkbench
               taskUrl={new URL(task.url, urlOrigin)}
-              showPageInfo={route.kind === 'create' && route.showPageInfo && work.current === task.key}
+              showPageInfo={route.kind === 'create' &&
+                route.showPageInfo &&
+                work.current === task.key}
               active={creating && work.current === task.key && !DevView && !opening && !workError}
               onBusyChange={(busy): void => updateTaskBusy(task.key, busy)}
             />
@@ -259,20 +276,38 @@
         <section class="empty-workbench" aria-label="页面搭建工作台">
           <h1>页面搭建工作台</h1>
           <p>尚无当前页面。点击新建页面开始创作，或从页面管理选择已有页面。</p>
-          <PrimaryAction onclick={(): Promise<boolean> =>
-            services.navigation.navigate(createHref(services.navigation.base, { newTask: true }))}>新建页面</PrimaryAction>
-          <ToolAction onclick={(): Promise<boolean> => services.navigation.navigate(work.directory)}>页面管理</ToolAction>
+          <PrimaryAction
+            onclick={(): Promise<boolean> =>
+              services.navigation.navigate(createHref(services.navigation.base, { newTask: true }))}
+          >
+            新建页面
+          </PrimaryAction>
+          <ToolAction
+            onclick={(): Promise<boolean> => services.navigation.navigate(work.directory)}
+          >
+            页面管理
+          </ToolAction>
         </section>
       {/if}
     {/if}
     {#key key}
-      {#if DevView}<DevView/>
+      {#if DevView}<DevView />
       {:else if creating}{#if !restored && !workError}<p role="status">正在恢复工作会话…</p>{/if}
-      {:else if route.kind === 'management'}<ManagementList/>
-      {:else if route.kind === 'settings'}<PageInfoView pageId={route.pageId} resourceId={route.resourceId}/>
-      {:else if route.kind === 'reading'}<PageReading pageId={route.pageId} resourceId={route.resourceId}/>
-      {:else if route.kind === 'invalid'}<div class="route-alert"><Alert type="error" role="alert">{route.message}</Alert></div>
-      {:else}<div class="route-alert"><Alert type="error" role="alert">页面不存在。</Alert></div>{/if}
+      {:else if route.kind === 'management'}<ManagementList />
+      {:else if route.kind === 'settings'}<PageInfoView
+          pageId={route.pageId}
+          resourceId={route.resourceId}
+        />
+      {:else if route.kind === 'reading'}<PageReading
+          pageId={route.pageId}
+          resourceId={route.resourceId}
+        />
+      {:else if route.kind === 'invalid'}<div class="route-alert">
+          <Alert type="error" role="alert">{route.message}</Alert>
+        </div>
+      {:else}<div class="route-alert">
+          <Alert type="error" role="alert">页面不存在。</Alert>
+        </div>{/if}
     {/key}
   {/if}
 </PlatformFrame>
@@ -288,12 +323,40 @@
     background: var(--tv-color-error-bg-light, #fce3e1);
     font-size: 13px;
   }
-  .route-alert { padding: 24px; max-width: 720px; margin: 0 auto }
-  .empty-workbench { padding: 24px; max-width: 900px; margin: auto; font-size: 14px }
-  .empty-workbench h1 { font-size: 20px; line-height: 28px; font-weight: 600 }
-  .empty-workbench p { color: #595959; line-height: 1.6 }
-  .work-stack { height: 100%; min-width: 0; min-height: 0 }
-  .work-stack.work-stack-hidden { display: none }
-  .work-task { height: 100%; min-width: 0; min-height: 0 }
-  .work-task[hidden] { display: none }
+  .route-alert {
+    padding: 24px;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  .empty-workbench {
+    padding: 24px;
+    max-width: 900px;
+    margin: auto;
+    font-size: 14px;
+  }
+  .empty-workbench h1 {
+    font-size: 20px;
+    line-height: 28px;
+    font-weight: 600;
+  }
+  .empty-workbench p {
+    color: #595959;
+    line-height: 1.6;
+  }
+  .work-stack {
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+  }
+  .work-stack.work-stack-hidden {
+    display: none;
+  }
+  .work-task {
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+  }
+  .work-task[hidden] {
+    display: none;
+  }
 </style>

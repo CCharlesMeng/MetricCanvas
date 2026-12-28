@@ -80,8 +80,8 @@ function setup(manualSave = false): SyncFixture {
   let operation = 0;
   const port: StableSavePort = {
     stableSave: true,
-    save: vi.fn<StableSavePort['save']>(
-      async (command): Promise<StrongSaved> => saved(command, ++count),
+    save: vi.fn<StableSavePort['save']>(async (command): Promise<StrongSaved> =>
+      saved(command, ++count),
     ),
     lookup: vi.fn<StableSavePort['lookup']>(
       async (context): Promise<{ status: 'unknown'; operationId: string }> => ({
@@ -474,6 +474,52 @@ describe('explicit manual save', (): void => {
     expect(port.save).toHaveBeenCalledTimes(1);
     expect(restored.snapshot()).toMatchObject({ phase: 'unknown', pending: 1 });
     restored.dispose();
+  });
+  it('single-delivery manual save restores dirty draft after unknown and allows explicit retry', async (): Promise<void> => {
+    const save = vi.fn<StableSavePort['save']>(
+      async (command): Promise<{ status: 'unknown'; operationId: string }> => ({
+        status: 'unknown',
+        operationId: command.context.operationId,
+      }),
+    );
+    const port: StableSavePort = {
+      stableSave: false,
+      delivery: 'single',
+      save,
+      lookup: async (context): Promise<{ status: 'unknown'; operationId: string }> => ({
+        status: 'unknown',
+        operationId: context.operationId,
+      }),
+      verifySaved: async (): Promise<boolean> => true,
+    };
+    const sync = createAuthoringSync({
+      manualSave: true,
+      initial: {
+        format: 3,
+        localDirty: true,
+        scope: { actorId: 'alice', workspaceId: 'w', pageId: 'p' },
+        base: { pageId: 'p', revisionId: 'r1', resourceId: 'res' },
+        draft: draft('retryable'),
+        queue: [],
+      },
+      storage: {
+        read: async (): Promise<null> => null,
+        write: async (_s, v): Promise<number> => v + 1,
+      },
+      port,
+      identity: (): { actorId: string; workspaceId: string } => ({
+        actorId: 'alice',
+        workspaceId: 'w',
+      }),
+    });
+    sync.start();
+    await settle();
+    await sync.commit();
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(sync.snapshot()).toMatchObject({ phase: 'unknown', pending: 0, dirty: true });
+    await sync.commit();
+    expect(save).toHaveBeenCalledTimes(2);
+    sync.dispose();
   });
   it('online manual commit stays in saving phase across local protection writes and only reports idle when offline', async (): Promise<void> => {
     const { sync, port } = setup(true);

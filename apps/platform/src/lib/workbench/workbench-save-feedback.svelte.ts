@@ -1,6 +1,4 @@
-type AutomaticSaveFeedback =
-  | { phase: 'saving' }
-  | { phase: 'saved'; scope: string; label: string };
+type AutomaticSaveFeedback = { phase: 'saving' } | { phase: 'saved'; scope: string; label: string };
 
 /** Owns presentation and publication occupancy. The coordinator still decides what can be saved. */
 export class WorkbenchSaveFeedback {
@@ -45,20 +43,22 @@ export class WorkbenchSaveFeedback {
   }
 
   reconcileScope(): void {
-    if (!this.#closed && this.#automatic?.phase === 'saved' && this.#automatic.scope !== this.#scope()) {
+    if (
+      !this.#closed &&
+      this.#automatic?.phase === 'saved' &&
+      this.#automatic.scope !== this.#scope()
+    ) {
       this.#automatic = null;
     }
   }
 
-  beginExplicitAction(action: 'save' | 'cloud-save' | 'publish'): void {
+  beginExplicitAction(_action: 'save' | 'publish'): void {
     if (this.#closed) {
       return;
     }
     this.#automatic = null;
     this.#errorVersion++;
-    if (action !== 'cloud-save') {
-      this.#error = '';
-    }
+    this.#error = '';
   }
 
   acquirePublication(): (() => void) | null {

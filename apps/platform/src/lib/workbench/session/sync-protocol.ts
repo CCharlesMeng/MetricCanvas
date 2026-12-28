@@ -31,8 +31,7 @@ export type StrongSaveOutcome =
   | { status: 'rejected'; operationId: string; code: string; message: string; retryable: boolean };
 
 export type OperationLookup =
-  | StrongSaveOutcome
-  | { status: 'not-applied'; operationId: string; retrySafe: boolean };
+  StrongSaveOutcome | { status: 'not-applied'; operationId: string; retrySafe: boolean };
 
 /** All methods are proposed service ports. No speculative production URL is installed. */
 export interface StableSavePort {
@@ -89,7 +88,14 @@ export interface SyncSnapshot {
   dirty?: boolean;
   pending: number;
   protection: 'pending' | 'protected' | 'failed';
-  phase: 'idle' | 'saving' | 'unavailable' | 'unknown' | 'rejected' | 'storage-failed' | 'identity-changed';
+  phase:
+    | 'idle'
+    | 'saving'
+    | 'unavailable'
+    | 'unknown'
+    | 'rejected'
+    | 'storage-failed'
+    | 'identity-changed';
   code?: string;
   message: string;
   base: DraftRef | null;
@@ -131,11 +137,35 @@ export interface NormalizeDurableStateOptions {
   restoredVersion?: number;
 }
 
+function reconcileRestoredQueue(
+  state: DurableAuthoringState,
+  options: NormalizeDurableStateOptions,
+): void {
+  if (!options.restoredVersion || state.queue.length === 0) {
+    return;
+  }
+  const singleManual = options.delivery === 'single' && options.manualSave === true;
+  if (singleManual) {
+    // Single-delivery manual saves restore the draft as unsaved local work instead of locking.
+    state.queue = [];
+    state.localDirty = true;
+    return;
+  }
+  // A durable command may have crossed the network even when no outcome was stored.
+  if (state.queue[0]?.command && !state.queue[0].outcome) {
+    state.queue[0].outcome = {
+      status: 'unknown',
+      operationId: state.queue[0].operationId,
+      message: '恢复的原操作等待核实。',
+    };
+  }
+}
+
 export function normalizeInitialDurableState(
   initial: DurableAuthoringState,
   options: NormalizeDurableStateOptions = {},
 ): DurableAuthoringState {
-  const { manualSave, delivery, restoredVersion } = options;
+  const { manualSave, delivery } = options;
   const state = structuredClone(initial);
   const blockedLegacyManual = !!manualSave && state.format !== 3 && state.queue.length > 0;
   const blockedLegacySingle = delivery === 'single' && state.format === 1 && state.queue.length > 0;
@@ -149,25 +179,22 @@ export function normalizeInitialDurableState(
   if (!manualSave && delivery === 'single') {
     state.format = 2;
   }
-  // A durable command may have crossed the network even when no outcome was stored.
-  if (restoredVersion && state.queue[0]?.command && !state.queue[0].outcome) {
-    state.queue[0].outcome = {
-      status: 'unknown',
-      operationId: state.queue[0].operationId,
-      message: '恢复的原操作等待核实。',
-    };
-  }
+  reconcileRestoredQueue(state, options);
   return state;
 }
 
-export function createInitialSyncStatus(state: DurableAuthoringState, durable: boolean): SyncSnapshot {
+export function createInitialSyncStatus(
+  state: DurableAuthoringState,
+  durable: boolean,
+): SyncSnapshot {
   const restoredOutcome = state.queue[0]?.outcome;
   return {
     pending: state.queue.length,
     protection: durable ? 'protected' : 'pending',
     phase: restoredOutcome?.status === 'rejected' ? 'rejected' : 'idle',
     ...(restoredOutcome?.status === 'rejected' ? { code: restoredOutcome.code } : {}),
-    message: restoredOutcome && restoredOutcome.status !== 'saved' ? (restoredOutcome.message ?? '') : '',
+    message:
+      restoredOutcome && restoredOutcome.status !== 'saved' ? (restoredOutcome.message ?? '') : '',
     base: state.base,
     lastSaved: null,
   };
@@ -195,7 +222,10 @@ export function buildSaveCommand(
 
 const VALID_OUTCOME_STATUSES = new Set(['saved', 'pending', 'unknown', 'rejected']);
 
-export function isValidOutcomeEnvelope(command: DurableSaveCommand, outcome: StrongSaveOutcome): boolean {
+export function isValidOutcomeEnvelope(
+  command: DurableSaveCommand,
+  outcome: StrongSaveOutcome,
+): boolean {
   return (
     !!outcome &&
     typeof outcome === 'object' &&
@@ -226,7 +256,12 @@ export function savedReceiptMatches(
   const requiredFields =
     delivery === 'single'
       ? [outcome.ref.revisionId, outcome.ref.resourceId]
-      : [outcome.ref.revisionId, outcome.ref.resourceId, outcome.contentHash, outcome.canonicalization];
+      : [
+          outcome.ref.revisionId,
+          outcome.ref.resourceId,
+          outcome.contentHash,
+          outcome.canonicalization,
+        ];
   if (!hasNonEmptyStrings(requiredFields)) {
     return false;
   }

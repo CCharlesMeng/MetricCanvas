@@ -1,5 +1,4 @@
 import type { RevisionHistoryPage } from './authoring-history';
-import { canonicalizeJson, type PageDocument } from '@metriccanvas/page';
 import { type ReadSavedDraft, type SavedDraft, unavailableDraftReader } from '../../dialogue/port';
 import type { PageRevision } from '../../page-assets/contract';
 import { serializePlatformError } from '../../page-assets/error-guidance';
@@ -7,7 +6,6 @@ import { emitPlatformDiagnostic } from '../../platform-diagnostics';
 import { createCanvasAuthoringDraft, type CanvasAuthoringDraft } from '../editing/document-edit';
 import type { createAuthoringSync, DurableAuthoringState } from './authoring-sync';
 import {
-  assertValidTemplatePublication,
   type AuthoringCapabilities,
   type AuthoringCoordinatorOptions,
   type AuthoringPort,
@@ -70,7 +68,6 @@ type AuthoringCoordinator = Pick<
   | 'undo'
   | 'redo'
   | 'publish'
-  | 'publishTemplate'
   | 'listHistory'
   | 'restoreRevision'
   | 'preview'
@@ -176,12 +173,18 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     return this.disposed || signal.aborted || this.scope() !== expected;
   }
 
+  private hasLockedPendingSync(): boolean {
+    const sync = this.state.sync;
+    return Boolean(
+      sync && sync.pending > 0 && (sync.phase === 'unknown' || sync.phase === 'rejected'),
+    );
+  }
+
   private recoveryLocked(): boolean {
     return (
-      this.state.sync?.phase === 'rejected' ||
+      this.hasLockedPendingSync() ||
       this.state.save?.status === 'unknown' ||
-      this.state.save?.status === 'pending' ||
-      this.state.sync?.phase === 'unknown'
+      this.state.save?.status === 'pending'
     );
   }
 
@@ -295,7 +298,10 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
         sync: value,
         ref: value.base,
         dirty: nextDirty,
-        languageLocked: !!this.preparation || !!this.languageLease || value.phase === 'unknown',
+        languageLocked:
+          !!this.preparation ||
+          !!this.languageLease ||
+          (value.phase === 'unknown' && value.pending > 0),
       };
       this.emit();
     });
@@ -598,24 +604,6 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     }
   }
 
-  async commitTitleRebase(revision: PageRevision, draft: CanvasAuthoringDraft): Promise<void> {
-    const ref = refOf(revision);
-    if (this.sync) {
-      await this.sync.rebase(revision, draft);
-    }
-    const nextDirty = !sameCanonicalJson(draft.pageDocument, revision.document);
-    if (!nextDirty) {
-      this.unmodifiedPreview = false;
-    }
-    this.change(draft);
-    this.state = {
-      ...this.state,
-      ref,
-      dirty: nextDirty,
-    };
-    this.emit();
-  }
-
   private canAdoptPreparationLatest(token: symbol): boolean {
     return this.isPreparationActive(token) && !this.state.dirty && !this.languageBlocked();
   }
@@ -914,29 +902,6 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     });
   }
 
-  async publishTemplate(
-    document: PageDocument,
-    expectedSource: string,
-    selectedIds: readonly string[],
-  ): Promise<void> {
-    const ref = this.requireSynchronizedRef();
-    if (expectedSource !== canonicalizeJson({ ref, scope: this.scope() })) {
-      throw Error('发布来源已变化');
-    }
-    if (!this.sync || !this.state.draft || document.id !== ref.pageId) {
-      throw Error('工作尚未保护或页面不匹配');
-    }
-    assertValidTemplatePublication(document, selectedIds);
-    const draft = createCanvasAuthoringDraft({ ...document });
-    if (!draft.ok) {
-      throw Error(draft.message);
-    }
-    await this.sync.enqueue(draft.draft, '发布参数模板', false, {
-      forceOperation: true,
-      intent: 'publish',
-    });
-  }
-
   listHistory(
     cursor: string | null = null,
     expectedSnapshot?: DraftRef,
@@ -1009,11 +974,6 @@ export function createAuthoringCoordinator(
     undo: (): Promise<void> => controller.undo(),
     redo: (): Promise<void> => controller.redo(),
     publish: (): Promise<void> => controller.publish(),
-    publishTemplate: (
-      document: PageDocument,
-      expectedSource: string,
-      selectedIds: readonly string[],
-    ): Promise<void> => controller.publishTemplate(document, expectedSource, selectedIds),
     listHistory: (
       cursor: string | null = null,
       expectedSnapshot?: DraftRef,

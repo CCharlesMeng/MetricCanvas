@@ -2,16 +2,8 @@ import {
   confirmedPageAssetCapabilities,
   type AuthoringPort,
 } from '../workbench/session/authoring-coordinator';
-import { createIndexedAuthoringStorage } from '../workbench/session/authoring-storage';
-import { MISSING_RUNTIME_CONFIG_MESSAGE, readPageAssetsRuntimeConfig } from '../runtime-config';
-import {
-  PageAssetsError,
-  type MutationOutcome,
-  type PageRevision,
-  type SaveAsset,
-} from './contract';
+import { PageAssetsError, type PageRevision, type SaveAsset } from './contract';
 import { createPageAssetsClient } from './java-adapter';
-import type { ActionRecord } from './management';
 import { createSingleSavePort } from './single-save';
 
 interface PageAssetServices {
@@ -34,45 +26,7 @@ const REJECTED_STATUS_BY_CODE: Record<string, number> = {
 type PageAssetServicesOptions = Parameters<typeof createPageAssetsClient>[0];
 
 export function createPageAssetServices(options: PageAssetServicesOptions = {}): PageAssetServices {
-  const readConfig = options.readConfig ?? readPageAssetsRuntimeConfig;
-  const javaAssets = createPageAssetsClient(options);
-  const actionRecords = createIndexedAuthoringStorage<ActionRecord>();
-  const pageAssets = {
-    ...javaAssets,
-    async save(command: SaveAsset): Promise<MutationOutcome<PageRevision>> {
-      const config = readConfig();
-      if (!config) {
-        return {
-          status: 'rejected',
-          code: 'CONFIG_UNAVAILABLE',
-          message: MISSING_RUNTIME_CONFIG_MESSAGE,
-        };
-      }
-      if (command.target.kind === 'existing') {
-        try {
-          const actorId = config.operatorId?.trim() ?? '';
-          const workspaceId = config.workspaceId?.trim() ?? '';
-          const record = await actionRecords.read({
-            actorId: actorId.length > 0 ? actorId : 'anonymous',
-            workspaceId: workspaceId.length > 0 ? workspaceId : 'default',
-            ...command.target.asset,
-            channel: 'management',
-            serviceTarget: JSON.stringify([config.pageMetadataBaseUrl, config.dqeEndpoint]),
-          });
-          if (record && ['sending', 'unknown'].includes(record.value.status)) {
-            return { status: 'unknown', message: '此页面的管理操作结果未确认，保存已停止。' };
-          }
-        } catch {
-          return {
-            status: 'rejected',
-            code: 'STORAGE_UNAVAILABLE',
-            message: '无法核实页面操作记录，未发送保存。',
-          };
-        }
-      }
-      return javaAssets.save(command);
-    },
-  };
+  const pageAssets = createPageAssetsClient(options);
   const pageSavePort = createSingleSavePort(pageAssets);
   const pageAuthoringPort: AuthoringPort = {
     capabilities: { ...confirmedPageAssetCapabilities, currentRead: true },

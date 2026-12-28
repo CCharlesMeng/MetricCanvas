@@ -113,10 +113,7 @@ export function isWorkbenchHistoryShortcutBlocked(
     | 'metadataOpen'
     | 'settingsOpen'
     | 'historyOpen'
-    | 'publicationOpen'
-    | 'parameterReviewOpen'
     | 'dataStudioSlot'
-    | 'instanceState'
     | 'loading'
     | 'savePending'
   >,
@@ -125,16 +122,10 @@ export function isWorkbenchHistoryShortcutBlocked(
   const settingsDialogVisible = store.settingsOpen && !store.previewOpen;
   const primaryDialogOpen = store.previewOpen || store.metadataOpen || settingsDialogVisible;
   const visibleHistoryOpen = settingsDialogVisible && store.historyOpen;
-  const secondaryDialogOpen =
-    visibleHistoryOpen || store.publicationOpen || store.parameterReviewOpen;
-  if (!active || primaryDialogOpen || secondaryDialogOpen) {
+  if (!active || primaryDialogOpen || visibleHistoryOpen) {
     return true;
   }
-  const instanceOpen =
-    Boolean(store.instanceState.document) ||
-    store.instanceState.loading ||
-    Boolean(store.instanceState.error);
-  if (Boolean(store.dataStudioSlot) || instanceOpen) {
+  if (Boolean(store.dataStudioSlot)) {
     return true;
   }
   return store.loading || store.savePending;

@@ -10,7 +10,6 @@ import {
 } from '../../src/lib/workbench/session/authoring-coordinator';
 import { PageAssetsError, type PageRevision } from '../../src/lib/page-assets/contract';
 import { formatAssetViewError } from '../../src/lib/page-assets/error-guidance';
-import { formatRecoveryError } from '../../src/lib/workbench/ai-bridge/language-recovery-protocol';
 import {
   buildWorkbenchNotices,
   formatOperationStatus,
@@ -166,7 +165,11 @@ describe('workbench-notices product rules', (): void => {
       editError: '',
     });
     expect(singleDelivery).toHaveLength(1);
-    expect(singleDelivery[0].action).toMatchObject({ label: '刷新核对', kind: 'refresh-window' });
+    expect(singleDelivery[0].action).toMatchObject({ label: '重试保存', kind: 'save' });
+    expect(singleDelivery[0].secondaryAction).toMatchObject({
+      label: '刷新核对',
+      kind: 'refresh-window',
+    });
 
     const mismatch = buildWorkbenchNotices({
       authoring: baseSnapshot({
@@ -175,7 +178,8 @@ describe('workbench-notices product rules', (): void => {
           pending: 1,
           protection: 'protected',
           phase: 'unknown',
-          message: 'PageAssetsError[200:PAGE_ASSETS_RESPONSE_ERROR]: 页面资产返回缺少 page_metadata_id',
+          message:
+            'PageAssetsError[200:PAGE_ASSETS_RESPONSE_ERROR]: 页面资产返回缺少 page_metadata_id',
           base: null,
           lastSaved: null,
         },
@@ -414,9 +418,7 @@ describe('workbench-notices product rules', (): void => {
     return notices;
   }
 
-  it(
-    'distinguishes load-time 401, missing runtime config, 403/404/409 resource errors, and avoids bare "加载" button false positives',
-    async (): Promise<void> => {
+  it('distinguishes load-time 401, missing runtime config, 403/404/409 resource errors, and avoids bare "加载" button false positives', async (): Promise<void> => {
     // Missing host runtime config with empty identity surfaces real config guidance instead of fake auth error.
     const configNotices = await loadMissingRuntimeConfigNotices();
     expect(configNotices).toHaveLength(1);
@@ -473,7 +475,6 @@ describe('workbench-notices product rules', (): void => {
     expect(editWithLoadWord[0].action).toMatchObject({ label: '知道了', kind: 'dismiss-edit' });
 
     // Page/revision identity mismatch is never misclassified as user account change.
-    expect(formatRecoveryError(new Error('页面修订身份不匹配。'))).toContain('RESPONSE_MISMATCH');
     expect(
       formatAssetViewError(
         new PageAssetsError('CBC.9999', 'traceId=401999 后端查询异常', 500),
@@ -500,7 +501,9 @@ describe('workbench-notices product rules', (): void => {
     });
     expect(syncConfigMissing[0].message).toContain('readConfig');
     expect(syncConfigMissing[0].message).not.toContain('401');
-    expect(humanizeWorkbenchMessage('UNAUTHENTICATED：需要重新登录', 'fallback')).not.toContain('401');
+    expect(humanizeWorkbenchMessage('UNAUTHENTICATED：需要重新登录', 'fallback')).not.toContain(
+      '401',
+    );
     expect(
       humanizeWorkbenchMessage('UNAUTHENTICATED：需要登录后才能访问页面资产(401)', 'fallback'),
     ).toContain('（401）');

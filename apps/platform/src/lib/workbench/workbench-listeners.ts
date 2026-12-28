@@ -1,14 +1,9 @@
 import type { PageRevision } from '../page-assets/contract';
 import type { WorkbenchLifetime } from './workbench-lifetime';
-import {
-  type DialogueAdapter,
-  DRAFT_SAVED_EVENT,
-  listenForSavedDrafts,
-} from '../dialogue/port';
+import { type DialogueAdapter, DRAFT_SAVED_EVENT, listenForSavedDrafts } from '../dialogue/port';
 import type { PlatformServices } from '../integration/services';
 import { APPLY_PAGE_EVENT, listenForApplyPage } from './ai-bridge/apply-page';
 import { createAuthoringLanguage, type LanguagePort } from './ai-bridge/authoring-language';
-import type { TrustedLanguageRecoveryPort } from './ai-bridge/authoring-language-recovery';
 import { createWorkingCopyAgent } from './ai-bridge/working-copy-agent';
 import type { AuthoringPort } from './session/authoring-coordinator';
 import { flushWorkbenchActiveInput } from './workbench-dom';
@@ -28,7 +23,6 @@ export interface WorkbenchListenerContext {
   eventTarget?: EventTarget;
   languagePort?: LanguagePort;
   onLanguageReady?: (api: ReturnType<typeof createAuthoringLanguage>) => void;
-  languageRecoveryPort?: TrustedLanguageRecoveryPort;
   getActive: () => boolean;
 }
 
@@ -47,7 +41,8 @@ function setupCloudAgent(
     port: cloudPort,
     sessionId: cloudSessionId,
     flushInput: (): void => flushWorkbenchActiveInput(store, { trackFlushing: true }),
-    beforeStart: async (): Promise<void> => flushWorkbenchActiveInput(store, { trackFlushing: true }),
+    beforeStart: async (): Promise<void> =>
+      flushWorkbenchActiveInput(store, { trackFlushing: true }),
     readPage: (pageId, signal): Promise<PageRevision> => authoringPort.getLatest(pageId, signal),
   });
   defer((): void => cloudAgent.dispose());
@@ -94,7 +89,8 @@ function setupAuthoringLanguage(
       const selected = store.selectedComponent;
       return doc && selected ? { pageId: String(doc.id), componentId: selected.componentId } : null;
     },
-    flushPendingInput: (): void => flushWorkbenchActiveInput(store, { trackFlushing: true, blur: true }),
+    flushPendingInput: (): void =>
+      flushWorkbenchActiveInput(store, { trackFlushing: true, blur: true }),
     identity,
   });
   defer((): void => language.dispose());
@@ -202,7 +198,7 @@ function setupApplyPageListeners(
   { isDisposed, defer }: WorkbenchLifetime,
   captureIdentity: () => string,
 ): void {
-  const { store, languagePort, languageRecoveryPort } = ctx;
+  const { store, languagePort } = ctx;
   const { coordinator } = store;
   const baseOptions = {
     captureIdentity,
@@ -213,7 +209,7 @@ function setupApplyPageListeners(
       if (cloudAgent) {
         return cloudAgent.applyPreview(previewJson);
       }
-      if (languagePort || store.publicationBusy || languageRecoveryPort) {
+      if (languagePort) {
         store.saveFeedback.reportError('当前受控操作尚未完成，暂不能应用页面通知。');
         return undefined;
       }
@@ -233,7 +229,7 @@ function setupApplyPageListeners(
         await cloudAgent.applyPage(pageId);
         return;
       }
-      if (languagePort || store.publicationBusy || languageRecoveryPort) {
+      if (languagePort) {
         store.saveFeedback.reportError('当前受控操作尚未完成，暂不能应用页面通知。');
         return;
       }

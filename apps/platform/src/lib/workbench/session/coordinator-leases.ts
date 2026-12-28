@@ -1,12 +1,13 @@
 import { normalizePageDocument } from '@metriccanvas/page';
 import type { SavedDraft } from '../../dialogue/port';
 import type { PageRevision } from '../../page-assets/contract';
-import {
-  createCanvasAuthoringDraft,
-  projectCanvasDraft,
-  type CanvasAuthoringDraft,
-} from '../editing/document-edit';
-import type { AuthoringPort, AuthoringSnapshot, DraftRef, SaveOutcome } from './coordinator-helpers';
+import { createCanvasAuthoringDraft, type CanvasAuthoringDraft } from '../editing/document-edit';
+import type {
+  AuthoringPort,
+  AuthoringSnapshot,
+  DraftRef,
+  SaveOutcome,
+} from './coordinator-helpers';
 import type { createAuthoringSync } from './authoring-sync';
 import { refOf } from './coordinator-helpers';
 
@@ -31,7 +32,6 @@ export interface CoordinatorLeaseHost {
   releaseLanguageLease: (token: symbol) => void;
   withPreparationFlush: (token: symbol, callback: () => void) => void;
   save: (preparationPermit?: symbol) => Promise<SaveOutcome | null>;
-  commitTitleRebase: (revision: PageRevision, draft: CanvasAuthoringDraft) => Promise<void>;
   adoptPreparationLatest: (token: symbol, revision: PageRevision) => Promise<void>;
   promotePreparationToLanguage: (
     token: symbol,
@@ -57,8 +57,10 @@ export interface PreparationLease {
   current: () => boolean;
   flush: (callback: () => void) => void;
   synchronize: () => Promise<void>;
-  protectWorkingCopy: () => Promise<{ document: Record<string, unknown> | null; ref: DraftRef | null }>;
-  rebaseTitle: (revision: PageRevision, title: string) => Promise<void>;
+  protectWorkingCopy: () => Promise<{
+    document: Record<string, unknown> | null;
+    ref: DraftRef | null;
+  }>;
   latest: (signal: AbortSignal) => Promise<PageRevision>;
   adoptLatest: (revision: PageRevision) => Promise<void>;
   acquire: (newPageId?: string, workingCopy?: boolean) => LanguageLease;
@@ -209,23 +211,6 @@ class PreparationLeaseController {
     };
   }
 
-  async rebaseTitle(revision: PageRevision, title: string): Promise<void> {
-    if (!this.current() || !this.host.state.draft) {
-      throw Error('工作范围已变化。');
-    }
-    if (revision.pageId !== this.host.state.draft.pageDocument.id) {
-      throw Error('标题回执页面不匹配。');
-    }
-    const parsed = projectCanvasDraft({
-      ...this.host.state.draft.canvasDocument,
-      meta: { ...(this.host.state.draft.canvasDocument.meta as object), title },
-    });
-    if (!parsed.ok) {
-      throw Error(parsed.message);
-    }
-    await this.host.commitTitleRebase(revision, parsed.draft);
-  }
-
   async latest(signal: AbortSignal): Promise<PageRevision> {
     if (!this.current() || this.host.languageBlocked() || this.host.state.dirty) {
       throw Error('当前工作尚未同步。');
@@ -237,7 +222,11 @@ class PreparationLeaseController {
     if (!pageId) {
       throw Error('必须明确新建或打开已有页面。');
     }
-    const revision = await this.host.port.getLatest(pageId, signal, this.host.state.ref?.resourceId);
+    const revision = await this.host.port.getLatest(
+      pageId,
+      signal,
+      this.host.state.ref?.resourceId,
+    );
     const scopeChanged =
       signal.aborted ||
       !this.current() ||
@@ -278,8 +267,6 @@ export function createPreparationLease(
     synchronize: (): Promise<void> => controller.synchronize(),
     protectWorkingCopy: (): ReturnType<PreparationLease['protectWorkingCopy']> =>
       controller.protectWorkingCopy(),
-    rebaseTitle: (revision: PageRevision, title: string): Promise<void> =>
-      controller.rebaseTitle(revision, title),
     latest: (signal: AbortSignal): Promise<PageRevision> => controller.latest(signal),
     adoptLatest: (revision: PageRevision): Promise<void> => controller.adoptLatest(revision),
     acquire: (newPageId?: string, workingCopy = false): LanguageLease =>

@@ -157,17 +157,52 @@ function checkedPayload(
   return payload;
 }
 
+function definitionSummaryOf(value: unknown): {
+  title?: string;
+  titleIsBound?: boolean;
+  description?: string;
+} {
+  let doc: unknown = value;
+  if (typeof value === 'string') {
+    if (!value.trim()) {
+      return {};
+    }
+    try {
+      doc = JSON.parse(value);
+    } catch {
+      return {};
+    }
+  }
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) {
+    return {};
+  }
+  const meta = (doc as { meta?: unknown }).meta;
+  if (!meta || typeof meta !== 'object' || Array.isArray(meta)) {
+    return {};
+  }
+  const record = meta as { title?: unknown; description?: unknown };
+  return {
+    ...(typeof record.title === 'string' ? { title: record.title } : {}),
+    ...(typeof record.title === 'object' && record.title !== null ? { titleIsBound: true } : {}),
+    ...(typeof record.description === 'string' ? { description: record.description } : {}),
+  };
+}
+
 function assetSummaryOf(item: Record<string, unknown>): AssetSummary {
+  const def = definitionSummaryOf(item.page_metadata_definition);
+  const itemDescription = typeof item.description === 'string' ? item.description : '';
   return {
     resourceId: requiredString(item.page_metadata_id, 'page_metadata_id'),
     pageId: requiredString(item.page_id, 'page_id'),
+    ...(def.title !== undefined ? { title: def.title } : {}),
+    ...(def.titleIsBound ? { titleIsBound: true } : {}),
     ...(typeof item.page_url === 'string' || item.page_url === null
       ? { pageUrl: item.page_url }
       : {}),
     revisionId: requiredString(item.revision_id, 'revision_id'),
     revisionNumber: providerRevisionNumber(item),
     state: draftState(item.is_draft),
-    description: typeof item.description === 'string' ? item.description : '',
+    description: itemDescription || (def.description ?? ''),
     updatedAt: typeof item.updated_at === 'string' ? item.updated_at : '',
     createdAt: typeof item.created_at === 'string' ? item.created_at : '',
     supportedFields: supportedFieldsOf(item.supported_fields),
@@ -530,7 +565,7 @@ class JavaPageAssetsClient {
     const query = new URLSearchParams({
       pageNo: String(input.page),
       pageSize: String(input.pageSize),
-      needDefinition: 'false',
+      needDefinition: input.includeDefinition ? 'true' : 'false',
     });
     if (input.state) {
       query.set('isDraft', String(input.state === 'draft'));

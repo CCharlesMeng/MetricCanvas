@@ -5,11 +5,6 @@ import type { PageRevision } from '../page-assets/contract';
 import type { createAssetManagement } from '../page-assets/management';
 import type { AuthoringPort } from './session/authoring-coordinator';
 import type { createAuthoringLanguage, LanguagePort } from './ai-bridge/authoring-language';
-import type {
-  createAuthoringLanguageRecovery,
-  TrustedLanguageRecoveryPort,
-} from './ai-bridge/authoring-language-recovery';
-import type { HumanConfirmationPort, PublicationPort } from './publishing/authoring-publication';
 import type { StableSavePort } from './session/authoring-sync';
 import {
   changeComponentType,
@@ -25,11 +20,6 @@ import {
 } from './editing/document-edit';
 import { editProperty, type PropertyEdit } from './editing/property-edit';
 import { editReportDate, type ReportDateEdit } from './editing/report-date-edit';
-import type { ParameterSourcePort } from './publishing/inline-parameter-publication';
-import type {
-  createParameterInstanceSession,
-  ParameterInstancePort,
-} from './publishing/parameter-instance';
 import type { NoticeActionKind } from './workbench-notices';
 import {
   flushWorkbenchActiveInput,
@@ -62,14 +52,6 @@ export interface PageAuthoringWorkbenchProps {
   active?: boolean;
   showPageInfo?: boolean;
   onBusyChange?: (busy: boolean) => void;
-  parameterInstancePort?: ParameterInstancePort;
-  parameterContextRef?: () => string;
-  onParameterInstanceReady?: (api: ReturnType<typeof createParameterInstanceSession>) => void;
-  parameterSourcePort?: ParameterSourcePort;
-  publicationPort?: PublicationPort;
-  humanConfirmation?: HumanConfirmationPort;
-  languageRecoveryPort?: TrustedLanguageRecoveryPort;
-  onLanguageRecoveryReady?: (api: ReturnType<typeof createAuthoringLanguageRecovery>) => void;
   languagePort?: LanguagePort;
   onLanguageReady?: (api: ReturnType<typeof createAuthoringLanguage>) => void;
   dialogueAdapter?: DialogueAdapter;
@@ -242,22 +224,7 @@ export function isWorkbenchSaveGateBlocked(store: WorkbenchStore): boolean {
   );
 }
 
-function isWorkbenchCloudSaveBlocked(store: WorkbenchStore): boolean {
-  if (!store.currentDocument || !store.pageModel || store.flushingInput) {
-    return true;
-  }
-  return (
-    store.saveBlocked ||
-    store.loading ||
-    store.authoring.sync?.phase === 'saving' ||
-    isWorkbenchCloudAgentBusy(store)
-  );
-}
-
 function isWorkbenchSaveExecutionBlocked(store: WorkbenchStore): boolean {
-  if (store.cloudAgent) {
-    return isWorkbenchCloudSaveBlocked(store);
-  }
   return store.flushingInput || isWorkbenchSaveGateBlocked(store);
 }
 
@@ -279,11 +246,6 @@ export async function executeWorkbenchSaveRevision(
     return;
   }
   if (options?.requireDirty && !hasPendingWorkbenchSaveWork(store)) {
-    return;
-  }
-  if (store.cloudAgent) {
-    store.saveFeedback.beginExplicitAction('cloud-save');
-    await store.cloudAgent.start('确认保存当前页面元数据。', 'confirm-save');
     return;
   }
   store.saveFeedback.beginExplicitAction('save');

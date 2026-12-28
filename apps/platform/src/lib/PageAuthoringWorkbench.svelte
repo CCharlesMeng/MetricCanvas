@@ -18,10 +18,6 @@
   import { createHref } from './integration/routes';
   import { usePlatformServices } from './integration/services';
   import { createAssetManagement } from './page-assets/management';
-  import {
-    unavailableHumanConfirmation,
-    unavailablePublicationPort,
-  } from './workbench/publishing/authoring-publication';
   import { unavailableStableSave } from './workbench/session/authoring-sync';
   import DataSourceStudio from './workbench/data-studio/DataSourceStudio.svelte';
   import Inspector from './workbench/editing/Inspector.svelte';
@@ -75,20 +71,12 @@
     active = true,
     showPageInfo = false,
     onBusyChange,
-    parameterInstancePort,
-    parameterContextRef,
-    onParameterInstanceReady,
-    parameterSourcePort,
     dialogueAdapter = services.dialogueAdapter,
     readSavedDraft,
     authoringPort = pageAuthoringPort,
     stableSavePort = authoringPort === pageAuthoringPort ? pageSavePort : unavailableStableSave,
     languagePort = services.authoring?.language,
     onLanguageReady,
-    languageRecoveryPort,
-    onLanguageRecoveryReady,
-    publicationPort = unavailablePublicationPort,
-    humanConfirmation = unavailableHumanConfirmation,
   }: PageAuthoringWorkbenchProps = $props();
 
   const coordinator = untrack((): ReturnType<typeof buildWorkbenchCoordinator> =>
@@ -127,10 +115,8 @@
   function repairContext(): RepairContext | undefined {
     const port = dialogueAdapter.agent;
     const sessionId = store.dialogueContext?.sessionId;
-    const isInteractiveWorkbench =
-      active && !store.previewOpen && !store.instanceState.document && !store.loading;
-    const isModalIdle = !store.publicationOpen && !store.parameterReviewOpen;
-    if (!isInteractiveWorkbench || !isModalIdle) {
+    const isInteractiveWorkbench = active && !store.previewOpen && !store.loading;
+    if (!isInteractiveWorkbench) {
       return undefined;
     }
     if (!port?.supportsDataRepair || !sessionId || !store.cloudAgent) {
@@ -173,7 +159,6 @@
   const recordManager = createAssetManagement(
     services.pageAssets,
     undefined,
-    undefined,
     services.session.readConfig,
     services.workSession.canMutate,
   );
@@ -189,14 +174,6 @@
       dialogueAdapter,
       languagePort,
       onLanguageReady,
-      languageRecoveryPort,
-      onLanguageRecoveryReady,
-      parameterInstancePort,
-      parameterContextRef,
-      onParameterInstanceReady,
-      parameterSourcePort,
-      publicationPort,
-      humanConfirmation,
       getActive: (): boolean => active,
     }),
   );
@@ -291,37 +268,17 @@
       current = false;
     };
   });
-  const publishDisabled = $derived.by((): boolean => {
-    if (store.cloudAgent) {
-      return store.saveBlocked;
-    }
-    if (publicationPort.available) {
-      return !store.authoring.ref || store.authoring.languageLocked;
-    }
-    return (
-      !store.authoring.ref ||
+  const publishDisabled = $derived(
+    !store.authoring.ref ||
       store.authoring.dirty ||
       store.saveBlocked ||
-      store.authoring.sync?.phase === 'saving'
-    );
-  });
-  const publishTooltip = $derived.by((): string => {
-    if (!store.authoring.ref && !store.cloudAgent) {
-      return '请先保存草稿后再发布';
-    }
-    if (store.authoring.dirty && !store.cloudAgent && !publicationPort.available) {
-      return '请先保存草稿后再发布';
-    }
-    return '发布页面';
-  });
+      store.authoring.sync?.phase === 'saving',
+  );
+  const publishTooltip = $derived(
+    !store.authoring.ref || store.authoring.dirty ? '请先保存草稿后再发布' : '发布页面',
+  );
   function triggerTopbarPublish(): void {
-    if (store.cloudAgent) {
-      void store.cloudAgent.start('请发布当前页面元数据。', 'publish');
-    } else if (publicationPort.available) {
-      store.publicationOpen = !store.publicationOpen;
-    } else {
-      void directPublishWorkbench(store);
-    }
+    void directPublishWorkbench(store);
   }
   function isNarrowViewport(): boolean {
     return isNarrowWorkbenchWidth(store.workbenchElement?.clientWidth);
@@ -527,18 +484,18 @@
   data-testid="workbench"
 >
   {#snippet diagnostics()}
-    {#if active && dataInspector && store.currentDocument && !store.parameterReviewOpen && !store.publicationOpen}
+    {#if active && dataInspector && store.currentDocument}
       <DiagnosticAction
         surface={diagnosticSurface}
         reader={dataInspector}
         register={services.runtime.onDataInspector}
         locale={services.runtime.locale}
-        repair={store.previewOpen || store.instanceState.document ? undefined : repairContext}
+        repair={store.previewOpen ? undefined : repairContext}
         send={sendRepair}
         progress={repairProgress}
         busy={store.saveBlocked || store.loading}
         selected={store.previewOpen ? null : activeTargetComponentId(store.selectedComponent)}
-        locate={store.previewOpen || store.instanceState.document ? undefined : locateData}
+        locate={store.previewOpen ? undefined : locateData}
       />
     {/if}
   {/snippet}
@@ -634,17 +591,6 @@
         }}
         onNewPage={(): Promise<boolean> =>
           services.navigation.navigate(createHref(services.navigation.base, { newTask: true }))}
-        hasParameterReview={!!store.parameterReview}
-        onToggleParameterReview={(): void => {
-          store.parameterReviewOpen = !store.parameterReviewOpen;
-        }}
-        hasCloudAgent={!!store.cloudAgent}
-        onCloudPublish={(): Promise<void> | undefined =>
-          store.cloudAgent?.start('请发布当前页面元数据。', 'publish')}
-        publicationAvailable={publicationPort.available}
-        onTogglePublication={(): void => {
-          store.publicationOpen = !store.publicationOpen;
-        }}
         onDirectPublish={(): Promise<void> => directPublishWorkbench(store)}
         hasAssetsPort={!!authoringPort.assets}
         hasHistoryCapability={authoringPort.capabilities.history}
@@ -676,8 +622,6 @@
     {/if}
 
     <WorkbenchStatusBanners
-      recoveryState={store.recoveryState}
-      languageRecovery={store.languageRecovery}
       languageState={store.languageState}
       language={store.language}
       cloudState={store.cloudState}
@@ -688,10 +632,6 @@
       editError={store.editError}
       suppressSavedNotice={store.silentAutoSave}
       manageHref={resolve('/manage')}
-      onCheckRecovery={(): Promise<void> | undefined =>
-        store.languageRecovery?.check(
-          (taskUrl ?? services.navigation.current()).searchParams.get('page'),
-        )}
       onPreviewRecovery={(ref): void => store.openRecoveryPreview(ref)}
       onNoticeAction={(kind): void =>
         void handleWorkbenchNoticeAction(
@@ -709,10 +649,6 @@
       {active}
       previewOpen={store.previewOpen}
       previewRef={store.previewRef}
-      parameterReviewOpen={store.parameterReviewOpen}
-      parameterReview={store.parameterReview}
-      publicationOpen={store.publicationOpen}
-      publication={store.publication}
       currentDocument={store.currentDocument}
       currentDraft={store.currentDraft}
       selectedComponent={store.selectedComponent}
@@ -720,14 +656,12 @@
       loading={store.loading}
       hasCloudAgent={!!store.cloudAgent}
       allowDelete={(store.pageModel?.components.length ?? 0) > 1}
-      instanceState={store.instanceState}
       {dataGateway}
       runtime={services.runtime}
       aiSummary={services.runtime.aiSummary}
       displayInputs={services.runtime.displayInputs}
       readSavedPreview={(p, r, s): ReturnType<typeof readWorkbenchSavedPreview> =>
         readWorkbenchSavedPreview(store, p, r, s)}
-      onCloseParameterInstance={(): void => store.parameterInstance?.close()}
       onAuthoringIntent={(intent): void => dispatchWorkbenchAuthoringIntent(store, intent)}
     />
   </main>

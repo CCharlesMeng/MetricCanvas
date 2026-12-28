@@ -1,6 +1,6 @@
 # Platform 工作台模块（`apps/platform/src/lib/workbench`）
 
-本目录承载 MetricCanvas 页面搭建工作台的核心编辑、会话协调、数据源工作室、发布审查与 AI 桥接模块，按五个业务子域分桶组织：
+本目录承载 MetricCanvas 页面搭建工作台的核心编辑、会话协调、数据源工作室与 AI 桥接模块，按四个业务子域分桶组织：
 
 数据诊断操作由 [RepairControls](ai-bridge/RepairControls.svelte) 注入面板。[证据构造](ai-bridge/repair-evidence.ts)限制当前直接失败和样本预算，[单轮授权](ai-bridge/repair-turn.ts)核对本地凭据、文档和变更范围。[工作副本代理](ai-bridge/working-copy-agent.ts)复用普通创作的锁、快照和回执流程。修复时拒绝无轮次的页面通知。详见[盘古接入](../../../../../docs/pangu-data-repair-integration.md)。
 
@@ -12,8 +12,7 @@
 | [`session/`](session/README.md) | 创作会话核心状态机与持久化（全量迁入、0 复杂度债）：`authoring-coordinator.ts`（拆出 `coordinator-helpers.ts`、`coordinator-io.ts`、`coordinator-leases.ts`）、`authoring-sync.ts`（拆出 `sync-protocol.ts` 与多步内存 Undo/Redo + 刷新保底 1 步镜像控制器 `history-controller.ts`）、`authoring-history.ts`、`authoring-storage.ts`、`authoring-recovery.ts`、`authoring-sync-fixture.ts`、`AuthoringHistory.svelte`（跨任务会话指针已归位至 [`../integration/work-session.ts`](../integration/work-session.ts)） |
 | [`editing/`](editing/README.md) | 本地纯函数文档改写与检查器 UI（全量迁入、0 复杂度债）：`Inspector.svelte`、Schema 驱动属性编辑（`schema-editor.ts`）、组件/表格列/置顶行/IOC 页头/日期与条件编辑（`document-edit.ts`、`property-edit.ts`、`report-date-edit.ts`、`table-pinned-edit.ts` 等） |
 | [`data-studio/`](data-studio/README.md) | DataSource Studio V2（全量迁入并拆瘦）：`DataSourceStudio.svelte`、`DataSourceQueryEditor.svelte`（拆出 `DataSourceCompositePanel`、`DataSourceFieldGroupCard`、`DataSourceFilterSortPanel`）、`DataSourceFormulaEditor.svelte`、`data-source-studio.ts`（拆出 `data-source-types.ts`、`data-source-composite.ts`）、`data-source-mutations.ts`、`data-source-context.ts`、`data-source-verify.ts` |
-| `publishing/` | 发布审查视图与状态机：`authoring-publication.ts`（拆出 `publication-protocol.ts`）、`inline-parameter-publication.ts`、`parameter-instance.ts`、`PublicationReview.svelte`、`InlineParameterReview.svelte`、`InlineParameterFixture.svelte`、`preview-parameter-page.ts` |
-| `ai-bridge/` | AI 代理、语言创作与页面应用桥接（全量迁入、0 复杂度债）：`authoring-language.ts`（拆出 `language-protocol.ts`）、`authoring-language-recovery.ts`（拆出 `language-recovery-protocol.ts`）、`working-copy-agent.ts`、`apply-page.ts`、`apply-page-fixture.ts`、`analysis-page-state.ts` |
+| `ai-bridge/` | AI 代理、语言创作与页面应用桥接（全量迁入、0 复杂度债）：`authoring-language.ts`（拆出 `language-protocol.ts`）、`working-copy-agent.ts`、`apply-page.ts`、`apply-page-fixture.ts`、`analysis-page-state.ts`、`RepairControls.svelte`、`repair-evidence.ts`、`repair-turn.ts` |
 
 ## 保存与发布反馈
 
@@ -25,13 +24,13 @@
 
 [离开保护](workbench-guards.ts)先提交当前输入。无待处理工作时同步放行，站内导航先尝试本地保护，保护失败或集成应用直接询问能否离开时等待用户选择。浏览器卸载仍执行同步脏状态检查。集成应用必须等待 `canLeave()` 或注册守卫的布尔结果。
 
-[确认请求](workbench-confirmations.svelte.ts)按平台实例隔离。[对话框](WorkbenchConfirmationDialog.svelte)挂在平台根节点，让隐藏工作台的离开请求也可见。取消、关闭、销毁与身份失效均拒绝未决请求。直接发布还会复核工作范围和修订，云端与评审发布保留各自流程。
+[确认请求](workbench-confirmations.svelte.ts)按平台实例隔离。[对话框](WorkbenchConfirmationDialog.svelte)挂在平台根节点，让隐藏工作台的离开请求也可见。取消、关闭、销毁与身份失效均拒绝未决请求。保存草稿与发布均直接调用页面资产接口，发布前复核工作范围和修订。
 
 ## 编辑与沉淀的实际入口
 
 `workbench-actions.ts` 将选择、编辑和移动意图交给 `editing/document-edit.ts`，由 `session/authoring-sync.ts` 协调历史和保存。同步入队的强制操作、发布意图及历史清理相互独立。撤销和重做在同一事务内复核请求时的工作副本，再更新历史和保存队列。
 
-`publishing/promote.ts` 和 `publishing/promote-flow.ts` 保留临时页面态的沉淀规则、留痕和保存命令转换。当前工作台没有接入临时页面态面板。这两份规则的单测只验证命令和文档。旧版修订比较、编辑历史与输入框模型仅供 `tests/support/legacy-*` 的历史用例，现有工作台的编辑、历史和对话分别由 `document-edit.test.ts`、`authoring-history.test.ts` 和 `dialogue.test.ts` 验证。
+旧版修订比较、编辑历史与输入框模型仅供 `tests/support/legacy-*` 的历史用例，现有工作台的编辑、历史和对话分别由 `document-edit.test.ts`、`authoring-history.test.ts` 和 `dialogue.test.ts` 验证。
 
 检查器、IOC 页头与表格列面板通过 `readCanvasComponentProps` 读取当前草稿。属性和 Schema 编辑在副本上调用同一个 `findComponent`，先按内容分区定位，再在该分区内查找组件。操作状态文案由 `workbench-notices.ts` 统一处理。
 
@@ -55,7 +54,7 @@
 
 每次启用同步都登记独立的存储和保存端口配置，即使调用方复用同一个对象。重新启用后，旧会话的读取结果不能再挂接队列，旧读取失败也不会覆盖新会话的保护状态。新保存操作先在本地保护命令再发送。结果未确定时按已保护命令中的原操作标识查询，不能另建命令重发。
 
-页面信息更新、保存确认和标题回执必须包含页面、修订和资源 ID。单次保存收到缺少标识的回执时，保留原操作标识，结果记为未确认，不自动重发。工作台先校验回执，再更新工作副本和同步基线。拒绝不完整回执时保留撤销和重做历史。恢复草稿必须选择正整数版本，版本无效时不登记操作，也不发送写入请求。删除页面无须选择版本。
+页面信息更新、保存确认和回执必须包含页面、修订和资源 ID。单次保存失败或收到不完整回执时保留本地草稿并提示错误，不再永久锁死编辑或手动重试。工作台先校验回执，再更新工作副本和同步基线。恢复草稿必须选择正整数版本，版本无效时不发送写入请求。删除页面无须选择版本。
 
 ## 依赖约定
 
