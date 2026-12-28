@@ -30,11 +30,7 @@ export interface ClassifiedPlatformError extends ParsedPlatformError {
 }
 
 export type AssetViewErrorScene =
-  | 'directory'
-  | 'reading'
-  | 'info-read'
-  | 'info-save'
-  | 'session-open';
+  'directory' | 'reading' | 'info-read' | 'info-save' | 'session-open';
 
 const STRUCTURED_ASSET_PREFIX = /^PageAssetsError\[(?<status>\d+):(?<code>[^\]]*)\]\s*:\s*/;
 const STRUCTURED_DQE_PREFIX = /^DqeGatewayError\[(?<code>[^\]]+)\]\s*:\s*/;
@@ -103,10 +99,11 @@ export function parsePlatformError(raw: string): ParsedPlatformError {
   const trimmed = raw.trim();
   const assetMatch = STRUCTURED_ASSET_PREFIX.exec(trimmed);
   if (assetMatch) {
+    const code = assetMatch.groups?.code ?? '';
     return {
       raw: trimmed,
       status: Number(assetMatch.groups?.status),
-      code: assetMatch.groups?.code || undefined,
+      code: code.length > 0 ? code : undefined,
       detail: stripInternalErrorPrefix(trimmed),
     };
   }
@@ -167,7 +164,8 @@ const CLASSIFICATION_RULES: readonly ClassificationRule[] = [
   },
   {
     kind: 'ambiguous-resource',
-    matches: (info): boolean => info.code === 'AMBIGUOUS_RESOURCE' || /同一页面有多个资源/.test(info.raw),
+    matches: (info): boolean =>
+      info.code === 'AMBIGUOUS_RESOURCE' || /同一页面有多个资源/.test(info.raw),
   },
   {
     kind: 'conflict',
@@ -280,7 +278,8 @@ const ASSET_VIEW_FORMATTERS: Partial<
     info.status === 401 || info.code === 'DQE_AUTH_REQUIRED'
       ? '需要登录后才能访问页面资产(401)，请在宿主系统重新登录后刷新页面重试。'
       : '需要登录后才能访问页面资产，请在宿主系统重新登录后刷新页面重试。',
-  'identity-changed': (): string => '检测到当前登录账号或工作空间已变更，请刷新页面使用当前账号重新打开。',
+  'identity-changed': (): string =>
+    '检测到当前登录账号或工作空间已变更，请刷新页面使用当前账号重新打开。',
   forbidden: (info, scene): string => {
     const detail = meaningfulErrorDetail(info);
     const suffix = detail ? `（${detail}）` : '';

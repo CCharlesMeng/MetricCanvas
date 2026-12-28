@@ -181,7 +181,7 @@ function historyEntryOf(item: Record<string, unknown>, asset: AssetRef): DraftHi
     throw new PageAssetsError('PAGE_ASSETS_RESPONSE_ERROR', '草稿历史资源不匹配。', 200);
   }
   const rawVersion = item.draft_version;
-  const draftVersion = rawVersion === null || rawVersion === undefined ? 0 : rawVersion;
+  const draftVersion = rawVersion ?? 0;
   if (!Number.isInteger(draftVersion) || Number(draftVersion) < 0) {
     throw new PageAssetsError('PAGE_ASSETS_RESPONSE_ERROR', '草稿历史版本无效。', 200);
   }
@@ -447,18 +447,16 @@ class JavaPageAssetsClient {
       }
     }
     return {
-      pages: [...latestByPage.entries()].map(
-        ([pageId, record]): PageListItem => ({
-          pageId,
-          latestRevision:
-            typeof record.revision_id === 'string' ? { revisionId: record.revision_id } : null,
-          publishedRevision:
-            record.is_draft === false && typeof record.revision_id === 'string'
-              ? { revisionId: record.revision_id }
-              : null,
-          visibility: 'visible',
-        }),
-      ),
+      pages: [...latestByPage.entries()].map(([pageId, record]): PageListItem => ({
+        pageId,
+        latestRevision:
+          typeof record.revision_id === 'string' ? { revisionId: record.revision_id } : null,
+        publishedRevision:
+          record.is_draft === false && typeof record.revision_id === 'string'
+            ? { revisionId: record.revision_id }
+            : null,
+        visibility: 'visible',
+      })),
       nextPageId: null,
     };
   };
@@ -599,8 +597,8 @@ class JavaPageAssetsClient {
     if (!Array.isArray(rawList)) {
       throw new PageAssetsError('PAGE_ASSETS_RESPONSE_ERROR', '草稿历史响应无效。', 200);
     }
-    return rawList.map(
-      (item: Record<string, unknown>): DraftHistoryEntry => historyEntryOf(item, asset),
+    return rawList.map((item: Record<string, unknown>): DraftHistoryEntry =>
+      historyEntryOf(item, asset),
     );
   };
 

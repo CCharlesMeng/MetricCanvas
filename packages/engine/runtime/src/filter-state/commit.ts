@@ -18,7 +18,12 @@ import type { CommitIssue, FilterIntent, FilterStoreContext } from './types';
 
 export type CommitTransition =
   | { ok: false; issues: Array<CommitIssue> }
-  | { ok: true; changedIds: string[]; changed?: ReadonlySet<string>; next?: Map<string, FilterValue> };
+  | {
+      ok: true;
+      changedIds: string[];
+      changed?: ReadonlySet<string>;
+      next?: Map<string, FilterValue>;
+    };
 
 export function isEditIntent(intent: FilterIntent): boolean {
   return intent.type === 'set' || intent.type === 'clear' || intent.type === 'applyDraft';
@@ -40,7 +45,9 @@ export function expandIntentChanges(
   const source = intent.type === 'reset' ? ctx.baseline : intent.values;
   const knownIds = intent.type === 'initialize' ? [] : ctx.byId.keys();
   const ids = [...new Set([...knownIds, ...ctx.current.keys(), ...source.keys()])];
-  return ids.map((id): readonly [string, FilterValue | null] => [id, source.get(id) ?? null] as const);
+  return ids.map(
+    (id): readonly [string, FilterValue | null] => [id, source.get(id) ?? null] as const,
+  );
 }
 
 interface CommitDraft {
@@ -126,9 +133,9 @@ function validCommitValue(
   next?: FilterValue | null,
 ): next is FilterValue | null {
   return !(
-    availability ||
-    (!trusted && ctx.editing.readOnly?.()) ||
-    invalid ||
+    Boolean(availability) ||
+    (!trusted && Boolean(ctx.editing.readOnly?.())) ||
+    Boolean(invalid) ||
     next === undefined ||
     !acceptedDimensionOption(ctx.dimensionOptions, id, next)
   );

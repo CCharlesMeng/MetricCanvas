@@ -32,7 +32,9 @@ export function reportExportFilename(
   locale?: string,
 ): string {
   const fallback = engineUiMessages(locale).defaultReportFilename;
-  const name = (button.filename || props.title || fallback)
+  const configured = button.filename ?? '';
+  const rawName = configured || props.title || fallback;
+  const name = rawName
     .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_')
     .trim()
     .replace(/(?:\.(?:png|jpe?g|webp|gif|zip|pdf))+$/i, '')

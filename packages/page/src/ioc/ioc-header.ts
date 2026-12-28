@@ -197,13 +197,13 @@ export function emptyIocHeaderErrors(document: unknown): TypedError[] {
       const header = props as IocHeaderDeclaration;
       const identity = header.identity;
       const populated =
-        identity?.title ||
-        identity?.code ||
-        identity?.description ||
-        identity?.tags?.length ||
-        identity?.facts?.length ||
-        iocHeaderFilterIds(header).length ||
-        header.back;
+        Boolean(identity?.title) ||
+        Boolean(identity?.code) ||
+        Boolean(identity?.description) ||
+        Boolean(identity?.tags?.length) ||
+        Boolean(identity?.facts?.length) ||
+        Boolean(iocHeaderFilterIds(header).length) ||
+        Boolean(header.back);
       return populated
         ? []
         : [{ type: 'SCHEMA_ERROR' as const, path, message: 'IOC 页头需要身份、筛选或返回意图' }];

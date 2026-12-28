@@ -37,7 +37,7 @@ function restoredDraftState(
 }
 
 function hasPendingWork(draft: StoredRecord<DurableAuthoringState> | null): boolean {
-  return Boolean(draft?.value.localDirty || draft?.value.queue.length);
+  return Boolean(draft?.value.localDirty) || Boolean(draft?.value.queue.length);
 }
 
 function hasUnconfirmedAction(previous: StoredRecord<ActionRecord> | null): boolean {
@@ -91,10 +91,12 @@ class AssetManagementController {
     if (!config) {
       return missingConfigOutcome();
     }
+    const actorId = config.operatorId?.trim() ?? '';
+    const workspaceId = config.workspaceId?.trim() ?? '';
     const scope = {
       serviceTarget: JSON.stringify([config.pageMetadataBaseUrl, config.dqeEndpoint]),
-      actorId: config.operatorId?.trim() || 'anonymous',
-      workspaceId: config.workspaceId?.trim() || 'default',
+      actorId: actorId.length > 0 ? actorId : 'anonymous',
+      workspaceId: workspaceId.length > 0 ? workspaceId : 'default',
       ...asset,
     };
     return { scope, actionScope: { ...scope, channel: 'management' as const } };

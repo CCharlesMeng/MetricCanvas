@@ -63,7 +63,8 @@ const MIME_BY_EXT: Record<string, string> = {
 
 async function prepareBundleSetup(): Promise<BundleSetup> {
   const adapterMode = process.env.DEPLOYMENT_ADAPTER_TEST === '1';
-  const profile = process.env.MICROFRONTEND_PROFILE || 'production';
+  const configuredProfile = process.env.MICROFRONTEND_PROFILE ?? '';
+  const profile = configuredProfile.length > 0 ? configuredProfile : 'production';
   if (!['production', 'debug'].includes(profile)) {
     throw Error(`Invalid MICROFRONTEND_PROFILE: ${profile}`);
   }
@@ -143,7 +144,9 @@ function readDistRelease(distDir: string, pathname: string): Buffer | null {
 }
 
 async function createHostServer(distDir: string, adapterMode: boolean): Promise<StaticTestServer> {
-  const qiankunPath = process.env.QIANKUN_DIST || require.resolve('qiankun/dist/index.umd.js');
+  const qiankunDist = process.env.QIANKUN_DIST ?? '';
+  const qiankunPath =
+    qiankunDist.length > 0 ? qiankunDist : require.resolve('qiankun/dist/index.umd.js');
   const qiankun = readFileSync(qiankunPath);
   const hostHtml = buildProductionHostHtml(adapterMode);
   return startStaticTestServer(distDir, (req, res): true => {
@@ -373,9 +376,13 @@ async function verifyLeaveGuardAndIdentityInvalidation(
   const manage = page.getByRole('link', { name: '页面管理', exact: true });
   await manage.click();
   await expect(page).toHaveURL(/\/metrics\/manage$/);
-  const leaving = page.evaluate((): Promise<boolean> => (window as unknown as HostApi).go('/outside'));
+  const leaving = page.evaluate((): Promise<boolean> =>
+    (window as unknown as HostApi).go('/outside'),
+  );
   const dialog = page.getByRole('dialog', { name: '离开当前页面' });
-  await expect(dialog).toContainText('当前页面有尚未保存的修改，离开后这些修改将会丢失，确定离开吗？');
+  await expect(dialog).toContainText(
+    '当前页面有尚未保存的修改，离开后这些修改将会丢失，确定离开吗？',
+  );
   await dialog.getByRole('button', { name: '取消' }).click();
   expect(await leaving).toBe(false);
   await expect(dialog).toHaveCount(0);
@@ -426,9 +433,8 @@ async function verifyCrossPrefixBackAndDurableLogoutRecovery(
 ): Promise<void> {
   const inspector = page.getByRole('complementary', { name: '检查器' });
   await page.goto(`${origin}/outside`);
-  await page.evaluate(
-    (): Promise<boolean> =>
-      (window as unknown as HostApi).go('/metrics/?page=asset-test&resource=metadata-1'),
+  await page.evaluate((): Promise<boolean> =>
+    (window as unknown as HostApi).go('/metrics/?page=asset-test&resource=metadata-1'),
   );
   const titleInput = await selectFirstComponentTitle(inspector);
 
@@ -463,8 +469,8 @@ async function verifyCrossPrefixBackAndDurableLogoutRecovery(
   expect(state.writes).toBe(4);
   flushDelayedWrite(state);
 
-  const leavingAfterRecovery = page.evaluate(
-    (): Promise<boolean> => (window as unknown as HostApi).go('/outside'),
+  const leavingAfterRecovery = page.evaluate((): Promise<boolean> =>
+    (window as unknown as HostApi).go('/outside'),
   );
   const leaveAfterRecoveryDialog = page.getByRole('dialog', { name: '离开当前页面' });
   await expect(leaveAfterRecoveryDialog).toBeVisible();

@@ -51,9 +51,7 @@ function rejectDetailComponent(type: string, base: string): ConformanceCase {
     mutate(document): void {
       let selected: Doc | undefined;
       for (const section of recordsAt(document, 'sections')) {
-        if (!selected) {
-          selected = findComponentByType(recordsAt(section, 'components'), type);
-        }
+        selected ??= findComponentByType(recordsAt(section, 'components'), type);
       }
       const cloned = structuredClone(recordAt(selected));
       renameDetailNegativeTree(cloned);

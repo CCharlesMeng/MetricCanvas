@@ -27,7 +27,11 @@ export function tableSearchErrors(
     const declared = hasColumnConditions(component.props.columns)
       ? new Set(
           tableColumnLeaves(component.props.columns)
-            .flatMap((column): Array<FieldBinding | undefined> => [column.field, column.secondaryField, column.badgeField])
+            .flatMap((column): Array<FieldBinding | undefined> => [
+              column.field,
+              column.secondaryField,
+              column.badgeField,
+            ])
             .filter((field): field is NonNullable<typeof field> => field !== undefined)
             .map(columnBindingKey),
         )
@@ -35,7 +39,10 @@ export function tableSearchErrors(
     const base = `${componentPath}/props/toolbar/search`;
     const targets =
       'fields' in search
-        ? search.fields.map((id, index): SearchTarget<string> => ({ reference: id, path: `${base}/fields/${index}` }))
+        ? search.fields.map((id, index): SearchTarget<string> => ({
+            reference: id,
+            path: `${base}/fields/${index}`,
+          }))
         : search.options.map((option, index): SearchTarget<FieldReference> => ({
             reference: option.field,
             path: `${base}/options/${index}/field`,
@@ -44,7 +51,9 @@ export function tableSearchErrors(
       errors.push(schemaError(`${base}/fields`, '搜索字段不得重复'));
     }
     if ('options' in search) {
-      if (new Set(search.options.map((option): string => option.value)).size !== search.options.length) {
+      if (
+        new Set(search.options.map((option): string => option.value)).size !== search.options.length
+      ) {
         errors.push(schemaError(`${base}/options`, '搜索选项值不得重复'));
       }
       if (
@@ -110,6 +119,8 @@ export function conditionalTableNeedsOwner(table: TableComponent, source?: DataS
   }
   return (
     !!table.props.toolbar?.search ||
-    tableColumnLeaves(table.props.columns).some((column): true | typeof column.filterable => column.sortable || column.filterable)
+    tableColumnLeaves(table.props.columns).some(
+      (column): boolean => Boolean(column.sortable) || Boolean(column.filterable),
+    )
   );
 }

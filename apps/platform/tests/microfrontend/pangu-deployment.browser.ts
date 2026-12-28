@@ -43,7 +43,8 @@ const MIME_BY_EXT: Record<string, string> = {
 };
 
 function resolveBundleDir(): string {
-  const profile = process.env.MICROFRONTEND_PROFILE || 'production';
+  const configuredProfile = process.env.MICROFRONTEND_PROFILE ?? '';
+  const profile = configuredProfile.length > 0 ? configuredProfile : 'production';
   if (!['production', 'debug'].includes(profile)) {
     throw Error(`Invalid MICROFRONTEND_PROFILE: ${profile}`);
   }
@@ -62,7 +63,9 @@ function readReleaseFile(outputDir: string, pathname: string): Buffer | null {
 }
 
 async function createPanguTestServer(outputDir: string): Promise<StaticTestServer> {
-  const qiankunPath = process.env.QIANKUN_DIST || require.resolve('qiankun/dist/index.umd.js');
+  const qiankunDist = process.env.QIANKUN_DIST ?? '';
+  const qiankunPath =
+    qiankunDist.length > 0 ? qiankunDist : require.resolve('qiankun/dist/index.umd.js');
   const qiankun = readFileSync(qiankunPath);
   return startStaticTestServer(outputDir, (req, res): true => {
     const pathname = new URL(req.url ?? '/', 'http://127.0.0.1').pathname;
@@ -140,12 +143,11 @@ async function verifyScenario(browser: Browser, origin: string, mode: PanguMode)
     await page.evaluate((): void => (window as unknown as { leave: () => void }).leave());
     await expect(page.getByTestId('workbench')).toHaveCount(0);
     await expect
-      .poll(
-        (): Promise<number> =>
-          page.evaluate(
-            (): number =>
-              (window as unknown as { receipts: { disconnected: number } }).receipts.disconnected,
-          ),
+      .poll((): Promise<number> =>
+        page.evaluate(
+          (): number =>
+            (window as unknown as { receipts: { disconnected: number } }).receipts.disconnected,
+        ),
       )
       .toBe(1);
 

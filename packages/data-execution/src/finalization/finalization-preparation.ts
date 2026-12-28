@@ -59,16 +59,18 @@ export function createFinalizationPreparation(
         !immediate.has(filter.id) &&
         !availabilityInitial(filter, displayInputs, 0),
     )
-    .map((filter): FilterDeclaration => (rollingInputs.has(filter.id) ? rollingDefault(filter) : filter));
+    .map((filter): FilterDeclaration =>
+      rollingInputs.has(filter.id) ? rollingDefault(filter) : filter,
+    );
   const unresolved = new Set(filters.map((filter): string => filter.id));
   const pending = new Set(asynchronous ? unresolved : []);
   const periodModes = pendingPeriodModes(filters, pending, deferred);
   const lookupFilters = nativePreparation
     ? declarations.filter(
-        (filter): boolean | ReturnType<typeof rollingFinalizationName> =>
+        (filter): boolean =>
           unresolved.has(filter.id) ||
-          rollingFinalizationName(filter) ||
-          monthFinalizationName(filter),
+          Boolean(rollingFinalizationName(filter)) ||
+          Boolean(monthFinalizationName(filter)),
       )
     : declarations;
   let request: Promise<ReadonlyMap<string, string>> | undefined;
@@ -103,7 +105,8 @@ export function createFinalizationPreparation(
     pending,
     periodModes,
     unresolved,
-    initialDates: (): ReturnType<FinalizationPreparation['initialDates']> => (asynchronous ? Promise.resolve(undefined) : resolve()),
+    initialDates: (): ReturnType<FinalizationPreparation['initialDates']> =>
+      asynchronous ? Promise.resolve(undefined) : resolve(),
     resolve,
     values,
   };

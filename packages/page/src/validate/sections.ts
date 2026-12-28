@@ -162,8 +162,8 @@ function collectBaseSources(page: Page): Set<string> {
     },
   );
   for (const id of baseSources) {
-    computeDependencies(page.dataSources[id]?.compute ?? []).forEach(
-      (depId): Set<string> => baseSources.add(depId),
+    computeDependencies(page.dataSources[id]?.compute ?? []).forEach((depId): Set<string> =>
+      baseSources.add(depId),
     );
   }
   return baseSources;
@@ -203,8 +203,8 @@ function checkDetailView(
     Object.values(component.data ?? {}).forEach((id): Set<string> => viewSources.add(id)),
   );
   for (const id of viewSources) {
-    computeDependencies(ctx.page.dataSources[id]?.compute ?? []).forEach(
-      (depId): Set<string> => viewSources.add(depId),
+    computeDependencies(ctx.page.dataSources[id]?.compute ?? []).forEach((depId): Set<string> =>
+      viewSources.add(depId),
     );
   }
   if (view.mode === 'snapshot' && view.filters?.length) {
@@ -308,13 +308,11 @@ function hasUnsupportedDetailColumn(columns: TableColumnNode[]): boolean {
   return columns.some((column): boolean =>
     column.kind === 'group'
       ? hasUnsupportedDetailColumn(column.children)
-      : !!(
-          column.filterable ||
-          column.selection ||
-          column.link ||
-          column.openDetail ||
-          column.navigate
-        ),
+      : Boolean(column.filterable) ||
+        Boolean(column.selection) ||
+        Boolean(column.link) ||
+        Boolean(column.openDetail) ||
+        Boolean(column.navigate),
   );
 }
 

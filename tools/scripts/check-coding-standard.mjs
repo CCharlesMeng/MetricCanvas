@@ -1,5 +1,5 @@
 /**
- * R10 编码规范硬门禁检查器（补充 Biome 未覆盖的语法与 Svelte 组件）。
+ * R10 编码规范硬门禁检查器（补充 ESLint 未覆盖的 R10 专属条款、JSX/TSX 缺口与增量函数行数）。
  * 规则与分工见 docs/agents/coding-standard-r10.md。
  *
  *   node tools/scripts/check-coding-standard.mjs --base <ref> [--head <ref>] [--merge-base] [--json]
@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { parse } from 'svelte/compiler';
 import ts from 'typescript';
 
-export const RULESET_VERSION = 'r10-v35';
+export const RULESET_VERSION = 'r10-v36';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const S = ts.SyntaxKind;
 
@@ -44,7 +44,7 @@ function prototypeCall(node, covered) {
     return undefined;
   }
   const callee = ts.skipOuterExpressions(node.expression);
-  // Biome sees parentheses, but not TS assertions on a method or a literal key.
+  // ESLint sees parentheses, but not TS assertions on a method or a literal key.
   const methodCovered = covered && callee === unwrap(node.expression);
   if (ts.isPropertyAccessExpression(callee)) {
     return methodCovered ? undefined : callee.name.text;
@@ -286,16 +286,16 @@ function detachedComments(ast, offset, emit) {
 }
 
 /**
- * 18 条硬规则表。
- * owner = 'biome'：Biome 已覆盖的文件（.ts/.mts/.js/.mjs/.cjs）交给 Biome，本检查只补 Svelte / JSX / TSX 缺口。
- * owner = 'shared'：普通写法交给 Biome，本检查补 TS 类型断言包装与 Svelte 等覆盖缺口。
- * 无 owner：全范围由本检查负责（Biome 尚无对应规则）。
+ * 20 条硬规则表。
+ * owner = 'eslint'：ESLint 已覆盖的文件（.ts/.mts/.js/.mjs/.cjs/.svelte）交给 ESLint，本检查只补 JSX / TSX 缺口。
+ * owner = 'shared'：普通写法交给 ESLint，本检查补 TS 类型断言包装覆盖缺口。
+ * 无 owner：全范围由本检查负责（ESLint 核心尚无等价原生规则或需增量基线抵扣）。
  */
 export const RULES = [
   {
     id: 'no-var',
     level: 'hard',
-    owner: 'biome',
+    owner: 'eslint',
     message: '禁止 var，改用 const / let',
     bad: 'var total = 0;',
     good: 'let total = 0;',
@@ -309,21 +309,16 @@ export const RULES = [
   {
     id: 'single-declarator',
     level: 'hard',
-    owner: 'shared',
+    owner: 'eslint',
     message: '一条声明语句只声明一个变量（解构与 for 初始化除外）',
     bad: 'const a = 1, b = 2;',
     good: 'const a = 1;\nconst b = 2;',
-    match: (n, ctx) => {
-      if (
-        !ts.isVariableDeclarationList(n) ||
-        !ts.isVariableStatement(n.parent) ||
-        n.declarations.length <= 1
-      ) {
-        return undefined;
-      }
-      const exported = Boolean(ts.getModifiers(n.parent)?.some((m) => m.kind === S.ExportKeyword));
-      return ctx.covered && !exported ? undefined : { at: n };
-    },
+    match: (n) =>
+      ts.isVariableDeclarationList(n) &&
+      ts.isVariableStatement(n.parent) &&
+      n.declarations.length > 1
+        ? { at: n }
+        : undefined,
   },
   {
     id: 'decimal-zero',
@@ -339,7 +334,7 @@ export const RULES = [
   {
     id: 'no-double-equals',
     level: 'hard',
-    owner: 'biome',
+    owner: 'eslint',
     message: '使用 === / !==（与 null 比较除外）',
     bad: 'if (a == b) {}',
     good: 'if (a === b) {}  // 或 if (a == null) {}',
@@ -351,7 +346,7 @@ export const RULES = [
   {
     id: 'no-nested-ternary',
     level: 'hard',
-    owner: 'biome',
+    owner: 'eslint',
     message: '禁止嵌套三元（直接父子，穿透括号），改用 if / 提前返回 / 查表',
     bad: 'const x = a ? b : c ? d : e;',
     good: 'function pick() {\n  if (a) return b;\n  return c ? d : e;\n}',
@@ -368,7 +363,7 @@ export const RULES = [
   {
     id: 'no-with',
     level: 'hard',
-    owner: 'biome',
+    owner: 'eslint',
     message: '禁止 with 语句',
     bad: 'with (obj) { run(); }',
     good: 'obj.run();',
@@ -377,7 +372,7 @@ export const RULES = [
   {
     id: 'no-debugger',
     level: 'hard',
-    owner: 'biome',
+    owner: 'eslint',
     message: '移除 debugger 断点语句',
     bad: 'debugger;',
     good: '// 删除断点语句',
@@ -386,7 +381,7 @@ export const RULES = [
   {
     id: 'enum-initializer',
     level: 'hard',
-    owner: 'biome',
+    owner: 'eslint',
     typedOnly: true,
     message: '枚举成员必须显式初值',
     bad: 'enum Mode { Fast, Slow }',
@@ -406,6 +401,7 @@ export const RULES = [
   {
     id: 'no-chained-assignment',
     level: 'hard',
+    owner: 'eslint',
     message: 'G.DCL.04 拆开连续赋值，每次只写入一个目标',
     bad: 'let a = b = 1;',
     good: 'b = 1; let a = b;',
@@ -414,6 +410,7 @@ export const RULES = [
   {
     id: 'new-parentheses',
     level: 'hard',
+    owner: 'eslint',
     message: 'G.OBJ.01 无参数的构造调用也应写括号',
     bad: 'new Date;',
     good: 'new Date();',
@@ -422,6 +419,7 @@ export const RULES = [
   {
     id: 'no-string-continuation',
     level: 'hard',
+    owner: 'eslint',
     message: 'G.TYP.06 避免用反斜线延续普通字符串，拆成完整字面量',
     bad: "const title = 'a\\\nb';",
     good: "const title = 'a' + 'b';",
@@ -431,6 +429,7 @@ export const RULES = [
   {
     id: 'enum-literal',
     level: 'hard',
+    owner: 'eslint',
     typedOnly: true,
     message: 'G.ENU.03-TS 将计算得到的枚举值改为显式字面量',
     bad: 'enum Step { FIRST = source.id }',
@@ -440,7 +439,7 @@ export const RULES = [
   {
     id: 'control-braces',
     level: 'hard',
-    owner: 'biome',
+    owner: 'eslint',
     message: 'G.FMT.09 条件与循环语句体必须使用大括号 {}',
     bad: 'if (ok) run();',
     good: 'if (ok) {\n  run();\n}',
@@ -449,9 +448,10 @@ export const RULES = [
   {
     id: 'if-condition-expressions',
     level: 'hard',
-    message: 'G.EXP.07 if 条件由 && / || 连接的子表达式不得超过 3 个，请提取具名布尔变量或拆分支',
+    message:
+      'G.EXP.07 if 条件由 && / || 连接的子表达式不得超过 3 个，请提取具名布尔变量（用 Boolean(a) || Boolean(b) 避免触发 G.AST.02-TS）或拆分支',
     bad: 'if (a && b && c && d) {\n  run();\n}',
-    good: 'const ready = a && b;\nif (ready && c && d) {\n  run();\n}',
+    good: 'const ready = Boolean(a) && Boolean(b);\nif (ready && c && d) {\n  run();\n}',
     match: ifConditionExpressions,
   },
   {
@@ -517,7 +517,7 @@ const GENERATED = new Set(
 );
 const TEST_FILE =
   /\.(?:test|spec|browser)\.(?:[cm]?[jt]s|[jt]sx)$|[-.]browser\.mjs$|(?:^|\/)(?:tests?|__tests__)\//;
-const BIOME_COVERED = /\.(?:ts|mts|js|mjs|cjs)$/;
+const ESLINT_COVERED = /\.(?:ts|mts|js|mjs|cjs|svelte)$/;
 
 export function inScope(file) {
   return (
@@ -653,7 +653,7 @@ function applicableRules(file, typed, covered) {
   const nonProductComponent = file.endsWith('.svelte') && categoryOf(file) !== 'product';
   return RULES.filter(
     (r) =>
-      !(r.owner === 'biome' && covered) &&
+      !(r.owner === 'eslint' && covered) &&
       !(r.id === 'no-debugger' && nonProductComponent) &&
       !(r.typedOnly && !typed),
   );
@@ -691,7 +691,7 @@ export function analyze(file, text) {
     const { line, character } = ts.computeLineAndCharacterOfPosition(lineStarts, offset);
     rows.push({ file, line: line + 1, col: character + 1, rule, level: 'hard', detail, id });
   };
-  const covered = BIOME_COVERED.test(file);
+  const covered = ESLINT_COVERED.test(file);
   for (const block of sourceBlocks(file, text)) {
     const { ast, root, offset } = parseBlock(file, text, block);
     const rules = applicableRules(file, block.typed, covered);

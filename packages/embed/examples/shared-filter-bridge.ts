@@ -22,7 +22,7 @@ function signature(filter: FilterDeclaration): string {
   return filter.type;
 }
 function keys(filter: FilterDeclaration): Record<string, string> {
-  const params = filter.urlParams || undefined;
+  const params = filter.urlParams === false ? undefined : filter.urlParams;
   return filter.type === 'dimension'
     ? { value: params?.value ?? filter.id, level: params?.level ?? `${filter.id}.level` }
     : { value: params?.value ?? filter.id };
@@ -48,8 +48,7 @@ function publicBindings(
   });
 }
 type SharedFilterInputs =
-  | readonly FilterDeclaration[]
-  | { filters: readonly FilterDeclaration[]; iocRegion?: true };
+  readonly FilterDeclaration[] | { filters: readonly FilterDeclaration[]; iocRegion?: true };
 function pageInputs(input: SharedFilterInputs): {
   filters: readonly FilterDeclaration[];
   iocRegion?: true;
@@ -58,7 +57,11 @@ function pageInputs(input: SharedFilterInputs): {
 }
 interface SharedFilterBridge {
   snapshot: () => SharedFilterSnapshot;
-  initialSearch: (input: SharedFilterInputs, search: string, bindings: SharedFilterBindings) => string;
+  initialSearch: (
+    input: SharedFilterInputs,
+    search: string,
+    bindings: SharedFilterBindings,
+  ) => string;
   recordSearch: (input: SharedFilterInputs, search: string, bindings: SharedFilterBindings) => void;
 }
 

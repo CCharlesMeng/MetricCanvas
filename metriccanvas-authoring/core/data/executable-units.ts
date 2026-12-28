@@ -314,7 +314,8 @@ function componentTitle(
   if (!hasFormula) {
     return title;
   }
-  const visibleTitle = title || question;
+  const titleText = title ?? '';
+  const visibleTitle = titleText.length > 0 ? titleText : question;
   const marker = '(临时指标)';
   return visibleTitle.includes(marker) ? visibleTitle : `${visibleTitle}${marker}`;
 }
@@ -614,7 +615,8 @@ function deriveSingleUnit(
     warnings: Array<Record<string, unknown>>;
   },
 ): ExecutableUnit {
-  const dataSourceId = optionalString(unit.dataSourceId) || `unit-${index + 1}`;
+  const rawDataSourceId = optionalString(unit.dataSourceId) ?? '';
+  const dataSourceId = rawDataSourceId.length > 0 ? rawDataSourceId : `unit-${index + 1}`;
   if (seenDataSourceIds.has(dataSourceId)) {
     throw new PageBuildingIssue(
       'PAGE_BUILD_SPEC_DUPLICATE_UNIT_ID',

@@ -43,7 +43,11 @@ function matchedOfficeParentDept(
   if (candidate.disabled || candidate.level !== 'office' || candidate.value !== officeValue) {
     return undefined;
   }
-  return candidate.parent?.value || undefined;
+  const parentValue = candidate.parent?.value;
+  if (!parentValue) {
+    return undefined;
+  }
+  return parentValue;
 }
 
 export interface AdaptHeaderOptions {
@@ -335,7 +339,9 @@ function adaptRegionSlot(
     };
   }
   if (slot.level === 'office' && slot.parentDept) {
-    const dept = hierarchy.find((item): boolean => item.id === 'region-dept' || item.id === 'department');
+    const dept = hierarchy.find(
+      (item): boolean => item.id === 'region-dept' || item.id === 'department',
+    );
     if (dept) {
       return {
         type: 'dimension',
@@ -395,7 +401,9 @@ function adaptDimensionSlot(
   }
   if (declaration.hierarchy?.length) {
     const level =
-      (slot.level ? declaration.hierarchy.find((item): boolean => item.id === slot.level) : undefined) ??
+      (slot.level
+        ? declaration.hierarchy.find((item): boolean => item.id === slot.level)
+        : undefined) ??
       declaration.hierarchy.find((item): boolean => item.id === declaration.defaultLevel) ??
       declaration.hierarchy[0];
     return {

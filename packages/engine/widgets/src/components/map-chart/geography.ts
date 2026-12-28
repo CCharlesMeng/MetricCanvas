@@ -145,7 +145,7 @@ export function mapRows(
   const displayNames = new Map<Row, string>();
   const binding = organizationBinding(props);
   const organizationNames = binding && input?.displayNames?.[binding.level];
-  const shared = Boolean(binding && (input?.host || input?.page));
+  const shared = Boolean(binding) && (Boolean(input?.host) || Boolean(input?.page));
   for (const row of rows) {
     const name = String(rowFieldRawValue(row, nameField) ?? '');
     const organization = String(rowFieldRawValue(row, binding?.field ?? nameField) ?? '');
@@ -153,7 +153,12 @@ export function mapRows(
       binding != null && input != null
         ? organizationEntries(input, props.map, binding.level, organization)
         : { host: undefined, page: undefined };
-    const placement = resolvePlacement(entries.host, entries.page, ownEntry(props.nameMap, name), name);
+    const placement = resolvePlacement(
+      entries.host,
+      entries.page,
+      ownEntry(props.nameMap, name),
+      name,
+    );
     const displayName = organizationDisplayName(organization, organizationNames);
     if (displayName) {
       displayNames.set(row, displayName);

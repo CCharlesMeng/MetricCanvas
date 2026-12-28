@@ -114,7 +114,10 @@ function computeReferencesField(compute: unknown[], fieldId: string, ignoreIndex
     if (Array.isArray(step.measures) && step.measures.includes(fieldId)) {
       return true;
     }
-    if (Array.isArray(step.keys) && step.keys.some((k: unknown): boolean => asObject(k)?.local === fieldId)) {
+    if (
+      Array.isArray(step.keys) &&
+      step.keys.some((k: unknown): boolean => asObject(k)?.local === fieldId)
+    ) {
       return true;
     }
   }
@@ -171,7 +174,11 @@ function checkFieldRemovalGuard(
   doc: Record<string, unknown>,
   ds: Record<string, unknown>,
   dataSourceId: string,
-  { fieldId, displayName, ignoreComputeIndex = -1 }: {
+  {
+    fieldId,
+    displayName,
+    ignoreComputeIndex = -1,
+  }: {
     fieldId: string;
     displayName: string;
     ignoreComputeIndex?: number;
@@ -210,6 +217,7 @@ function buildFieldContractFromCandidate(
   if (fieldType === 'money' && !currency) {
     return { ok: false, message: '货币金额字段必须显式声明币种（CNY 或 USD）。' };
   }
+  const trimmedLabel = candidate.label?.trim() ?? '';
   return {
     ok: true,
     field: {
@@ -217,7 +225,7 @@ function buildFieldContractFromCandidate(
       role: fieldType === 'money' ? 'measure' : fallbackRole,
       nullable: true,
       queryField,
-      label: candidate.label?.trim() || queryField,
+      label: trimmedLabel.length > 0 ? trimmedLabel : queryField,
       ...(currency ? { currency } : {}),
       ...(candidate.defaultFormat ? { defaultFormat: candidate.defaultFormat } : {}),
     },
@@ -327,11 +335,12 @@ export function addDimensionToDataSource(
 
   const fields = asObject(ctx.ds.fields) ?? {};
   const fieldId = generateFieldId(fields, queryField, 'dim');
+  const trimmedLabel = candidate.label?.trim() ?? '';
   fields[fieldId] = {
     type: 'string',
     role: 'dimension',
     queryField,
-    label: candidate.label?.trim() || queryField,
+    label: trimmedLabel.length > 0 ? trimmedLabel : queryField,
   };
   ctx.ds.fields = fields;
   return projectCanvasDraft(next);

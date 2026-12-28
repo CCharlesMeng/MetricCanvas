@@ -13,7 +13,7 @@ test('parseFormatArgs 解析默认参数与 --base / --write', () => {
   assert.throws(() => parseFormatArgs(['--unknown']), /未知参数/);
 });
 
-test('collectChangedFiles 精确收集已修改与新增的 JS/TS/JSON 文件', (t) => {
+test('collectChangedFiles 精确收集已修改与新增的 JS/TS/JSON/Svelte 文件', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'format-changed-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' });
@@ -27,7 +27,8 @@ test('collectChangedFiles 精确收集已修改与新增的 JS/TS/JSON 文件', 
 
   writeFileSync(join(dir, 'base.ts'), 'export const a = 2;\n');
   writeFileSync(join(dir, 'added.mjs'), 'export const b = 1;\n');
+  writeFileSync(join(dir, 'Comp.svelte'), '<script>export let x = 1;</script>\n');
   writeFileSync(join(dir, 'doc.md'), '# updated\n');
 
-  assert.deepEqual(collectChangedFiles('HEAD', dir), ['added.mjs', 'base.ts']);
+  assert.deepEqual(collectChangedFiles('HEAD', dir), ['Comp.svelte', 'added.mjs', 'base.ts']);
 });

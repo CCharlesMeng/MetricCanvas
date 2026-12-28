@@ -201,11 +201,13 @@ export function nextUniqueId(
   prefix: string,
   preferred?: string,
 ): string {
-  const base =
-    (preferred?.trim() || `${prefix}-${++ctx.seq}`)
-      .toLowerCase()
-      .replace(/[^a-z0-9-]+/g, '-')
-      .replace(/^-+|-+$/g, '') || `${prefix}-${++ctx.seq}`;
+  const trimmedPreferred = preferred?.trim() ?? '';
+  const seed = trimmedPreferred.length > 0 ? trimmedPreferred : `${prefix}-${++ctx.seq}`;
+  const cleaned = seed
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  const base = cleaned.length > 0 ? cleaned : `${prefix}-${++ctx.seq}`;
   let candidate = base;
   let suffix = 2;
   while (ctx.usedComponentIds.has(candidate)) {
@@ -772,7 +774,7 @@ function buildChartSeriesPlan(
   }
   const hasSecondary = items.some((m): boolean => m.axis === 'secondary');
   const hasMixedAttr = items.some((m): boolean => m.axis !== undefined || m.kind !== undefined);
-  const dualAxis = allowDual && Boolean(spec.dualAxis || hasSecondary);
+  const dualAxis = allowDual && (Boolean(spec.dualAxis) || hasSecondary);
   const explicitBarMixed = isBar && allowDual && (dualAxis || hasMixedAttr);
   const axes = explicitBarMixed ? resolveBarAxes(items, dualAxis) : [];
   const axisUnits = explicitBarMixed ? resolveAxisCanonicalUnits(items, axes) : undefined;
@@ -1017,15 +1019,13 @@ function buildTable(
     ? rawDims.map((d, i): CompiledDimField => ({ id: `d${i + 1}`, label: d, queryField: d }))
     : [{ id: 'name', label: '名称' }];
   const measures: CompiledMeasureField[] = hasReal
-    ? rawMetrics.map(
-        (m, i): CompiledMeasureField => ({
-          id: `m${i + 1}`,
-          label: m.label ?? m.metric,
-          queryField: m.metric,
-          format: inferMeasureFormat(m.metric, m.format),
-          unit: m.unit,
-        }),
-      )
+    ? rawMetrics.map((m, i): CompiledMeasureField => ({
+        id: `m${i + 1}`,
+        label: m.label ?? m.metric,
+        queryField: m.metric,
+        format: inferMeasureFormat(m.metric, m.format),
+        unit: m.unit,
+      }))
     : [{ id: 'value', label: '数值' }];
   const sourceId = registerCompiledDataSource(ctx, {
     componentId: id,
@@ -1037,27 +1037,21 @@ function buildTable(
   const useCurrencyTitle = Boolean(spec.dynamicCurrencyTitle && ctx.filterIds.has('currency'));
   const drillHref = cleanStr(spec.drillHref);
   const columns = [
-    ...dims.map(
-      (d, idx): Record<string, unknown> => ({
-        field: d.id,
-        title: d.label,
-        ...(idx === 0 && drillHref
-          ? {
-              link: true,
-              navigate: { href: drillHref, query: { [d.id]: { source: 'row', field: d.id } } },
-            }
-          : {}),
-      }),
-    ),
-    ...measures.map(
-      (m): Record<string, unknown> => ({
-        field: m.id,
-        title: useCurrencyTitle
-          ? { parts: [`${m.label}（`, { filter: 'currency' }, '）'] }
-          : m.label,
-        sortable: !queryPaged,
-      }),
-    ),
+    ...dims.map((d, idx): Record<string, unknown> => ({
+      field: d.id,
+      title: d.label,
+      ...(idx === 0 && drillHref
+        ? {
+            link: true,
+            navigate: { href: drillHref, query: { [d.id]: { source: 'row', field: d.id } } },
+          }
+        : {}),
+    })),
+    ...measures.map((m): Record<string, unknown> => ({
+      field: m.id,
+      title: useCurrencyTitle ? { parts: [`${m.label}（`, { filter: 'currency' }, '）'] } : m.label,
+      sortable: !queryPaged,
+    })),
   ];
   const toolbar: Record<string, unknown> = {};
   if (spec.search && dims.length > 0) {
@@ -1158,7 +1152,8 @@ function buildTabContainer(
       ? spec.tabs
       : [{ id: 'tab-1', label: '明细', components: [{ type: 'table' as const }] }];
   const tabs = rawTabs.map((tab, idx): Record<string, unknown> => {
-    const tabId = tab.id?.trim() || `${id}-tab-${idx + 1}`;
+    const trimmedTabId = tab.id?.trim() ?? '';
+    const tabId = trimmedTabId.length > 0 ? trimmedTabId : `${id}-tab-${idx + 1}`;
     const children =
       Array.isArray(tab.components) && tab.components.length > 0
         ? tab.components
@@ -1167,8 +1162,8 @@ function buildTabContainer(
     return {
       id: tabId,
       label: tab.label,
-      components: children.map(
-        (child): Record<string, unknown> => buildBodyComponent(ctx, child, child.span ?? perSpan),
+      components: children.map((child): Record<string, unknown> =>
+        buildBodyComponent(ctx, child, child.span ?? perSpan),
       ),
     };
   });

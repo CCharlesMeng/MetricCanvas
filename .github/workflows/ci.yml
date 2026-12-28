@@ -21,7 +21,7 @@ jobs:
       - uses: ./.github/actions/setup-workspace
       - name: 检查仓库卫生（单文件体积与证据目录）
         run: pnpm verify hygiene
-      - name: 静态代码检查（Biome）
+      - name: 静态代码检查（ESLint）
         run: pnpm lint
       - name: 检查设计事实结构
         run: pnpm design:facts --check

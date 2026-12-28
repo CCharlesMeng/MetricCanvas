@@ -94,9 +94,11 @@ export function readRuntimeIdentity(
 ): () => WorkbenchIdentity {
   return (): WorkbenchIdentity => {
     const config = readRuntimeConfig();
+    const actorId = config?.operatorId?.trim() ?? '';
+    const workspaceId = config?.workspaceId?.trim() ?? '';
     return {
-      actorId: config?.operatorId?.trim() || 'anonymous',
-      workspaceId: config?.workspaceId?.trim() || 'default',
+      actorId: actorId.length > 0 ? actorId : 'anonymous',
+      workspaceId: workspaceId.length > 0 ? workspaceId : 'default',
     };
   };
 }

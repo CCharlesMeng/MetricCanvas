@@ -212,7 +212,9 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
   }
 
   savePermitted(permit?: symbol): boolean {
-    return !(this.preparation && this.preparation !== permit) && !this.languageLease && !this.disposed;
+    return (
+      !(this.preparation && this.preparation !== permit) && !this.languageLease && !this.disposed
+    );
   }
 
   private saveBlockedByReceipt(): boolean {
@@ -232,9 +234,9 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
   private replacementBlocked(): boolean {
     const manualPending = !!this.options.manualSave && (this.state.sync?.pending ?? 0) > 0;
     const syncLoading = !!this.syncConfig && this.state.loading;
-    return !!(
-      (this.preparation && !this.flushing) ||
-      this.languageLease ||
+    return (
+      (Boolean(this.preparation) && !this.flushing) ||
+      Boolean(this.languageLease) ||
       this.recoveryLocked() ||
       this.disposed ||
       syncLoading ||
@@ -255,7 +257,11 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
 
   private adoptLoadedRevision(revision: PageRevision, pageId: string): void {
     const expectedPageId = pageId || revision.pageId;
-    if (!expectedPageId || revision.pageId !== expectedPageId || revision.document.id !== expectedPageId) {
+    if (
+      !expectedPageId ||
+      revision.pageId !== expectedPageId ||
+      revision.document.id !== expectedPageId
+    ) {
       throw new Error('RESPONSE_MISMATCH：页面身份不匹配。');
     }
     const ref = refOf(revision);
@@ -518,7 +524,11 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     }
     const resolved: SaveOutcome =
       this.scope() !== expected
-        ? { status: 'unknown', context: outcome.context, message: '工作副本已变化，保存结果需核实。' }
+        ? {
+            status: 'unknown',
+            context: outcome.context,
+            message: '工作副本已变化，保存结果需核实。',
+          }
         : outcome;
     if (resolved.status === 'saved') {
       this.unmodifiedPreview = false;
@@ -774,7 +784,8 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
 
   /** Supplied metadata has no saved-revision receipt; apply locally without provider requests. */
   applyPreview(previewJson: unknown): boolean {
-    const hasLeaseOrLock = Boolean(this.preparation || this.languageLease || this.recoveryLocked());
+    const hasLeaseOrLock =
+      Boolean(this.preparation) || Boolean(this.languageLease) || this.recoveryLocked();
     const hasPending = (this.state.sync?.pending ?? 0) > 0;
     if (hasLeaseOrLock || this.disposed || hasPending) {
       throw new Error('当前有未完成操作，暂不能应用页面文档。');
@@ -802,16 +813,15 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     this.emit();
     if (this.syncConfig) {
       void this.attachSync(undefined, true).then(async (): Promise<void> => {
-        await this.sync?.enqueue(draft, '应用页面工作副本', this.retainDimensionValues, { forceOperation: true });
+        await this.sync?.enqueue(draft, '应用页面工作副本', this.retainDimensionValues, {
+          forceOperation: true,
+        });
       });
     }
     return true;
   }
 
-  load(
-    pageId: string,
-    optionsForLoad?: CoordinatorLoadOptions,
-  ): Promise<void> {
+  load(pageId: string, optionsForLoad?: CoordinatorLoadOptions): Promise<void> {
     return runCoordinatorLoad(this, pageId, optionsForLoad);
   }
 
@@ -821,7 +831,10 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
       return false;
     }
     const dirtyConflict = this.state.dirty && lease !== this.languageLease;
-    if (dirtyConflict || isIncompatibleSavedDraft(draft, newPage, this.state.ref, this.state.draft)) {
+    if (
+      dirtyConflict ||
+      isIncompatibleSavedDraft(draft, newPage, this.state.ref, this.state.draft)
+    ) {
       this.state = { ...this.state, error: '草稿通知与当前工作副本不兼容，保留当前页面。' };
       this.emit();
       return false;
@@ -859,7 +872,8 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
 
   private async applyHistoryDirection(direction: 'undo' | 'redo'): Promise<void> {
     const label = direction === 'undo' ? '撤销' : '重做';
-    const leaseOrDisposed = Boolean(this.preparation || this.languageLease || this.disposed);
+    const leaseOrDisposed =
+      Boolean(this.preparation) || Boolean(this.languageLease) || this.disposed;
     if (leaseOrDisposed || this.state.loading) {
       throw Error(`当前工作副本不能${label}。`);
     }
@@ -894,7 +908,10 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     if (!this.sync || !this.state.draft) {
       throw Error('工作尚未保护。');
     }
-    await this.sync.enqueue(this.state.draft, '发布页面', true, { forceOperation: true, intent: 'publish' });
+    await this.sync.enqueue(this.state.draft, '发布页面', true, {
+      forceOperation: true,
+      intent: 'publish',
+    });
   }
 
   async publishTemplate(
@@ -914,7 +931,10 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     if (!draft.ok) {
       throw Error(draft.message);
     }
-    await this.sync.enqueue(draft.draft, '发布参数模板', false, { forceOperation: true, intent: 'publish' });
+    await this.sync.enqueue(draft.draft, '发布参数模板', false, {
+      forceOperation: true,
+      intent: 'publish',
+    });
   }
 
   listHistory(
@@ -956,7 +976,9 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
   }
 }
 
-export function createAuthoringCoordinator(options: AuthoringCoordinatorOptions): AuthoringCoordinator {
+export function createAuthoringCoordinator(
+  options: AuthoringCoordinatorOptions,
+): AuthoringCoordinator {
   const controller = new AuthoringCoordinatorController(options);
   return {
     snapshot: (): AuthoringSnapshot => controller.snapshot(),
@@ -979,10 +1001,8 @@ export function createAuthoringCoordinator(options: AuthoringCoordinatorOptions)
       forceOperation = false,
     ): boolean => controller.replaceDraft(draft, description, forceOperation),
     applyPreview: (previewJson: unknown): boolean => controller.applyPreview(previewJson),
-    load: (
-      pageId: string,
-      optionsForLoad?: CoordinatorLoadOptions,
-    ): Promise<void> => controller.load(pageId, optionsForLoad),
+    load: (pageId: string, optionsForLoad?: CoordinatorLoadOptions): Promise<void> =>
+      controller.load(pageId, optionsForLoad),
     readSavedDraft: controller.readSavedDraft,
     acceptSavedDraft: (draft: SavedDraft, lease?: symbol, newPage = false): boolean =>
       controller.acceptSavedDraft(draft, lease, newPage),
@@ -1003,7 +1023,8 @@ export function createAuthoringCoordinator(options: AuthoringCoordinatorOptions)
       controller.restoreRevision(ref, signal),
     preview: (ref: DraftRef, signal?: AbortSignal): Promise<PageRevision> =>
       controller.preview(ref, signal),
-    save: (preparationPermit?: symbol): Promise<SaveOutcome | null> => controller.save(preparationPermit),
+    save: (preparationPermit?: symbol): Promise<SaveOutcome | null> =>
+      controller.save(preparationPermit),
     dispose: (): void => controller.dispose(),
   };
 }

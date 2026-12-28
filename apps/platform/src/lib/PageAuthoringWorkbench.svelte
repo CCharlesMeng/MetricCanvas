@@ -1,8 +1,16 @@
 <script lang="ts">
   import { createDataInspector } from '@metriccanvas/engine';
-  import { captureBody, fullEnabled, type RepairContext, type RepairPlan } from './workbench/ai-bridge/repair-turn';
+  import {
+    captureBody,
+    fullEnabled,
+    type RepairContext,
+    type RepairPlan,
+  } from './workbench/ai-bridge/repair-turn';
   import DiagnosticAction from './DiagnosticAction.svelte';
-  import { activeTargetComponentId, locatorOfAnyComponent } from './workbench/editing/child-locator';
+  import {
+    activeTargetComponentId,
+    locatorOfAnyComponent,
+  } from './workbench/editing/child-locator';
   import { componentDataSlots } from './workbench/data-studio/data-source-studio';
   import type { AuthoringIntegration } from './dialogue/authoring-integration';
   import { onDestroy, onMount, tick, untrack } from 'svelte';
@@ -47,10 +55,7 @@
   import { locatorKey } from './workbench/editing/child-locator';
   import { createInspectorTelemetryTracker } from './workbench/editing/inspector-telemetry';
   import type { PropertyEdit } from './workbench/editing/property-edit';
-  import {
-    buildWorkbenchCoordinator,
-    mountWorkbenchSession,
-  } from './workbench/mount-workbench';
+  import { buildWorkbenchCoordinator, mountWorkbenchSession } from './workbench/mount-workbench';
   import { getWorkbenchConfirmations } from './workbench/workbench-confirmations.svelte';
   import {
     isNarrowWorkbenchWidth,
@@ -86,20 +91,21 @@
     humanConfirmation = unavailableHumanConfirmation,
   }: PageAuthoringWorkbenchProps = $props();
 
-  const coordinator = untrack(
-    (): ReturnType<typeof buildWorkbenchCoordinator> =>
-      buildWorkbenchCoordinator({
-        taskUrl,
-        readRuntimeConfig,
-        authoringPort,
-        readSavedDraft,
-      }),
+  const coordinator = untrack((): ReturnType<typeof buildWorkbenchCoordinator> =>
+    buildWorkbenchCoordinator({
+      taskUrl,
+      readRuntimeConfig,
+      authoringPort,
+      readSavedDraft,
+    }),
   );
   const store = new WorkbenchStore(coordinator, {
     confirmations: getWorkbenchConfirmations(),
     settingsOpen: untrack((): boolean => taskUrl?.searchParams.get('info') === '1'),
   });
-  const inspectorScope = $derived(store.previewOpen ? store.previewRef ?? 'preview' : store.authoring.ref?.pageId ?? 'edit');
+  const inspectorScope = $derived(
+    store.previewOpen ? (store.previewRef ?? 'preview') : (store.authoring.ref?.pageId ?? 'edit'),
+  );
   const dataInspector = $derived.by(() => {
     void inspectorScope;
     const port = dialogueAdapter.agent;
@@ -149,14 +155,14 @@
     if (isNarrowViewport()) {
       store.mobilePanel = 'chat';
     }
-    const prefix = ids.join('、') + ' · ';
-    repairProgress = prefix + '正在排查，仅修改当前工作副本';
+    const prefix = `${ids.join('、')} · `;
+    repairProgress = `${prefix}正在排查，仅修改当前工作副本`;
     await agent.startDataRepair(plan);
     const result = agent.snapshot();
     if (result.phase === 'completed') {
-      repairProgress = prefix + '对话已结束，请按原条件复验。';
+      repairProgress = `${prefix}对话已结束，请按原条件复验。`;
     } else {
-      repairProgress = prefix + (result.phase === 'unknown' ? '结果待核实，请先查看对话。' : result.message);
+      repairProgress = `${prefix}${result.phase === 'unknown' ? '结果待核实，请先查看对话。' : result.message}`;
     }
   }
   $effect(() => {
@@ -214,7 +220,8 @@
     const componentType = store.selectedView?.componentType ?? '';
     const open =
       !store.previewOpen && (!store.inspectorCollapsed || store.mobilePanel === 'inspector');
-    const key = open && componentType ? `${locatorKey(store.selectedComponent)}:${componentType}` : '';
+    const key =
+      open && componentType ? `${locatorKey(store.selectedComponent)}:${componentType}` : '';
     if (key === lastTelemetrySessionKey) {
       return;
     }
@@ -258,13 +265,20 @@
     let current = true;
     if (taskUrl && store.authoring.draft) {
       void services.workSession
-        .bind(taskUrl, String(store.authoring.draft.pageDocument.id), store.authoring.ref?.resourceId)
+        .bind(
+          taskUrl,
+          String(store.authoring.draft.pageDocument.id),
+          store.authoring.ref?.resourceId,
+        )
         .then((address): void => {
           if (!current || !active || !address) {
             return;
           }
           if (new URL(address, taskUrl).href !== services.navigation.current().href) {
-            void services.navigation.navigate(address, { replaceState: true, skipLeaveGuard: true });
+            void services.navigation.navigate(address, {
+              replaceState: true,
+              skipLeaveGuard: true,
+            });
           }
         })
         .catch((error: unknown): void => {
@@ -273,7 +287,9 @@
           }
         });
     }
-    return (): void => { current = false; };
+    return (): void => {
+      current = false;
+    };
   });
   const publishDisabled = $derived.by((): boolean => {
     if (store.cloudAgent) {
@@ -434,24 +450,27 @@
     }
   }
 
-  const dialogueContextWithTelemetry = $derived.by(
-    (): typeof store.dialogueContext => {
-      const ctx = store.dialogueContext;
-      if (!ctx?.submit) {
-        return ctx;
-      }
-      const submit = ctx.submit;
-      return {
-        ...ctx,
-        submit: (question: string): Promise<void> => {
-          inspectorTelemetry.recordEscape('ai');
-          return submit(question);
-        },
-      };
-    },
-  );
+  const dialogueContextWithTelemetry = $derived.by((): typeof store.dialogueContext => {
+    const ctx = store.dialogueContext;
+    if (!ctx?.submit) {
+      return ctx;
+    }
+    const submit = ctx.submit;
+    return {
+      ...ctx,
+      submit: (question: string): Promise<void> => {
+        inspectorTelemetry.recordEscape('ai');
+        return submit(question);
+      },
+    };
+  });
 
-  async function locateData(component: string, slot: string, id: string, studio: boolean): Promise<void> {
+  async function locateData(
+    component: string,
+    slot: string,
+    id: string,
+    studio: boolean,
+  ): Promise<void> {
     const draft = store.currentDraft;
     if (!draft || store.previewOpen) {
       return;
@@ -460,7 +479,9 @@
       return;
     }
     const locator = locatorOfAnyComponent(draft.canvasDocument, component);
-    const target = componentDataSlots(draft, locator).find((s): boolean => s.slot === slot && s.dataSourceId === id);
+    const target = componentDataSlots(draft, locator).find(
+      (s): boolean => s.slot === slot && s.dataSourceId === id,
+    );
     if (!locator || !target) {
       return;
     }
@@ -489,7 +510,9 @@
   }
 </script>
 
-<svelte:head>{#if !services.embedded}<title>MetricCanvas 页面搭建工作台</title>{/if}</svelte:head>
+<svelte:head>
+  {#if !services.embedded}<title>MetricCanvas 页面搭建工作台</title>{/if}
+</svelte:head>
 
 <div
   bind:this={store.workbenchElement}
@@ -505,22 +528,37 @@
 >
   {#snippet diagnostics()}
     {#if active && dataInspector && store.currentDocument && !store.parameterReviewOpen && !store.publicationOpen}
-      <DiagnosticAction surface={diagnosticSurface} reader={dataInspector} register={services.runtime.onDataInspector} locale={services.runtime.locale}
+      <DiagnosticAction
+        surface={diagnosticSurface}
+        reader={dataInspector}
+        register={services.runtime.onDataInspector}
+        locale={services.runtime.locale}
         repair={store.previewOpen || store.instanceState.document ? undefined : repairContext}
-        send={sendRepair} progress={repairProgress} busy={store.saveBlocked || store.loading}
+        send={sendRepair}
+        progress={repairProgress}
+        busy={store.saveBlocked || store.loading}
         selected={store.previewOpen ? null : activeTargetComponentId(store.selectedComponent)}
-        locate={store.previewOpen || store.instanceState.document ? undefined : locateData} />
+        locate={store.previewOpen || store.instanceState.document ? undefined : locateData}
+      />
     {/if}
   {/snippet}
   <WorkbenchHeaderBar
     {diagnostics}
-    previewOpen={store.previewOpen} previewRef={store.previewRef}
-    savedPreviewTitle={store.savedPreviewTitle} savedPreviewNumber={store.savedPreviewNumber}
-    savedPreviewStatus={store.savedPreviewStatus} displayTitle={store.displayTitle}
-    authoring={store.authoring} currentDraft={store.currentDraft}
-    hasCurrentDocument={!!store.currentDocument} pageModel={store.pageModel}
-    titleIsBound={store.titleIsBound} replaceBoundTitle={store.replaceBoundTitle}
-    savePending={store.savePending} saveBlocked={store.saveBlocked} loading={store.loading}
+    previewOpen={store.previewOpen}
+    previewRef={store.previewRef}
+    savedPreviewTitle={store.savedPreviewTitle}
+    savedPreviewNumber={store.savedPreviewNumber}
+    savedPreviewStatus={store.savedPreviewStatus}
+    displayTitle={store.displayTitle}
+    authoring={store.authoring}
+    currentDraft={store.currentDraft}
+    hasCurrentDocument={!!store.currentDocument}
+    pageModel={store.pageModel}
+    titleIsBound={store.titleIsBound}
+    replaceBoundTitle={store.replaceBoundTitle}
+    savePending={store.savePending}
+    saveBlocked={store.saveBlocked}
+    loading={store.loading}
     settingsOpen={store.settingsOpen}
     chatCollapsed={store.chatCollapsed}
     inspectorCollapsed={store.inspectorCollapsed}
@@ -529,15 +567,20 @@
     {publishTooltip}
     onExitPreview={(): void => store.exitPreview()}
     onChangePreviewSource={(v): void => store.setPreviewSource(v)}
-    onNavigateBack={(): Promise<boolean> => services.navigation.navigate(services.workSession.snapshot().directory)}
+    onNavigateBack={(): Promise<boolean> =>
+      services.navigation.navigate(services.workSession.snapshot().directory)}
     onSavePageTitle={(v): void => commitWorkbenchPageTitle(store, v)}
-    onReplaceBoundTitle={(): void => { store.replaceBoundTitle = true; }}
+    onReplaceBoundTitle={(): void => {
+      store.replaceBoundTitle = true;
+    }}
     onTogglePreview={(): void => store.togglePreview()}
     onToggleChatPanel={handleToggleChatPanel}
     onToggleInspectorPanel={handleToggleInspectorPanel}
     onUndo={handleWorkbenchUndo}
     onRedo={(): Promise<void> => redoWorkbenchEdit(store)}
-    onOpenSettings={(): void => { store.settingsOpen = true; }}
+    onOpenSettings={(): void => {
+      store.settingsOpen = true;
+    }}
     onSaveRevision={(): Promise<void> => executeWorkbenchSaveRevision(store)}
     onPublish={triggerTopbarPublish}
   />
@@ -555,8 +598,11 @@
     {#if active}<PanguDialogue
         adapter={dialogueAdapter}
         context={dialogueContextWithTelemetry}
-        onCollapse={(): void => { store.chatCollapsed = true; store.closeMobilePanel(); }}
-       />{/if}
+        onCollapse={(): void => {
+          store.chatCollapsed = true;
+          store.closeMobilePanel();
+        }}
+      />{/if}
     {#if !store.chatCollapsed && !store.previewOpen}
       <button
         type="button"
@@ -574,94 +620,149 @@
     {/if}
   </aside>
 
-  <main bind:this={diagnosticSurface} class="canvas" aria-label="页面画布" data-testid="workbench-track">
+  <main
+    bind:this={diagnosticSurface}
+    class="canvas"
+    aria-label="页面画布"
+    data-testid="workbench-track"
+  >
     {#if store.settingsOpen && !store.previewOpen}
       <WorkbenchPageManagementDialog
-        open={store.settingsOpen} onClose={(): void => { store.settingsOpen = false; }}
-        onNewPage={(): Promise<boolean> => services.navigation.navigate(createHref(services.navigation.base, { newTask: true }))}
+        open={store.settingsOpen}
+        onClose={(): void => {
+          store.settingsOpen = false;
+        }}
+        onNewPage={(): Promise<boolean> =>
+          services.navigation.navigate(createHref(services.navigation.base, { newTask: true }))}
         hasParameterReview={!!store.parameterReview}
-        onToggleParameterReview={(): void => { store.parameterReviewOpen = !store.parameterReviewOpen; }}
+        onToggleParameterReview={(): void => {
+          store.parameterReviewOpen = !store.parameterReviewOpen;
+        }}
         hasCloudAgent={!!store.cloudAgent}
-        onCloudPublish={(): Promise<void> | undefined => store.cloudAgent?.start('请发布当前页面元数据。', 'publish')}
+        onCloudPublish={(): Promise<void> | undefined =>
+          store.cloudAgent?.start('请发布当前页面元数据。', 'publish')}
         publicationAvailable={publicationPort.available}
-        onTogglePublication={(): void => { store.publicationOpen = !store.publicationOpen; }}
+        onTogglePublication={(): void => {
+          store.publicationOpen = !store.publicationOpen;
+        }}
         onDirectPublish={(): Promise<void> => directPublishWorkbench(store)}
         hasAssetsPort={!!authoringPort.assets}
         hasHistoryCapability={authoringPort.capabilities.history}
-        onToggleHistory={(): void => { store.historyOpen = !store.historyOpen; }}
-        authoring={store.authoring} pageModel={store.pageModel}
+        onToggleHistory={(): void => {
+          store.historyOpen = !store.historyOpen;
+        }}
+        authoring={store.authoring}
+        pageModel={store.pageModel}
         stableSaveDelivery={stableSavePort.delivery}
         bind:retainDimensionValues={store.retainDimensionValues}
-        onToggleRetainDimensionValues={(checked): void => coordinator.setRetainDimensionValues(checked)}
+        onToggleRetainDimensionValues={(checked): void =>
+          coordinator.setRetainDimensionValues(checked)}
         onRetrySync={(): Promise<void> => coordinator.retrySync()}
-        savePending={store.savePending} saveBlocked={store.saveBlocked}
-        loading={store.loading} historyOpen={store.historyOpen}
+        savePending={store.savePending}
+        saveBlocked={store.saveBlocked}
+        loading={store.loading}
+        historyOpen={store.historyOpen}
         hasCurrentDocument={!!store.currentDocument}
         onOpenMetadata={(): void => {
           store.settingsOpen = false;
           store.metadataOpen = true;
           inspectorTelemetry.recordEscape('json');
         }}
-        onManagePageRecord={(action, version): Promise<void> => manageWorkbenchPageRecord({ store, services, recordManager }, action, version)}
-        listHistory={coordinator.listHistory} restoreRevision={coordinator.restoreRevision}
+        onManagePageRecord={(action, version): Promise<void> =>
+          manageWorkbenchPageRecord({ store, services, recordManager }, action, version)}
+        listHistory={coordinator.listHistory}
+        restoreRevision={coordinator.restoreRevision}
       />
     {/if}
 
     <WorkbenchStatusBanners
-      recoveryState={store.recoveryState} languageRecovery={store.languageRecovery}
-      languageState={store.languageState} language={store.language} cloudState={store.cloudState}
-      authoring={store.authoring} stableSaveDelivery={stableSavePort.delivery}
-      saveNotice={store.saveNotice} saveError={store.saveError}
-      editError={store.editError} suppressSavedNotice={store.silentAutoSave}
+      recoveryState={store.recoveryState}
+      languageRecovery={store.languageRecovery}
+      languageState={store.languageState}
+      language={store.language}
+      cloudState={store.cloudState}
+      authoring={store.authoring}
+      stableSaveDelivery={stableSavePort.delivery}
+      saveNotice={store.saveNotice}
+      saveError={store.saveError}
+      editError={store.editError}
+      suppressSavedNotice={store.silentAutoSave}
       manageHref={resolve('/manage')}
-      onCheckRecovery={(): Promise<void> | undefined => store.languageRecovery?.check((taskUrl ?? services.navigation.current()).searchParams.get('page'))}
+      onCheckRecovery={(): Promise<void> | undefined =>
+        store.languageRecovery?.check(
+          (taskUrl ?? services.navigation.current()).searchParams.get('page'),
+        )}
       onPreviewRecovery={(ref): void => store.openRecoveryPreview(ref)}
       onNoticeAction={(kind): void =>
         void handleWorkbenchNoticeAction(
           store,
           kind,
           (taskUrl ?? services.navigation.current()).searchParams.get('page'),
-          (): Promise<boolean> => services.navigation.navigate(services.workSession.snapshot().directory),
+          (): Promise<boolean> =>
+            services.navigation.navigate(services.workSession.snapshot().directory),
           (taskUrl ?? services.navigation.current()).searchParams.get('resource'),
         )}
     />
 
     <WorkbenchCanvasStage
       {dataInspector}
-      {active} previewOpen={store.previewOpen} previewRef={store.previewRef}
-      parameterReviewOpen={store.parameterReviewOpen} parameterReview={store.parameterReview}
-      publicationOpen={store.publicationOpen} publication={store.publication}
-      currentDocument={store.currentDocument} currentDraft={store.currentDraft}
-      selectedComponent={store.selectedComponent} savePending={store.savePending}
-      loading={store.loading} hasCloudAgent={!!store.cloudAgent}
+      {active}
+      previewOpen={store.previewOpen}
+      previewRef={store.previewRef}
+      parameterReviewOpen={store.parameterReviewOpen}
+      parameterReview={store.parameterReview}
+      publicationOpen={store.publicationOpen}
+      publication={store.publication}
+      currentDocument={store.currentDocument}
+      currentDraft={store.currentDraft}
+      selectedComponent={store.selectedComponent}
+      savePending={store.savePending}
+      loading={store.loading}
+      hasCloudAgent={!!store.cloudAgent}
       allowDelete={(store.pageModel?.components.length ?? 0) > 1}
-      instanceState={store.instanceState} {dataGateway}
+      instanceState={store.instanceState}
+      {dataGateway}
       runtime={services.runtime}
-      aiSummary={services.runtime.aiSummary} displayInputs={services.runtime.displayInputs}
-      readSavedPreview={(p, r, s): ReturnType<typeof readWorkbenchSavedPreview> => readWorkbenchSavedPreview(store, p, r, s)}
+      aiSummary={services.runtime.aiSummary}
+      displayInputs={services.runtime.displayInputs}
+      readSavedPreview={(p, r, s): ReturnType<typeof readWorkbenchSavedPreview> =>
+        readWorkbenchSavedPreview(store, p, r, s)}
       onCloseParameterInstance={(): void => store.parameterInstance?.close()}
       onAuthoringIntent={(intent): void => dispatchWorkbenchAuthoringIntent(store, intent)}
     />
   </main>
 
-  <aside class="inspector-track" aria-label="检查器" data-testid="workbench-track" data-contract-critical>
+  <aside
+    class="inspector-track"
+    aria-label="检查器"
+    data-testid="workbench-track"
+    data-contract-critical
+  >
     <Inspector
-      pageModel={store.pageModel} selected={store.selectedComponent}
-      selectedView={store.selectedView} selectedSpan={store.selectedSpan}
+      pageModel={store.pageModel}
+      selected={store.selectedComponent}
+      selectedView={store.selectedView}
+      selectedSpan={store.selectedSpan}
       selectedColumnCount={store.selectedColumnCount}
       pageTitle={readMetaTitle(store.currentDraft)}
       pageDisplayTitle={store.displayTitle}
       pageTitleIsBound={store.titleIsBound}
       onEditPageTitle={(value): void => commitWorkbenchPageTitle(store, value)}
-      onClearSelection={(): void => { store.selectedComponent = null; }} dateDraft={store.currentDraft}
+      onClearSelection={(): void => {
+        store.selectedComponent = null;
+      }}
+      dateDraft={store.currentDraft}
       onApplyDraft={(result): void => applyWorkbenchDraftResult(store, result)}
       onRecordFieldEdit={(componentType, fieldKey): void =>
         inspectorTelemetry.recordFieldEdit(componentType, fieldKey)}
-      onOpenDataStudio={(slot): void => { store.dataStudioSlot = slot; }}
+      onOpenDataStudio={(slot): void => {
+        store.dataStudioSlot = slot;
+      }}
       onDateEdit={(edit): void => applyWorkbenchReportDateEdit(store, edit)}
       properties={store.inspectorProperties}
       onPropertyEdit={handlePropertyEdit}
-      candidates={store.typeCandidates} fieldRows={store.selectedFieldRows}
+      candidates={store.typeCandidates}
+      fieldRows={store.selectedFieldRows}
       busy={store.savePending || store.previewOpen || store.loading}
       onSelectType={(type): void => changeWorkbenchComponentType(store, type)}
       onSelectComponent={(id): void => selectWorkbenchComponentFromList(store, id)}
@@ -685,7 +786,9 @@
       {dataInspector}
       dataContextPort={services.dataContext ?? undefined}
       busy={store.savePending || store.previewOpen || store.loading}
-      onClose={(): void => { store.dataStudioSlot = null; }}
+      onClose={(): void => {
+        store.dataStudioSlot = null;
+      }}
       onApplyDraft={(result): void => applyWorkbenchDraftResult(store, result)}
       onRebound={(newId): void => store.rebindDataStudioSlot(newId)}
     />
@@ -693,8 +796,13 @@
 
   {#if store.metadataOpen && store.currentDocument && store.pageModel}
     <MetadataJsonDrawer
-      document={store.currentDocument} pageId={store.pageModel.pageId} transient={store.pageModel.transient}
-      onclose={(): void => { store.metadataOpen = false; void tick().then((): void => store.metadataEntryEl?.focus()); }}
+      document={store.currentDocument}
+      pageId={store.pageModel.pageId}
+      transient={store.pageModel.transient}
+      onclose={(): void => {
+        store.metadataOpen = false;
+        void tick().then((): void => store.metadataEntryEl?.focus());
+      }}
     />
   {/if}
 </div>
@@ -711,18 +819,42 @@
     background: var(--bg);
     overflow: hidden;
   }
-  .workbench.reading { grid-template-columns: minmax(0, 1fr); }
-  .workbench.reading .chat, .workbench.reading .inspector-track { display: none; }
-  .workbench.reading .canvas { grid-column: 1; }
-  .workbench.chat-collapsed:not(.reading) { grid-template-columns: 0px minmax(0, 1fr) var(--inspector-rail-w); }
-  .workbench.chat-collapsed:not(.reading) .chat { display: none; }
-  .workbench.inspector-collapsed:not(.reading) { grid-template-columns: var(--analysis-rail-w) minmax(0, 1fr) 0px; }
-  .workbench.inspector-collapsed:not(.reading) .inspector-track { display: none; }
-  .workbench.chat-collapsed.inspector-collapsed:not(.reading) { grid-template-columns: 0px minmax(0, 1fr) 0px; }
+  .workbench.reading {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workbench.reading .chat,
+  .workbench.reading .inspector-track {
+    display: none;
+  }
+  .workbench.reading .canvas {
+    grid-column: 1;
+  }
+  .workbench.chat-collapsed:not(.reading) {
+    grid-template-columns: 0px minmax(0, 1fr) var(--inspector-rail-w);
+  }
+  .workbench.chat-collapsed:not(.reading) .chat {
+    display: none;
+  }
+  .workbench.inspector-collapsed:not(.reading) {
+    grid-template-columns: var(--analysis-rail-w) minmax(0, 1fr) 0px;
+  }
+  .workbench.inspector-collapsed:not(.reading) .inspector-track {
+    display: none;
+  }
+  .workbench.chat-collapsed.inspector-collapsed:not(.reading) {
+    grid-template-columns: 0px minmax(0, 1fr) 0px;
+  }
   .chat {
     position: relative;
-    grid-column: 1; grid-row: 2; display: flex; flex-direction: column;
-    min-width: 0; min-height: 0; color: var(--text); background: var(--surface); border-right: 1px solid var(--line);
+    grid-column: 1;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    color: var(--text);
+    background: var(--surface);
+    border-right: 1px solid var(--line);
   }
   .chat-resizer {
     position: absolute;
@@ -748,7 +880,10 @@
     background: var(--border, #dbdbdb);
     transform: translate(-50%, -50%);
     opacity: 0.85;
-    transition: background 0.15s ease, height 0.15s ease, opacity 0.15s ease;
+    transition:
+      background 0.15s ease,
+      height 0.15s ease,
+      opacity 0.15s ease;
   }
   .chat-resizer::after {
     content: '';
@@ -785,22 +920,45 @@
     pointer-events: none;
   }
   .canvas {
-    grid-column: 2; grid-row: 2; display: flex; flex-direction: column;
-    min-width: 0; min-height: 0; overflow: hidden; background: var(--bg);
+    grid-column: 2;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--bg);
   }
   .inspector-track {
-    grid-column: 3; grid-row: 2; min-width: 0; min-height: 0; overflow: hidden;
-    background: var(--surface); border-left: 1px solid var(--line);
+    grid-column: 3;
+    grid-row: 2;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--surface);
+    border-left: 1px solid var(--line);
   }
-  .inspector-track :global(.inspector) { width: 100%; height: 100%; }
+  .inspector-track :global(.inspector) {
+    width: 100%;
+    height: 100%;
+  }
   .mobile-drawer-backdrop {
     display: none;
   }
   @container platform (max-width: 760px) {
-    .workbench { grid-template-columns: minmax(0, 1fr); }
-    .chat, .inspector-track { display: none; }
-    .chat-resizer { display: none; }
-    .canvas { grid-column: 1; }
+    .workbench {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .chat,
+    .inspector-track {
+      display: none;
+    }
+    .chat-resizer {
+      display: none;
+    }
+    .canvas {
+      grid-column: 1;
+    }
     .mobile-drawer-backdrop {
       display: block;
       position: absolute;

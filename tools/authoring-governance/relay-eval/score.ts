@@ -4,7 +4,14 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { evaluateIocHeaderFilterOrder } from '../../../packages/page/src/ioc/ioc-header-order';
 import { type EvalCaseTier, type RelayEvalCase, resolveCaseTier } from './cases';
-import { type Attempt, type Evaluation, evaluate, type Observation, type Plan, relayRun } from './evidence';
+import {
+  type Attempt,
+  type Evaluation,
+  evaluate,
+  type Observation,
+  type Plan,
+  relayRun,
+} from './evidence';
 import { iocChecks } from './ioc-static.mjs';
 import { requireValue } from './require-value';
 
@@ -191,9 +198,7 @@ function accumulateTraceEvent(acc: TraceAcc, ev: TraceEvent): void {
     if (failed) {
       acc.validateFailures += 1;
     }
-    if (acc.firstValidatePassed === null) {
-      acc.firstValidatePassed = !failed;
-    }
+    acc.firstValidatePassed ??= !failed;
   }
 }
 
@@ -473,7 +478,8 @@ function evaluateStructureCaseChecks(
     checks.minCharts = charts.length >= req.minCharts;
   }
   if (req.minTables) {
-    checks.minTables = components.filter((c): boolean => c.type === 'table').length >= req.minTables;
+    checks.minTables =
+      components.filter((c): boolean => c.type === 'table').length >= req.minTables;
   }
   if (req.preservedDataSources) {
     const dsMap = isObj(doc.dataSources) ? doc.dataSources : {};

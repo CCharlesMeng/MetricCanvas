@@ -1,12 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { test, expect, type Page } from '@playwright/test';
-import reportDateFixture from '../../../../packages/page/fixtures/contract-valid/report-date-filters-page.json' with {
-  type: 'json',
-};
-import reportFiltersFixture from '../../../../pages/capabilities/report/report-filters-and-queries.json' with {
-  type: 'json',
-};
+import reportDateFixture from '../../../../packages/page/fixtures/contract-valid/report-date-filters-page.json' with { type: 'json' };
+import reportFiltersFixture from '../../../../pages/capabilities/report/report-filters-and-queries.json' with { type: 'json' };
 
 test.use({ acceptDownloads: true });
 
@@ -55,9 +51,9 @@ test('完整月报的月份联动、响应布局与当前月份 PDF', async ({ p
     }>;
     if (
       items.some(
-        (item): boolean | undefined =>
-          item.output_metrics?.some((m): boolean => REPORT_MONTHLY_METRICS.has(m)) ||
-          item.output_dims?.some((d): boolean => REPORT_MONTHLY_DIMS.has(d)),
+        (item): boolean =>
+          Boolean(item.output_metrics?.some((m): boolean => REPORT_MONTHLY_METRICS.has(m))) ||
+          Boolean(item.output_dims?.some((d): boolean => REPORT_MONTHLY_DIMS.has(d))),
       )
     ) {
       requests.push(request.url());
@@ -107,9 +103,8 @@ test('完整月报的月份联动、响应布局与当前月份 PDF', async ({ p
   for (const width of [1440, 1024, 390]) {
     await page.setViewportSize({ width, height: 1100 });
     await expect
-      .poll(
-        (): Promise<boolean> =>
-          page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth),
+      .poll((): Promise<boolean> =>
+        page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth),
       )
       .toBe(true);
     await settleCharts(charts);

@@ -76,7 +76,7 @@ pnpm authoring:materialize
 提交任何代码或文档前，遵循 [AGENTS.md](../AGENTS.md) 的六阶段研发治理（按改动范围查 [ARCHITECTURE.md#4-按包快速验证矩阵](../ARCHITECTURE.md#4-按包快速验证矩阵)）：
 
 ```bash
-# 1. 秒级治理基线（Biome + 仓库卫生 + 架构依赖边界 + 5 合 1 活文档）
+# 1. 秒级治理基线（ESLint + Prettier + 仓库卫生 + 架构依赖边界 + 5 合 1 活文档）
 pnpm verify:fast
 
 # 2. 按改动范围跑定向测试

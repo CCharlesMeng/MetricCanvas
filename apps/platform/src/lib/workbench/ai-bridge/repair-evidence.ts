@@ -98,12 +98,13 @@ function failureOf(target: RepairTarget): RepairEvidence['failure'] {
   const column = fact?.shape?.columns.find((item): boolean => item.id === fact.fieldId);
   if (target.issue.code === 'DQE_FIELD_MAPPING_ERROR') {
     const sample = fact?.shape?.samples?.[0];
+    const missingRows = column?.missing ?? 0;
     return {
       rule: 'missing_field',
       fieldId: fact?.fieldId,
       expected: column?.expected,
       observed: sample ? Object.keys(sample.types) : fact?.firstRowFields,
-      missingRows: column?.missing || undefined,
+      missingRows: missingRows !== 0 ? missingRows : undefined,
     };
   }
   return { rule: target.issue.code, binding: fact?.path };
@@ -163,8 +164,8 @@ export function bytes(value: unknown): number {
 
 export function concise(targets: RepairTarget[], evidence: boolean): RepairIssue[] {
   for (const count of [5, 4, 3, 2, 1, 0]) {
-    const issues = targets.map(
-      (target): RepairIssue => issueOf(target, evidence ? count : undefined),
+    const issues = targets.map((target): RepairIssue =>
+      issueOf(target, evidence ? count : undefined),
     );
     if (bytes(issues) <= 16384) {
       return issues;

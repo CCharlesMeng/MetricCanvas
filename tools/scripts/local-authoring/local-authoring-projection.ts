@@ -2,7 +2,11 @@ import { readdir, readFile, realpath } from 'node:fs/promises';
 import { builtinModules } from 'node:module';
 import path from 'node:path';
 import { build, type Plugin, type ResolveResult } from 'esbuild';
-import { outputJson as json, requiredOutput, sha256 as hash } from '../authoring-contracts/output-map';
+import {
+  outputJson as json,
+  requiredOutput,
+  sha256 as hash,
+} from '../authoring-contracts/output-map';
 import { upgradeTableCandidateSearch } from '../../../packages/page/src/table/candidate-search';
 import { upgradePageDocument } from '../../../packages/page/src/upgrade/upgrade-document';
 import { normalizePageDocument, validate } from '../../../packages/page/src/validate';
@@ -19,9 +23,16 @@ import {
 } from './local-authoring-build-cache';
 import { validateReferenceLinks } from '../page-reference';
 
-interface LocalModule { path: string; namespace: string; sideEffects: boolean }
-interface LocalSource { contents: string; resolveDir: string; loader: 'json' | 'ts' | 'js' }
-
+interface LocalModule {
+  path: string;
+  namespace: string;
+  sideEffects: boolean;
+}
+interface LocalSource {
+  contents: string;
+  resolveDir: string;
+  loader: 'json' | 'ts' | 'js';
+}
 
 function projectReferenceIndex(raw: string, includeErrors: boolean): string {
   const index: {
@@ -100,7 +111,10 @@ export function localPageReference(
 ): Map<string, string> {
   const includeErrors = options.includeErrors ?? true;
   const outputs = new Map(reference);
-  outputs.set('index.json', projectReferenceIndex(requiredOutput(outputs, 'index.json'), includeErrors));
+  outputs.set(
+    'index.json',
+    projectReferenceIndex(requiredOutput(outputs, 'index.json'), includeErrors),
+  );
   for (const [file, content] of Array.from(outputs)) {
     if (file.startsWith('errors/') && file.endsWith('.json')) {
       if (!includeErrors) {
@@ -130,8 +144,9 @@ export async function localValidatorOutputs(
 ): Promise<Map<string, string>> {
   const buildRoot = await realpath(root);
   const implementation = await Promise.all(
-    ['local-authoring-projection.ts', 'local-authoring-build-cache.ts'].map((file): Promise<string> =>
-      readFile(path.join(buildRoot, 'tools/scripts/local-authoring', file), 'utf8'),
+    ['local-authoring-projection.ts', 'local-authoring-build-cache.ts'].map(
+      (file): Promise<string> =>
+        readFile(path.join(buildRoot, 'tools/scripts/local-authoring', file), 'utf8'),
     ),
   );
   return withLocalBuildCache(
@@ -166,48 +181,56 @@ function stableModulePlugin(
   return {
     name: 'local-skill-module-ids',
     setup(builder): void {
-      builder.onResolve({ filter: /.*/ }, async (args): Promise<ResolveResult | LocalModule | undefined> => {
-        if (args.pluginData?.physicalResolution) {
-          return undefined;
-        }
-        const resolveDir = args.resolveDir || buildRoot;
-        const request =
-          args.kind === 'entry-point' && !path.isAbsolute(args.path) ? `./${args.path}` : args.path;
-        observeResolution(buildRoot, resolveDir, request, directories);
-        const resolved = await builder.resolve(args.path, {
-          resolveDir,
-          kind: args.kind,
-          pluginData: { physicalResolution: true },
-        });
-        if (resolved.errors.length > 0 || resolved.external) {
-          return resolved;
-        }
-        const physical = await realpath(resolved.path);
-        const dependency = physical.indexOf('/node_modules/');
-        const id =
-          dependency >= 0
-            ? physical.slice(dependency + 1)
-            : `source/${path.relative(buildRoot, physical).split(path.sep).join('/')}`;
-        if (id.startsWith('source/../')) {
-          throw new Error('Local validator source escapes the product checkout');
-        }
-        sourceFiles.set(id, physical);
-        return { path: id, namespace: 'local-skill', sideEffects: resolved.sideEffects };
-      });
-      builder.onLoad({ filter: /.*/, namespace: 'local-skill' }, async (args): Promise<LocalSource> => {
-        const physical = requiredOutput(sourceFiles, args.path);
-        const raw = await readFile(physical, 'utf8');
-        inputDigests.set(physical, hash(raw));
-        const contents = args.path.endsWith('/zod/v4/locales/index.js')
-          ? 'export { default as en } from "./en.js";\n'
-          : raw;
-        const scriptLoader = physical.endsWith('.ts') ? 'ts' : 'js';
-        return {
-          contents,
-          resolveDir: path.dirname(physical),
-          loader: physical.endsWith('.json') ? 'json' : scriptLoader,
-        };
-      });
+      builder.onResolve(
+        { filter: /.*/ },
+        async (args): Promise<ResolveResult | LocalModule | undefined> => {
+          if (args.pluginData?.physicalResolution) {
+            return undefined;
+          }
+          const resolveDir = args.resolveDir || buildRoot;
+          const request =
+            args.kind === 'entry-point' && !path.isAbsolute(args.path)
+              ? `./${args.path}`
+              : args.path;
+          observeResolution(buildRoot, resolveDir, request, directories);
+          const resolved = await builder.resolve(args.path, {
+            resolveDir,
+            kind: args.kind,
+            pluginData: { physicalResolution: true },
+          });
+          if (resolved.errors.length > 0 || resolved.external) {
+            return resolved;
+          }
+          const physical = await realpath(resolved.path);
+          const dependency = physical.indexOf('/node_modules/');
+          const id =
+            dependency >= 0
+              ? physical.slice(dependency + 1)
+              : `source/${path.relative(buildRoot, physical).split(path.sep).join('/')}`;
+          if (id.startsWith('source/../')) {
+            throw new Error('Local validator source escapes the product checkout');
+          }
+          sourceFiles.set(id, physical);
+          return { path: id, namespace: 'local-skill', sideEffects: resolved.sideEffects };
+        },
+      );
+      builder.onLoad(
+        { filter: /.*/, namespace: 'local-skill' },
+        async (args): Promise<LocalSource> => {
+          const physical = requiredOutput(sourceFiles, args.path);
+          const raw = await readFile(physical, 'utf8');
+          inputDigests.set(physical, hash(raw));
+          const contents = args.path.endsWith('/zod/v4/locales/index.js')
+            ? 'export { default as en } from "./en.js";\n'
+            : raw;
+          const scriptLoader = physical.endsWith('.ts') ? 'ts' : 'js';
+          return {
+            contents,
+            resolveDir: path.dirname(physical),
+            loader: physical.endsWith('.json') ? 'json' : scriptLoader,
+          };
+        },
+      );
     },
   };
 }
@@ -221,7 +244,9 @@ async function dependencyLicense(
   while (folder !== path.dirname(folder)) {
     const metadataFile = path.join(folder, 'package.json');
     const packageText = await readFile(metadataFile, 'utf8').catch((): undefined => undefined);
-    const metadata: { name?: string; version?: string; license?: unknown } | undefined = packageText ? JSON.parse(packageText) : undefined;
+    const metadata: { name?: string; version?: string; license?: unknown } | undefined = packageText
+      ? JSON.parse(packageText)
+      : undefined;
     if (packageText && metadata?.name && metadata?.version) {
       files.add(metadataFile);
       inputDigests.set(metadataFile, hash(packageText));
@@ -303,7 +328,7 @@ async function buildLocalValidator(
   for (const output of Object.values(result.metafile.outputs)) {
     const badExternal = output.imports.some(
       (item): boolean =>
-        (item.external && !builtins.has(item.path)) ||
+        (Boolean(item.external) && !builtins.has(item.path)) ||
         (!item.external && !useSplitting && !builtins.has(item.path)),
     );
     if (badExternal) {
@@ -363,7 +388,11 @@ function stableExampleVersion(document: unknown, originalVersion: unknown): stri
 }
 
 function isValidCurrentExample(parsed: Record<string, unknown>): boolean {
-  if (!String(parsed.schemaVersion).startsWith('6.') || parsed.iocHeader || parsed.dashboardToolbar) {
+  if (
+    !String(parsed.schemaVersion).startsWith('6.') ||
+    parsed.iocHeader ||
+    parsed.dashboardToolbar
+  ) {
     return false;
   }
   return validate(parsed).length === 0;
@@ -382,7 +411,8 @@ export function referenceProjection(outputs: Map<string, string>): Map<string, s
           if (isValidCurrentExample(parsed)) {
             return [relative, content];
           }
-          const needsUpgrade = parsed.iocHeader || String(parsed.schemaVersion).startsWith('5.');
+          const needsUpgrade =
+            Boolean(parsed.iocHeader) || String(parsed.schemaVersion).startsWith('5.');
           const upgraded = needsUpgrade ? upgradePageDocument(parsed) : undefined;
           if (upgraded && !upgraded.ok) {
             throw new Error(`Invalid IOC Skill example: ${relative}`);

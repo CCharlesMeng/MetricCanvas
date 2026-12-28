@@ -57,7 +57,7 @@ function isShortcutEventSuppressed(event: HistoryShortcutEventLike, blocked: boo
   if (blocked || event.defaultPrevented) {
     return true;
   }
-  return Boolean(event.isComposing || event.altKey);
+  return Boolean(event.isComposing) || event.altKey;
 }
 
 function hasNoEscapeModifiers(event: HistoryShortcutEventLike): boolean {
@@ -130,9 +130,10 @@ export function isWorkbenchHistoryShortcutBlocked(
   if (!active || primaryDialogOpen || secondaryDialogOpen) {
     return true;
   }
-  const instanceOpen = Boolean(
-    store.instanceState.document || store.instanceState.loading || store.instanceState.error,
-  );
+  const instanceOpen =
+    Boolean(store.instanceState.document) ||
+    store.instanceState.loading ||
+    Boolean(store.instanceState.error);
   if (Boolean(store.dataStudioSlot) || instanceOpen) {
     return true;
   }

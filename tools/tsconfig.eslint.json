@@ -1,0 +1,45 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
+    "types": ["node", "vite/client", "svelte"],
+    "baseUrl": "..",
+    "paths": {
+      "$lib/*": ["apps/platform/src/lib/*", "apps/playground/src/lib/*"],
+      "$pages/*": ["pages/*"],
+      "$fixtures/*": ["docs/examples/*"]
+    }
+  },
+  "include": [
+    "../*.ts",
+    "../*.mts",
+    "../apps/**/*.ts",
+    "../apps/**/*.mts",
+    "../packages/**/*.ts",
+    "../packages/**/*.mts",
+    "../tests/**/*.ts",
+    "../tests/**/*.mts",
+    "../tools/**/*.ts",
+    "../tools/**/*.mts",
+    "../metriccanvas-authoring/core/**/*.ts",
+    "../metriccanvas-authoring/contracts/authored/**/*.ts"
+  ],
+  "exclude": [
+    "../**/node_modules/**",
+    "../**/dist/**",
+    "../**/build/**",
+    "../**/.svelte-kit/**",
+    "../**/.worktrees/**",
+    "../**/.scratch/**",
+    "../artifacts/**",
+    "../test-results/**",
+    "../contracts/**",
+    "../docs/**",
+    "../pages/**",
+    "../tools/fixtures/**",
+    "../packages/engine/runtime-ui/src/report-export/report-pdf-worker-source.ts",
+    "../packages/engine/runtime-ui/src/report-export/report-png-worker-source.ts",
+    "../packages/engine/runtime-ui/src/report-export/report-pdf-capture.ts"
+  ]
+}

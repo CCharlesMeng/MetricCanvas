@@ -23,10 +23,10 @@ function validateModesDisplay(filter: TimeRangeFilter, path: string, fail: TimeF
     !filter.modes?.length ||
     !filter.defaultMode ||
     !filter.modes.some((item): boolean => item.id === filter.defaultMode) ||
-    filter.initialParam ||
-    filter.initialMode ||
+    Boolean(filter.initialParam) ||
+    Boolean(filter.initialMode) ||
     filter.default !== undefined ||
-    filter.precision;
+    Boolean(filter.precision);
   if (invalidShape) {
     fail(path, '模式范围必须声明required/modes/defaultMode，并与普通精度/默认/参数初始化互斥');
   }
@@ -104,7 +104,8 @@ function timeBoundaryExtensionErrors(
     }
     if (
       value &&
-      validateCalendarTimeRange({ from: value, to: value }, boundaryPrecision(filter, value)).length > 0
+      validateCalendarTimeRange({ from: value, to: value }, boundaryPrecision(filter, value))
+        .length > 0
     ) {
       fail(`${path}/${key}`, '静态日期边界须为合法日历值');
     }
@@ -119,13 +120,11 @@ function timeBoundaryExtensionErrors(
   }
 }
 
-function hasInvalidCandidateWindowShape(
-  filter: NonNullable<Page['filters']>[number],
-): boolean {
+function hasInvalidCandidateWindowShape(filter: NonNullable<Page['filters']>[number]): boolean {
   if (filter.type !== 'dimension' || !filter.candidateWindow) {
     return false;
   }
-  return Boolean(filter.options || filter.hierarchy);
+  return Boolean(filter.options) || Boolean(filter.hierarchy);
 }
 
 export function timeExtensionErrors(page: Page): TypedError[] {

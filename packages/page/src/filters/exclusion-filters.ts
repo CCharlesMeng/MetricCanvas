@@ -45,7 +45,7 @@ function retainsExclusion(filter: FilterDeclaration): boolean {
   if (filter.clearOnChangeOf?.length || filter.candidateContext?.reconcile === 'intersection') {
     return false;
   }
-  return !!(filter.candidates || filter.candidateContext);
+  return Boolean(filter.candidates) || Boolean(filter.candidateContext);
 }
 
 type ConditionalExclusionFilter = DimensionFilterDeclaration & {
@@ -62,15 +62,25 @@ export function conditionalExclusionDefaultErrors(page: Page): TypedError[] {
     return [];
   }
   const exclusions = independentExclusionFilterIds(page);
-  const privateIds = new Set((page.detailViews ?? []).flatMap((view): string[] => view.filters ?? []));
+  const privateIds = new Set(
+    (page.detailViews ?? []).flatMap((view): string[] => view.filters ?? []),
+  );
   const byId = new Map(filters.map((filter): [string, FilterDeclaration] => [filter.id, filter]));
-  return withDefaults.flatMap((filter): Array<{ type: 'SCHEMA_ERROR'; path: string; message: string }> => {
-    const driver = byId.get(filter.defaultWhen.filter);
-    const message = conditionalDefaultIssue(filter, exclusions, privateIds, driver);
-    return message
-      ? [{ type: 'SCHEMA_ERROR', path: `/filters/${filters.indexOf(filter)}/defaultWhen`, message }]
-      : [];
-  });
+  return withDefaults.flatMap(
+    (filter): Array<{ type: 'SCHEMA_ERROR'; path: string; message: string }> => {
+      const driver = byId.get(filter.defaultWhen.filter);
+      const message = conditionalDefaultIssue(filter, exclusions, privateIds, driver);
+      return message
+        ? [
+            {
+              type: 'SCHEMA_ERROR',
+              path: `/filters/${filters.indexOf(filter)}/defaultWhen`,
+              message,
+            },
+          ]
+        : [];
+    },
+  );
 }
 
 function conditionalDefaultIssue(

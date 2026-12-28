@@ -429,10 +429,8 @@ function collectTopLevelDetailViewBindings(
     if (!view) {
       return;
     }
-    const directDs =
-      (typeof view.dataSource === 'string' && view.dataSource.trim()) ||
-      slotSourceId(view) ||
-      undefined;
+    const trimmedSource = typeof view.dataSource === 'string' ? view.dataSource.trim() : '';
+    const directDs = trimmedSource ? trimmedSource : slotSourceId(view);
     if (!directDs) {
       return;
     }

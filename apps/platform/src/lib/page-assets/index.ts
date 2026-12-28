@@ -4,7 +4,12 @@ import {
 } from '../workbench/session/authoring-coordinator';
 import { createIndexedAuthoringStorage } from '../workbench/session/authoring-storage';
 import { MISSING_RUNTIME_CONFIG_MESSAGE, readPageAssetsRuntimeConfig } from '../runtime-config';
-import { PageAssetsError, type MutationOutcome, type PageRevision, type SaveAsset } from './contract';
+import {
+  PageAssetsError,
+  type MutationOutcome,
+  type PageRevision,
+  type SaveAsset,
+} from './contract';
 import { createPageAssetsClient } from './java-adapter';
 import type { ActionRecord } from './management';
 import { createSingleSavePort } from './single-save';
@@ -28,9 +33,7 @@ const REJECTED_STATUS_BY_CODE: Record<string, number> = {
 
 type PageAssetServicesOptions = Parameters<typeof createPageAssetsClient>[0];
 
-export function createPageAssetServices(
-  options: PageAssetServicesOptions = {},
-): PageAssetServices {
+export function createPageAssetServices(options: PageAssetServicesOptions = {}): PageAssetServices {
   const readConfig = options.readConfig ?? readPageAssetsRuntimeConfig;
   const javaAssets = createPageAssetsClient(options);
   const actionRecords = createIndexedAuthoringStorage<ActionRecord>();
@@ -39,13 +42,19 @@ export function createPageAssetServices(
     async save(command: SaveAsset): Promise<MutationOutcome<PageRevision>> {
       const config = readConfig();
       if (!config) {
-        return { status: 'rejected', code: 'CONFIG_UNAVAILABLE', message: MISSING_RUNTIME_CONFIG_MESSAGE };
+        return {
+          status: 'rejected',
+          code: 'CONFIG_UNAVAILABLE',
+          message: MISSING_RUNTIME_CONFIG_MESSAGE,
+        };
       }
       if (command.target.kind === 'existing') {
         try {
+          const actorId = config.operatorId?.trim() ?? '';
+          const workspaceId = config.workspaceId?.trim() ?? '';
           const record = await actionRecords.read({
-            actorId: config.operatorId?.trim() || 'anonymous',
-            workspaceId: config.workspaceId?.trim() || 'default',
+            actorId: actorId.length > 0 ? actorId : 'anonymous',
+            workspaceId: workspaceId.length > 0 ? workspaceId : 'default',
             ...command.target.asset,
             channel: 'management',
             serviceTarget: JSON.stringify([config.pageMetadataBaseUrl, config.dqeEndpoint]),
@@ -77,7 +86,11 @@ export function createPageAssetServices(
     async getRevision(pageId, revisionId, signal, resourceId): Promise<PageRevision> {
       const value = await this.getLatest(pageId, signal, resourceId);
       if (value.revisionId !== revisionId) {
-        throw new PageAssetsError('REVISION_NOT_FOUND', '此修订不再是当前修订，请重新打开页面。', 404);
+        throw new PageAssetsError(
+          'REVISION_NOT_FOUND',
+          '此修订不再是当前修订，请重新打开页面。',
+          404,
+        );
       }
       return value;
     },

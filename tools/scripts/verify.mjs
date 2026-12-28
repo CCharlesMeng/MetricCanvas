@@ -39,9 +39,15 @@ export const FAST_CHECKS = [
 
 export const CHECKS = {
   lint: {
-    summary: 'Biome 静态检查与 R10 增量硬门禁',
+    summary: 'ESLint 静态检查与 R10 增量硬门禁',
     steps: [
-      binCmd('node_modules/@biomejs/biome/bin/biome', 'lint'),
+      binCmd(
+        'node_modules/eslint/bin/eslint.js',
+        '--cache',
+        '--cache-location',
+        'node_modules/.cache/eslint/.eslintcache',
+        '.',
+      ),
       nodeCmd('tools/scripts/check-coding-standard.mjs', '--base', 'HEAD'),
     ],
   },
@@ -116,7 +122,7 @@ export const CHECKS = {
     ],
   },
   format: {
-    summary: 'Biome 变更文件格式检查',
+    summary: 'Prettier 变更文件格式检查',
     steps: [
       nodeCmd('--test', 'tools/scripts/check-format-changed.test.mjs'),
       nodeCmd('tools/scripts/check-format-changed.mjs', '--base', 'origin/main'),

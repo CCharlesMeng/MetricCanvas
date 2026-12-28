@@ -70,7 +70,7 @@ function signature(filter) {
   return filter.type;
 }
 function keys(filter) {
-  const params = filter.urlParams || void 0;
+  const params = filter.urlParams === false ? void 0 : filter.urlParams;
   return filter.type === 'dimension'
     ? { value: params?.value ?? filter.id, level: params?.level ?? `${filter.id}.level` }
     : { value: params?.value ?? filter.id };
@@ -235,18 +235,18 @@ function bindKeyOfficeQuery(query, filter, names) {
 }
 function normalizeIocRegionCandidates(candidates) {
   const globals = candidates.filter((candidate) => candidate.label === '\u5168\u7403');
-  const canonical = (level, value) =>
+  const canonical = (value, level) =>
     globals.some((candidate) => candidate.level === level && candidate.value === value)
       ? '\u5168\u7403'
       : value;
   return candidates.map((candidate) => ({
     ...candidate,
-    value: canonical(candidate.level, candidate.value),
+    value: canonical(candidate.value, candidate.level),
     ...(candidate.parent
       ? {
           parent: {
             ...candidate.parent,
-            value: canonical(candidate.parent.level, candidate.parent.value),
+            value: canonical(candidate.parent.value, candidate.parent.level),
           },
         }
       : {}),
@@ -270,7 +270,10 @@ function createKeyOfficeGateway(observe) {
           kind: 'values',
           candidates: offices
             .filter((item) => item.key)
-            .map((item) => ({ value: item.office, label: item.office })),
+            .map((item) => ({
+              value: item.office,
+              label: item.office,
+            })),
         };
       }
       const visible = offices.filter(
@@ -316,7 +319,10 @@ function createKeyOfficeGateway(observe) {
             return true;
           }),
         )
-        .map((item) => ({ office: item.office, amount: item.amount }));
+        .map((item) => ({
+          office: item.office,
+          amount: item.amount,
+        }));
       return { rows, totalCount: rows.length };
     },
   };
@@ -367,13 +373,19 @@ function createKeyOfficePriorityGateway(observe, state = 'ready') {
               ? []
               : priorityOffices
                   .filter((item) => item.key === 'true')
-                  .map((item) => ({ value: item.office, label: item.office })),
+                  .map((item) => ({
+                    value: item.office,
+                    label: item.office,
+                  })),
         };
       }
       if (request.dimension === 'customer-level') {
         return {
           kind: 'values',
-          candidates: ['\u6218\u7565', '\u5353\u8D8A'].map((value) => ({ value, label: value })),
+          candidates: ['\u6218\u7565', '\u5353\u8D8A'].map((value) => ({
+            value,
+            label: value,
+          })),
         };
       }
       return {
@@ -409,24 +421,30 @@ function createKeyOfficePriorityGateway(observe, state = 'ready') {
                 new Error(
                   '\u5408\u6210\u7F51\u5173\u4E0D\u652F\u6301\u8BE5\u7B5B\u9009\u5B57\u6BB5',
                 ),
-                { code: 'DQE_QUERY_REJECTED' },
+                {
+                  code: 'DQE_QUERY_REJECTED',
+                },
               );
             }
             return predicate.values.includes(value);
           }),
         )
-        .map((item) => ({ office: item.office, amount: item.amount, customer: item.customer }));
+        .map((item) => ({
+          office: item.office,
+          amount: item.amount,
+          customer: item.customer,
+        }));
       return { rows, totalCount: rows.length };
     },
   };
 }
 function priorityValue(item, field) {
   const fields = {
-    地区部: item.region,
-    代表处: item.office,
-    重点国代: item.key,
-    客户级别: item.customer,
-    数据月份: '202604',
+    '\u5730\u533A\u90E8': item.region,
+    '\u4EE3\u8868\u5904': item.office,
+    '\u91CD\u70B9\u56FD\u4EE3': item.key,
+    '\u5BA2\u6237\u7EA7\u522B': item.customer,
+    '\u6570\u636E\u6708\u4EFD': '202604',
   };
   return fields[field];
 }

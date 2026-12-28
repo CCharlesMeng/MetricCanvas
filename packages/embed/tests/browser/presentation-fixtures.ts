@@ -65,30 +65,28 @@ export function presentationFixtures(
           if (source.source.type !== 'query') {
             continue;
           }
-          if (!source.source.initial) {
-            source.source.initial = {
-              capturedAt: '2026-10-08T00:00:00Z',
-              rows: [
-                Object.fromEntries(
-                  Object.entries(source.fields).map(
-                    ([id, field]): [string, number | boolean | string] => {
-                      const key: unknown = field.queryField ?? id;
-                      if (typeof key !== 'string') {
-                        throw new Error(`Invalid query field for ${id}`);
-                      }
-                      if (field.type === 'number') {
-                        return [key, 65];
-                      }
-                      if (field.type === 'boolean') {
-                        return [key, true];
-                      }
-                      return [key, field.type === 'date' ? '2026-01-01' : '北京'];
-                    },
-                  ),
+          source.source.initial ??= {
+            capturedAt: '2026-10-08T00:00:00Z',
+            rows: [
+              Object.fromEntries(
+                Object.entries(source.fields).map(
+                  ([id, field]): [string, number | boolean | string] => {
+                    const key: unknown = field.queryField ?? id;
+                    if (typeof key !== 'string') {
+                      throw new Error(`Invalid query field for ${id}`);
+                    }
+                    if (field.type === 'number') {
+                      return [key, 65];
+                    }
+                    if (field.type === 'boolean') {
+                      return [key, true];
+                    }
+                    return [key, field.type === 'date' ? '2026-01-01' : '北京'];
+                  },
                 ),
-              ],
-            };
-          }
+              ),
+            ],
+          };
           source.source.initial.totalCount = source.source.initial.rows.length;
         }
         const normalized = normalizePageDocument(document);
@@ -126,7 +124,10 @@ export function drawingCount(component: Component): number {
     return component.props.progress ? 1 : 0;
   }
   if (component.type === 'compositeCard') {
-    return component.props.components.reduce((count, child): number => count + drawingCount(child), 0);
+    return component.props.components.reduce(
+      (count, child): number => count + drawingCount(child),
+      0,
+    );
   }
   return 0;
 }

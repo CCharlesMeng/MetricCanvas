@@ -158,7 +158,7 @@ function projectPage(main: boolean, rows: RecordValue[], order: ProjectOrder): D
         ),
       ],
       orders: [],
-      limit: limit === undefined ? -1 : limit,
+      limit: limit ?? -1,
       offset: limit === undefined ? -1 : offset,
       sql: null,
     },

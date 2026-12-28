@@ -91,15 +91,13 @@ export {
 export function requiresTimeValidation(filter: FilterDeclaration): boolean {
   return (
     (filter.type === 'timeRange' || filter.type === 'timePoint') &&
-    !!(
-      filter.availability ||
-      filter.max ||
-      filter.blockedRanges ||
+    (Boolean(filter.availability) ||
+      Boolean(filter.max) ||
+      Boolean(filter.blockedRanges) ||
       (filter.type === 'timeRange' &&
         (filter.display === 'modes' ||
           filter.min !== undefined ||
-          filter.disableFuture !== undefined))
-    )
+          filter.disableFuture !== undefined)))
   );
 }
 export function hasTimeConstraints(

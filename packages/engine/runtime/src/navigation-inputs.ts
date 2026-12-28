@@ -30,7 +30,9 @@ export function projectNavigationInputs(document: unknown): NavigationInputContr
   if (!result.ok) {
     throw Error('目标页面输入契约无效');
   }
-  const privateIds = new Set((result.page.detailViews ?? []).flatMap((view): string[] => view.filters ?? []));
+  const privateIds = new Set(
+    (result.page.detailViews ?? []).flatMap((view): string[] => view.filters ?? []),
+  );
   const fixed = (result.page.params ?? []).some(
     (p): boolean => !p.path && (p.value !== undefined || p.type === 'timeRange'),
   );
@@ -39,7 +41,7 @@ export function projectNavigationInputs(document: unknown): NavigationInputContr
     ...(usesIocRegion(result.page) ? { iocRegion: true as const } : {}),
     params: structuredClone(
       (result.page.params ?? []).filter(
-        (p): string | boolean => p.path || (p.value === undefined && p.type !== 'timeRange'),
+        (p): boolean => Boolean(p.path) || (p.value === undefined && p.type !== 'timeRange'),
       ),
     ),
     filters: structuredClone(
@@ -96,7 +98,9 @@ export function filterInputIssue(
   iocRegion = false,
 ): string | undefined {
   const query = new URLSearchParams(search);
-  const readyFilters = filters.filter((filter): boolean => !requestsRollingFinalization(filter, query));
+  const readyFilters = filters.filter(
+    (filter): boolean => !requestsRollingFinalization(filter, query),
+  );
   let values: FilterValues;
   try {
     values = parseFilterSearch(query.toString(), readyFilters, now, iocRegion);

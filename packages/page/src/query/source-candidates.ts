@@ -70,8 +70,10 @@ function candidateErrors(
 
 function hasDisallowedFlatCandidateOptions(filter: DimensionFilterDeclaration): boolean {
   return (
-    Boolean(filter.options || filter.hierarchy) ||
-    Boolean(filter.dependsOn || filter.candidateWindow)
+    Boolean(filter.options) ||
+    Boolean(filter.hierarchy) ||
+    Boolean(filter.dependsOn) ||
+    Boolean(filter.candidateWindow)
   );
 }
 

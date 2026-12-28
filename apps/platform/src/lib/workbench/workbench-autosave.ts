@@ -94,10 +94,7 @@ function isSameAutoSaveTarget(before: AutoSaveTarget, after: AuthoringSnapshot):
   return before.resourceId === null || after.ref?.resourceId === before.resourceId;
 }
 
-function isSaveOutcomeConfirmed(
-  outcome: SaveOutcome | null,
-  snapshot: AuthoringSnapshot,
-): boolean {
+function isSaveOutcomeConfirmed(outcome: SaveOutcome | null, snapshot: AuthoringSnapshot): boolean {
   if (snapshot.dirty) {
     return false;
   }
@@ -135,7 +132,7 @@ function createAutoSaveBackoff(): AutoSaveBackoff {
       failedAttemptKey = attemptKey;
       consecutiveFailures += 1;
       const exponent = Math.max(0, consecutiveFailures - 1);
-      remainingCooldownTicks = Math.min((2 ** exponent) - 1, MAX_AUTO_SAVE_COOLDOWN_TICKS);
+      remainingCooldownTicks = Math.min(2 ** exponent - 1, MAX_AUTO_SAVE_COOLDOWN_TICKS);
     },
     reset,
   };
@@ -251,11 +248,9 @@ export function startWorkbenchAutoSave(options: WorkbenchAutoSaveOptions): () =>
       stopTimer();
       return;
     }
-    if (timer === null) {
-      timer = setInterval((): void => {
-        void tick();
-      }, intervalMs);
-    }
+    timer ??= setInterval((): void => {
+      void tick();
+    }, intervalMs);
   };
 
   const unsubscribe = store.coordinator.subscribe(syncTimer);

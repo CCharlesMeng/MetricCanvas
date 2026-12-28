@@ -35,7 +35,8 @@ function resolveOrigin(): string {
 }
 
 function resolveInitialMemoryUrl(base: string, origin: string, initialPath?: string): URL {
-  const raw = initialPath?.trim() || CREATE_PATH;
+  const trimmedPath = initialPath?.trim() ?? '';
+  const raw = trimmedPath.length > 0 ? trimmedPath : CREATE_PATH;
   const candidate = new URL(raw, origin);
   if (candidate.origin !== origin) {
     throw Error('initialPath 必须是站内相对路径。');

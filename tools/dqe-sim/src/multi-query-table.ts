@@ -119,12 +119,10 @@ function extractOfficeCodes(filterItem: unknown): unknown[] | undefined {
 }
 
 function rankedOfficeRows(dimensions: unknown[]): RecordValue[] | undefined {
-  let rows: RecordValue[] = fixture.map(
-    (row): typeof row & { bidding_rank?: number } => ({
-      ...row,
-      bidding_rank: biddingRanks.get(row.rep_office_code),
-    }),
-  );
+  let rows: RecordValue[] = fixture.map((row): typeof row & { bidding_rank?: number } => ({
+    ...row,
+    bidding_rank: biddingRanks.get(row.rep_office_code),
+  }));
   for (const f of dimensions) {
     const offices = extractOfficeCodes(f);
     if (!offices) {
@@ -199,9 +197,8 @@ function officePage(
   const page = limit === undefined ? rows : rows.slice(offset, offset + limit);
   return {
     code: 'SUCCESS',
-    data: page.map(
-      (row): RecordValue =>
-        Object.fromEntries([...dims, ...metrics].map((v): [string, unknown] => [v, row[v]])),
+    data: page.map((row): RecordValue =>
+      Object.fromEntries([...dims, ...metrics].map((v): [string, unknown] => [v, row[v]])),
     ),
     total_count: total,
     dqe: {
@@ -224,7 +221,7 @@ function officePage(
         ),
       ],
       orders: [],
-      limit: limit === undefined ? -1 : limit,
+      limit: limit ?? -1,
       offset: limit === undefined ? -1 : offset,
       sql: null,
     },

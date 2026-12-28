@@ -256,8 +256,9 @@ function buildArchetypeSections(
     spec.sections.forEach((sec, idx): void => {
       const perSpan = computeDefaultSpan(sec.components.length);
       const container = sec.container ?? chooseSectionContainer(sec.components);
+      const trimmedSectionId = sec.id?.trim() ?? '';
       sections.push({
-        id: sec.id?.trim() || `section-${idx + 1}`,
+        id: trimmedSectionId.length > 0 ? trimmedSectionId : `section-${idx + 1}`,
         ...(container ? { container } : {}),
         components: sec.components.map((c) => buildBodyComponent(ctx, c, perSpan)),
       });
@@ -365,8 +366,9 @@ function buildScaffoldParams(
   paramDim: string,
   hasTimeModes: boolean,
 ): Record<string, unknown> | undefined {
+  const trimmedParamDim = spec.header?.paramDim?.trim() ?? '';
   const includeQueryParam =
-    !hasTimeModes && (spec.archetype === 'profile' || Boolean(spec.header?.paramDim?.trim()));
+    !hasTimeModes && (spec.archetype === 'profile' || trimmedParamDim.length > 0);
   const includeDisplayParam = spec.archetype === 'profile';
   if (!includeQueryParam && !includeDisplayParam) {
     return undefined;
@@ -381,7 +383,7 @@ function buildScaffoldParams(
                 dim_name: paramDim,
                 dim_value_list: ['ID-001'],
                 required: false,
-                label: spec.header?.paramDim?.trim() || '对象编码',
+                label: trimmedParamDim.length > 0 ? trimmedParamDim : '对象编码',
               },
             ],
           },
@@ -394,8 +396,9 @@ function buildScaffoldParams(
 }
 
 export function scaffoldDashboardPage(spec: PageScaffoldSpec): PageScaffoldResult {
-  const paramDim = spec.header?.paramDim?.trim() || '__PENDING_PARAM_ID__';
-  const hasParam = spec.archetype === 'profile' || Boolean(spec.header?.paramDim?.trim());
+  const trimmedParamDim = spec.header?.paramDim?.trim() ?? '';
+  const paramDim = trimmedParamDim.length > 0 ? trimmedParamDim : '__PENDING_PARAM_ID__';
+  const hasParam = spec.archetype === 'profile' || trimmedParamDim.length > 0;
   const ctx: ScaffoldBuildContext = {
     dataSources: {},
     filters: [],

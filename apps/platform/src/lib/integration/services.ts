@@ -66,10 +66,12 @@ function createPlatformWorkSession(
   navigation: PlatformNavigation,
 ): ReturnType<typeof createWorkSession> {
   const config = session.readConfig();
+  const actorId = config?.operatorId?.trim() ?? '';
+  const workspaceId = config?.workspaceId?.trim() ?? '';
   const workSession = createWorkSession({
     scope: {
-      actorId: config?.operatorId?.trim() || 'anonymous',
-      workspaceId: config?.workspaceId?.trim() || 'default',
+      actorId: actorId.length > 0 ? actorId : 'anonymous',
+      workspaceId: workspaceId.length > 0 ? workspaceId : 'default',
       pageId: '__platform-work-session__',
       serviceTarget: JSON.stringify([config?.pageMetadataBaseUrl, config?.dqeEndpoint]),
     },

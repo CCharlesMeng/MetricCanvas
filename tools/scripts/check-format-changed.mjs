@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 增量 Biome 格式检查器（兼容主工作区、git worktree 与 PR CI 浅克隆）。
+ * 增量 Prettier 格式检查器（兼容主工作区、git worktree 与 PR CI 浅克隆）。
  *
  *   node tools/scripts/check-format-changed.mjs [--base <ref>] [--write]
  */
@@ -10,7 +10,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const FORMATTED_EXT = /\.(?:[cm]?[jt]s|json)$/;
+const FORMATTED_EXT = /\.(?:[cm]?[jt]s|json|svelte)$/;
 
 export function parseFormatArgs(argv) {
   let base = 'origin/main';
@@ -62,9 +62,15 @@ export function runFormatChanged(argv, cwd = ROOT) {
   if (files.length === 0) {
     return 0;
   }
-  const biomeBin = resolve(cwd, 'node_modules/@biomejs/biome/bin/biome');
-  const args = ['format', '--no-errors-on-unmatched', ...(write ? ['--write'] : []), ...files];
-  const res = spawnSync(process.execPath, [biomeBin, ...args], { cwd, stdio: 'inherit' });
+  const prettierBin = resolve(cwd, 'node_modules/prettier/bin/prettier.cjs');
+  const ignorePath = resolve(cwd, '.prettierignore');
+  const args = [
+    write ? '--write' : '--check',
+    '--ignore-unknown',
+    ...(existsSync(ignorePath) ? ['--ignore-path', ignorePath] : []),
+    ...files,
+  ];
+  const res = spawnSync(process.execPath, [prettierBin, ...args], { cwd, stdio: 'inherit' });
   return res.status ?? 1;
 }
 

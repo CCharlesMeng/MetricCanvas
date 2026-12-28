@@ -58,6 +58,8 @@ describe('platform route contract', (): void => {
   it.each([
     '/create?task=',
     '/create?page=',
+    '/create?page=&resource=r',
+    '/create?new=1&page=&resource=r',
     '/create?page=a&page=b',
     '/create?resource=',
     '/create?new=0',
@@ -177,7 +179,10 @@ describe('platform route contract', (): void => {
 
   it('keys editing tasks by resourceId when present and by pageId for bare page routes', (): void => {
     const first = resolvePlatformRoute(url('/mc/create?resource=rev-1'), '/mc').route;
-    const legacyWithPage = resolvePlatformRoute(url('/mc/create?page=sales&resource=rev-1'), '/mc').route;
+    const legacyWithPage = resolvePlatformRoute(
+      url('/mc/create?page=sales&resource=rev-1'),
+      '/mc',
+    ).route;
     const second = resolvePlatformRoute(url('/mc/create?resource=rev-2'), '/mc').route;
     const bare = resolvePlatformRoute(url('/mc/create?page=sales'), '/mc').route;
     expect(first.kind).toBe('create');
