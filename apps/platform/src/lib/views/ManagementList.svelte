@@ -39,7 +39,6 @@
   const recordManager = createAssetManagement(
     pageAssets,
     undefined,
-    undefined,
     services.session.readConfig,
     services.workSession.canMutate,
   );
@@ -52,9 +51,18 @@
   const read = (page: AssetSummary): string =>
     readingHref(services.navigation.base, page.pageId, page.resourceId);
 
-  const hasAccessPath = $derived(
-    pages.some((page): boolean => infoCache[page.resourceId]?.accessPath !== undefined),
-  );
+  function pageAccessPath(page: AssetSummary): string | undefined {
+    const info = infoCache[page.resourceId];
+    if (info && info.accessPath !== undefined) {
+      return info.accessPath;
+    }
+    if (page.pageUrl !== undefined) {
+      return page.pageUrl ?? '';
+    }
+    return undefined;
+  }
+
+  const hasAccessPath = $derived(pages.some((page): boolean => pageAccessPath(page) !== undefined));
 
   const visiblePages = $derived.by((): AssetSummary[] => {
     const q = keyword.trim().toLowerCase();
@@ -62,8 +70,12 @@
       return pages;
     }
     return pages.filter((page): boolean => {
-      const title = (infoCache[page.resourceId]?.title ?? page.pageId).toLowerCase();
-      const desc = (infoCache[page.resourceId]?.description ?? page.description ?? '').toLowerCase();
+      const title = pageTitle(page).toLowerCase();
+      const desc = (
+        infoCache[page.resourceId]?.description ??
+        page.description ??
+        ''
+      ).toLowerCase();
       return title.includes(q) || desc.includes(q) || page.pageId.toLowerCase().includes(q);
     });
   });
@@ -141,6 +153,7 @@
           page: pageNo,
           pageSize: 20,
           layout: 'dashboard',
+          includeDefinition: !services.hasCustomPageInfo,
           ...(status === 'draft' || status === 'published' ? { state: status } : {}),
         },
         controller.signal,
@@ -148,7 +161,11 @@
       if (id === request) {
         pages = result.items;
         total = result.total;
-        await loadInfo(result.items, id);
+        if (services.hasCustomPageInfo) {
+          await loadInfo(result.items, id);
+        } else {
+          infoCache = {};
+        }
       }
     } catch (cause) {
       if (id === request) {
@@ -177,7 +194,7 @@
   }
 
   function pageTitle(page: AssetSummary): string {
-    return infoCache[page.resourceId]?.title ?? page.pageId;
+    return infoCache[page.resourceId]?.title ?? page.title ?? page.pageId;
   }
 
   function askRemove(page: AssetSummary): void {
@@ -242,7 +259,10 @@
   <header><h1>页面管理</h1></header>
   <div class="management-panel">
     <div class="table-toolbar" aria-label="页面目录操作">
-      <PrimaryAction onclick={(): Promise<boolean> => navigate(createHref(services.navigation.base, { newTask: true }))}>
+      <PrimaryAction
+        onclick={(): Promise<boolean> =>
+          navigate(createHref(services.navigation.base, { newTask: true }))}
+      >
         新建页面
       </PrimaryAction>
       <div class="search-box">
@@ -263,15 +283,17 @@
       rowKey={(page): string => page.resourceId}
       {loading}
       {error}
-      emptyText={keyword.trim() ? '未找到匹配的页面，可清空搜索词重试。' : '当前筛选下暂无页面，可新建页面。'}
+      emptyText={keyword.trim()
+        ? '未找到匹配的页面，可清空搜索词重试。'
+        : '当前筛选下暂无页面，可新建页面。'}
       label="页面目录"
     >
       {#snippet cell(page, column)}
         {#if column.key === 'name'}
-          {@const title = infoCache[page.resourceId]?.title ?? page.pageId}
+          {@const title = pageTitle(page)}
           {@const desc = infoCache[page.resourceId]?.description ?? page.description}
           <div class="page-cell">
-            <a data-asset-focus={page.resourceId} class="page-title" href={edit(page)} title={title}>
+            <a data-asset-focus={page.resourceId} class="page-title" href={edit(page)} {title}>
               {title}
             </a>
             {#if desc}
@@ -279,8 +301,9 @@
             {/if}
           </div>
         {:else if column.key === 'accessPath'}
-          <span class="directory-description" title={infoCache[page.resourceId]?.accessPath || undefined}>
-            {infoCache[page.resourceId]?.accessPath || '—'}
+          {@const accessPath = pageAccessPath(page) ?? ''}
+          <span class="directory-description" title={accessPath || undefined}>
+            {accessPath || '—'}
           </span>
         {:else if column.key === 'state'}
           <Tag type={page.state === 'published' ? 'success' : 'info'}>
@@ -292,7 +315,10 @@
           <div class="actions">
             <a class="row-action" href={read(page)}>查看</a>
             <a class="row-action" href={edit(page)}>编辑</a>
-            <a class="row-action" href={settingsHref(services.navigation.base, page.pageId, page.resourceId)}>
+            <a
+              class="row-action"
+              href={settingsHref(services.navigation.base, page.pageId, page.resourceId)}
+            >
               基本信息
             </a>
             <button
@@ -309,7 +335,12 @@
     </Grid>
     {#if error}<ToolAction onclick={load}>重试</ToolAction>{/if}
     <div class="pagination">
-      <Pagination page={pageNo} {total} disabled={loading} onchange={(page): Promise<void> => change(page, status)} />
+      <Pagination
+        page={pageNo}
+        {total}
+        disabled={loading}
+        onchange={(page): Promise<void> => change(page, status)}
+      />
     </div>
   </div>
   {#if pendingRemoval}
@@ -334,17 +365,61 @@
 </section>
 
 <style>
-  .management { height: 100%; overflow: auto; padding: 24px; font-size: 14px; line-height: 1.5; color: #191919; }
-  header { margin-bottom: 24px; }
-  h1 { font-size: 20px; line-height: 28px; font-weight: 600; margin: 0; }
-  .management-panel { padding: 24px; background: #fff; border-radius: 8px; min-width: 0; }
-  .table-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
-  .search-box { flex: 1 1 220px; max-width: 320px; margin-left: auto; }
-  .page-cell { min-width: 0; }
-  .page-title { font-weight: 500; }
-  .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
-  a { color: #191919; text-decoration: none; overflow-wrap: anywhere; }
-  a:hover { text-decoration: underline; }
+  .management {
+    height: 100%;
+    overflow: auto;
+    padding: 24px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #191919;
+  }
+  header {
+    margin-bottom: 24px;
+  }
+  h1 {
+    font-size: 20px;
+    line-height: 28px;
+    font-weight: 600;
+    margin: 0;
+  }
+  .management-panel {
+    padding: 24px;
+    background: #fff;
+    border-radius: 8px;
+    min-width: 0;
+  }
+  .table-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .search-box {
+    flex: 1 1 220px;
+    max-width: 320px;
+    margin-left: auto;
+  }
+  .page-cell {
+    min-width: 0;
+  }
+  .page-title {
+    font-weight: 500;
+  }
+  .actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+  a {
+    color: #191919;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  a:hover {
+    text-decoration: underline;
+  }
   .row-action {
     display: inline-flex;
     align-items: center;
@@ -359,15 +434,42 @@
     white-space: nowrap;
     cursor: pointer;
   }
-  .row-action:hover { color: #0f5ed4; }
-  .row-action-danger { color: #d93025; }
-  .row-action-danger:hover { color: #b3261e; text-decoration: underline; }
-  .row-action:disabled { opacity: 0.5; cursor: not-allowed; }
-  a:focus-visible, .row-action:focus-visible { outline: 2px solid #1476ff; outline-offset: 2px; border-radius: 2px; }
-  .confirm-copy { margin: 0; color: #191919; }
-  .confirm-error { margin-top: 12px; }
-  .pagination { display: flex; justify-content: flex-end; margin-top: 24px; }
-  time { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .row-action:hover {
+    color: #0f5ed4;
+  }
+  .row-action-danger {
+    color: #d93025;
+  }
+  .row-action-danger:hover {
+    color: #b3261e;
+    text-decoration: underline;
+  }
+  .row-action:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  a:focus-visible,
+  .row-action:focus-visible {
+    outline: 2px solid #1476ff;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  .confirm-copy {
+    margin: 0;
+    color: #191919;
+  }
+  .confirm-error {
+    margin-top: 12px;
+  }
+  .pagination {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 24px;
+  }
+  time {
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
   .directory-description {
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -381,11 +483,29 @@
     line-height: 18px;
   }
   @media (max-width: 700px) {
-    .management { padding: 16px; }
-    .management-panel { padding: 16px; }
-    header { margin-bottom: 16px; }
-    .search-box { max-width: none; margin-left: 0; }
-    .pagination { margin-top: 16px; justify-content: flex-start; }
-    .management :global(td[data-column="updated"]::before) { display: block; content: attr(data-label); font-size: 12px; color: #808080; margin-bottom: 4px; }
+    .management {
+      padding: 16px;
+    }
+    .management-panel {
+      padding: 16px;
+    }
+    header {
+      margin-bottom: 16px;
+    }
+    .search-box {
+      max-width: none;
+      margin-left: 0;
+    }
+    .pagination {
+      margin-top: 16px;
+      justify-content: flex-start;
+    }
+    .management :global(td[data-column='updated']::before) {
+      display: block;
+      content: attr(data-label);
+      font-size: 12px;
+      color: #808080;
+      margin-bottom: 4px;
+    }
   }
 </style>

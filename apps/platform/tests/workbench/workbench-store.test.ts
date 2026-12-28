@@ -96,7 +96,7 @@ function setupStore(options?: { settingsOpen?: boolean }): StoreFixture {
 }
 
 describe('WorkbenchStore 响应式状态与派生投影', (): void => {
-  it('按初始快照与配置项构建，并随 authoring/cloudState/publicationBusy 派生保存门控与标题', async (): Promise<void> => {
+  it('按初始快照与配置项构建，并随 authoring/cloudState 派生保存门控与标题', async (): Promise<void> => {
     const { store, coordinator, revision, unsubscribe } = setupStore({ settingsOpen: true });
     expect(store.settingsOpen).toBe(true);
     expect(store.currentDraft).toBeNull();
@@ -112,11 +112,6 @@ describe('WorkbenchStore 响应式状态与派生投影', (): void => {
     expect(store.titleIsBound).toBe(false);
     expect(store.pageModel?.components.length).toBeGreaterThan(0);
 
-    store.publicationBusy = true;
-    expect(store.savePending).toBe(true);
-    expect(store.saveBlocked).toBe(true);
-
-    store.publicationBusy = false;
     store.cloudState = { phase: 'preparing', message: '准备中' };
     expect(store.savePending).toBe(true);
     expect(store.saveBlocked).toBe(true);
@@ -132,7 +127,10 @@ describe('WorkbenchStore 响应式状态与派生投影', (): void => {
     coordinator.dispose();
   });
 
-  async function verifyPreviewControls(store: WorkbenchStore, revision: PageRevision): Promise<void> {
+  async function verifyPreviewControls(
+    store: WorkbenchStore,
+    revision: PageRevision,
+  ): Promise<void> {
     store.togglePreview();
     expect(store.previewOpen).toBe(true);
     expect(store.previewRef).toBeNull();
@@ -236,7 +234,7 @@ describe('workbench-actions 直接读写 WorkbenchStore', (): void => {
     const { store, coordinator, revision, unsubscribe } = setupStore();
     await coordinator.load(revision.pageId);
 
-    store.publicationBusy = true;
+    store.cloudState = { phase: 'preparing', message: '准备中' };
     commitWorkbenchPageTitle(store, '被阻塞的标题');
     expect(store.displayTitle).toBe('ask-transient-0badc0de');
 
@@ -244,7 +242,7 @@ describe('workbench-actions 直接读写 WorkbenchStore', (): void => {
     commitWorkbenchPageTitle(store, '刷新中写入标题');
     expect(store.displayTitle).toBe('刷新中写入标题');
     store.flushingInput = false;
-    store.publicationBusy = false;
+    store.cloudState = null;
 
     applyWorkbenchDocumentEdit(store, { ok: false, message: '模拟改写失败' });
     expect(store.editError).toBe('模拟改写失败');
@@ -321,12 +319,15 @@ describe('workbench-actions 直接读写 WorkbenchStore', (): void => {
     await coordinator.load(revision.pageId);
     const a = requireFixtureValue(store.authoring.ref, '修订 A');
     const b = { ...a, revisionId: 'r2' };
-    const read = (): Promise<PageRevision> => readWorkbenchSavedPreview(store, a.pageId, a.revisionId);
+    const read = (): Promise<PageRevision> =>
+      readWorkbenchSavedPreview(store, a.pageId, a.revisionId);
     let resolve!: (value: PageRevision) => void;
     const late = new Promise<PageRevision>((done): void => {
       resolve = done;
     });
-    vi.mocked(port.getRevision).mockReturnValueOnce(late).mockResolvedValueOnce(fixtureRevision('r2', 2, false));
+    vi.mocked(port.getRevision)
+      .mockReturnValueOnce(late)
+      .mockResolvedValueOnce(fixtureRevision('r2', 2, false));
     store.openRecoveryPreview(a);
     const first = read();
     store.openRecoveryPreview(b);
@@ -349,31 +350,34 @@ describe('workbench-actions 直接读写 WorkbenchStore', (): void => {
     coordinator.dispose();
   });
 
-  it.each(['退出', '取消', '卸载', '切换工作范围'])('%s 后在途预选请求不能回填', async (action): Promise<void> => {
-    const { store, coordinator, revision, unsubscribe } = setupStore();
-    await coordinator.load(revision.pageId);
-    store.setPreviewSource('saved');
-    const controller = new AbortController();
-    const pending = readWorkbenchSavedPreview(store, revision.pageId, 'r1', controller.signal);
-    if (action === '退出') {
-      store.exitPreview();
-    }
-    if (action === '取消') {
-      controller.abort();
-    }
-    if (action === '卸载') {
-      coordinator.dispose();
-    }
-    if (action === '切换工作范围') {
+  it.each(['退出', '取消', '卸载', '切换工作范围'])(
+    '%s 后在途预选请求不能回填',
+    async (action): Promise<void> => {
+      const { store, coordinator, revision, unsubscribe } = setupStore();
       await coordinator.load(revision.pageId);
-    }
-    await expect(pending).rejects.toThrow('预览');
-    expect(store.previewOpen).toBe(false);
-    expect(store.savedPreviewNumber).toBeUndefined();
-    expect(store.savedPreviewTitle).toBe('');
-    unsubscribe();
-    coordinator.dispose();
-  });
+      store.setPreviewSource('saved');
+      const controller = new AbortController();
+      const pending = readWorkbenchSavedPreview(store, revision.pageId, 'r1', controller.signal);
+      if (action === '退出') {
+        store.exitPreview();
+      }
+      if (action === '取消') {
+        controller.abort();
+      }
+      if (action === '卸载') {
+        coordinator.dispose();
+      }
+      if (action === '切换工作范围') {
+        await coordinator.load(revision.pageId);
+      }
+      await expect(pending).rejects.toThrow('预览');
+      expect(store.previewOpen).toBe(false);
+      expect(store.savedPreviewNumber).toBeUndefined();
+      expect(store.savedPreviewTitle).toBe('');
+      unsubscribe();
+      coordinator.dispose();
+    },
+  );
 
   it('发布确认期间工作范围变化或工作台关闭均取消发布', async (): Promise<void> => {
     const { store, coordinator, revision, unsubscribe } = setupStore();
@@ -398,9 +402,10 @@ describe('workbench-actions 直接读写 WorkbenchStore', (): void => {
     await coordinator.load(revision.pageId);
     let rejectPublish!: (reason: Error) => void;
     const publish = vi.spyOn(coordinator, 'publish').mockImplementationOnce(
-      (): Promise<void> => new Promise((_resolve, reject): void => {
-        rejectPublish = reject;
-      }),
+      (): Promise<void> =>
+        new Promise((_resolve, reject): void => {
+          rejectPublish = reject;
+        }),
     );
     const pending = directPublishWorkbench(store);
     requireFixtureValue(store.confirmations.pending, '发布确认').answer(true);
@@ -424,7 +429,11 @@ describe('workbench-actions 直接读写 WorkbenchStore', (): void => {
     const publishSpy = vi.spyOn(coordinator, 'publish').mockResolvedValue(undefined);
     const confirmMock = vi.spyOn(store.confirmations, 'request');
     const cancelled = directPublishWorkbench(store);
-    expect(confirmMock).toHaveBeenCalledWith(store, 'publish', '发布当前页面？后续保存编辑会将当前记录改为草稿。');
+    expect(confirmMock).toHaveBeenCalledWith(
+      store,
+      'publish',
+      '发布当前页面？后续保存编辑会将当前记录改为草稿。',
+    );
     const request = requireFixtureValue(store.confirmations.pending, '发布确认');
     expect(request.message).toBe('发布当前页面？后续保存编辑会将当前记录改为草稿。');
     request.answer(false);
@@ -534,7 +543,7 @@ describe('工作台工作副本与保存状态', (): void => {
     const { coordinator, store, revision, unsubscribe } = setupStore();
     await coordinator.load(revision.pageId);
     store.selectedComponent = locator;
-    store.publicationBusy = true;
+    store.cloudState = { phase: 'preparing', message: '准备中' };
     const before = store.currentDraft;
     dispatchWorkbenchAuthoringIntent(store, move);
     applyWorkbenchComponentEdit(store, { title: '忽略编辑' });
@@ -549,7 +558,7 @@ describe('工作台工作副本与保存状态', (): void => {
     expect(store.selectedView?.title).toBe('确认标题');
     expect(store.editError).toBe('');
     store.flushingInput = false;
-    store.publicationBusy = false;
+    store.cloudState = null;
     const failure = applyWorkbenchPropertyEdit(store, {
       kind: 'series-label',
       index: 99,
@@ -622,13 +631,18 @@ describe('工作台工作副本与保存状态', (): void => {
     vi.useFakeTimers();
     const { store, coordinator, revision, unsubscribe } = setupStore();
     await coordinator.load(revision.pageId);
-    const stop = startWorkbenchAutoSave({ store, stableSavePort: unavailableStableSave, isDisposed: (): boolean => false });
+    const stop = startWorkbenchAutoSave({
+      store,
+      stableSavePort: unavailableStableSave,
+      isDisposed: (): boolean => false,
+    });
     try {
       let finish!: () => void;
       const save = vi.spyOn(coordinator, 'save').mockImplementationOnce(
-        (): Promise<null> => new Promise((resolve): void => {
-          finish = (): void => resolve(null);
-        }),
+        (): Promise<null> =>
+          new Promise((resolve): void => {
+            finish = (): void => resolve(null);
+          }),
       );
       commitWorkbenchPageTitle(store, '手动确认');
       await vi.advanceTimersByTimeAsync(30_000);
@@ -652,16 +666,22 @@ describe('工作台工作副本与保存状态', (): void => {
     vi.useFakeTimers();
     const { store, coordinator, revision, port, unsubscribe } = setupStore();
     await coordinator.load(revision.pageId);
-    const stop = startWorkbenchAutoSave({ store, stableSavePort: unavailableStableSave, isDisposed: (): boolean => false });
+    const stop = startWorkbenchAutoSave({
+      store,
+      stableSavePort: unavailableStableSave,
+      isDisposed: (): boolean => false,
+    });
     try {
       let finish!: () => void;
       vi.mocked(port.saveRevision).mockImplementationOnce(
-        (_pageId, input): Promise<PageRevision> => new Promise((resolve): void => {
-          finish = (): void => resolve({
-            ...fixtureRevision('r2', 2),
-            document: input.document as PageRevision['document'],
-          });
-        }),
+        (_pageId, input): Promise<PageRevision> =>
+          new Promise((resolve): void => {
+            finish = (): void =>
+              resolve({
+                ...fixtureRevision('r2', 2),
+                document: input.document as PageRevision['document'],
+              });
+          }),
       );
       commitWorkbenchPageTitle(store, '停止前发出');
       await vi.advanceTimersByTimeAsync(30_000);
@@ -789,7 +809,7 @@ describe('工作台工作副本与保存状态', (): void => {
     }
   });
 
-  it('自动保存受统一写操作闸门保护：cloudAgent 模式、unknown 忙碌态与非活动任务均跳过，保存前提交聚焦输入', async (): Promise<void> => {
+  it('自动保存受统一写操作闸门保护：非活动任务与云端忙碌态跳过，云端空闲态与普通模式均在保存前提交聚焦输入', async (): Promise<void> => {
     vi.useFakeTimers();
     try {
       const { coordinator, store, revision, port, unsubscribe } = setupStore();
@@ -807,7 +827,7 @@ describe('工作台工作副本与保存状态', (): void => {
       await vi.advanceTimersByTimeAsync(30_000);
       expect(port.saveRevision).not.toHaveBeenCalled();
 
-      // Active but cloudAgent present -> skipped
+      // Active with cloudAgent present, while cloudState phase is 'unknown' or 'running' -> skipped
       active = true;
       store.cloudAgent = {
         start: vi.fn(),
@@ -816,11 +836,6 @@ describe('工作台工作副本与保存状态', (): void => {
         subscribe: (): (() => void) => (): void => {},
         dispose: vi.fn(),
       } as unknown as WorkbenchStore['cloudAgent'];
-      await vi.advanceTimersByTimeAsync(30_000);
-      expect(port.saveRevision).not.toHaveBeenCalled();
-
-      // CloudAgent removed, but cloudState phase is 'unknown' -> skipped
-      store.cloudAgent = null;
       store.cloudState = {
         phase: 'unknown',
         message: '结果待核实',
@@ -828,8 +843,8 @@ describe('工作台工作副本与保存状态', (): void => {
       await vi.advanceTimersByTimeAsync(30_000);
       expect(port.saveRevision).not.toHaveBeenCalled();
 
-      // Normal active state with focused input inside workbench -> flushes active input before saving.
-      store.cloudState = null;
+      // CloudAgent present and idle with focused input inside workbench -> flushes active input and saves directly.
+      store.cloudState = { phase: 'idle', message: '' };
       class FakeInput extends EventTarget {}
       vi.stubGlobal('HTMLInputElement', FakeInput);
       vi.stubGlobal('HTMLTextAreaElement', class FakeTextArea extends EventTarget {});
@@ -900,7 +915,10 @@ describe('工作台工作副本与保存状态', (): void => {
       // 2. Unknown save outcome (save.status='unknown') must NOT blindly retry.
       commitWorkbenchPageTitle(store, '未知结果标题');
       vi.mocked(port.saveRevision).mockRejectedValueOnce(
-        Object.assign(new Error('network timeout'), { code: 'UNKNOWN_SAVE_RESULT', ambiguous: true }),
+        Object.assign(new Error('network timeout'), {
+          code: 'UNKNOWN_SAVE_RESULT',
+          ambiguous: true,
+        }),
       );
       await vi.advanceTimersByTimeAsync(30_000);
       expect(port.saveRevision).toHaveBeenCalledTimes(2);
@@ -1063,7 +1081,12 @@ describe('工作台工作副本与保存状态', (): void => {
           {
             id: 'main',
             components: [
-              { id: 'note', type: 'text', layout: { span: 12 }, props: { title: '说明', body: '内容' } },
+              {
+                id: 'note',
+                type: 'text',
+                layout: { span: 12 },
+                props: { title: '说明', body: '内容' },
+              },
             ],
           },
         ],
@@ -1189,15 +1212,16 @@ describe('工作台工作副本与保存状态', (): void => {
     await executeWorkbenchSaveRevision(store, { requireDirty: true });
     expect(onInputCommit).toHaveBeenCalledTimes(1);
     expect(store.displayTitle).toBe('云端未失焦标题');
-    expect(store.authoring.dirty).toBe(true);
-    expect(cloudStart).toHaveBeenCalledTimes(1);
-    expect(cloudStart).toHaveBeenCalledWith('确认保存当前页面元数据。', 'confirm-save');
-
-    // 3. 切回本地协调器模式，先落库清掉 dirty，再模拟下一次未失焦输入修改并带同步重入
-    store.cloudAgent = null;
-    await coordinator.save();
     expect(store.authoring.dirty).toBe(false);
+    expect(cloudStart).not.toHaveBeenCalled();
     expect(port.saveRevision).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(port.saveRevision).mock.calls[0]?.[1]?.document).toMatchObject({
+      meta: { title: '云端未失焦标题' },
+    });
+
+    // 3. 切回本地协调器模式，再模拟下一次未失焦输入修改并带同步重入
+    store.cloudAgent = null;
+    expect(store.authoring.dirty).toBe(false);
 
     pendingInputTitle = '本地未失焦标题';
     await executeWorkbenchSaveRevision(store, { requireDirty: true });

@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { normalizePageDocument } from '@metriccanvas/page';
 import { createPageAssetServices } from '../src/lib/page-assets';
-import * as storage from '../src/lib/workbench/session/authoring-storage';
 import documentFixture from './workbench/fixtures/document-edit.json';
 import { createPageAssetsClient } from '../src/lib/page-assets/java-adapter';
 import {
@@ -390,13 +389,18 @@ it('keeps a mismatched HTTP success unknown and prevents resubmission through th
   const client = createPageAssetsClient({ fetchImpl });
   const coordinator = createAuthoringCoordinator({
     port: { ...client, capabilities: confirmedPageAssetCapabilities },
-    identity: (): { actorId: string; workspaceId: string } => ({ actorId: 'operator-1', workspaceId: 'ws-1' }),
+    identity: (): { actorId: string; workspaceId: string } => ({
+      actorId: 'operator-1',
+      workspaceId: 'ws-1',
+    }),
     operationId: (): string => 'save-1',
   });
   await coordinator.load('report');
   await expect(coordinator.save()).resolves.toMatchObject({ status: 'unknown' });
   await coordinator.save();
-  expect(fetchImpl.mock.calls.filter(([, init]): boolean => init?.method === 'PUT')).toHaveLength(1);
+  expect(fetchImpl.mock.calls.filter(([, init]): boolean => init?.method === 'PUT')).toHaveLength(
+    1,
+  );
   expect(coordinator.snapshot().ref?.resourceId).toBe('metadata-1');
   expect(coordinator.snapshot().draft?.pageDocument).toEqual(page);
   coordinator.dispose();
@@ -504,9 +508,9 @@ describe('页面资产读取与写入回执', (): void => {
       },
     ]);
     expect(await reply({ history_list: null }).history(asset)).toEqual([]);
-    expect(await reply({ history_list: [{ ...row, draft_version: 0 }] }).history(asset)).toMatchObject([
-      { historyId: 'h1', draftVersion: 0 },
-    ]);
+    expect(
+      await reply({ history_list: [{ ...row, draft_version: 0 }] }).history(asset),
+    ).toMatchObject([{ historyId: 'h1', draftVersion: 0 }]);
     for (const historyList of [
       'invalid',
       [{ ...row, draft_version: -1 }],
@@ -532,7 +536,9 @@ describe('页面资产读取与写入回执', (): void => {
   it('读取仍拒绝缺失文档或空 revision_id，保存回执缺失时复用提交内容与基线修订', async (): Promise<void> => {
     for (const patch of [{ revision_id: '' }, { page_metadata_definition: null }]) {
       const service = reply({ ...record, ...patch });
-      await expect(service.read(asset)).rejects.toMatchObject({ code: 'PAGE_ASSETS_RESPONSE_ERROR' });
+      await expect(service.read(asset)).rejects.toMatchObject({
+        code: 'PAGE_ASSETS_RESPONSE_ERROR',
+      });
       const saved = await service.save(existing);
       expect(saved).toMatchObject({
         status: 'confirmed',
@@ -674,7 +680,9 @@ describe('页面资产读取与写入回执', (): void => {
       value: { document: { layout: 'dashboard' } },
     });
     expect(bodies[0]?.layout).toBe('dashboard');
-    expect('layout' in (bodies[0]?.page_metadata_definition as Record<string, unknown>)).toBe(false);
+    expect('layout' in (bodies[0]?.page_metadata_definition as Record<string, unknown>)).toBe(
+      false,
+    );
   });
 
   describe('工作台资产端口', (): void => {
@@ -683,50 +691,28 @@ describe('页面资产读取与写入回执', (): void => {
     });
 
     function start(): ReturnType<typeof createPageAssetServices> & {
-      read: ReturnType<typeof vi.fn>;
       fetchImpl: ReturnType<typeof vi.fn<typeof fetch>>;
       readConfig: ReturnType<typeof vi.fn<() => typeof config | null>>;
     } {
-      const read = vi.fn().mockResolvedValue(null);
-      vi.spyOn(storage, 'createIndexedAuthoringStorage').mockReturnValue({ read, write: vi.fn() });
       const fetchImpl = vi.fn<typeof fetch>(async (): Promise<Response> => Response.json(record));
       const readConfig = vi.fn((): typeof config | null => config);
       const services = createPageAssetServices({ fetchImpl, readConfig });
-      return { ...services, read, fetchImpl, readConfig };
+      return { ...services, fetchImpl, readConfig };
     }
 
-    it.each(['sending', 'unknown'])(
-      '存在 %s 中的管理操作时拦截当前资源，不二次投递',
-      async (status): Promise<void> => {
-        const { pageAssets, fetchImpl, read } = start();
-        read.mockResolvedValueOnce({ version: 1, value: { status } });
-        expect(await pageAssets.save(existing)).toMatchObject({ status: 'unknown' });
-        expect(read).toHaveBeenCalledWith(
-          expect.objectContaining({
-            ...asset,
-            channel: 'management',
-            actorId: config.operatorId,
-            workspaceId: config.workspaceId,
-          }),
-        );
-        expect(fetchImpl).not.toHaveBeenCalled();
-      },
-    );
-
-    it('配置缺失或不能核实本地记录时不投递', async (): Promise<void> => {
-      const { pageAssets, readConfig, fetchImpl, read } = start();
+    it('配置缺失时不投递，存量保存直接请求资产接口无需查本地管理记录', async (): Promise<void> => {
+      const { pageAssets, readConfig, fetchImpl } = start();
       readConfig.mockReturnValueOnce(null);
       expect(await pageAssets.save(existing)).toMatchObject({
         status: 'rejected',
         code: 'CONFIG_UNAVAILABLE',
       });
-      expect(read).not.toHaveBeenCalled();
-      read.mockRejectedValueOnce(new Error('记录不可用'));
-      expect(await pageAssets.save(existing)).toMatchObject({
-        status: 'rejected',
-        code: 'STORAGE_UNAVAILABLE',
-      });
       expect(fetchImpl).not.toHaveBeenCalled();
+      expect(await pageAssets.save(existing)).toMatchObject({
+        status: 'confirmed',
+        value: expect.objectContaining({ ...asset, revisionId: 'rev-1' }),
+      });
+      expect(fetchImpl).toHaveBeenCalledOnce();
     });
 
     it('指定资源直接获取修订，省略时先解析目录，不能以当前内容代替历史', async (): Promise<void> => {
@@ -747,7 +733,7 @@ describe('页面资产读取与写入回执', (): void => {
     });
 
     it('新建可保存草稿，直接发布会拒绝，存量目标回执保留同一修订也视为成功', async (): Promise<void> => {
-      const { pageAuthoringPort, fetchImpl, read } = start();
+      const { pageAuthoringPort, fetchImpl } = start();
       const draft = { ...command, document: page };
       await expect(
         pageAuthoringPort.saveRevision(page.id, { ...draft, isDraft: false }),
@@ -757,7 +743,6 @@ describe('页面资产读取与写入回执', (): void => {
         ...asset,
         isDraft: true,
       });
-      expect(read).not.toHaveBeenCalled();
       fetchImpl.mockResolvedValueOnce(
         Response.json({ retCode: '0', page_metadata_list: [record], total: 1 }),
       );
@@ -773,7 +758,6 @@ describe('页面资产读取与写入回执', (): void => {
           baseRevisionId: 'rev-1',
         }),
       ).toMatchObject({ ...asset, revisionId: 'rev-1' });
-      expect(read).toHaveBeenCalledTimes(2);
     });
   });
 });

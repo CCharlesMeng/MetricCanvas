@@ -1,4 +1,3 @@
-import { canonicalizeJson } from '@metriccanvas/page';
 import {
   type DialogueAdapter,
   type ReadSavedDraft,
@@ -6,25 +5,6 @@ import {
 } from '../dialogue/port';
 import type { PlatformServices } from '../integration/services';
 import type { createAuthoringLanguage, LanguagePort } from './ai-bridge/authoring-language';
-import {
-  createAuthoringLanguageRecovery,
-  type TrustedLanguageRecoveryPort,
-} from './ai-bridge/authoring-language-recovery';
-import {
-  createAuthoringPublication,
-  type HumanConfirmationPort,
-  type PublicationPort,
-} from './publishing/authoring-publication';
-import {
-  createInlineParameterPublication,
-  type ParameterSourcePort,
-  type VerifiedParameterSource,
-} from './publishing/inline-parameter-publication';
-import {
-  createParameterInstanceSession,
-  type ParameterInstancePort,
-} from './publishing/parameter-instance';
-import { previewParameterPage } from './publishing/preview-parameter-page';
 import { type AuthoringPort, createAuthoringCoordinator } from './session/authoring-coordinator';
 import { createIndexedAuthoringStorage } from './session/authoring-storage';
 import type { DurableAuthoringState, StableSavePort } from './session/authoring-sync';
@@ -51,14 +31,6 @@ export interface WorkbenchMountContext {
   dialogueAdapter: DialogueAdapter;
   languagePort?: LanguagePort;
   onLanguageReady?: (api: ReturnType<typeof createAuthoringLanguage>) => void;
-  languageRecoveryPort?: TrustedLanguageRecoveryPort;
-  onLanguageRecoveryReady?: (api: ReturnType<typeof createAuthoringLanguageRecovery>) => void;
-  parameterInstancePort?: ParameterInstancePort;
-  parameterContextRef?: () => string;
-  onParameterInstanceReady?: (api: ReturnType<typeof createParameterInstanceSession>) => void;
-  parameterSourcePort?: ParameterSourcePort;
-  publicationPort: PublicationPort;
-  humanConfirmation: HumanConfirmationPort;
   getActive: () => boolean;
 }
 
@@ -136,14 +108,7 @@ function setupRecoveryAndSync(
   ctx: WorkbenchMountContext,
   { isDisposed, defer }: WorkbenchLifetime,
 ): void {
-  const {
-    store,
-    services,
-    taskUrl,
-    stableSavePort,
-    languageRecoveryPort,
-    onLanguageRecoveryReady,
-  } = ctx;
+  const { store, services, taskUrl, stableSavePort } = ctx;
   const { coordinator } = store;
   const pageId = (taskUrl ?? services.navigation.current()).searchParams.get('page');
   let syncEnabled = false;
@@ -172,28 +137,6 @@ function setupRecoveryAndSync(
       localOnly: !ctx.getActive(),
     });
   };
-  if (languageRecoveryPort) {
-    const recovery = createAuthoringLanguageRecovery({
-      coordinator,
-      port: languageRecoveryPort,
-      identity: readRuntimeIdentity(services.session.readConfig),
-      currentPageId: (): string | null =>
-        (taskUrl ?? services.navigation.current()).searchParams.get('page'),
-      resume,
-      protectSaved: enableSync,
-    });
-    defer((): void => recovery.dispose());
-    store.languageRecovery = recovery;
-    const unsubscribeRecovery = recovery.subscribe((value): void => {
-      if (!isDisposed()) {
-        store.recoveryState = value;
-      }
-    });
-    defer(unsubscribeRecovery);
-    void recovery.check(pageId);
-    onLanguageRecoveryReady?.(recovery);
-    return;
-  }
   const resumed = resume(pageId);
   store.activated = ctx.getActive();
   store.activateTask = (): void => {
@@ -212,118 +155,10 @@ function setupRecoveryAndSync(
   });
 }
 
-function setupParameterInstance(
-  ctx: WorkbenchMountContext,
-  { isDisposed, defer }: WorkbenchLifetime,
-): void {
-  const { store, services, parameterInstancePort, parameterContextRef, onParameterInstanceReady } =
-    ctx;
-  if (!parameterInstancePort || !parameterContextRef) {
-    return;
-  }
-  const { coordinator } = store;
-  const readConfig = services.session.readConfig;
-  const api = createParameterInstanceSession({
-    port: parameterInstancePort,
-    scope: (): {
-      contextRef: string;
-      actorId: string;
-      workspaceId: string;
-      pageId: string;
-      sourceKey: string;
-    } => {
-      const config = readConfig();
-      const snapshot = coordinator.snapshot();
-      const instancePageId = snapshot.ref?.pageId ?? snapshot.draft?.pageDocument.id;
-      return {
-        contextRef: parameterContextRef(),
-        actorId: config?.operatorId ?? '',
-        workspaceId: config?.workspaceId ?? '',
-        pageId: typeof instancePageId === 'string' ? instancePageId : '',
-        sourceKey: canonicalizeJson({
-          scope: coordinator.scope(),
-          ref: snapshot.ref,
-          draft: snapshot.draft?.pageDocument,
-        }),
-      };
-    },
-  });
-  defer((): void => api.dispose());
-  store.parameterInstance = api;
-  defer(
-    api.subscribe((value): void => {
-      if (!isDisposed()) {
-        store.instanceState = value;
-      }
-    }),
-  );
-  onParameterInstanceReady?.(api);
-}
-
-function setupPublication(
-  ctx: WorkbenchMountContext,
-  { isDisposed, defer }: WorkbenchLifetime,
-): void {
-  const { store, services, publicationPort, humanConfirmation } = ctx;
-  if (!publicationPort.available) {
-    return;
-  }
-  const { coordinator } = store;
-  const pub = createAuthoringPublication({
-    port: publicationPort,
-    human: humanConfirmation,
-    scope: coordinator.scope,
-    synchronizedRef: coordinator.requireSynchronizedRef,
-    identity: readRuntimeIdentity(services.session.readConfig),
-  });
-  defer((): void => pub.dispose());
-  store.publication = pub;
-  defer(
-    pub.subscribe((value): void => {
-      if (!isDisposed()) {
-        store.publicationBusy = value.phase === 'busy' || value.phase === 'unknown';
-      }
-    }),
-  );
-}
-
-function setupParameterReview(ctx: WorkbenchMountContext, { defer }: WorkbenchLifetime): void {
-  const { store, services, parameterSourcePort } = ctx;
-  if (!parameterSourcePort) {
-    return;
-  }
-  const { coordinator } = store;
-  const dataGateway = services.workbenchGateway;
-  const review = createInlineParameterPublication({
-    readVerifiedSource: (baseline): Promise<VerifiedParameterSource> =>
-      parameterSourcePort.readVerifiedSource(baseline),
-    sourceKey: (): string =>
-      canonicalizeJson({
-        ref: coordinator.requireSynchronizedRef(),
-        scope: coordinator.scope(),
-      }),
-    preview: (document, signal): Promise<unknown> => {
-      if (!dataGateway) {
-        throw Error('查询网关尚未接入');
-      }
-      return previewParameterPage(document, dataGateway, signal);
-    },
-    save: async (document, key, selected): Promise<{ status: 'queued' }> => {
-      await coordinator.publishTemplate(document, key, selected);
-      return { status: 'queued' };
-    },
-  });
-  defer((): void => review.dispose());
-  store.parameterReview = review;
-}
-
-function setupInstanceAndPublication(
+function subscribeCoordinatorSnapshot(
   ctx: WorkbenchMountContext,
   lifetime: WorkbenchLifetime,
 ): void {
-  setupParameterInstance(ctx, lifetime);
-  setupPublication(ctx, lifetime);
-  setupParameterReview(ctx, lifetime);
   const { store } = ctx;
   lifetime.defer(
     store.coordinator.subscribe((snapshot): void => {
@@ -331,9 +166,6 @@ function setupInstanceAndPublication(
         return;
       }
       store.authoring = snapshot;
-      store.publication?.invalidate();
-      store.parameterReview?.invalidate();
-      store.parameterInstance?.invalidate();
     }),
   );
 }
@@ -352,7 +184,7 @@ export function mountWorkbenchSession(ctx: WorkbenchMountContext): () => void {
     );
     registerWorkbenchGuards(ctx, lifetime);
     setupRecoveryAndSync(ctx, lifetime);
-    setupInstanceAndPublication(ctx, lifetime);
+    subscribeCoordinatorSnapshot(ctx, lifetime);
     setupWorkbenchDialogueAndListeners(
       ctx,
       lifetime,

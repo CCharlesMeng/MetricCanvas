@@ -3,16 +3,14 @@
   import type { AuthoringSnapshot, DraftRef } from './session/authoring-coordinator';
   import type { StableSavePort } from './session/authoring-sync';
   import type { createAuthoringLanguage, LanguageSnapshot } from './ai-bridge/authoring-language';
-  import type {
-    createAuthoringLanguageRecovery,
-    LanguageRecoverySnapshot,
-  } from './ai-bridge/authoring-language-recovery';
   import type { WorkingAgentState } from './ai-bridge/working-copy-agent';
-  import { buildWorkbenchNotices, formatOperationStatus, type NoticeActionKind } from './workbench-notices';
+  import {
+    buildWorkbenchNotices,
+    formatOperationStatus,
+    type NoticeActionKind,
+  } from './workbench-notices';
 
   const {
-    recoveryState,
-    languageRecovery,
     languageState,
     language,
     cloudState,
@@ -23,12 +21,9 @@
     editError,
     suppressSavedNotice = false,
     manageHref,
-    onCheckRecovery,
     onPreviewRecovery,
     onNoticeAction,
   }: {
-    recoveryState: LanguageRecoverySnapshot | null;
-    languageRecovery: ReturnType<typeof createAuthoringLanguageRecovery> | null;
     languageState: LanguageSnapshot | null;
     language: ReturnType<typeof createAuthoringLanguage> | null;
     cloudState: WorkingAgentState | null;
@@ -39,7 +34,6 @@
     editError: string;
     suppressSavedNotice?: boolean;
     manageHref: string;
-    onCheckRecovery: () => void;
     onPreviewRecovery: (ref: DraftRef) => void;
     onNoticeAction?: (kind: NoticeActionKind) => void;
   } = $props();
@@ -56,57 +50,6 @@
   );
 </script>
 
-{#if recoveryState}
-  <Alert type="warning" compact role="status" testId="language-recovery-status">
-    <span class="notice-row">
-      <span class="notice-text">{recoveryState.message || '正在检查未完成的操作…'}</span>
-      <span class="notice-actions">
-        {#if !recoveryState.summary}
-          <button type="button" class="notice-btn" disabled={recoveryState.busy} onclick={onCheckRecovery}>
-            再次检查恢复
-          </button>
-        {:else}
-          <button
-            type="button"
-            class="notice-btn primary"
-            disabled={recoveryState.busy || recoveryState.phase === 'opened'}
-            onclick={(): Promise<void> | undefined => languageRecovery?.recover()}
-          >
-            查询原操作
-          </button>
-          <button
-            type="button"
-            class="notice-btn"
-            disabled={recoveryState.busy || recoveryState.summary.cancelRequested || !recoveryState.locked}
-            onclick={(): Promise<void> | undefined => languageRecovery?.cancel()}
-          >
-            取消未完成操作
-          </button>
-          {#if recoveryState.summary.status === 'not-applied' && !recoveryState.summary.cancelRequested}
-            <button
-              type="button"
-              class="notice-btn"
-              disabled={recoveryState.busy}
-              onclick={(): Promise<void> | undefined => languageRecovery?.retryOriginal()}
-            >
-              重试原操作
-            </button>
-          {/if}
-          {#if recoveryState.summary.status === 'saved'}
-            <button
-              type="button"
-              class="notice-btn primary"
-              disabled={recoveryState.busy || !recoveryState.locked}
-              onclick={(): Promise<void> | undefined => languageRecovery?.openSaved()}
-            >
-              打开已保存修订
-            </button>
-          {/if}
-        {/if}
-      </span>
-    </span>
-  </Alert>
-{/if}
 {#if languageState}
   <Alert type="info" compact role="status" testId="language-status">
     <div class="language-alert">
@@ -114,14 +57,26 @@
         <span class="notice-text">{languageState.message}</span>
         <span class="notice-actions">
           {#if ['synchronizing', 'running', 'reading', 'unknown'].includes(languageState.phase)}
-            <button type="button" class="notice-btn" onclick={(): void => language?.cancel()}>停止接收本轮结果</button>
+            <button type="button" class="notice-btn" onclick={(): void => language?.cancel()}>
+              停止接收本轮结果
+            </button>
           {/if}
           {#if ['unknown', 'cancelled', 'recovered'].includes(languageState.phase) && authoring.languageLocked}
-            <button type="button" class="notice-btn primary" onclick={(): Promise<void> | undefined => language?.lookup()}>查询本轮保存结果</button>
+            <button
+              type="button"
+              class="notice-btn primary"
+              onclick={(): Promise<void> | undefined => language?.lookup()}
+            >
+              查询本轮保存结果
+            </button>
           {/if}
           {#if languageState.recovery}
             {@const recovery = languageState.recovery}
-            <button type="button" class="notice-btn" onclick={(): void => onPreviewRecovery(recovery)}>
+            <button
+              type="button"
+              class="notice-btn"
+              onclick={(): void => onPreviewRecovery(recovery)}
+            >
               查看取消后已保存修订
             </button>
             <a class="linkish" href={manageHref}>返回页面目录重新打开</a>

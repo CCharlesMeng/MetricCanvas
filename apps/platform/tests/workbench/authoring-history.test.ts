@@ -97,17 +97,15 @@ function setup(): {
   };
   const port: StableSavePort = {
     stableSave: true,
-    save: vi.fn<StableSavePort['save']>(
-      async (command): ReturnType<StableSavePort['save']> => ({
-        status: 'saved',
-        operationId: command.context.operationId,
-        base: command.base,
-        ref: { ...ref, revisionId: `r${++count}` },
-        revisionNumber: count,
-        contentHash: 'hash',
-        canonicalization: 'test',
-      }),
-    ),
+    save: vi.fn<StableSavePort['save']>(async (command): ReturnType<StableSavePort['save']> => ({
+      status: 'saved',
+      operationId: command.context.operationId,
+      base: command.base,
+      ref: { ...ref, revisionId: `r${++count}` },
+      revisionNumber: count,
+      contentHash: 'hash',
+      canonicalization: 'test',
+    })),
     lookup: vi.fn<StableSavePort['lookup']>(
       async (context): Promise<{ status: 'unknown'; operationId: string }> => ({
         status: 'unknown',
@@ -213,18 +211,16 @@ it('restoring an exact old revision saves a new operation against current base a
   const history: AuthoringPort = {
     capabilities: { ...confirmedPageAssetCapabilities, exactRead: true, history: true },
     getLatest: vi.fn(),
-    getRevision: vi.fn(
-      async (): Promise<HistoryRevision> => ({
-        ...oldRef,
-        document: old.document,
-        revisionNumber: 1,
-        baseRevisionId: null,
-        contentHash: 'fixture',
-        dataContextVersion: null,
-        createdBy: '',
-        createdAt: '',
-      }),
-    ),
+    getRevision: vi.fn(async (): Promise<HistoryRevision> => ({
+      ...oldRef,
+      document: old.document,
+      revisionNumber: 1,
+      baseRevisionId: null,
+      contentHash: 'fixture',
+      dataContextVersion: null,
+      createdBy: '',
+      createdAt: '',
+    })),
     saveRevision: vi.fn(),
     listRevisions: vi.fn(
       async (): Promise<{
@@ -280,23 +276,20 @@ it('history rejects unavailable capabilities, wrong resources, changed snapshots
   await expect(coordinator.restoreRevision(ref)).rejects.toThrow(/尚未开放历史精确读取/);
   expect(port.getRevision).not.toHaveBeenCalled();
   coordinator.dispose();
-  expect(
-    (): RevisionHistoryPage =>
-      validateHistoryPage({ snapshot: ref, revisions: [{ ref }, { ref }], nextCursor: null }, 'p'),
+  expect((): RevisionHistoryPage =>
+    validateHistoryPage({ snapshot: ref, revisions: [{ ref }, { ref }], nextCursor: null }, 'p'),
   ).toThrow();
-  expect(
-    (): RevisionHistoryPage =>
-      validateHistoryPage({ snapshot: ref, revisions: [], nextCursor: 'next' }, 'p', {
-        ...ref,
-        revisionId: 'different',
-      }),
+  expect((): RevisionHistoryPage =>
+    validateHistoryPage({ snapshot: ref, revisions: [], nextCursor: 'next' }, 'p', {
+      ...ref,
+      revisionId: 'different',
+    }),
   ).toThrow();
-  expect(
-    (): RevisionHistoryPage =>
-      validateHistoryPage(
-        { snapshot: ref, revisions: [{ ref: { ...ref, resourceId: 'wrong' } }], nextCursor: null },
-        'p',
-      ),
+  expect((): RevisionHistoryPage =>
+    validateHistoryPage(
+      { snapshot: ref, revisions: [{ ref: { ...ref, resourceId: 'wrong' } }], nextCursor: null },
+      'p',
+    ),
   ).toThrow();
 });
 it('late historical reads cannot overwrite a new manual operation or a switched identity', async (): Promise<void> => {
@@ -349,19 +342,17 @@ it('restore waits for unknown save resolution and rejects a mismatched exact rev
   const port: AuthoringPort = {
     capabilities: { ...confirmedPageAssetCapabilities, exactRead: true },
     getLatest: vi.fn(),
-    getRevision: vi.fn(
-      async (): Promise<HistoryRevision> => ({
-        ...ref,
-        revisionId: 'wrong',
-        document: parsed.document,
-        revisionNumber: 1,
-        baseRevisionId: null,
-        contentHash: '',
-        dataContextVersion: null,
-        createdBy: '',
-        createdAt: '',
-      }),
-    ),
+    getRevision: vi.fn(async (): Promise<HistoryRevision> => ({
+      ...ref,
+      revisionId: 'wrong',
+      document: parsed.document,
+      revisionNumber: 1,
+      baseRevisionId: null,
+      contentHash: '',
+      dataContextVersion: null,
+      createdBy: '',
+      createdAt: '',
+    })),
     saveRevision: vi.fn(),
   };
   const coordinator = createAuthoringCoordinator({
@@ -403,7 +394,10 @@ it('disposing during a paginated history read discards the returned page', async
   };
   const coordinator = createAuthoringCoordinator({
     port,
-    identity: (): { actorId: string; workspaceId: string } => ({ actorId: 'alice', workspaceId: 'w' }),
+    identity: (): { actorId: string; workspaceId: string } => ({
+      actorId: 'alice',
+      workspaceId: 'w',
+    }),
   });
   coordinator.enableAutoSync({ storage: f.storage, port: f.port });
   await coordinator.load('p');
@@ -494,8 +488,7 @@ it('authoring-sync delegates local undo history through the injectable HistoryCo
 
 function titleOf(value?: ReturnType<typeof draft> | null): string {
   const sections = value?.pageDocument.sections as
-    | Array<{ components?: Array<{ props?: { title?: string } }> }>
-    | undefined;
+    Array<{ components?: Array<{ props?: { title?: string } }> }> | undefined;
   return String(sections?.[0]?.components?.[0]?.props?.title ?? '');
 }
 
@@ -684,52 +677,6 @@ it('reload recovery keeps one durable undo fallback step without changing format
   second.dispose();
 });
 
-it('拒绝资源标识缺失的标题回执时，不写工作副本也不清除撤销和重做历史', async (): Promise<void> => {
-  const f = setup();
-  const coordinator = createAuthoringCoordinator({
-    manualSave: true,
-    port: {
-      capabilities: confirmedPageAssetCapabilities,
-      getLatest: vi.fn(),
-      getRevision: vi.fn(),
-      saveRevision: vi.fn(),
-    },
-    identity: (): typeof scope => scope,
-  });
-  await f.storage.write(scope, 1, { ...f.stored().value, format: 3, localDirty: false });
-  coordinator.enableAutoSync({ storage: f.storage, port: f.port });
-  await coordinator.load('p');
-  coordinator.replaceDraft(draft('one'));
-  coordinator.replaceDraft(draft('two'));
-  await coordinator.undo();
-  expect(coordinator.snapshot().sync).toMatchObject({ canUndo: true, canRedo: true });
-  const parsed = normalizePageDocument(draft('remote').pageDocument);
-  if (!parsed.ok) {
-    throw Error('fixture');
-  }
-  const before = structuredClone(f.stored());
-  vi.mocked(f.storage.write).mockClear();
-  const preparation = coordinator.beginPreparation();
-  try {
-    await expect(
-      preparation.rebaseTitle(
-        { pageId: 'p', revisionId: 'r2', revisionNumber: 2, document: parsed.document },
-        '新标题',
-      ),
-    ).rejects.toThrow(/资源 ID 缺失/);
-  } finally {
-    preparation.release();
-  }
-  expect(f.storage.write).not.toHaveBeenCalled();
-  expect(f.port.save).not.toHaveBeenCalled();
-  expect(f.stored()).toEqual(before);
-  expect(coordinator.snapshot()).toMatchObject({ ref, sync: { canUndo: true, canRedo: true } });
-  expect(titleOf(coordinator.snapshot().draft)).toBe('one');
-  await coordinator.redo();
-  expect(titleOf(coordinator.snapshot().draft)).toBe('two');
-  coordinator.dispose();
-});
-
 it('coordinator.redo enforces lease gates and restoreRevision clears undo/redo history', async (): Promise<void> => {
   const f = setup();
   const old = normalizePageDocument(draft('historical').pageDocument);
@@ -740,24 +687,25 @@ it('coordinator.redo enforces lease gates and restoreRevision clears undo/redo h
   const port: AuthoringPort = {
     capabilities: { ...confirmedPageAssetCapabilities, exactRead: true, history: true },
     getLatest: vi.fn(),
-    getRevision: vi.fn(
-      async (): Promise<HistoryRevision> => ({
-        ...oldRef,
-        document: old.document,
-        revisionNumber: 1,
-        baseRevisionId: null,
-        contentHash: 'fixture',
-        dataContextVersion: null,
-        createdBy: '',
-        createdAt: '',
-      }),
-    ),
+    getRevision: vi.fn(async (): Promise<HistoryRevision> => ({
+      ...oldRef,
+      document: old.document,
+      revisionNumber: 1,
+      baseRevisionId: null,
+      contentHash: 'fixture',
+      dataContextVersion: null,
+      createdBy: '',
+      createdAt: '',
+    })),
     saveRevision: vi.fn(),
   };
   const coordinator = createAuthoringCoordinator({
     manualSave: true,
     port,
-    identity: (): { actorId: string; workspaceId: string } => ({ actorId: 'alice', workspaceId: 'w' }),
+    identity: (): { actorId: string; workspaceId: string } => ({
+      actorId: 'alice',
+      workspaceId: 'w',
+    }),
   });
   const initialRecord: DurableAuthoringState = {
     ...f.stored().value,
@@ -877,7 +825,11 @@ function shortcutEvent(
 
 function assertPlatformHistoryShortcuts(canvasTarget: ShortcutTarget): void {
   expect(
-    resolveWorkbenchHistoryShortcut(shortcutEvent('z', canvasTarget, { metaKey: true }), false, true),
+    resolveWorkbenchHistoryShortcut(
+      shortcutEvent('z', canvasTarget, { metaKey: true }),
+      false,
+      true,
+    ),
   ).toBe('undo');
   expect(
     resolveWorkbenchHistoryShortcut(
@@ -887,10 +839,18 @@ function assertPlatformHistoryShortcuts(canvasTarget: ShortcutTarget): void {
     ),
   ).toBe('redo');
   expect(
-    resolveWorkbenchHistoryShortcut(shortcutEvent('y', canvasTarget, { ctrlKey: true }), false, true),
+    resolveWorkbenchHistoryShortcut(
+      shortcutEvent('y', canvasTarget, { ctrlKey: true }),
+      false,
+      true,
+    ),
   ).toBeNull();
   expect(
-    resolveWorkbenchHistoryShortcut(shortcutEvent('z', canvasTarget, { ctrlKey: true }), false, false),
+    resolveWorkbenchHistoryShortcut(
+      shortcutEvent('z', canvasTarget, { ctrlKey: true }),
+      false,
+      false,
+    ),
   ).toBe('undo');
   expect(
     resolveWorkbenchHistoryShortcut(
@@ -900,7 +860,11 @@ function assertPlatformHistoryShortcuts(canvasTarget: ShortcutTarget): void {
     ),
   ).toBe('redo');
   expect(
-    resolveWorkbenchHistoryShortcut(shortcutEvent('y', canvasTarget, { ctrlKey: true }), false, false),
+    resolveWorkbenchHistoryShortcut(
+      shortcutEvent('y', canvasTarget, { ctrlKey: true }),
+      false,
+      false,
+    ),
   ).toBe('redo');
 }
 
@@ -916,12 +880,16 @@ function assertEditableAndOverlayShortcuts(
     ).toBeNull();
   }
   expect(
-    resolveWorkbenchHistoryShortcut(shortcutEvent('z', canvasTarget, { metaKey: true }), true, true),
+    resolveWorkbenchHistoryShortcut(
+      shortcutEvent('z', canvasTarget, { metaKey: true }),
+      true,
+      true,
+    ),
   ).toBeNull();
 
-  expect(resolveWorkbenchShortcut(shortcutEvent('s', inputTarget, { metaKey: true }), false, true)).toBe(
-    'save',
-  );
+  expect(
+    resolveWorkbenchShortcut(shortcutEvent('s', inputTarget, { metaKey: true }), false, true),
+  ).toBe('save');
   expect(
     resolveWorkbenchShortcut(shortcutEvent('s', textareaTarget, { ctrlKey: true }), false, false),
   ).toBe('save');

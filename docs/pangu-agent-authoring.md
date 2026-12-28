@@ -9,8 +9,8 @@ flowchart LR
   MC -->|openSession / send 冻结快照| Dialogue
   Dialogue --> Yunbao[云宝 Chat / Agent / 工具]
   Yunbao -->|现有组件页面通知| MC
-  MC -->|标题 / 管理信息直接调用| API[页面元数据接口]
-  Yunbao -->|创作 / 发布 / 保存工具| API
+  MC -->|保存 / 发布 / 管理信息直接调用| API[页面元数据接口]
+  Yunbao -->|创作工具| API
 ```
 
 ## 数据诊断快捷修复
@@ -26,7 +26,7 @@ flowchart LR
 - `agent.openSession({sessionId?}, signal)`：有 ID 则恢复该会话，回执必须返回原 ID；没有则真正新建。失败显式报错，MC 不生成伪会话 ID。取消不能产生重复创建。平台复用同一准备请求，并在身份失效时取消。
 - `mount` 的 `context.sessionId`：当前真实云宝会话。SDK 的发送前回调调用并等待 `context.submit(question)`，**由这一入口接管本轮发送**；SDK 不得再自行发送第二次。
 - `agent.send(request, signal)`：消费 `request.input.documentJson` 的完整前端快照（新建为空）、SHA256、已有精确修订引用、requestId 和 intent。`persistedRef` 只是保存基线，不可据此用远端文档替换快照。问题文本不承担结构化上下文的传输。
-- intent 为 `create / adjust / publish / confirm-save`。底层怎样映射云宝消息、工具与用户确认由部署实现；发布链接和确认交互仍由现有组件处理。
+- intent 类型兼容保留 `create / adjust / publish / confirm-save`；MC 工作台目前仅对自然语言创作与修复发送 `create / adjust`，点击「保存草稿」与「发布」均直接调用页面元数据接口。
 - send 返回同 requestId 的 `completed / failed / unknown`；完成前要等待本轮已有组件更新已提交给 MC。现有 `metriccanvas:apply-page`（页面 ID）或预览更新走工作台原通道。Adapter 必须隔离旧实例、旧轮次回调，释放 SDK 订阅，并停止失效身份的结果。MC 不增加第二次应用或结果确认面板。
 - 异常、回执不匹配和 unknown 表示结果未核实，工作副本与锁保留，不自动重试。重新打开可恢复已保护副本；对远端是否落库仍须人工/部署侧核实。明确 failed 则保留副本并解锁。
 
@@ -53,7 +53,7 @@ flowchart LR
 
 未注入时沿用实际 Java 元数据接口修改 `meta.title / meta.description` 与顶层 `page_url`（未修改 `accessPath` 时请求体不传 `page_url`，以保持服务端原值），保留当前发布状态和文档其余部分，不写入 `meta.url`。表单固定展示可访问路径输入（可选，留空表示不配置）。绑定标题需在独立表单明确允许替换为文字。
 
-工作台标题保存先保护本地副本，读取实际接口基线，只提交标题，再以回执合入工作副本，保留其他手改。管理修改与同页的脏副本/执行中任务互斥；云宝工作台中的历史信息只读，不再提供绕过对话的删除/回退按钮。目录每页最多 20 条，基本信息并行读取；读取失败保留列表摘要并显示缺省字段，编辑时仍显式报告错误。
+工作台标题作为画布本地草稿编辑，随保存草稿或自动保存直接提交接口；回退草稿与删除记录同样直接调用页面资产接口。目录每页最多 20 条，默认使用单次 `needDefinition=true` 列表请求直接提取标题、描述与可访问路径；仅在门户显式注入自定义 `pageInfo` 端口时按项并行读取。
 
 ## 接入与验收边界
 

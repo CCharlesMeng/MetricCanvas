@@ -31,14 +31,16 @@ function formatAutoSaveTime(date: Date): string {
 
 function isSyncReadyForAutoSave(store: WorkbenchStore, stableSavePort: StableSavePort): boolean {
   const { sync, save } = store.authoring;
-  if (save?.status === 'rejected') {
+  if (save?.status === 'rejected' || save?.status === 'unknown') {
     return false;
   }
   if (!sync) {
     return true;
   }
   const canDeliver = !!stableSavePort.stableSave || stableSavePort.delivery === 'single';
-  return canDeliver && sync.phase !== 'saving' && sync.phase !== 'rejected';
+  return (
+    canDeliver && sync.phase !== 'saving' && sync.phase !== 'rejected' && sync.phase !== 'unknown'
+  );
 }
 
 function hasPersistedRevisionTarget(ref: AuthoringSnapshot['ref']): boolean {
@@ -54,7 +56,7 @@ function canRunSilentAutoSave(
   stableSavePort: StableSavePort,
   getActive: () => boolean,
 ): boolean {
-  if (!getActive() || store.cloudAgent || !hasPersistedRevisionTarget(store.authoring.ref)) {
+  if (!getActive() || !hasPersistedRevisionTarget(store.authoring.ref)) {
     return false;
   }
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {

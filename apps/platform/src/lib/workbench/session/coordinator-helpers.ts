@@ -1,4 +1,4 @@
-import { canonicalizeJson, normalizePageDocument, type PageDocument } from '@metriccanvas/page';
+import { canonicalizeJson, normalizePageDocument } from '@metriccanvas/page';
 import type { ReadSavedDraft, SavedDraft } from '../../dialogue/port';
 import {
   PageAssetsError,
@@ -8,7 +8,6 @@ import {
 } from '../../page-assets/contract';
 import { requireRevisionIdentity } from '../../page-assets/revision-identity';
 import { serializePlatformError } from '../../page-assets/error-guidance';
-import { pageParamDeclarations } from '../../page-bridge';
 import { createCanvasAuthoringDraft, type CanvasAuthoringDraft } from '../editing/document-edit';
 import type { ListRevisions } from './authoring-history';
 import type { StoredRecord } from './authoring-storage';
@@ -147,10 +146,10 @@ export function resolveDurableFormat(
   return delivery === 'single' ? 2 : 1;
 }
 
-export function normalizeStorageIdentity(identity: {
+export function normalizeStorageIdentity(identity: { actorId: string; workspaceId: string }): {
   actorId: string;
   workspaceId: string;
-}): { actorId: string; workspaceId: string } {
+} {
   return {
     actorId: identity.actorId.trim() || 'anonymous',
     workspaceId: identity.workspaceId.trim() || 'default',
@@ -328,7 +327,9 @@ export function validateAcceptedSaveRevision(
 export function classifyFailedSaveOutcome(cause: unknown, context: OperationContext): SaveOutcome {
   const error = cause as { code?: string; message?: string };
   const isAssetReject =
-    cause instanceof PageAssetsError && cause.code !== 'PAGE_ASSETS_RESPONSE_ERROR' && cause.status < 500;
+    cause instanceof PageAssetsError &&
+    cause.code !== 'PAGE_ASSETS_RESPONSE_ERROR' &&
+    cause.status < 500;
   const isDqeReject = error.code === 'DQE_CONFIG_ERROR' || error.code === 'DQE_AUTH_REQUIRED';
   if (isAssetReject || isDqeReject) {
     return {
@@ -351,27 +352,4 @@ export function parsePreviewDraftInput(previewJson: unknown): CanvasAuthoringDra
     throw new Error(parsed.message);
   }
   return parsed.draft;
-}
-
-export function assertValidTemplatePublication(
-  document: PageDocument,
-  selectedIds: readonly string[],
-): void {
-  const declarations = pageParamDeclarations(document.params);
-  const hasUnknownParam = selectedIds.some(
-    (id): boolean => !declarations.some((param): boolean => param.id === id),
-  );
-  const hasConcreteParam = declarations.some(
-    (param): boolean =>
-      selectedIds.includes(param.id) && (param.value !== undefined || param.default !== undefined),
-  );
-  const hasInitialRows =
-    selectedIds.length > 0 &&
-    Object.values(document.dataSources).some(
-      (ds): false | Extract<PageDocument['dataSources'][string]['source'], { type: 'query' }>['initial'] =>
-        ds.source.type === 'query' && ds.source.initial,
-    );
-  if (hasUnknownParam || hasConcreteParam || hasInitialRows) {
-    throw Error('模板不得保存所选参数实际值或旧初始行');
-  }
 }

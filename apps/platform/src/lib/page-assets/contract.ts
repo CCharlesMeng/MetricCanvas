@@ -58,6 +58,8 @@ export interface AssetReadRef {
 export type AssetState = 'draft' | 'published' | 'unknown';
 export type AssetLayout = 'report' | 'dashboard';
 export interface AssetSummary extends AssetRef {
+  title?: string;
+  titleIsBound?: boolean;
   pageUrl?: string | null;
   revisionId: string;
   revisionNumber: number;
@@ -81,8 +83,7 @@ export type MutationOutcome<T> =
   | { status: 'unknown'; message: string };
 export interface SaveAsset {
   target:
-    | { kind: 'new'; pageId: string }
-    | { kind: 'existing'; asset: AssetRef; revisionId: string };
+    { kind: 'new'; pageId: string } | { kind: 'existing'; asset: AssetRef; revisionId: string };
   document: PageDocument;
   intent: 'saveDraft' | 'publish';
   comment?: string;
@@ -90,7 +91,13 @@ export interface SaveAsset {
 }
 export interface PageAssets {
   list: (
-    input: { state?: 'draft' | 'published'; layout?: AssetLayout; page: number; pageSize: number },
+    input: {
+      state?: 'draft' | 'published';
+      layout?: AssetLayout;
+      page: number;
+      pageSize: number;
+      includeDefinition?: boolean;
+    },
     signal?: AbortSignal,
   ) => Promise<{ items: AssetSummary[]; total: number }>;
   read: (asset: AssetReadRef, signal?: AbortSignal) => Promise<PageRevision>;

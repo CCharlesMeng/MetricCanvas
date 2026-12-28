@@ -8,10 +8,6 @@ import type { PlatformServices } from '../../src/lib/integration/services';
 import type { PageRevision } from '../../src/lib/page-assets/contract';
 import { editPageTitle } from '../../src/lib/workbench/editing/document-edit';
 import {
-  unavailableHumanConfirmation,
-  unavailablePublicationPort,
-} from '../../src/lib/workbench/publishing/authoring-publication';
-import {
   type AuthoringPort,
   confirmedPageAssetCapabilities,
   createAuthoringCoordinator,
@@ -23,7 +19,10 @@ import {
   mountWorkbenchSession,
   type WorkbenchMountContext,
 } from '../../src/lib/workbench/mount-workbench';
-import { flushWorkbenchActiveInput, scrollComponentIntoView } from '../../src/lib/workbench/workbench-dom';
+import {
+  flushWorkbenchActiveInput,
+  scrollComponentIntoView,
+} from '../../src/lib/workbench/workbench-dom';
 import { CLOUD_NAVIGATION_NOTICE } from '../../src/lib/workbench/workbench-guards';
 import {
   commitWorkbenchPageTitle,
@@ -280,8 +279,6 @@ function createMountFixture(options?: {
     dialogueAdapter: {
       mount: (): (() => void) => (): void => {},
     } as unknown as WorkbenchMountContext['dialogueAdapter'],
-    publicationPort: unavailablePublicationPort,
-    humanConfirmation: unavailableHumanConfirmation,
     getActive: (): boolean => active,
   };
 
@@ -406,7 +403,9 @@ it('工作台存在未保存修改时仍可直接删除当前记录，且返回�
       'remove',
     );
 
-    expect(recordManager.remove).toHaveBeenCalledExactlyOnceWith(fixture.coordinator.snapshot().ref);
+    expect(recordManager.remove).toHaveBeenCalledExactlyOnceWith(
+      fixture.coordinator.snapshot().ref,
+    );
     expect(forgetAsset).toHaveBeenCalledWith(fixture.coordinator.snapshot().ref);
     expect(fixture.store.removed).toBe(true);
     expect(fixture.store.confirmations.pending).toBeNull();
@@ -605,10 +604,10 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
     expect(dispose).toHaveBeenCalledTimes(1);
   });
 
-  it('参数实例交接失败时先清理实例，再移除守卫并释放工作副本', (): void => {
+  it('语言桥接交接失败时先清理语言控制器，再移除守卫并释放工作副本', (): void => {
     const { windowStub } = createWindowStub();
     const fixture = createMountFixture();
-    const failure = new Error('instance unavailable');
+    const failure = new Error('language unavailable');
     const order: string[] = [];
     const setOnline = vi.spyOn(fixture.coordinator, 'setOnline');
     const dispose = fixture.coordinator.dispose;
@@ -617,18 +616,22 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
       dispose();
     });
     fixture.workSessionUnregister.mockImplementation((): number => order.push('work'));
-    fixture.ctx.parameterInstancePort = { read: vi.fn() };
-    fixture.ctx.parameterContextRef = (): string => 'context';
-    fixture.ctx.onParameterInstanceReady = (api): never => {
+    fixture.ctx.languagePort = {
+      prepare: vi.fn(),
+      run: vi.fn(),
+      lookup: vi.fn(),
+      read: vi.fn(),
+    };
+    fixture.ctx.onLanguageReady = (api): never => {
       const close = api.dispose;
       vi.spyOn(api, 'dispose').mockImplementation((): void => {
-        order.push('instance');
+        order.push('language');
         close();
       });
       throw failure;
     };
     expect((): (() => void) => mountWorkbenchSession(fixture.ctx)).toThrow(failure);
-    expect(order).toEqual(['instance', 'work', 'coordinator']);
+    expect(order).toEqual(['language', 'work', 'coordinator']);
     expect(fixture.guards).toHaveLength(0);
     expect(fixture.store.activateTask).toBeNull();
     setOnline.mockClear();
@@ -680,16 +683,19 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
       makeDirtyDraft(fixture.store);
       let fail!: () => void;
       const save = vi.spyOn(fixture.coordinator, 'save').mockImplementationOnce(
-        (): Promise<null> => new Promise((_resolve, reject): void => {
-          fail = (): void => reject(new Error('更早的快捷键保存失败'));
-        }),
+        (): Promise<null> =>
+          new Promise((_resolve, reject): void => {
+            fail = (): void => reject(new Error('更早的快捷键保存失败'));
+          }),
       );
       dispatchKeydown(windowStub, { key: 's', metaKey: true });
       expect(save).toHaveBeenCalledOnce();
       target.dispatchEvent(new CustomEvent(APPLY_PAGE_EVENT, { detail: {} }));
       expect(fixture.store.saveError).toContain('应用通知无效');
       fail();
-      await new Promise<void>((resolve): void => { queueMicrotask(resolve); });
+      await new Promise<void>((resolve): void => {
+        queueMicrotask(resolve);
+      });
       expect(fixture.store.saveError).toContain('应用通知无效');
     } finally {
       cleanup();
@@ -923,7 +929,9 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
       const previewDocA = structuredClone(fixtureA.revision.document);
       previewDocA.meta = { title: '仅实例 A 预览标题' };
 
-      fixtureA.store.openRecoveryPreview(requireFixtureValue(fixtureA.store.authoring.ref, '实例 A'));
+      fixtureA.store.openRecoveryPreview(
+        requireFixtureValue(fixtureA.store.authoring.ref, '实例 A'),
+      );
       fixtureB.store.setPreviewSource('saved');
       // 1. Targeted apply-page on instance A updates A only; B working copy, dirty and saves stay untouched.
       targetA.dispatchEvent(
@@ -1011,7 +1019,9 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
       await hiddenTask.coordinator.load(hiddenTask.revision.pageId);
       await vi.advanceTimersByTimeAsync(10);
 
-      activeTask.store.openRecoveryPreview(requireFixtureValue(activeTask.store.authoring.ref, '活动页面'));
+      activeTask.store.openRecoveryPreview(
+        requireFixtureValue(activeTask.store.authoring.ref, '活动页面'),
+      );
       hiddenTask.store.setPreviewSource('saved');
       // Make hidden task dirty; dispatch saved-draft event on window -> only active task reads & accepts it.
       makeDirtyDraft(hiddenTask.store);
@@ -1147,7 +1157,11 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
           return null;
         });
       const cloudSend = vi.fn(
-        async (request: { requestId: string; intent: string; input: { documentJson: string | null } }) => ({
+        async (request: {
+          requestId: string;
+          intent: string;
+          input: { documentJson: string | null };
+        }) => ({
           requestId: request.requestId,
           status: 'completed' as const,
         }),
@@ -1194,22 +1208,12 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
         const saveKey = dispatchKeydown(windowStub, { key: 's', metaKey: true });
         expect(saveKey.defaultPrevented).toBe(true);
 
-        if (mode === 'cloud') {
-          await vi.waitFor((): void => {
-            expect(cloudSend).toHaveBeenCalledTimes(1);
-          });
-          expect(cloudSend.mock.calls[0]?.[0]?.intent).toBe('confirm-save');
-          expect(cloudSend.mock.calls[0]?.[0]?.input.documentJson).toContain(
-            '快捷键刷入标题-cloud',
-          );
-          expect(localSaveSpy).not.toHaveBeenCalled();
-        } else {
-          await vi.waitFor((): void => {
-            expect(localSaveSpy).toHaveBeenCalledTimes(1);
-          });
-          expect(commitCalls).toBe(1);
-          expect(titlesAtLocalSave).toEqual(['快捷键刷入标题-local']);
-        }
+        await vi.waitFor((): void => {
+          expect(localSaveSpy).toHaveBeenCalledTimes(1);
+        });
+        expect(commitCalls).toBe(1);
+        expect(titlesAtLocalSave).toEqual([`快捷键刷入标题-${mode}`]);
+        expect(cloudSend).not.toHaveBeenCalled();
         expect(fixture.store.displayTitle).toBe(`快捷键刷入标题-${mode}`);
       } finally {
         cleanup();

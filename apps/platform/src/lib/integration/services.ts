@@ -159,6 +159,7 @@ export function createPlatformServices(
     container: options.container ?? null,
     eventTarget,
     pageInfo: options.pageInfo ?? createPageInfoPort(assets.pageAssets),
+    hasCustomPageInfo: Boolean(options.pageInfo),
     get displayInputs(): PlatformServices['displayInputs'] {
       return runtime.displayInputs;
     },
@@ -190,6 +191,7 @@ export type PlatformServices = ReturnType<typeof createPageAssetServices> & {
   container: HTMLElement | null;
   eventTarget: EventTarget;
   pageInfo: PageInfoPort;
+  hasCustomPageInfo: boolean;
   readonly displayInputs: RuntimeStore['displayInputs'];
   readonly dataGateway: RuntimeStore['dataGateway'];
   readonly workbenchGateway: RuntimeStore['workbenchGateway'];
