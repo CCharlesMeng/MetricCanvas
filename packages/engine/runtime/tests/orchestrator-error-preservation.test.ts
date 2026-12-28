@@ -133,7 +133,6 @@ describe('orchestrator 错误分类与诊断保留', (): void => {
   ] as const)(
     '当 program.read 抛出 %s 时保留结构化错误码与诊断消息，不吞没为 UNKNOWN',
     async (code, message): Promise<void> => {
-      // biome-ignore lint/correctness/useYield: intentionally throws before yielding to hit orchestrator catch
       mocks.readOverride = async function* failingRead(): AsyncGenerator<never, never, unknown> {
         throw Object.assign(new Error(message), { code });
       };
@@ -162,7 +161,6 @@ describe('orchestrator 错误分类与诊断保留', (): void => {
       [new Error('底层流异常'), '底层流异常'],
       [new Error(''), '页面取数未完成'],
     ] as const) {
-      // biome-ignore lint/correctness/useYield: intentionally throws before yielding to hit orchestrator catch
       mocks.readOverride = async function* failingRead(): AsyncGenerator<never, never, unknown> {
         throw cause;
       };

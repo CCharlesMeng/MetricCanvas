@@ -245,7 +245,7 @@ function maxFunctionLines(node, ctx) {
 }
 
 const DIRECTIVE_COMMENT =
-  /^\/\/\s*(?:@ts-|@test-governance-|floor-allow:|biome-ignore|eslint-|istanbul|c8|v8|vitest|SPDX-|region\b|endregion\b|---+|===+)/i;
+  /^(?:\/\/|\/\*(?!\*))\s*(?:@ts-|@test-governance-|floor-allow:|biome-ignore|eslint-|istanbul|c8|v8|vitest|SPDX-|region\b|endregion\b|---+|===+)/i;
 
 function isDetachedCommentText(text, commentEnd, nextStart) {
   const gap = text.slice(commentEnd, nextStart);
@@ -269,13 +269,16 @@ function detachedComments(ast, offset, emit) {
       if (ranges && ranges.length > 0) {
         const last = ranges[ranges.length - 1];
         const raw = text.slice(last.pos, last.end);
-        const isLine = last.kind === S.SingleLineCommentTrivia;
+        const isComment =
+          last.kind === S.SingleLineCommentTrivia || last.kind === S.MultiLineCommentTrivia;
         if (
-          isLine &&
+          isComment &&
           !DIRECTIVE_COMMENT.test(raw) &&
           isDetachedCommentText(text, last.end, start)
         ) {
-          const id = createHash('sha256').update(raw.trim()).digest('hex').slice(0, 24);
+          // 指纹对行尾归一化：工作区 CRLF 与 git blob LF 的多行块注释须抵扣为同一告警。
+          const normalized = raw.replace(/\r\n?/g, '\n').trim();
+          const id = createHash('sha256').update(normalized).digest('hex').slice(0, 24);
           emit('detached-comment', offset + last.pos, id);
         }
       }

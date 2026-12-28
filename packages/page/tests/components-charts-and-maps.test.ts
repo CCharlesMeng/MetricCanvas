@@ -157,7 +157,8 @@ describe('chart-option', (): void => {
   });
 
   it('opaque ECharts byFilter keys neither enable IOC currency capabilities nor get projected', async (): Promise<void> => {
-    const { fieldSelectionIds, projectComponentFields } = await import('../src/fields/field-selection');
+    const { fieldSelectionIds, projectComponentFields } =
+      await import('../src/fields/field-selection');
     const document = withOption({
       textStyle: { byFilter: { filterId: 'opaque-name', cases: { RMB: 'red', USD: 'blue' } } },
     });
@@ -447,7 +448,6 @@ describe('bar-forecast-boundary', (): void => {
    * 规则:以采集时间所在月为界,统计月及之前不得有预测值,统计月之后不得有实际值;
    * 仅对 "N月" 类目与显式 actual/forecast role 生效。
    */
-
   const props: BarChartProps = {
     categoryField: 'month',
     series: [

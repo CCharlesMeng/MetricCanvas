@@ -21,7 +21,6 @@ describe('result-field-contract', (): void => {
    * 必须调用同一实现。查询数值度量先容错归一化，维度、结构等其余规则
    * 仍与 inline 相同；表驱动用例同时验证一致部分与这项显式差异。
    */
-
   interface Verdict {
     ok: boolean;
     codes: string[];

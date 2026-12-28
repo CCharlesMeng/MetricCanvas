@@ -30,7 +30,6 @@ describe('composite-card', (): void => {
    * 每一项一条正向、一条反向;组合卡的结构不变量逐条钉住报错文案,因为
    * 「白名单外的子组件」在 ajv 侧只会摊成一堆判别联合分支错误。
    */
-
   interface CardChildDoc {
     id: string;
     type: string;
@@ -661,7 +660,9 @@ describe('component-title', (): void => {
       expect(componentCatalog.find((entry): boolean => entry.type === 'reportHeader')?.title).toBe(
         'required',
       );
-      expect(componentCatalog.find((entry): boolean => entry.type === 'aiSummary')?.title).toBe('optional');
+      expect(componentCatalog.find((entry): boolean => entry.type === 'aiSummary')?.title).toBe(
+        'optional',
+      );
     });
 
     it('摘要默认选择 text，只在需求明确声明运行时 SSE 时选择 aiSummary', (): void => {
@@ -946,10 +947,7 @@ describe('metric-card', (): void => {
     });
 
     it('支持 6.154 指标卡及指标行静态 definition 说明并校验互斥、空白与版本下限', (): void => {
-      const makeDoc = (
-        schemaVersion: string,
-        props: Record<string, unknown>,
-      ): RawPageFixture => ({
+      const makeDoc = (schemaVersion: string, props: Record<string, unknown>): RawPageFixture => ({
         schemaVersion,
         id: 'metric-static-definition',
         layout: 'dashboard',
@@ -982,8 +980,12 @@ describe('metric-card', (): void => {
         validate(
           makeDoc('6.154', {
             variant: 'primaryDetail',
-            rows: [{ label: '总闭环率', valueField: 'rate', definition: '已完成闭环 / 应闭环总数' }],
-            secondaryRows: [{ label: '待闭环数', valueField: 'pending', definition: '尚未闭环的事项数' }],
+            rows: [
+              { label: '总闭环率', valueField: 'rate', definition: '已完成闭环 / 应闭环总数' },
+            ],
+            secondaryRows: [
+              { label: '待闭环数', valueField: 'pending', definition: '尚未闭环的事项数' },
+            ],
           }),
         ),
       ).toEqual([]);
@@ -1022,7 +1024,14 @@ describe('metric-card', (): void => {
       expect(
         validate(
           makeDoc('6.154', {
-            rows: [{ label: '总闭环率', valueField: 'rate', showDefinition: true, definition: '静态说明' }],
+            rows: [
+              {
+                label: '总闭环率',
+                valueField: 'rate',
+                showDefinition: true,
+                definition: '静态说明',
+              },
+            ],
           }),
         ),
       ).toContainEqual(
@@ -1377,12 +1386,13 @@ describe('metric-before', (): void => {
       const page = example();
       const original = structuredClone(page);
       expect(parsePage(page).ok).toBe(true);
-      expect(cards(page).map((card: { layout: { span: number } }): number => card.layout.span)).toEqual([
-        3, 3, 3, 3,
-      ]);
+      expect(
+        cards(page).map((card: { layout: { span: number } }): number => card.layout.span),
+      ).toEqual([3, 3, 3, 3]);
       expect(
         cards(page).map(
-          (card: { layout: { before?: { text: string } } }): string | undefined => card.layout.before?.text,
+          (card: { layout: { before?: { text: string } } }): string | undefined =>
+            card.layout.before?.text,
         ),
       ).toEqual([undefined, '=', '+', '+']);
       expect(page).toEqual(original);
@@ -1462,7 +1472,9 @@ describe('metric-before', (): void => {
       }
       expect(parsePage(page).ok).toBe(false);
       if (kind === 'version') {
-        expect(validate(page).some((error): boolean => error.path.endsWith('/layout/before'))).toBe(true);
+        expect(validate(page).some((error): boolean => error.path.endsWith('/layout/before'))).toBe(
+          true,
+        );
       }
     });
     it('缺失可选参数只移除对应连接，不删除指标卡或改写原文', (): void => {
@@ -1520,7 +1532,8 @@ describe('metric-primary-detail', (): void => {
       expect(parsePage(page).ok).toBe(true);
       expect(
         page.sections[0].components.map(
-          (card: { props: { secondaryRows?: unknown[] } }): number => card.props.secondaryRows?.length ?? 0,
+          (card: { props: { secondaryRows?: unknown[] } }): number =>
+            card.props.secondaryRows?.length ?? 0,
         ),
       ).toEqual([0, 1, 3, 6]);
       expect(page).toEqual(original);
@@ -1529,9 +1542,8 @@ describe('metric-primary-detail', (): void => {
     it('次级指标数量没有人为上限', (): void => {
       const page = example();
       const props = page.sections[0].components[1].props;
-      props.secondaryRows = Array.from(
-        { length: 20 },
-        (): SecondaryRowInput => structuredClone(props.secondaryRows[0]),
+      props.secondaryRows = Array.from({ length: 20 }, (): SecondaryRowInput =>
+        structuredClone(props.secondaryRows[0]),
       );
       expect(parsePage(page).ok).toBe(true);
     });
@@ -1550,7 +1562,9 @@ describe('metric-primary-detail', (): void => {
     it('新形态的版本下限生效', (): void => {
       const page = example();
       page.schemaVersion = '6.64';
-      expect(validate(page).some((error): boolean => error.message.includes('由 6.65 引入'))).toBe(true);
+      expect(validate(page).some((error): boolean => error.message.includes('由 6.65 引入'))).toBe(
+        true,
+      );
       page.schemaVersion = versionPolicy.current;
       expect(parsePage(page).ok).toBe(true);
     });
@@ -1570,9 +1584,9 @@ describe('metric-primary-detail', (): void => {
       const props = page.sections[1].components[1].props;
       props.secondaryRows = [props.secondaryRows[0]];
       delete props.actions;
-      expect(validate(page).some((error): boolean => error.path.endsWith('/secondaryRows/0/link'))).toBe(
-        true,
-      );
+      expect(
+        validate(page).some((error): boolean => error.path.endsWith('/secondaryRows/0/link')),
+      ).toBe(true);
       props.secondaryRows[0].link = false;
       expect(parsePage(page).ok).toBe(true);
     });
@@ -1654,7 +1668,9 @@ describe('detail-views', (): void => {
       };
       expect(validate(page).some((error): boolean => error.message.includes('可传参'))).toBe(true);
       column.openDetail = { surface: 'modal', fields: [{ label: '客户', field: 'name' }] };
-      expect(validate(page).some((error): boolean => error.message.includes('不得冲突'))).toBe(true);
+      expect(validate(page).some((error): boolean => error.message.includes('不得冲突'))).toBe(
+        true,
+      );
     });
     it.each(['version', 'unknown-view', 'binding', 'recursive', 'visible-filter', 'window'])(
       'rejects unsafe or incomplete view %s',

@@ -189,6 +189,10 @@ test('r10-v36 新增边界：条件项数、else-if 尾分支、undefined 可选
     ),
     [],
   );
+  // G.CMT.01 覆盖块注释：块注释与代码间空行命中，紧贴或块指令放行
+  assert.deepEqual(rules(f, 'const a = 1;\n/** doc */\n\nconst b = 2;'), ['detached-comment']);
+  assert.deepEqual(rules(f, 'const a = 1;\n/** doc */\nconst b = 2;'), []);
+  assert.deepEqual(rules(f, 'const a = 1;\n/* istanbul ignore next */\n\nconst b = 2;'), []);
   const longBody = `function huge(): void {\n${'  void 0;\n'.repeat(100)}}`;
   assert.deepEqual(rules(f, longBody), ['max-function-lines']);
   const legacyLong = `describe('legacy', () => {\n${'  void 0;\n'.repeat(105)}});`;

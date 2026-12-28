@@ -33,9 +33,9 @@ import { type FixtureBatch, type FixtureLevelValues, requiredFixture } from './r
 
 type CompositeProps = Extract<Component, { type: 'compositeCard' }>['props'];
 type CompositeChild = CompositeProps['components'][number];
-type ChildVariant =
-  | NonNullable<Extract<CompositeChild['props'], { variant?: string }>['variant']>
-  | null;
+type ChildVariant = NonNullable<
+  Extract<CompositeChild['props'], { variant?: string }>['variant']
+> | null;
 type FieldTextVariant = Extract<Component, { type: 'fieldText' }>['props']['variant'];
 
 describe('ioc-project-overview', (): void => {
@@ -75,7 +75,9 @@ describe('ioc-project-overview', (): void => {
       const page = loadPage();
       const filters = page.filters ?? [];
       expect(
-        filters.filter((filter): boolean => filter.visible !== false).map((filter): string => filter.id),
+        filters
+          .filter((filter): boolean => filter.visible !== false)
+          .map((filter): string => filter.id),
       ).toEqual(['key-office', 'as-of-date', 'region', 'project-level', 'industry-type']);
 
       expect(filters.find((filter): boolean => filter.id === 'mtime')).toMatchObject({
@@ -167,9 +169,10 @@ describe('ioc-project-overview', (): void => {
           component.type === 'compositeCard',
       );
       expect(
-        composites.map(
-          (component): Array<string | number> => [component.id, component.layout.span],
-        ),
+        composites.map((component): Array<string | number> => [
+          component.id,
+          component.layout.span,
+        ]),
       ).toEqual([
         ['kpi-opportunity-outline', 1],
         ['kpi-initiation-management', 1],
@@ -321,13 +324,11 @@ describe('ioc-project-overview', (): void => {
         '缺少机会点指标',
       );
       expect(
-        opportunityMetrics.props.rows.map(
-          (row): Array<string | number | undefined> => [
-            row.label,
-            row.unit,
-            row.changes?.length ?? 0,
-          ],
-        ),
+        opportunityMetrics.props.rows.map((row): Array<string | number | undefined> => [
+          row.label,
+          row.unit,
+          row.changes?.length ?? 0,
+        ]),
       ).toEqual([
         ['机会点数', '个', 1],
         ['总预签金额', undefined, 1],
@@ -386,13 +387,17 @@ describe('ioc-project-overview', (): void => {
         '缺少奖牌计数',
       );
       expect(medals.props.titleIcon).toBe('reward');
-      expect(medals.props.items.map((item): 'goldMedal' | 'silverMedal' | 'redCard' | 'yellowCard' | undefined => item.icon)).toEqual([
-        'goldMedal',
-        'silverMedal',
-        'redCard',
-        'yellowCard',
+      expect(
+        medals.props.items.map(
+          (item): 'goldMedal' | 'silverMedal' | 'redCard' | 'yellowCard' | undefined => item.icon,
+        ),
+      ).toEqual(['goldMedal', 'silverMedal', 'redCard', 'yellowCard']);
+      expect(medals.props.items.map((item): string | undefined => item.unit)).toEqual([
+        '个',
+        '个',
+        '个',
+        '个',
       ]);
-      expect(medals.props.items.map((item): string | undefined => item.unit)).toEqual(['个', '个', '个', '个']);
     });
 
     it('四个比率由 ratio.scale 计算，管道支撑率仍是预计算字段', (): void => {
@@ -462,7 +467,9 @@ describe('ioc-project-overview', (): void => {
         }
       });
       try {
-        await vi.waitFor((): void => expect(snapshots.get('overview-by-office')?.status).toBe('ready'));
+        await vi.waitFor((): void =>
+          expect(snapshots.get('overview-by-office')?.status).toBe('ready'),
+        );
         stream.setActiveTabs({ 'overview-tabs': 'pre-approval-project' });
         await vi.waitFor((): void => expect(snapshots.get('top-initiated')?.status).toBe('ready'));
         stream.setActiveTabs({ 'overview-tabs': 'lost-order-project' });
@@ -525,11 +532,9 @@ describe('ioc-project-overview', (): void => {
         (component): component is Extract<typeof component, { type: 'compositeCard' }> =>
           component.type === 'compositeCard',
       );
-      expect(compositeCards?.map((component): boolean | undefined => component.props.dividers)).toEqual([
-        false,
-        false,
-        false,
-      ]);
+      expect(
+        compositeCards?.map((component): boolean | undefined => component.props.dividers),
+      ).toEqual([false, false, false]);
 
       const tabs = board?.components.find(
         (component): component is Extract<typeof component, { type: 'tabContainer' }> =>
@@ -539,7 +544,11 @@ describe('ioc-project-overview', (): void => {
         throw new Error('缺少 Tab 容器');
       }
       expect(tabs.props.variant).toBe('compact');
-      expect(tabs.props.tabs.map((tab): string => tab.label)).toEqual(['概览', 'TOP预签项目', '丢单项目']);
+      expect(tabs.props.tabs.map((tab): string => tab.label)).toEqual([
+        '概览',
+        'TOP预签项目',
+        '丢单项目',
+      ]);
       const overviewTab = tabs.props.tabs[0];
       const overview =
         overviewTab && 'component' in overviewTab ? overviewTab.component : undefined;
@@ -564,7 +573,9 @@ describe('ioc-project-overview', (): void => {
         '立项率',
       ]);
       expect(
-        overview.props.columns.every((column): number | true | undefined => column.kind === 'group' || column.width),
+        overview.props.columns.every(
+          (column): number | true | undefined => column.kind === 'group' || column.width,
+        ),
       ).toBe(true);
 
       const overviewSource = page.dataSources['overview-by-office'];
@@ -632,7 +643,9 @@ describe('ioc-project-overview', (): void => {
       expect(restoredValues.has('project-level')).toBe(false);
 
       const tabs = findFirstByType(allComponents, 'tabContainer', '缺少 Tab 容器');
-      const initiatedTab = tabs.props.tabs.find((tab): boolean => tab.id === 'pre-approval-project');
+      const initiatedTab = tabs.props.tabs.find(
+        (tab): boolean => tab.id === 'pre-approval-project',
+      );
       const initiated =
         initiatedTab && 'component' in initiatedTab ? initiatedTab.component : undefined;
       if (!initiated || initiated.type !== 'table') {
@@ -663,7 +676,6 @@ describe('ioc-project-detail', (): void => {
    * 是否真的产出可渲染的内容。`pnpm validate` 只证明结构与不变式成立,
    * 证明不了「小计行真的算出来了」。
    */
-
   const document = JSON.parse(
     readFileSync(
       fileURLToPath(
@@ -742,17 +754,23 @@ describe('ioc-project-detail', (): void => {
         ['project-norms', 1, '项目规范性'],
       ]);
 
-      const norms = profile?.components.find((component): boolean => component.id === 'project-norms');
+      const norms = profile?.components.find(
+        (component): boolean => component.id === 'project-norms',
+      );
       expect(norms?.type).toBe('compositeCard');
       expect(norms?.type === 'compositeCard' ? norms.props.variant : undefined).toBe(
         'projectNorms',
       );
-      const basics = profile?.components.find((component): boolean => component.id === 'basics-panel');
+      const basics = profile?.components.find(
+        (component): boolean => component.id === 'basics-panel',
+      );
       expect(basics?.type === 'keyValuePanel' ? basics.props.variant : undefined).toBe(
         'detailSummary',
       );
       expect(
-        basics?.type === 'keyValuePanel' ? basics.props.items.map((item): string => item.label) : undefined,
+        basics?.type === 'keyValuePanel'
+          ? basics.props.items.map((item): string => item.label)
+          : undefined,
       ).toEqual([
         '地区部/代表处',
         '最终客户',
@@ -777,7 +795,9 @@ describe('ioc-project-detail', (): void => {
         ['customer-relation-panel', 'keyValuePanel', 12, '客户关系规范性'],
       ]);
 
-      const narrative = page.sections.find((section): boolean => section.id === 'project-narrative');
+      const narrative = page.sections.find(
+        (section): boolean => section.id === 'project-narrative',
+      );
       expect(narrative?.container).toBe('plain');
       expect(narrative?.components.map((component): string => component.id)).toEqual([
         'project-background',
@@ -787,7 +807,9 @@ describe('ioc-project-detail', (): void => {
         'risk-management',
         'project-progress',
       ]);
-      expect(narrative?.components.every((component): boolean => component.layout.span === 12)).toBe(true);
+      expect(
+        narrative?.components.every((component): boolean => component.layout.span === 12),
+      ).toBe(true);
       expect(
         narrative?.components.map((component): FieldTextVariant =>
           component.type === 'fieldText' ? component.props.variant : undefined,
@@ -931,7 +953,8 @@ describe('ioc-project-forecast', (): void => {
   describe('项目详情全年销售预测', (): void => {
     it('12个月的客观/提拉/合计全部绑定到表格，表头不误标固定万元', (): void => {
       const page = load();
-      const table = page.sections.find((section): boolean => section.id === 'sales-forecast')?.components[0];
+      const table = page.sections.find((section): boolean => section.id === 'sales-forecast')
+        ?.components[0];
       if (table?.type !== 'table') {
         throw new Error('缺少销售预测表');
       }
@@ -943,9 +966,13 @@ describe('ioc-project-forecast', (): void => {
       );
       for (const [index, group] of groups.entries()) {
         expect(
-          group.children.map((column): FieldBinding | undefined => (column.kind === 'group' ? undefined : column.field)),
+          group.children.map((column): FieldBinding | undefined =>
+            column.kind === 'group' ? undefined : column.field,
+          ),
         ).toEqual(
-          ['object', 'lift', 'total'].map((prefix): string => `${prefix}-forecast-${months[index]}`),
+          ['object', 'lift', 'total'].map(
+            (prefix): string => `${prefix}-forecast-${months[index]}`,
+          ),
         );
       }
       expect(groups.flatMap((group): TableColumnNode[] => group.children)).toHaveLength(36);
@@ -953,7 +980,9 @@ describe('ioc-project-forecast', (): void => {
 
     it.each(months)('%s 小计和总计不重复累加，零值、负值及缺失明细保留', (month): void => {
       const source = load().dataSources['sales-forecast'];
-      const measures = ['object', 'lift', 'total'].map((prefix): string => `${prefix}-forecast-${month}`);
+      const measures = ['object', 'lift', 'total'].map(
+        (prefix): string => `${prefix}-forecast-${month}`,
+      );
       const inputs = [
         { 'business-type': 'A', [measures[0]]: 100, [measures[1]]: 0, [measures[2]]: 100 },
         { 'business-type': 'A', [measures[0]]: -20, [measures[1]]: null, [measures[2]]: -20 },
@@ -997,7 +1026,9 @@ describe('ioc-project-forecast', (): void => {
       ]);
       expect(rows[0]?.['object-forecast-jan']).toBeNull();
       expect(
-        rows.filter((row): boolean => row['row-kind'] != null).map((row): FieldValue => row['object-forecast-jan']),
+        rows
+          .filter((row): boolean => row['row-kind'] != null)
+          .map((row): FieldValue => row['object-forecast-jan']),
       ).toEqual([0, 0]);
     });
   });
@@ -1063,32 +1094,38 @@ describe('ioc-project-navigation', (): void => {
   // Source report project-overview D7/D8/E3/E4 and opportunity-list E.
   // Deliberately different page/row periods; no production query assertions.
   describe('IOC 项目导航：按真实消费者区分日期与目标', (): void => {
-    it.each(['initiated-table', 'lost-table'])('%s 使用当前页面月份，目标参数可解析', (id): void => {
-      const page = load('ioc-project-overview');
-      const instance = initializePageParams(page, resolvePageParams('', page.params ?? []).values);
-      const filters = initialFilterValues(instance.filters ?? []);
-      filters.set('mtime', { type: 'timePoint', granularity: 'month', value: '2026-04' });
-      const target = detailURL(page, id, filters, row);
-      expect(target.pathname).toBe('/pages/ioc-project-detail');
-      expect(target.searchParams.get('mtime')).toBe('2026-04');
-      expect(target.searchParams.get('opportunity-code')).toBe('OPP-ONE');
-      expect(target.searchParams.get('party-number')).toBe('CUSTOMER-ONE');
-      expect(target.searchParams.get('page-title')).toBe(
-        id === 'initiated-table' ? '匿名立项项目' : '匿名丢单机会点',
-      );
-      expect(target.searchParams.get('ati-status-label')).toBe(
-        id === 'initiated-table' ? '已立项' : '无需立项',
-      );
-      const destination = load('ioc-project-detail');
-      const resolved = resolvePageParams(target.search, destination.params ?? []);
-      expect(resolved.missing).toEqual([]);
-      expect(resolved.values.get('mtime')).toBe('2026-04');
-      expect(resolved.values.get('opportunity-code')).toBe('OPP-ONE');
+    it.each(['initiated-table', 'lost-table'])(
+      '%s 使用当前页面月份，目标参数可解析',
+      (id): void => {
+        const page = load('ioc-project-overview');
+        const instance = initializePageParams(
+          page,
+          resolvePageParams('', page.params ?? []).values,
+        );
+        const filters = initialFilterValues(instance.filters ?? []);
+        filters.set('mtime', { type: 'timePoint', granularity: 'month', value: '2026-04' });
+        const target = detailURL(page, id, filters, row);
+        expect(target.pathname).toBe('/pages/ioc-project-detail');
+        expect(target.searchParams.get('mtime')).toBe('2026-04');
+        expect(target.searchParams.get('opportunity-code')).toBe('OPP-ONE');
+        expect(target.searchParams.get('party-number')).toBe('CUSTOMER-ONE');
+        expect(target.searchParams.get('page-title')).toBe(
+          id === 'initiated-table' ? '匿名立项项目' : '匿名丢单机会点',
+        );
+        expect(target.searchParams.get('ati-status-label')).toBe(
+          id === 'initiated-table' ? '已立项' : '无需立项',
+        );
+        const destination = load('ioc-project-detail');
+        const resolved = resolvePageParams(target.search, destination.params ?? []);
+        expect(resolved.missing).toEqual([]);
+        expect(resolved.values.get('mtime')).toBe('2026-04');
+        expect(resolved.values.get('opportunity-code')).toBe('OPP-ONE');
 
-      // Selection after opening must use the new filter, not the saved report-month.
-      filters.set('mtime', { type: 'timePoint', granularity: 'month', value: '2026-05' });
-      expect(detailURL(page, id, filters, row).searchParams.get('mtime')).toBe('2026-05');
-    });
+        // Selection after opening must use the new filter, not the saved report-month.
+        filters.set('mtime', { type: 'timePoint', granularity: 'month', value: '2026-05' });
+        expect(detailURL(page, id, filters, row).searchParams.get('mtime')).toBe('2026-05');
+      },
+    );
 
     it('清单到详情仍使用行月份，页面月份不同也不覆盖', (): void => {
       const filters: FilterValues = new Map([

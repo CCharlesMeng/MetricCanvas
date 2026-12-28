@@ -51,7 +51,6 @@ import type { VersionBounds } from './version-bounds';
  * capabilities. Re-exported by `page.ts` so runtime helpers in `page.ts` never create
  * static type cycles with modules that only need `Page` or `Component` types.
  */
-
 export type ComponentLayout = z.infer<typeof componentLayoutZ>;
 export type ComponentData = Record<string, string>;
 export type MainDataBinding = z.infer<typeof mainDataZ>;
@@ -209,10 +208,7 @@ export type DataComponent = Exclude<
   | CompositeCardComponent
 >;
 export type ChartComponent =
-  | BarChartComponent
-  | LineChartComponent
-  | PieChartComponent
-  | MapChartComponent;
+  BarChartComponent | LineChartComponent | PieChartComponent | MapChartComponent;
 
 export type WriteFilterAction = z.infer<typeof writeFilterActionZ>;
 export type NavigateAction = z.infer<typeof navigateActionZ>;

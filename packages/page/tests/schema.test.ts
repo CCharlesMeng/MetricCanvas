@@ -68,7 +68,6 @@ describe('schema-boundaries', (): void => {
    * 与 issue #73)。这里保留其中对当前 Schema 仍有价值的边界用例,改为
    * 直接断言有效/无效,不再维护第二份 Schema 真源。
    */
-
   const ajv = new Ajv({ allErrors: true, strict: false });
   const validate = ajv.compile(internalPageSchema as Record<string, unknown>);
 

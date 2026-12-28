@@ -414,7 +414,6 @@ describe('page-layout', (): void => {
    * 页面布局形态与分区叠放层：两者都是 5.1 的纯增量，因此这里既钉住
    * 「不声明等于旧观感」，也钉住 backdrop 的三条分区边界与能力下限探测。
    */
-
   interface DashboardPageDoc {
     schemaVersion: string;
     id: string;
@@ -935,7 +934,6 @@ describe('layout-strict-zero-usage', (): void => {
    * 下的全部校验样例。模板引用与冻结报告指向的已发布修订当前都由这些文档
    * 承载(仓内还没有独立的修订存档),因此同一份扫描即覆盖三者。
    */
-
   const here = path.dirname(fileURLToPath(import.meta.url));
   const repoRoot = path.resolve(here, '../../..');
   const pagesDir = path.join(repoRoot, 'pages');
@@ -1013,9 +1011,9 @@ describe('layout-strict-zero-usage', (): void => {
     return layoutKeysIn(document)
       .filter(
         (usage): boolean =>
-          !(
-            usage.componentType === 'metricCard' ? metricLayoutKeys : declaredLayoutKeys
-          ).includes(usage.key),
+          !(usage.componentType === 'metricCard' ? metricLayoutKeys : declaredLayoutKeys).includes(
+            usage.key,
+          ),
       )
       .map((usage): string => `${path.relative(repoRoot, file)}${usage.path}/${usage.key}`);
   }

@@ -88,7 +88,12 @@ describe('filter-invariants', (): void => {
           { id: 'left', type: 'dimension', dimension: 'left', dependsOn: 'shared' },
           { id: 'right', type: 'dimension', dimension: 'right', dependsOn: 'shared' },
           { id: 'shared', type: 'dimension', dimension: 'shared', dependsOn: 'toggle' },
-          { id: 'toggle', type: 'boolean', overridesFilters: ['target'], clearOnChangeOf: ['target'] },
+          {
+            id: 'toggle',
+            type: 'boolean',
+            overridesFilters: ['target'],
+            clearOnChangeOf: ['target'],
+          },
         ],
       };
       expect(filterScopeErrors(page).map((error): string => error.path)).toEqual([
@@ -1069,7 +1074,6 @@ describe('hierarchy-binding-zero-usage', (): void => {
    * 下的全部校验样例。模板引用与冻结报告指向的已发布修订当前都由这些文档
    * 承载(仓内还没有独立的修订存档),因此同一份扫描即覆盖三者。
    */
-
   const here = path.dirname(fileURLToPath(import.meta.url));
   const repoRoot = path.resolve(here, '../../..');
   const pagesDir = path.join(repoRoot, 'pages');

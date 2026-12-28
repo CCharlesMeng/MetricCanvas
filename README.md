@@ -92,7 +92,7 @@ Windows 连接 gray 时，两个应用均可在各自 `.env.local` 配置开关�
 
 ```bash
 pnpm verify:fast  # 快速治理门禁（lint + hygiene:check + architecture:check + docs:check）
-pnpm lint         # Biome 代码静态检查（修复用 pnpm lint:fix）
+pnpm lint         # ESLint + R10 代码静态检查（修复用 pnpm lint:fix）
 pnpm verify hygiene # 仓库卫生门禁（单文件 ≤1MB 与 docs/evidence 路径约束）
 pnpm verify architecture # 源码包级循环与跨层依赖门禁
 pnpm validate     # 递归校验 pages/**/*.json

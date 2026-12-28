@@ -59,7 +59,7 @@ node tools/scripts/check-coding-standard.mjs [--head <提交>] [--list]
 | `else-if-require-else` | `else if` 分支链末尾须包含 `else` 分支 | 优先提前返回消除链 | `if (a) {} else if (b) {}` | 改早返回或末尾补 `else {}` |
 | `no-undefined-optional` | G.TYP.06-TS 参数/成员不直接写 `T \| undefined` | — | `fn(a: string \| undefined)` | `fn(a?: string)` 或选项对象 |
 | `unnecessary-property-quote` | G.OBJ.02 对象数字属性键不加多余引号 | 前导零键（`'01'`）与非数字键 | `{ '1': '1 列' }` | `{ 1: '1 列' }` |
-| `detached-comment` | G.CMT.01 注释块与紧随代码之间不留空行 | 文件头、指令注释、`// ----` 分区线 | `// 说明\n\nconst b = 2;` | `// 说明\nconst b = 2;` |
+| `detached-comment` | G.CMT.01 注释（`//` 与 `/** */` 块注释）与紧随代码之间不留空行 | 文件头、指令注释（含 `/* */`）、`// ----` 分区线 | `// 说明\n\nconst b = 2;` 或 `/** 说明 */\n\nconst b = 2;` | `// 说明\nconst b = 2;` |
 | `max-function-lines` | G.MET.01 函数/测试块（含签名）≤ 100 行 | 测试/脚本增量硬阻断，不拦历史存量 | 130 行单 `it` 或大函数 | 拆独立 `it` 或提取辅助函数 |
 
 ## Git 增量比较与 Svelte 范围
