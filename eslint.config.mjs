@@ -261,12 +261,36 @@ export default [
   prettierConfig,
   ...svelte.configs['flat/prettier'],
 
-  // eslint-config-prettier 会默认关闭 curly / new-parens；这两条与 Prettier 格式化完全兼容，按 R10 硬门禁显式恢复
+  // eslint-config-prettier 会默认关闭 curly / new-parens / no-mixed-operators；按 R10 硬门禁显式恢复与 Prettier 兼容的子集
   {
     files: ['**/*.{js,mjs,cjs,ts,mts,cts,svelte}'],
     rules: {
       curly: ['error', 'all'],
       'new-parens': 'error',
+      // G.EXP.04：禁止易误读的运算符混用（放行常规 + - * /，避免与 Prettier 剥算术括号冲突；** 混四则须拆局部变量）
+      'no-mixed-operators': [
+        'error',
+        {
+          groups: [
+            ['**', '+'],
+            ['**', '-'],
+            ['**', '*'],
+            ['**', '/'],
+            ['**', '%'],
+            ['&', '|', '^', '~', '<<', '>>', '>>>'],
+            ['&', '|', '^', '~', '<<', '>>', '>>>', '+'],
+            ['&', '|', '^', '~', '<<', '>>', '>>>', '-'],
+            ['&', '|', '^', '~', '<<', '>>', '>>>', '*'],
+            ['&', '|', '^', '~', '<<', '>>', '>>>', '/'],
+            ['&', '|', '^', '~', '<<', '>>', '>>>', '%'],
+            ['&', '|', '^', '~', '<<', '>>', '>>>', '**'],
+            ['&', '|', '^', '~', '<<', '>>', '>>>', '==', '!=', '===', '!==', '>', '>=', '<', '<='],
+            ['&&', '||'],
+            ['in', 'instanceof'],
+          ],
+          allowSamePrecedence: true,
+        },
+      ],
     },
   },
 ];

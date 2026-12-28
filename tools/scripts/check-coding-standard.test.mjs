@@ -116,6 +116,7 @@ test('仓内真实 eslint.config.mjs 复验全部原生门禁规则与 G.AST.02-
       'export const d = new Date;',
       "export const multi = 'a\\\nb';",
       'export const rx = /(foo)/;',
+      'export const pow = 2 ** a - 1;',
       'export function nullish(url: URL): boolean {',
       '  return Boolean(url.searchParams.get("a") || url.searchParams.get("b"));',
       '}',
@@ -146,6 +147,7 @@ test('仓内真实 eslint.config.mjs 复验全部原生门禁规则与 G.AST.02-
     'new-parens',
     'no-multi-str',
     'prefer-named-capture-group',
+    'no-mixed-operators',
     '@typescript-eslint/prefer-nullish-coalescing',
   ]) {
     assert.ok(

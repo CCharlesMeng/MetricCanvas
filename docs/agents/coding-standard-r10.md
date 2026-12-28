@@ -29,7 +29,7 @@ node tools/scripts/check-coding-standard.mjs [--head <提交>] [--list]
 |---|---|---|
 | `no-var`、`one-var`（单变量声明）、`eqeqeq`（`null: ignore`）、`no-nested-ternary`、`no-with`、`no-debugger`、`@typescript-eslint/prefer-enum-initializers`、`@typescript-eslint/prefer-literal-enum-member`（G.ENU.03-TS）、`curly`（G.FMT.09）、`no-multi-assign`（G.DCL.04）、`new-parens`（G.OBJ.01）、`no-multi-str`（G.TYP.06） | **ESLint**（`eslint.config.mjs`）统一覆盖 `.ts/.mts/.js/.mjs/.cjs/.svelte`；本检查仅补 JSX/TSX 缺口 | 同一文件零重复报告；ESLint 规则全部为 `error` |
 | `no-prototype-builtins`（G.OBJ.05） | **ESLint** 覆盖普通直接调用（含 `.svelte` 模板）；本检查补 TS 类型断言包装缺口 | 覆盖 `(obj.hasOwnProperty as Fn)(k)` 等类型断言包装形态 |
-| `prefer-template`（G.TYP.05）、`@typescript-eslint/no-non-null-assertion`、`@typescript-eslint/method-signature-style`（G.FUN.02-TS）、`@typescript-eslint/consistent-type-definitions`（G.TYP.04-TS）、`prefer-named-capture-group`（G.EXP.06）、`max-nested-callbacks`（G.MET.04，≤ 4）、产品源码 `max-lines-per-function`（G.MET.01，≤ 100）、`@typescript-eslint/prefer-nullish-coalescing`（G.AST.02-TS） | **ESLint**（`eslint.config.mjs` 全量 `error`） | 直接复用 ESLint 与 `typescript-eslint` 官方 TypeChecker 规则，覆盖 `lib.dom.d.ts`（如 `URLSearchParams.get()`）与可选链调用 |
+| `prefer-template`（G.TYP.05）、`@typescript-eslint/no-non-null-assertion`、`@typescript-eslint/method-signature-style`（G.FUN.02-TS）、`@typescript-eslint/consistent-type-definitions`（G.TYP.04-TS）、`prefer-named-capture-group`（G.EXP.06）、`no-mixed-operators`（G.EXP.04，幂/位/逻辑/关系高危混用）、`max-nested-callbacks`（G.MET.04，≤ 4）、产品源码 `max-lines-per-function`（G.MET.01，≤ 100）、`@typescript-eslint/prefer-nullish-coalescing`（G.AST.02-TS） | **ESLint**（`eslint.config.mjs` 全量 `error`） | 直接复用 ESLint 与 `typescript-eslint` 官方 TypeChecker 规则，覆盖 `lib.dom.d.ts`（如 `URLSearchParams.get()`）与可选链调用 |
 | 显式分号（G.FMT.12）、逗号后空格（G.FMT.08）、二元操作符行尾断行（G.FMT.03）、单引号与 100 列宽（含 `.svelte`） | **Prettier**（`.prettierrc.json`，`pnpm verify format` 已纳入 `pnpm verify:fast` 与 PR CI 增量校验） | 提交前执行 `node tools/scripts/check-format-changed.mjs --write` 自动收敛 |
 | `decimal-zero`、`if-condition-expressions`（G.EXP.07）、`else-if-require-else`、`no-undefined-optional`（G.TYP.06-TS）、`unnecessary-property-quote`（G.OBJ.02）、`detached-comment`（G.CMT.01） | **本检查**（全范围全量硬阻断） | R10 专属语法条款 |
 | `max-function-lines`（G.MET.01，全范围含测试与多行函数签名，≤ 100 行） | **本检查**（`incrementalOnly: true`，`--base` 增量硬阻断） | 精准覆盖测试 `it`/`describe` 与存量脚本/夹具的超长函数，拦截一切新增或恶化，不误伤无关历史测试 |
@@ -40,6 +40,7 @@ node tools/scripts/check-coding-standard.mjs [--head <提交>] [--list]
 | 规则 | 判据 | 例外 | 反例 | 正例 |
 |---|---|---|---|---|
 | `prefer-nullish-coalescing` | G.AST.02-TS 可空值合并优先使用 `??` / `??=`（不豁免 `Boolean(a \|\| b)`） | `if`/`while`/`for`/三元条件测试内 | `Boolean(rawPageId \|\| resourceId)`、`x?.trim() \|\| 'a'` | `Boolean(rawPageId) \|\| Boolean(resourceId)`、`trimmed ? trimmed : 'a'`、`x ?? 'a'` |
+| `no-mixed-operators` | G.EXP.04 幂/位/逻辑/关系高危运算符混用须用括号或拆局部变量明确优先级 | 常规 `+`/`-` 与 `*`/`/` 四则混用 | `2 ** n - 1`、`a && b \|\| c` | 拆局部变量 `const w = 2 ** n; w - 1` 或 `(a && b) \|\| c` |
 | `no-var` | 禁用 `var` | `declare var` | `var n = 0;` | `let n = 0;` |
 | `single-declarator` | 一条声明语句一个变量 | 解构、`for` 初始化 | `const a = 1, b = 2;` | 分成两条 `const` |
 | `decimal-zero` | 小数点两侧不省 0 | — | `.5`、`5.` | `0.5`、`5.0` |

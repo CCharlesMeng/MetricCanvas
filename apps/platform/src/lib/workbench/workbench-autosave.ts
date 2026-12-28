@@ -132,7 +132,8 @@ function createAutoSaveBackoff(): AutoSaveBackoff {
       failedAttemptKey = attemptKey;
       consecutiveFailures += 1;
       const exponent = Math.max(0, consecutiveFailures - 1);
-      remainingCooldownTicks = Math.min(2 ** exponent - 1, MAX_AUTO_SAVE_COOLDOWN_TICKS);
+      const backoffWindow = 2 ** exponent;
+      remainingCooldownTicks = Math.min(backoffWindow - 1, MAX_AUTO_SAVE_COOLDOWN_TICKS);
     },
     reset,
   };
